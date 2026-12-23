@@ -1,6 +1,5 @@
-import { ethers, network } from "hardhat";
-import fs from "fs";
-import path from "path";
+import { ethers } from "hardhat";
+import { readDeployment } from "./deployment";
 
 /**
  * Trustee settles a pending redemption: approves the payout, then calls settleRedemption.
@@ -10,7 +9,7 @@ import path from "path";
 const STATUS = ["None", "Pending", "Settled", "Cancelled"];
 
 async function main() {
-  const dep = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", `${network.name}.json`), "utf8"));
+  const dep = readDeployment();
   const fund = dep.funds.find((f: { key: string }) => f.key === process.env.FUND);
   if (!fund) throw new Error(`Unknown FUND. Use one of: ${dep.funds.map((f: { key: string }) => f.key).join(", ")}`);
   const orderId = process.env.ORDER;

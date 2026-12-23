@@ -1,6 +1,5 @@
-import { ethers, network } from "hardhat";
-import fs from "fs";
-import path from "path";
+import { ethers } from "hardhat";
+import { readDeployment } from "./deployment";
 
 /**
  * Fund administrator signs and submits a new NAV.
@@ -8,11 +7,12 @@ import path from "path";
  * The signer (DEPLOYER_PRIVATE_KEY) must hold MANAGER_ROLE on the fund's NavOracle.
  */
 async function main() {
-  const dep = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", `${network.name}.json`), "utf8"));
+  const dep = readDeployment();
   const fund = dep.funds.find((f: { key: string }) => f.key === process.env.FUND);
   if (!fund) throw new Error(`Unknown FUND. Use one of: ${dep.funds.map((f: { key: string }) => f.key).join(", ")}`);
   if (!process.env.NAV) throw new Error("Set NAV, e.g. NAV=1.0262");
   const [signer] = await ethers.getSigners();
+  if (!signer) throw new Error("Set DEPLOYER_PRIVATE_KEY in contracts/.env. It must belong to the fund's manager.");
   const oracle = await ethers.getContractAt("NavOracle", fund.oracle);
   const { chainId } = await ethers.provider.getNetwork();
   const value = { nav: ethers.parseUnits(process.env.NAV, 18), asOf: Math.floor(Date.now() / 1000) - 30, nonce: Number(await oracle.nextNonce()) };

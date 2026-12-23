@@ -1,6 +1,5 @@
-import { ethers, network } from "hardhat";
-import fs from "fs";
-import path from "path";
+import { ethers } from "hardhat";
+import { readDeployment } from "./deployment";
 
 /**
  * Testnet keeper: mirrors a live mainnet stablecoin rate into StableVault.
@@ -13,7 +12,7 @@ const POOL = process.env.REFERENCE_POOL_ID || "9f3a6015-5045-4471-ba65-ad3dc7c38
 const LLAMA = process.env.DEFILLAMA_YIELDS_URL || "https://yields.llama.fi";
 
 async function main() {
-  const dep = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", `${network.name}.json`), "utf8"));
+  const dep = readDeployment();
   const res = await fetch(`${LLAMA}/chart/${POOL}`);
   if (!res.ok) throw new Error(`DefiLlama ${res.status}`);
   const body = (await res.json()) as { data: { apy: number; timestamp: string }[] };
