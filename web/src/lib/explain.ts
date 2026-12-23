@@ -1,3 +1,5 @@
+import { SHORT } from "./brand";
+
 /** What each kind of fund does, in general terms. The testnet funds are demos and hold nothing. */
 export type FundInfo = { holds: string; earns: string; falls: string; suits: string };
 export const FUND_INFO: Record<string, FundInfo> = {
@@ -46,7 +48,7 @@ export const COMPARE = {
     ["Taking it out", "The trustee pays you after you ask", "Any time", "Any time, while Venus has cash"],
     ["Can back a loan", "No", "No", "Yes"],
     ["Identity check", "Once, for real funds", "None on testnet", "None from us"],
-    ["Fee to Splashz", "Shown before you buy, never above 1%", "None", "None"],
+    [`Fee to ${SHORT}`, "Shown before you buy, never above 1%", "None", "None"],
     ["Shariah or conventional", "Either, on the manager’s word", "Conventional", "Conventional"],
   ],
 };

@@ -43,8 +43,8 @@ export function TryOrder() {
           <div className="chips">{["500", "1000", "5000"].map((v) => <button key={v} aria-pressed={amount === v} onClick={() => edit(() => setAmount(v))}>{Number(v).toLocaleString("en-US")}</button>)}</div>
           <Kv rows={[["Your order", ok ? `${fmt(c)} USDT` : "At least 100 USDT"], [`${p.unit === "units" ? "Units" : "Shares"}, about`, ok ? fmt(Math.floor((c * 10_000) / p.price)) : "—"], ["Sample price", (p.price / 10_000).toFixed(4)]]} />
         </div>
-        <figure className="hub"><Drawing svg={Art.sealer()} /><figcaption>Seal, batch, issue</figcaption></figure>
-        <div className="slab tealcard">
+        <figure className="hub"><Drawing svg={Art.sealer()} /><figcaption>{state === "sealed" ? "Sealed" : "Your browser seals it"}</figcaption></figure>
+        <div className="slab sealcard">
           <div className="sh"><h3>The public sees</h3><span>On BNB Chain</span></div>
           <Kv rows={[["Went to", p.name], ["Order", <Bar key="o" w={118} />], [p.unit === "units" ? "Units" : "Shares", <Bar key="u" w={84} />], ["From wallet", "0x7a31…c9e4"], ["That day’s total", "Shown once a day"]]} />
           <p className="note">The wallet address is visible. The amount isn’t.</p>
@@ -53,7 +53,7 @@ export function TryOrder() {
       <div className="bfoot dark" role="status">
         {state === "sealed"
           ? <><p><b>Sealed.</b> Your order is one of today’s, and only the total will open.</p><Link className="btn" href={p.href}>See it in the app</Link></>
-          : <><p><b>This is a demonstration.</b> Nothing is sent. Private orders come next on testnet.</p><button className="btn" onClick={seal} disabled={!ok || state === "sealing"}><Icon name="Lock" />Seal this order</button></>}
+          : <><p><b>This is a demonstration.</b> Nothing is sent. Private orders come next on testnet.</p><button className="btn seal" onClick={seal} disabled={!ok || state === "sealing"}><Icon name="Lock" />Seal this order</button></>}
       </div>
     </div>
   );

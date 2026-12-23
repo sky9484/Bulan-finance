@@ -1,4 +1,5 @@
 "use client";
+import { SHORT } from "@/lib/brand";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, useReadContract } from "wagmi";
@@ -54,7 +55,7 @@ export default function PortfolioPage() {
             <div><dt>Owed</dt><dd className="num">{show(v.debtUsd)}</dd></div>
             <div><dt>Ready to use</dt><dd className="num">{show(cash)}</dd></div>
           </dl>
-          <p className="note">Test tokens with no real value. Read from BNB Chain, not from a Splashz database.</p>
+          <p className="note">Test tokens with no real value. Read from BNB Chain, not from a {SHORT} database.</p>
         </div></div>
         <section className="panel">
           <h2>What the public sees</h2>

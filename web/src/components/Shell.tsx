@@ -1,4 +1,5 @@
 "use client";
+import { BRAND, SHORT } from "@/lib/brand";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -17,7 +18,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="app">
       <nav className="side" aria-label="App">
-        <Link href="/" className="brand" aria-label="Splashz Treasury home"><Wordmark /></Link>
+        <Link href="/" className="brand" aria-label={`${BRAND} home`}><Wordmark /></Link>
         {NAV.map((g) => (
           <div key={g.title || "top"}>
             {g.title && <h2 className="navhead">{g.title}</h2>}
@@ -30,11 +31,11 @@ export function Shell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <main className="mainp">
-        <Link href="/" className="brand phonebrand" aria-label="Splashz Treasury home"><Wordmark size={26} /></Link>
+        <Link href="/" className="brand phonebrand" aria-label={`${BRAND} home`}><Wordmark size={26} /></Link>
         {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
         <NetworkGuard />
         <WalletGate>{children}</WalletGate>
-        <p className="note foot">BNB Smart Chain testnet. Test tokens have no value, and nothing here is an offer. Splashz never holds your money.</p>
+        <p className="note foot">BNB Smart Chain testnet. Test tokens have no value, and nothing here is an offer. {SHORT} never holds your money.</p>
       </main>
       <nav className="tabbar" aria-label="App sections">
         {TABS.map((t) => (

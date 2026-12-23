@@ -1,7 +1,7 @@
 import { parseAbi, type Address } from "viem";
 
 /**
- * Venus Core Pool. The app calls Venus directly from the user's wallet; no Splashz contract is involved.
+ * Venus Core Pool. The app calls Venus directly from the user's wallet; none of our contracts is involved.
  * Testnet addresses are from VenusProtocol/venus-protocol deployments (bsctestnet). Mainnet markets are
  * read-only here: they give the real rate, because testnet markets are flooded with test tokens and pay
  * close to 0%. Both sets were checked on-chain on 23 Dec 2026.

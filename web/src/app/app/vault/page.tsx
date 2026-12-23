@@ -1,4 +1,5 @@
 "use client";
+import { SHORT } from "@/lib/brand";
 import Link from "next/link";
 import { useState } from "react";
 import { useAccount } from "wagmi";
@@ -66,7 +67,7 @@ export default function VaultPage() {
             <div>
               <p>Your money in the vault</p>
               <p className="big d num">{v.position !== undefined ? `${fmtAmount(v.position)} USDT` : v.isError ? "unavailable" : <Skel w={220} />}</p>
-              <p className="tags"><StatusTag s="Testnet" /><Tag>Conventional</Tag><Tag>No fee</Tag></p>
+              <p className="tags"><StatusTag s="Testnet" /><Tag kind="conv">Conventional</Tag><Tag>No fee</Tag></p>
             </div>
             <dl className="rowx">
               <div><dt>Your shares</dt><dd className="num">{v.shares !== undefined ? fmtAmount(v.shares, SHARE_DECIMALS, 2) : <Skel />}</dd></div>
@@ -114,7 +115,7 @@ export default function VaultPage() {
           <Kv rows={[
             ["You", "Put in, take out and send your shares"],
             ["Our team’s script", "Add interest and record a rate. It can’t take deposits out"],
-            ["Splashz", "No way to move your deposit. The code can’t be changed"],
+            [SHORT, "No way to move your deposit. The code can’t be changed"],
             ["Outside audit", "Not yet"],
             ["Share token", "szUSDT, a standard ERC-4626 share"],
             ["Contract", <a key="c" href={`${explorer}/address/${deployment.vault}`} target="_blank" rel="noreferrer">{shortAddr(deployment.vault)} on BscScan</a>],

@@ -1,4 +1,5 @@
 "use client";
+import { SHORT } from "@/lib/brand";
 import Link from "next/link";
 import { useState } from "react";
 import { useReadContracts } from "wagmi";
@@ -40,7 +41,7 @@ export default function MarketsPage() {
                 <Link key={f.key} className="cert fund" href={`/app/funds/${f.key}`}><div className="in">
                   <Rosette petals={m.petals} width={0.7} rings={9} />
                   <span className="d h25">{f.name}</span><span className="note">{f.market}. Licensed fund manager.</span>
-                  <span className="tags"><StatusTag s="Testnet" /><Tag>{m.kind}</Tag></span>
+                  <span className="tags"><StatusTag s="Testnet" /><Tag kind={m.shelf}>{m.kind}</Tag></span>
                   <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"], ["Yours", s?.units !== undefined ? `${fmtAmount(s.units, 18, 2)} units` : "—"]]} />
                 </div></Link>
               );
@@ -63,7 +64,7 @@ export default function MarketsPage() {
           </div>
         </section>
       ))}
-      <p className="note">A fund sits under Shariah only when its licensed manager and Shariah adviser say so. Splashz doesn’t decide. On testnet the funds and their prices are demos.</p>
+      <p className="note">A fund sits under Shariah only when its licensed manager and Shariah adviser say so. {SHORT} doesn’t decide. On testnet the funds and their prices are demos.</p>
       <section className="panel"><h2>Which one fits?</h2><Compare /></section>
       {show !== "shariah" && (
         <section className="panel">

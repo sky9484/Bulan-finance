@@ -1,8 +1,9 @@
 "use client";
+import { SHORT } from "@/lib/brand";
 import { useEffect, useState } from "react";
 import { Icon } from "./icons";
 
-const KEY = "splashz.disclaimer.v1";
+const KEY = "bulan.disclaimer.v1";
 
 /** First-visit gate, versioned so a change in wording asks everyone again. */
 export function DisclaimerGate() {
@@ -38,7 +39,7 @@ export function DisclaimerGate() {
             <li>I am not a US person, and I am not located in a country or territory under sanctions.</li>
             <li>I have read and agree to the Terms of Use and Privacy Policy.</li>
             <li>Funds, bonds and vaults can lose value. Target and past yields are not promises, and some products are for sophisticated investors only.</li>
-            <li>Splashz never holds my money. Products are run by licensed fund managers or on-chain protocols, and tokenized stocks are issued by third-party tokenizers.</li>
+            <li>{SHORT} never holds my money. Products are run by licensed fund managers or on-chain protocols, and tokenized stocks are issued by third-party tokenizers.</li>
             <li>This is a testnet demo on BNB Smart Chain Testnet. Nothing shown is an offer, and testnet tokens have no value.</li>
           </ol>
         </div>

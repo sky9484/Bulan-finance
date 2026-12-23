@@ -17,8 +17,8 @@ import { Art } from "@/lib/art";
 import { deployment, explorer, fundByKey, isDeployed } from "@/lib/deployment";
 import { ago, fmtAmount, parseAmount, shortAddr, withSlippage } from "@/lib/format";
 import { buyOrderId, clearBuyOrder, newOrderId, rememberWithdrawal } from "@/lib/orders";
+import { SHORT } from "@/lib/brand";
 import { FUND_INFO } from "@/lib/explain";
-import { useLook } from "@/lib/look";
 import { fundMeta, SHELF } from "@/lib/products";
 import { useFunds } from "@/lib/useFunds";
 import { useTx, type Step } from "@/lib/useTx";
@@ -31,7 +31,6 @@ export default function FundPage() {
   const { key } = useParams<{ key: string }>();
   const fund = fundByKey(key);
   const { address } = useAccount();
-  const look = useLook();
   const client = usePublicClient({ chainId: CHAIN.id });
   const qc = useQueryClient();
   const { funds, isError, refetch } = useFunds();
@@ -104,8 +103,8 @@ export default function FundPage() {
             <Rosette petals={meta.petals} width={0.4} rings={10} style={{ position: "absolute" }} />
             <div>
               <p>{fund.market}. Licensed fund manager.</p>
-              <p className="d h34">{look === "original" ? "Your holding" : "Your certificate"}</p>
-              <p className="tags"><StatusTag s="Testnet" /><Tag>{SHELF[meta.shelf]}</Tag><Tag>{meta.kind}</Tag><Tag>Demo prices</Tag></p>
+              <p className="d h34">Your certificate</p>
+              <p className="tags"><StatusTag s="Testnet" /><Tag kind={meta.shelf}>{SHELF[meta.shelf]}</Tag><Tag>{meta.kind}</Tag><Tag>Demo prices</Tag></p>
             </div>
             <dl className="rowx">
               <div><dt>Your units</dt><dd className="num">{s?.units !== undefined ? fmtAmount(s.units, 18, 4) : <Skel />}</dd></div>
@@ -175,7 +174,7 @@ export default function FundPage() {
         )}
         <section className="panel">
           <h2>Who does what</h2>
-          <Kv rows={[["Fund manager", "Runs the fund, checks investors and signs the price"], ["Trustee", "Keeps the fund’s assets and pays withdrawals"], ["Splashz", "Writes the software. Never holds your money"]]} />
+          <Kv rows={[["Fund manager", "Runs the fund, checks investors and signs the price"], ["Trustee", "Keeps the fund’s assets and pays withdrawals"], [SHORT, "Writes the software. Never holds your money"]]} />
           <p className="note">On testnet, one of our own wallets plays the manager and the trustee.</p>
         </section>
       </div>

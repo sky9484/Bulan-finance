@@ -1,13 +1,11 @@
-import { CertificateLanding } from "@/components/landing/Certificate";
-import { OriginalLanding } from "@/components/landing/Original";
+import { Landing } from "@/components/landing/Landing";
 import { structuredData } from "@/lib/faq";
-import { currentLook } from "@/lib/look.server";
 
-export default function Landing() {
+export default function Page() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }} />
-      {currentLook() === "original" ? <OriginalLanding /> : <CertificateLanding />}
+      <Landing />
     </>
   );
 }
