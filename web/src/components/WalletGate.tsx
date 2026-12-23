@@ -2,14 +2,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useAccount } from "wagmi";
 import { Art } from "@/lib/art";
+import type { NavItem } from "@/lib/nav";
 import { useMounted } from "@/lib/useMounted";
-import { LiveMarkets } from "./LiveMarkets";
-import { PageHead } from "./PageHead";
-import { Drawing, Kv, Skel } from "./ui";
+import { RatePeek } from "./RatePeek";
+import { ScreenGrid } from "./ScreenGrid";
+import { Drawing, Skel } from "./ui";
 import { WalletButton } from "./WalletButton";
 
-/** The app needs your own wallet. Until one is connected we show what is live, and nothing else. */
-export function WalletGate({ children }: { children: ReactNode }) {
+/** The app needs your own wallet. Until one is connected we say what each screen is for and show live rates. */
+export function WalletGate({ screen, children }: { screen: NavItem; children: ReactNode }) {
   const { status } = useAccount();
   const mounted = useMounted();
   // Give a returning wallet a moment to reconnect, but never hang: a locked MetaMask can stall.
@@ -22,17 +23,17 @@ export function WalletGate({ children }: { children: ReactNode }) {
   if (!mounted || (status === "reconnecting" && patience)) return <div className="panel" aria-busy="true"><Skel w={240} /></div>;
   return (
     <div className="gap">
-      <PageHead title="Connect to continue" />
       <section className="cert"><div className="in gate">
         <div>
-          <h2>Your wallet is your account.</h2>
-          <p>There’s no sign-up and no password. Connect MetaMask to buy fund units, save, borrow and see what you hold. Every move is a transaction you sign yourself.</p>
-          <Kv rows={[["Wallet", "MetaMask"], ["Network", "BNB Smart Chain testnet"], ["Network fees", <a key="f" href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Free test BNB</a>]]} />
+          <h2>Connect to open {screen.label === "Portfolio" ? "your portfolio" : screen.label}</h2>
+          <p>Your wallet is your account. There’s no sign-up and no password, and you sign every move yourself.</p>
           <WalletButton big />
+          <p className="note">MetaMask, on BNB Smart Chain testnet. <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Get free test BNB</a> for network fees.</p>
         </div>
         <Drawing svg={Art.vault()} />
       </div></section>
-      <LiveMarkets />
+      <section className="panel"><h2>What’s inside</h2><ScreenGrid /></section>
+      <RatePeek gate />
     </div>
   );
 }

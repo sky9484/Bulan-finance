@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { InterestNote, approveStep, ASSET_OPTIONS, plain, TestTokenButton, units, venusStep } from "@/components/venusParts";
 import { LiveMarkets } from "@/components/LiveMarkets";
-import { PageHead } from "@/components/PageHead";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
 import { AmountField, Cert, Choice, Kv, Msg, Value } from "@/components/ui";
@@ -43,7 +42,6 @@ export default function SavePage() {
 
   return (
     <div className="gap">
-      <PageHead title="Save" />
       {v.isError && <Msg kind="err">Couldn’t read your savings from Venus. We’ll keep trying.</Msg>}
       <div className="g2">
         <div className="gap">

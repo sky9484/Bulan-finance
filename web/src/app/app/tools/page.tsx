@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { PageHead } from "@/components/PageHead";
 import { AmountField, Kv, Skel, StatusTag } from "@/components/ui";
 import { fmtPct, parseAmount } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
@@ -13,7 +12,6 @@ export default function ToolsPage() {
   const year = (pct: number) => (amount ? `$${((Number(amount) / 100) * (pct / 100)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} a year` : "—");
   return (
     <div className="gap">
-      <PageHead title="Tools" />
       <div className="g2">
         <section className="panel gap s">
           <h2>Savings calculator</h2>

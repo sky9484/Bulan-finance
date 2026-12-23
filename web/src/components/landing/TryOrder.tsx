@@ -8,9 +8,9 @@ import { AmountField, Bar, Choice, Drawing, Kv } from "../ui";
 
 /** A demonstration on the page: sample prices, nothing encrypted and nothing sent. Amounts are whole cents. */
 const PICKS = [
-  { id: "shariah-income", emblem: "shariah", name: "Shariah Income Fund", kind: "Shariah", price: 10240, unit: "units", href: "/app/funds/shariah-income" },
-  { id: "money-market", emblem: "money", name: "Money Market Fund", kind: "Conventional", price: 10000, unit: "units", href: "/app/funds/money-market" },
   { id: "vault", emblem: "vault", name: "Stablecoin Vault", kind: "Conventional", price: 10050, unit: "shares", href: "/app/vault" },
+  { id: "money-market", emblem: "money", name: "Money Market Fund", kind: "Conventional", price: 10000, unit: "units", href: "/app/funds/money-market" },
+  { id: "shariah-income", emblem: "shariah", name: "Shariah Income Fund", kind: "Shariah", price: 10240, unit: "units", href: "/app/funds/shariah-income" },
 ] as const;
 const cents = (t: string) => {
   const m = t.replace(/[,\s]/g, "").match(/^(\d{1,9})(?:\.(\d{0,2})\d*)?$/);
@@ -19,7 +19,7 @@ const cents = (t: string) => {
 const fmt = (c: number) => `${Math.floor(c / 100).toLocaleString("en-US")}.${String(c % 100).padStart(2, "0")}`;
 
 export function TryOrder() {
-  const [id, setId] = useState<string>("shariah-income");
+  const [id, setId] = useState<string>("vault");
   const [amount, setAmount] = useState("1000");
   const [state, setState] = useState<"open" | "sealing" | "sealed">("open");
   // A phone shows one side at a time, like turning a card over. A computer shows both and ignores this.
@@ -53,7 +53,7 @@ export function TryOrder() {
           <p role="status">{state === "sealed" ? "Sealed. Only today’s total will open." : "A demonstration. Nothing is sent."}</p>
           {state === "sealed"
             ? <Link className="btn" href={p.href}>See it in the app</Link>
-            : <button className="btn seal" onClick={seal} disabled={!ok || state === "sealing"}><Icon name="Lock" />Seal this order</button>}
+            : <button className="btn" onClick={seal} disabled={!ok || state === "sealing"}><Icon name="Lock" />Seal this order</button>}
         </div>
         <div className="slab sealcard theirs">
           <h3>The public sees</h3>

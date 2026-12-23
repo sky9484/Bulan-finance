@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { approveStep, InterestNote, plain, TestTokenButton, units, venusStep } from "@/components/venusParts";
-import { PageHead } from "@/components/PageHead";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
 import { AmountField, Drawing, Kv, Msg, Skel } from "@/components/ui";
@@ -65,7 +64,6 @@ export default function LoopPage() {
 
   return (
     <div className="gap">
-      <PageHead title="Loop" />
       {v.isError && <Msg kind="err">Couldn’t read your position from Venus. We’ll keep trying.</Msg>}
       <div className="g2">
         <section className="panel gap s">

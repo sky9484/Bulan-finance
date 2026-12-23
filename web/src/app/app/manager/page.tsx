@@ -11,7 +11,7 @@ export default function ManagerPage() {
   const { funds } = useFunds();
   const supply = useReadContracts({ contracts: deployment.funds.map((f) => ({ address: f.share, abi: erc20Abi, functionName: "totalSupply" }) as const), query: { enabled: isDeployed } });
   return (
-    <ComingNext title="Manager desk" art={Art.step.batch()} lead="Close the day. Open only the total."
+    <ComingNext art={Art.step.batch()} lead="Close the day. Open only the total."
       does={[["One total a day", "Sealed orders are added up while still sealed. Only the sum opens."], ["One payment", "The day’s money goes to the trustee together."], ["Post the unit price", "Signed with the manager’s own key. Old, repeated or odd prices are refused."], ["Keep the register", "See the holders of your own fund, and nobody else’s."]]}>
       <section className="panel">
         <h2>What’s on chain today</h2>

@@ -1,44 +1,58 @@
 import type { IconName } from "@/components/icons";
+import type { Status } from "@/components/ui";
+import { deployment } from "./deployment";
 
-/** `next` marks a page that explains a feature we haven't shipped yet. */
-export type NavItem = { href: string; label: string; icon: IconName; next?: boolean };
+/** `what` is the one line that explains a screen. It shows at the top of the page, in search and before you connect. */
+export type NavItem = { href: string; label: string; icon: IconName; what: string; status: Status };
+const item = (href: string, label: string, icon: IconName, what: string, status: Status = "Testnet"): NavItem => ({ href, label, icon, what, status });
+
 export const NAV: { title: string; items: NavItem[] }[] = [
-  { title: "", items: [{ href: "/app", label: "Portfolio", icon: "Portfolio" }] },
+  { title: "", items: [item("/app", "Portfolio", "Portfolio", "Everything you own, less what you owe, in one place.")] },
   {
-    title: "Invest",
+    title: "Earn",
     items: [
-      { href: "/app/markets", label: "Markets", icon: "Markets" },
-      { href: "/app/vault", label: "Stablecoin Vault", icon: "Vault" },
-      { href: "/app/stocks", label: "Stocks", icon: "Stocks" },
-      { href: "/app/certificates", label: "Certificates", icon: "Certificate", next: true },
+      item("/app/yield", "Yield", "Yield", "Compare what stablecoins pay today. Lock a rate, or let it float.", "Live rates"),
+      item("/app/vault", "Stablecoin Vault", "Vault", "Put USDT in and hold one share that grows with interest."),
+      item("/app/markets", "Funds and bonds", "Markets", "Buy units of a fund. You earn when the unit price rises."),
+      item("/app/stocks", "Stocks", "Stocks", "Check live prices of tokenized shares. Orders need a licensed partner.", "Live prices"),
     ],
   },
   {
     title: "Money",
     items: [
-      { href: "/app/add", label: "Add money", icon: "Add" },
-      { href: "/app/save", label: "Save", icon: "Save" },
-      { href: "/app/borrow", label: "Borrow", icon: "Borrow" },
-      { href: "/app/loop", label: "Loop", icon: "Loop" },
-      { href: "/app/swap", label: "Swap", icon: "Swap", next: true },
+      item("/app/add", "Add money", "Add", "Get free test tokens, or see what a coin on another chain would become."),
+      item("/app/save", "Save", "Save", "Lend USDC or USDT on Venus and earn interest. Take it out any time."),
+      item("/app/borrow", "Borrow", "Borrow", "Take a loan against your savings, without selling them."),
+      item("/app/loop", "Loop", "Loop", "Save, borrow and save again. It can earn more, and it can lose more."),
+      item("/app/swap", "Swap", "Swap", "Change one stablecoin for another.", "Coming next"),
     ],
   },
   {
-    title: "Records",
+    title: "Privacy and records",
     items: [
-      { href: "/app/activity", label: "Activity", icon: "Activity" },
-      { href: "/app/access", label: "Access", icon: "Key", next: true },
-      { href: "/app/tools", label: "Tools", icon: "Tools" },
+      item("/app/certificates", "Certificates", "Certificate", "Prove you hold enough without showing how much.", "Coming next"),
+      item("/app/access", "Access", "Key", "Let one person, like your accountant, read your amounts until a date you pick.", "Coming next"),
+      item("/app/activity", "Activity", "Activity", "Every order and payment from your wallet, with a link to the proof."),
+      item("/app/tools", "Tools", "Tools", "See what savings could earn in a year, and set alerts later."),
     ],
   },
-  { title: "For fund managers", items: [{ href: "/app/manager", label: "Manager desk", icon: "Manager", next: true }] },
+  { title: "For fund managers", items: [item("/app/manager", "Manager desk", "Manager", "Where a licensed manager closes the day, pays the trustee and posts the unit price.", "Coming next")] },
 ];
-export const TABS: NavItem[] = [
-  { href: "/app", label: "Portfolio", icon: "Portfolio" },
-  { href: "/app/markets", label: "Markets", icon: "Markets" },
-  { href: "/app/add", label: "Add", icon: "Add" },
-  { href: "/app/save", label: "Save", icon: "Save" },
-  { href: "/app/more", label: "More", icon: "More" },
-];
-/** Fund pages belong to Markets. */
+export const SCREENS = NAV.flatMap((g) => g.items);
+const at = (href: string) => SCREENS.find((n) => n.href === href)!;
+export const MORE: NavItem = item("/app/more", "More", "More", "Every other screen, and what it’s for.");
+export const TABS: NavItem[] = [at("/app"), at("/app/yield"), at("/app/vault"), at("/app/add"), MORE];
+/** What the phone's tab bar has room for. */
+export const SHORT_LABEL: Record<string, string> = { "/app/vault": "Vault", "/app/add": "Add" };
+
+/** Fund pages belong to Funds and bonds. */
 export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.replace(/\/$/, ""));
+
+/** The title and the one line for any address in the app. */
+export function screenAt(path: string): NavItem {
+  const clean = path.replace(/\/$/, "");
+  const fund = deployment.funds.find((f) => clean === `/app/funds/${f.key}`);
+  if (fund) return item(clean, fund.name, "Certificate", `Buy or withdraw units. ${fund.market}, licensed fund manager.`);
+  if (clean.startsWith("/app/funds/")) return item(clean, "Fund not found", "Certificate", "This fund isn’t part of the testnet.");
+  return SCREENS.find((n) => n.href === clean) ?? MORE;
+}

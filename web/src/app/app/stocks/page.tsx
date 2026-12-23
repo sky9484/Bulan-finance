@@ -4,7 +4,6 @@ import { useOnchainStocks, useStocks } from "@/lib/live";
 import { reconcile, type PriceCheck } from "@/lib/atlas";
 import { ago } from "@/lib/format";
 import { Flash } from "@/components/motion";
-import { PageHead } from "@/components/PageHead";
 import { AmountField, Kv, Skel } from "@/components/ui";
 
 const CHECK: Record<PriceCheck, { label: string; kind: string; hint: string }> = {
@@ -38,7 +37,6 @@ export default function StocksPage() {
 
   return (
     <div className="gap">
-      <PageHead title="Stocks" status="Live prices" />
       <p>We read each price straight from an oracle contract on BNB Chain, then check it against CoinGecko. If the two are more than 2% apart, ordering pauses.</p>
       <div className="g2">
         <section className="panel">

@@ -11,12 +11,17 @@ const Ic = ({ name }: { name: IconName }) => <span className="ic"><Icon name={na
 const PRODUCTS: { to: string; name: string; text: string; status: Status; pic: ReactNode }[] = [
   { to: "products", name: "Funds and bonds", text: "Shariah and conventional", status: "Testnet", pic: <Emblem name="shariah" /> },
   { to: "vault", name: "Stablecoin Vault", text: "Earn on USDT", status: "Testnet", pic: <Emblem name="vault" /> },
+  { to: "products", name: "Yield", text: "Fixed and floating rates", status: "Live rates", pic: <Ic name="Yield" /> },
   { to: "products", name: "Save, Borrow, Loop", text: "On Venus", status: "Testnet", pic: <Ic name="Save" /> },
   { to: "try", name: "Private orders", text: "Your amount, sealed", status: "Coming next", pic: <Ic name="Lock" /> },
   { to: "prove", name: "Certificates", text: "Proof, not numbers", status: "Coming next", pic: <Ic name="Certificate" /> },
   { to: "products", name: "Swap", text: "Between stablecoins", status: "Coming next", pic: <Ic name="Swap" /> },
 ];
-const LINKS = [["any-chain", "How it works"], ["privacy", "Privacy"], ["faq", "Questions"]] as const;
+/** A section of the front page, or a page of its own. */
+const LINKS = [["any-chain", "How it works"], ["why", "Why Bulan"], ["/questions", "Questions"], ["/questions#privacy", "Privacy"], ["/legal", "Legal"]] as const;
+
+const To = ({ home, id, done, children }: { home: boolean; id: string; done?: () => void; children: ReactNode }) =>
+  id.startsWith("/") || !home ? <Link href={id.startsWith("/") ? id : `/#${id}`} onClick={done}>{children}</Link> : <a href={`#${id}`} onClick={done}>{children}</a>;
 
 /**
  * Clear over the hero. Once the page moves, it becomes a white bar that floats along, and it goes back to normal at
@@ -26,8 +31,6 @@ export function LandingNav({ home = true }: { home?: boolean }) {
   const [bar, setBar] = useState(!home);
   const [open, setOpen] = useState(false);
   const mark = useRef<HTMLSpanElement>(null), drop = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDialogElement>(null);
-  const To = home ? "a" : Link;
-  const at = (id: string) => (home ? `#${id}` : `/#${id}`);
 
   useEffect(() => {
     if (!home || !mark.current) return;
@@ -45,7 +48,7 @@ export function LandingNav({ home = true }: { home?: boolean }) {
   }, [open]);
 
   const products = (done: () => void) => PRODUCTS.map((p) => (
-    <li key={p.name}><To href={at(p.to)} onClick={done}>{p.pic}<span><b>{p.name}</b><small>{p.text}</small></span><StatusTag s={p.status} /></To></li>
+    <li key={p.name}><To home={home} id={p.to} done={done}>{p.pic}<span><b>{p.name}</b><small>{p.text}</small></span><StatusTag s={p.status} /></To></li>
   ));
   const shut = () => sheet.current?.close();
   return (
@@ -59,8 +62,7 @@ export function LandingNav({ home = true }: { home?: boolean }) {
               <button aria-expanded={open} aria-controls="products-menu" onClick={() => setOpen(!open)}>Product<Icon name="Caret" /></button>
               <div className="dropmenu" id="products-menu" hidden={!open}><ul>{products(() => setOpen(false))}</ul></div>
             </div>
-            {LINKS.map(([id, t]) => <To key={id} href={at(id)}>{t}</To>)}
-            <Link href="/legal">Legal</Link>
+            {LINKS.map(([id, t]) => <To key={id} home={home} id={id}>{t}</To>)}
           </nav>
           <Link className="btn sm" href="/app">Open the app</Link>
           <button className="menubtn" aria-label="Open the menu" onClick={() => sheet.current?.showModal()}><Icon name="Menu" /></button>
@@ -70,7 +72,7 @@ export function LandingNav({ home = true }: { home?: boolean }) {
         <div className="sheetin">
           <div className="dhead"><h2>Product</h2><button className="iconbtn" aria-label="Close the menu" onClick={shut}><Icon name="Close" /></button></div>
           <ul>{products(shut)}</ul>
-          <div className="sheetlinks">{LINKS.map(([id, t]) => <To key={id} href={at(id)} onClick={shut}>{t}</To>)}<Link href="/legal" onClick={shut}>Legal</Link></div>
+          <div className="sheetlinks">{LINKS.map(([id, t]) => <To key={id} home={home} id={id} done={shut}>{t}</To>)}</div>
           <Link className="btn full" href="/app">Open the app</Link>
         </div>
       </dialog>

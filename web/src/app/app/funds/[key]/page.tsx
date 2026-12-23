@@ -7,12 +7,11 @@ import { useAccount, usePublicClient, useReadContract, useReadContracts } from "
 import type { PublicClient } from "viem";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
 import { FaucetButton } from "@/components/FaucetButton";
-import { PageHead } from "@/components/PageHead";
 import { Questions } from "@/components/Questions";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
 import { Emblem } from "@/components/Marks";
-import { AmountField, Choice, Drawing, Kv, Msg, Rosette, Skel, StatusTag, Tag } from "@/components/ui";
+import { AmountField, Choice, Drawing, Kv, Msg, Moonlight, Skel, StatusTag, Tag } from "@/components/ui";
 import { erc20Abi, registryAbi, routerAbi } from "@/lib/abi";
 import { Art } from "@/lib/art";
 import { deployment, explorer, fundByKey, isDeployed } from "@/lib/deployment";
@@ -59,7 +58,7 @@ export default function FundPage() {
   const [units, fee, price] = (buyable ? (quote.data ?? []) : []) as readonly bigint[];
 
   if (!fund) {
-    return <div className="gap"><PageHead title="Fund not found" /><div className="panel gap s"><p>This fund isn’t part of the testnet.</p><Link className="btn" href="/app/markets">See all funds</Link></div></div>;
+    return <div className="gap"><div className="panel gap s"><p>This fund isn’t part of the testnet.</p><Link className="btn" href="/app/markets">See all funds</Link></div></div>;
   }
 
   const meta = fundMeta(fund.key);
@@ -96,12 +95,11 @@ export default function FundPage() {
 
   return (
     <div className="gap">
-      <PageHead title={fund.name} />
       {isError && <Msg kind="err">Couldn’t read this fund from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2">
         <div className="gap">
           <div className="cert pcert"><div className="in">
-            <Rosette petals={meta.petals} width={0.4} rings={10} style={{ position: "absolute" }} />
+            <Moonlight />
             <div>
               <Emblem name={meta.emblem} size={56} />
               <p>{fund.market}. Licensed fund manager.</p>

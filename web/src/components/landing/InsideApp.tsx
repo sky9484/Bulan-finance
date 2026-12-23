@@ -6,22 +6,22 @@ import { Art } from "@/lib/art";
 import { Icon } from "../icons";
 import { Wordmark } from "../Logo";
 import { ProofCard } from "../ProofCard";
-import { Bar, Drawing, Kv, Rosette, StatusTag, Tag, type Status } from "../ui";
+import { Bar, Drawing, Kv, Moonlight, StatusTag, Tag, type Status } from "../ui";
 
 /* Pictures of the app with sample balances. Every one is marked "Sample", and unbuilt screens say Coming next. */
 const Box = ({ label, value, unit }: { label: string; value: string; unit?: string }) => <div className="field"><span>{label}</span><div className="inp"><span className="fake">{value}</span>{unit && <b>{unit}</b>}</div></div>;
-const Btn = ({ children, line, seal }: { children: ReactNode; line?: boolean; seal?: boolean }) => <span className={`btn full${line ? " line" : seal ? " seal" : ""}`}>{children}</span>;
+const Btn = ({ children, line }: { children: ReactNode; line?: boolean }) => <span className={`btn full${line ? " line" : ""}`}>{children}</span>;
 const Table = ({ head, rows }: { head: string[]; rows: ReactNode[][] }) => (
   <table className="stack"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j ? <td key={j} data-l={head[j]}>{c}</td> : <th key={j} scope="row">{c}</th>))}</tr>)}</tbody></table>
 );
 const Order = ({ vault }: { vault?: boolean }) => (
   <>
     <div className="g2">
-      <div className="cert pcert"><div className="in"><Rosette petals={vault ? 10 : 18} width={0.4} rings={10} style={{ position: "absolute" }} />
+      <div className="cert pcert"><div className="in"><Moonlight />
         <div><p>{vault ? "Conventional. Lends USDT on Venus." : "Shariah. Malaysia. Licensed fund manager."}</p><p className="d h34">{vault ? "Your share" : "Your certificate"}</p></div>
         <dl className="rowx"><div><dt>{vault ? "Your shares" : "Your units"}</dt><dd><Bar w={120} /></dd></div><div><dt>Worth</dt><dd><Bar w={104} /></dd></div><div><dt>{vault ? "Share price" : "Unit price"}</dt><dd className="num">{vault ? "1.0050" : "1.0240"}</dd></div></dl>
         <span className="btn"><Icon name="Eye" />Sign to reveal</span></div></div>
-      <div className="panel"><h2>{vault ? "Put USDT in, privately" : "Buy units, privately"}</h2><Box label="Amount" value="1,000" unit="USDT" /><Kv rows={[[vault ? "Shares, about" : "Units, about", vault ? "995.02" : "976.56"], ["Goes to", vault ? "Venus, in one deposit" : "The fund’s trustee"], ["The public sees", <Bar key="b" w={84} />]]} /><Btn seal><Icon name="Lock" />Seal and send</Btn></div>
+      <div className="panel"><h2>{vault ? "Put USDT in, privately" : "Buy units, privately"}</h2><Box label="Amount" value="1,000" unit="USDT" /><Kv rows={[[vault ? "Shares, about" : "Units, about", vault ? "995.02" : "976.56"], ["Goes to", vault ? "Venus, in one deposit" : "The fund’s trustee"], ["The public sees", <Bar key="b" w={84} />]]} /><Btn><Icon name="Lock" />Seal and send</Btn></div>
     </div>
     <div className="panel"><div className="flow">{([["seal", "Sealed here", "Your browser covers the amount."], ["batch", "Kept with others", "Orders wait for the cut-off."], ["total", "Only the total opens", "One payment goes out."], ["units", vault ? "Shares arrive" : "Units arrive", "Still sealed."]] as const).map(([a, b, c]) => <div key={a}><Drawing svg={Art.step[a]()} /><b>{b}</b><p>{c}</p></div>)}</div></div>
   </>
@@ -31,7 +31,7 @@ const SCREENS: Screen[] = [
   { id: "portfolio", tab: "Portfolio", nav: "/app", status: "Testnet", href: "/app", text: "Everything you hold, in one place.", view: () => (
     <>
       <div className="g2">
-        <div className="cert pcert"><div className="in"><Rosette petals={18} width={0.4} rings={10} style={{ position: "absolute" }} /><div><p>Everything you own, less what you owe</p><p className="big d"><Bar w={280} /></p></div>
+        <div className="cert pcert"><div className="in"><Moonlight /><div><p>Your total</p><p className="big d"><Bar w={280} /></p></div>
           <dl className="rowx"><div><dt>Funds and vault</dt><dd><Bar w={104} /></dd></div><div><dt>Saved</dt><dd className="num">$4,000.00</dd></div><div><dt>Owed</dt><dd className="num">$1,000.00</dd></div></dl><span className="btn"><Icon name="Eye" />Sign to reveal</span></div></div>
         <div className="panel"><h2>What the public sees</h2><Kv rows={[["You’re in", "2 funds and the vault"], ["Your amounts there", <Bar key="a" w={84} />], ["Saved on Venus", "$4,000.00"], ["Owed on Venus", "$1,000.00"]]} /></div>
       </div>
@@ -40,7 +40,7 @@ const SCREENS: Screen[] = [
   { id: "order", tab: "Private order", nav: "/app/markets", status: "Coming next", href: "/app/markets", text: "Pick an amount and seal it.", view: () => <Order /> },
   { id: "vault", tab: "Private vault", nav: "/app/vault", status: "Coming next", href: "/app/vault", text: "Earn on USDT with your share sealed.", view: () => <Order vault /> },
   { id: "certificates", tab: "Certificates", nav: "/app/certificates", status: "Coming next", href: "/app/certificates", text: "Prove you hold enough without saying how much.", view: () => (
-    <div className="g2"><div className="panel"><h2>Prove you hold enough</h2><p>You name a figure and a person. They get one answer, yes or no.</p><Box label="Fund" value="Shariah Income Fund" /><Box label="Holds at least" value="1,000" unit="USDT" /><Box label="Who can read the answer" value="Harbour Lettings" /><Btn seal><Icon name="Certificate" />Make the certificate</Btn></div><ProofCard /></div>) },
+    <div className="g2"><div className="panel"><h2>Prove you hold enough</h2><p>You name a figure and a person. They get one answer, yes or no.</p><Box label="Fund" value="Shariah Income Fund" /><Box label="Holds at least" value="1,000" unit="USDT" /><Box label="Who can read the answer" value="Harbour Lettings" /><Btn><Icon name="Certificate" />Make the certificate</Btn></div><ProofCard /></div>) },
   { id: "borrow", tab: "Borrow", nav: "/app/borrow", status: "Testnet", href: "/app/borrow", text: "See your limit before you sign.", view: () => (
     <div className="g2"><div className="cert"><div className="in"><h2 className="h28">Your limit</h2><div className="meter"><i style={{ width: "33%" }} /></div><p><b>33.3% used.</b> At 100%, Venus can sell part of your savings to repay the loan.</p><Kv rows={[["Savings you can put up", "$4,000.00"], ["Most Venus lets you owe", "$3,000.00"], ["You owe", "$1,000.00"]]} /></div></div><div className="panel"><h2>Borrow</h2><Box label="Amount" value="200" unit="USDT" /><Kv rows={[["Limit used after", "40.0%"]]} /><Btn><Icon name="Borrow" />Borrow it</Btn><Btn line>Repay instead</Btn></div></div>) },
   { id: "access", tab: "Access", nav: "/app/access", status: "Coming next", href: "/app/access", text: "Give an auditor a view with an end date.", view: () => (
@@ -69,7 +69,7 @@ export function InsideApp() {
         <div className="screen" inert aria-hidden="true">
           <div className="app">
             <div className="side"><span className="brand"><Wordmark size={34} /></span>{NAV.map((g) => <div key={g.title || "top"}>{g.title && <span className="navhead">{g.title}</span>}{g.items.map((n) => <span key={n.href} className={`it${n.href === s.nav ? " on" : ""}`}><Icon name={n.icon} />{n.label}</span>)}</div>)}</div>
-            <div className="mainp gap"><div className="bar1"><span className="d h34">{s.tab}</span><div><Tag>Sample</Tag><span className="wal"><Icon name="Wallet" />0x7a31…c9e4</span></div></div>{s.view()}</div>
+            <div className="page"><div className="top"><span className="d">{s.tab}</span><span className="searchbtn"><Icon name="Search" />Search or ask</span><span className="wal"><Icon name="Wallet" />0x7a31…c9e4</span></div><div className="mainp gap"><div className="intro"><p>{s.text}</p><span className="tags"><Tag>Sample</Tag></span></div>{s.view()}</div></div>
           </div>
         </div>
         <div className="stagefoot"><p><b>{s.tab}.</b> {s.text}</p><div><StatusTag s={s.status} /><Link className="btn" href={s.href}>Open this screen</Link></div></div>

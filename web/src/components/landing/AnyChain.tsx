@@ -13,9 +13,9 @@ const AMOUNT = 500;
 const Ic = ({ name }: { name: IconName }) => <span className="ic"><Icon name={name} /></span>;
 type Dest = { id: string; name: string; kind: string; href: string; get: (rate: string) => string; sees: string; pic: ReactNode };
 const DESTS: Dest[] = [
-  { id: "shariah", name: "Shariah Income Fund", kind: "Shariah", href: "/app/funds/shariah-income", get: () => "Fund units in your wallet", sees: "Your order, until orders are sealed", pic: <Emblem name="shariah" size={40} /> },
-  { id: "money", name: "Money Market Fund", kind: "Conventional", href: "/app/funds/money-market", get: () => "Fund units in your wallet", sees: "Your order, until orders are sealed", pic: <Emblem name="money" size={40} /> },
   { id: "vault", name: "Stablecoin Vault", kind: "Conventional", href: "/app/vault", get: () => "Vault shares in your wallet", sees: "Your deposit, until shares are sealed", pic: <Emblem name="vault" size={40} /> },
+  { id: "money", name: "Money Market Fund", kind: "Conventional", href: "/app/funds/money-market", get: () => "Fund units in your wallet", sees: "Your order, until orders are sealed", pic: <Emblem name="money" size={40} /> },
+  { id: "shariah", name: "Shariah Income Fund", kind: "Shariah", href: "/app/funds/shariah-income", get: () => "Fund units in your wallet", sees: "Your order, until orders are sealed", pic: <Emblem name="shariah" size={40} /> },
   { id: "save", name: "Save on Venus", kind: "Conventional", href: "/app/save", get: (r) => `A Venus receipt${r}`, sees: "Everything. Venus is public", pic: <Ic name="Save" /> },
   { id: "borrow", name: "Borrow", kind: "Conventional", href: "/app/borrow", get: () => "Up to 75% of what you save", sees: "Everything. Venus is public", pic: <Ic name="Borrow" /> },
 ];
@@ -23,7 +23,7 @@ const LOGO: Record<string, LogoName> = { Solana: "solana", Ethereum: "ethereum",
 
 export function AnyChain() {
   const [from, setFrom] = useState(0);
-  const [to, setTo] = useState("shariah");
+  const [to, setTo] = useState("vault");
   const quotes = [useQuote("sol-usdc", AMOUNT), useQuote("eth-usdc", AMOUNT), useQuote("tron-usdt", AMOUNT)];
   const rates = useVenusRates();
   const net = useRef<HTMLDivElement>(null);

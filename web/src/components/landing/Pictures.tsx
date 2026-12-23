@@ -1,5 +1,6 @@
 "use client";
-import { Rosette } from "../ui";
+import { Art } from "@/lib/art";
+import { Drawing } from "../ui";
 
-/* Drawn on both sides from code. Passing drawings from a server component would send each one twice. */
-export const Seal = () => <Rosette petals={18} width={0.7} rings={9} />;
+/** The moon stamp on a certificate. */
+export const Seal = () => <Drawing className="block" svg={Art.badge()} />;

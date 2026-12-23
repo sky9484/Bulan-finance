@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useReadContracts } from "wagmi";
 import { LiveStrip } from "@/components/LiveStrip";
-import { PageHead } from "@/components/PageHead";
 import { Emblem } from "@/components/Marks";
 import { Choice, Kv, Msg, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { erc20Abi } from "@/lib/abi";
@@ -17,7 +16,7 @@ import { useVault } from "@/lib/useVault";
 import { Compare } from "@/components/Compare";
 import { VENUS_ASSETS } from "@/lib/venus";
 
-const SHOW = [["all", "Everything"], ["shariah", "Shariah"], ["conv", "Conventional"]] as const;
+const SHOW = [["all", "Everything"], ["conv", "Conventional"], ["shariah", "Shariah"]] as const;
 
 export default function MarketsPage() {
   const [show, setShow] = useState<"all" | Shelf>("all");
@@ -27,14 +26,21 @@ export default function MarketsPage() {
   const supply = useReadContracts({ contracts: deployment.funds.map((f) => ({ address: f.share, abi: erc20Abi, functionName: "totalSupply" }) as const), query: { enabled: isDeployed } });
   return (
     <div className="gap">
-      <PageHead title="Markets" />
       <LiveStrip />
       <Choice label="Show" value={show} onChange={setShow} options={SHOW} />
       {isError && <Msg kind="err">Couldn’t read the funds from BNB Chain. We’ll keep trying.</Msg>}
-      {(["shariah", "conv"] as const).filter((x) => show === "all" || show === x).map((shelf) => (
+      {(["conv", "shariah"] as const).filter((x) => show === "all" || show === x).map((shelf) => (
         <section key={shelf}>
           <h2 className="h28">{SHELF[shelf]}</h2>
-          <div className="g3">
+          <div className="g3 fit">
+            {shelf === "conv" && (
+              <Link className="cert fund" href="/app/vault"><div className="in">
+                <Emblem name="vault" size={56} />
+                <span className="d h25">Stablecoin Vault</span><span className="note">One share that grows with interest.</span>
+                <span className="tags"><StatusTag s="Testnet" /><Tag>No fee</Tag></span>
+                <Kv rows={[["Venus pays today", <Value key="v" v={rates.data?.USDT.supply} loading={rates.isLoading}>{fmtPct(rates.data?.USDT.supply)} a year</Value>], ["Adding interest", <Value key="q" v={vault.quiet} loading={!vault.isError}>{vault.quiet ? "Not right now" : "Yes"}</Value>], ["In the vault", vault.total !== undefined ? `$${fmtAmount(vault.total, 18, 0)}` : "—"], ["Yours", vault.position !== undefined ? `$${fmtAmount(vault.position)}` : "—"]]} />
+              </div></Link>
+            )}
             {deployment.funds.map((f, i) => ({ f, i, m: fundMeta(f.key) })).filter((x) => x.m.shelf === shelf).map(({ f, i, m }) => {
               const s = funds.find((x) => x.key === f.key);
               const total = supply.data?.[i]?.result;
@@ -47,20 +53,13 @@ export default function MarketsPage() {
                 </div></Link>
               );
             })}
-            {shelf === "shariah" ? (
+            {shelf === "shariah" && (
               <div className="cert fund"><div className="in">
                 <Emblem name="shariah" size={56} />
                 <span className="d h25">Shariah Cash Vault</span><span className="note">Needs a licensed manager.</span>
                 <span className="tags"><StatusTag s="Planned" /></span>
                 <p>It would hold units of a Shariah money market fund instead of lending for interest. It opens after a manager and its Shariah adviser agree.</p>
               </div></div>
-            ) : (
-              <Link className="cert fund" href="/app/vault"><div className="in">
-                <Emblem name="vault" size={56} />
-                <span className="d h25">Stablecoin Vault</span><span className="note">One share that grows with interest.</span>
-                <span className="tags"><StatusTag s="Testnet" /><Tag>No fee</Tag></span>
-                <Kv rows={[["Venus pays today", <Value key="v" v={rates.data?.USDT.supply} loading={rates.isLoading}>{fmtPct(rates.data?.USDT.supply)} a year</Value>], ["Adding interest", <Value key="q" v={vault.quiet} loading={!vault.isError}>{vault.quiet ? "Not right now" : "Yes"}</Value>], ["In the vault", vault.total !== undefined ? `$${fmtAmount(vault.total, 18, 0)}` : "—"], ["Yours", vault.position !== undefined ? `$${fmtAmount(vault.position)}` : "—"]]} />
-              </div></Link>
             )}
           </div>
         </section>

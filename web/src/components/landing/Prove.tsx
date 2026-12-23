@@ -25,7 +25,7 @@ export function Prove() {
         <p>A bank statement shows everything. A certificate only says yes or no.</p>
         <div className="field"><span>Who’s asking?</span><Choice label="Who’s asking?" value={who} onChange={setWho} options={(Object.keys(ASKS) as Who[]).map((k) => [k, ASKS[k][0]] as const)} /></div>
         <div className="field"><label htmlFor="have" className="sh"><span>You hold</span><b className="num">{num(have)} USDT</b></label><input id="have" type="range" min={0} max={20_000} step={100} value={have} onChange={(e) => setHave(Number(e.target.value))} /></div>
-        <Link className="btn seal" href="/app/certificates"><Icon name="Certificate" />How certificates work</Link>
+        <Link className="btn" href="/app/certificates"><Icon name="Certificate" />How certificates work</Link>
       </div>
       <div className="papers" data-paper={paper}>
         <div className="flip"><Choice label="Which paper" value={paper} onChange={setPaper} options={[["old", "Bank statement"], ["new", "Certificate"]] as const} /></div>

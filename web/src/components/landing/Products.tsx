@@ -6,14 +6,16 @@ import { fmtPct } from "@/lib/format";
 import { useVault } from "@/lib/useVault";
 import { useVenusRates } from "@/lib/live";
 import { SHELF, type Shelf } from "@/lib/products";
+import { Icon } from "../icons";
 import { Emblem } from "../Marks";
 import { Choice, Drawing, StatusTag, Tag, type Status } from "../ui";
 
 const BOTH: Shelf[] = ["shariah", "conv"];
 type Good = { href: string; art: keyof typeof Art.icon; name: string; text: string; status: Status; shelves: Shelf[]; rate?: "vault" | "save"; badge?: ReactNode };
 const GOODS: Good[] = [
-  { href: "/app/markets", art: "funds", name: "Funds and bonds", text: "Run by licensed managers. You earn when the unit price rises.", status: "Testnet", shelves: BOTH, badge: <><Emblem name="shariah" size={38} /><Emblem name="money" size={38} /><Emblem name="bond" size={38} /></> },
-  { href: "/app/vault", art: "vault", name: "Stablecoin Vault", text: "One share that grows with interest. Take it out any time.", status: "Testnet", shelves: ["conv"], rate: "vault", badge: <Emblem name="vault" size={38} /> },
+  { href: "/app/markets", art: "funds", name: "Funds and bonds", text: "Run by licensed managers. You earn when the unit price rises.", status: "Testnet", shelves: BOTH, badge: <><Emblem name="shariah" size={34} /><Emblem name="money" size={34} /><Emblem name="bond" size={34} /></> },
+  { href: "/app/vault", art: "vault", name: "Stablecoin Vault", text: "One share that grows with interest. Take it out any time.", status: "Testnet", shelves: ["conv"], rate: "vault", badge: <Emblem name="vault" size={34} /> },
+  { href: "/app/yield", art: "yield", name: "Yield", text: "Fixed and floating rates across chains, side by side.", status: "Live rates", shelves: ["conv"], badge: <span className="ic"><Icon name="Yield" /></span> },
   { href: "/app/markets", art: "cash", name: "Shariah Cash Vault", text: "The simple vault, without interest.", status: "Planned", shelves: ["shariah"] },
   { href: "/app/save", art: "save", name: "Save", text: "Lend USDC or USDT on Venus.", status: "Testnet", shelves: ["conv"], rate: "save" },
   { href: "/app/borrow", art: "borrow", name: "Borrow", text: "Keep your savings and borrow against them.", status: "Testnet", shelves: ["conv"] },
@@ -38,9 +40,9 @@ export function Products() {
       <div className={`goods swipe n${goods.length}`}>{goods.map((g) => {
         const r = rate(g);
         return (
-          <Link key={g.name} className={`good ${g.shelves.length > 1 ? "both" : g.shelves[0]}`} href={g.href}>
+          <Link key={g.name} className="good" href={g.href}>
             <span className="pic"><Drawing svg={Art.icon[g.art]()} />{r && g.badge && pill(r)}</span>
-            <span className="tx">{g.badge && <span className="badges">{g.badge}</span>}<h3>{g.name}</h3><span>{g.text}{g.rate === "vault" && vault.quiet ? " No interest is being added right now." : ""}</span>{r && !g.badge && pill(r)}<span className="tags"><StatusTag s={g.status} />{g.shelves.map((x) => <Tag key={x} kind={x}>{SHELF[x]}</Tag>)}</span></span>
+            <span className="tx"><span className="top"><h3>{g.name}</h3>{g.badge && <span className="badges">{g.badge}</span>}</span><span>{g.text}{g.rate === "vault" && vault.quiet ? " No interest is being added right now." : ""}</span>{r && !g.badge && pill(r)}<span className="tags"><StatusTag s={g.status} />{g.shelves.map((x) => <Tag key={x} kind={x}>{SHELF[x]}</Tag>)}</span></span>
           </Link>
         );
       })}</div>

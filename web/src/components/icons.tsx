@@ -17,6 +17,10 @@ import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
 import { ListBulletsIcon } from "@phosphor-icons/react/dist/ssr/ListBullets";
 import { LockKeyIcon } from "@phosphor-icons/react/dist/ssr/LockKey";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
+import { PercentIcon } from "@phosphor-icons/react/dist/ssr/Percent";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
+import { SparkleIcon } from "@phosphor-icons/react/dist/ssr/Sparkle";
+import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
 import { PiggyBankIcon } from "@phosphor-icons/react/dist/ssr/PiggyBank";
 import { PlusCircleIcon } from "@phosphor-icons/react/dist/ssr/PlusCircle";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck";
@@ -31,6 +35,10 @@ import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 /** Phosphor icons, imported one file each so the page never loads the whole set. */
 const ICONS = {
   Portfolio: SquaresFourIcon,
+  Yield: PercentIcon,
+  Search: MagnifyingGlassIcon,
+  Ask: SparkleIcon,
+  Out: ArrowUpRightIcon,
   Markets: StorefrontIcon,
   Vault: VaultIcon,
   Stocks: ChartLineUpIcon,

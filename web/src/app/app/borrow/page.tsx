@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { approveStep, ASSET_OPTIONS, InterestNote, plain, PriceNote, units, usd, venusStep } from "@/components/venusParts";
-import { PageHead } from "@/components/PageHead";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
 import { AmountField, Cert, Choice, Kv, Msg, Value } from "@/components/ui";
@@ -62,7 +61,6 @@ export default function BorrowPage() {
 
   return (
     <div className="gap">
-      <PageHead title="Borrow" />
       {v.isError && <Msg kind="err">Couldn’t read your loan from Venus. We’ll keep trying.</Msg>}
       <div className="g2">
         <div className="gap">

@@ -1,7 +1,7 @@
 import { BRAND, SHORT } from "./brand";
 
 /** One set of answers for the page and for search engines. Each answer stands on its own and is true today. */
-export const UPDATED = { iso: "2026-12-23", text: "23 December 2026" };
+export const UPDATED = { iso: "2026-12-24", text: "24 December 2026" };
 
 export const OVERVIEW =
   `${BRAND} is a wallet app on BNB for holding fund units, saving stablecoins and borrowing against them. It runs on testnet today, with tokens that have no value. Fund units, vault shares and savings receipts stay in your own wallet.`;
@@ -21,15 +21,21 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "shariah", q: `Is ${BRAND} Shariah compliant?`, a: "Only some products are meant to be. A fund goes on the Shariah side when its licensed manager and Shariah adviser say so. The Stablecoin Vault, Save, Borrow and Loop involve interest, so they’re on the conventional side." },
   { id: "chains", q: "Can I add money from another chain?", a: `Not yet. ${BRAND} already shows live NEAR Intents quotes from Solana, Ethereum and Tron to USDT on BNB. Deposits open on mainnet, because NEAR Intents has no testnet.` },
   { id: "wallets", q: `Which wallets work with ${BRAND}?`, a: "MetaMask works, on BNB Smart Chain testnet. The app asks MetaMask to switch to that network for you. On a phone, open the site inside the MetaMask app. You also need a little free test BNB for network fees." },
+  { id: "why", q: "Why use Bulan instead of Pendle or Aave?", a: "Pendle fixes and trades rates, and Aave lends. Bulan shows those rates beside funds run by licensed managers, keeps Shariah and conventional apart, and is building sealed amounts. Use Pendle or Aave directly if a rate or a loan is all you need." },
+  { id: "fixed", q: "What is a fixed rate?", a: "You buy a token below its full value today, and it pays full value on a set date. The gap is your return, so you know it on day one. You can still lose money if the asset behind it fails, or if you sell early." },
+  { id: "rates", q: "Where do the rates on the Yield page come from?", a: "Fixed rates come from Pendle’s public market list. Floating rates come from DefiLlama. Both are read live, with the time shown. If a source doesn’t answer, the page says so and shows no number. Bulan doesn’t set any of these rates." },
   { id: "risk", q: "Can I lose money?", a: "Yes, once real money is involved. Fund prices can fall, lending rates change every day, and contracts can have faults. A loan that passes its limit can cost you part of your savings. No return is guaranteed." },
 ];
 
-/** Structured data, built only from the answers shown on the page. */
+/** Who we are, for search engines. The questions have their own block on the page that shows them. */
 export const structuredData = () => ({
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "Organization", "@id": "#org", name: "Move Labs", url: "https://earn.splashz.xyz" },
     { "@type": "WebApplication", name: BRAND, url: "https://earn.splashz.xyz", applicationCategory: "FinanceApplication", operatingSystem: "Web", description: OVERVIEW, publisher: { "@id": "#org" }, dateModified: UPDATED.iso },
-    { "@type": "FAQPage", dateModified: UPDATED.iso, mainEntity: FAQ.map((f) => ({ "@type": "Question", "@id": `#${f.id}`, name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ],
+});
+export const faqData = () => ({
+  "@context": "https://schema.org", "@type": "FAQPage", dateModified: UPDATED.iso,
+  mainEntity: FAQ.map((f) => ({ "@type": "Question", "@id": `#${f.id}`, name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
 });

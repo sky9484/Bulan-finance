@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, useReadContract } from "wagmi";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
-import { PageHead } from "@/components/PageHead";
+import { RatePeek } from "@/components/RatePeek";
 import { Icon, type IconName } from "@/components/icons";
-import { Kv, Msg, Rosette, Skel } from "@/components/ui";
+import { Kv, Msg, Moonlight, Skel } from "@/components/ui";
 import { units, usd } from "@/components/venusParts";
 import { erc20Abi } from "@/lib/abi";
 import { deployment, isDeployed } from "@/lib/deployment";
@@ -42,12 +42,11 @@ export default function PortfolioPage() {
 
   return (
     <div className="gap">
-      <PageHead title="Portfolio" />
       {failed && <Msg kind="err">Some balances couldn’t be read from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2">
         <div className="cert pcert"><div className="in">
-          <Rosette petals={18} width={0.4} rings={10} style={{ position: "absolute" }} />
-          <div><p>Everything you own, less what you owe</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
+          <Moonlight />
+          <div><p>Your total</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
           <dl className="rowx">
             <div><dt>In funds</dt><dd className="num">{show(inFunds)}</dd></div>
             <div><dt>In the vault</dt><dd className="num">{show(vault.position ?? 0n)}</dd></div>
@@ -66,6 +65,7 @@ export default function PortfolioPage() {
       </div>
       <nav className="act" aria-label="Quick actions">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Icon name={i} />{t}</Link>)}</nav>
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
+      <RatePeek />
       <section className="panel">
         <h2>What you hold</h2>
         <table className="stack">

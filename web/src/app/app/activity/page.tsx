@@ -1,6 +1,5 @@
 "use client";
 import { useAccount } from "wagmi";
-import { PageHead } from "@/components/PageHead";
 import { Msg, Skel } from "@/components/ui";
 import { explorer } from "@/lib/deployment";
 import { fmtAmount } from "@/lib/format";
@@ -12,7 +11,6 @@ export default function ActivityPage() {
   const since = q.since ? new Date(q.since * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
   return (
     <div className="gap">
-      <PageHead title="Activity" />
       <section className="panel">
         <div className="sh"><h2>Orders and vault moves</h2><button className="btn line sm" onClick={() => q.refetch()} disabled={q.isFetching}>{q.isFetching ? "Reading…" : "Refresh"}</button></div>
         {q.isError && <Msg kind="err">{q.error.message}</Msg>}

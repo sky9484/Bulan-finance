@@ -32,6 +32,7 @@ export function fmtUsdCompact(value: number | null | undefined): string {
 
 export function ago(unixSeconds: number, now = Date.now() / 1000): string {
   const d = Math.max(0, Math.floor(now - unixSeconds));
+  if (d < 15) return "just now";
   if (d < 60) return `${d}s ago`;
   if (d < 3600) return `${Math.floor(d / 60)} min ago`;
   if (d < 86400) return `${Math.floor(d / 3600)} h ago`;

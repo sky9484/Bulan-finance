@@ -5,13 +5,11 @@ import { Art } from "@/lib/art";
 export const Drawing = ({ svg, className = "", style }: { svg: string; className?: string; style?: CSSProperties }) => (
   <span className={`art ${className}`} style={style} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: svg }} />
 );
-/** The engraved pattern on every certificate. Each fund has its own number of petals. */
-export const Rosette = ({ petals, width, rings, color, style }: { petals: number; width?: number; rings?: number; color?: string; style?: CSSProperties }) => (
-  <Drawing svg={Art.flat(petals, color, width, rings)} className="block" style={style} />
-);
+/** The moon in the corner of the dark cards. */
+export const Moonlight = () => <Drawing className="block moonlight" svg={Art.glow()} />;
 
 /** Status words mean one thing everywhere: Testnet works now, Coming next is being built, Planned needs a partner first. */
-export type Status = "Testnet" | "Live quotes" | "Live prices" | "Coming next" | "Planned";
+export type Status = "Testnet" | "Live quotes" | "Live prices" | "Live rates" | "Coming next" | "Planned";
 export const StatusTag = ({ s }: { s: Status }) => <span className={`tag ${s === "Coming next" || s === "Planned" ? "next" : "on"}`}>{s}</span>;
 export const Tag = ({ children, kind = "" }: { children: ReactNode; kind?: string }) => <span className={`tag ${kind}`}>{children}</span>;
 

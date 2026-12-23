@@ -6,9 +6,9 @@ import { Emblem } from "../Marks";
 import { Drawing } from "../ui";
 
 const FIRST = [
-  { key: "shariah-income", emblem: "shariah", short: "Shariah", name: "Shariah Income Fund", kind: "Shariah. Malaysia", petals: 18 },
-  { key: "money-market", emblem: "money", short: "Money market", name: "Money Market Fund", kind: "Conventional. Malaysia", petals: 12 },
-  { key: "govt-bond", emblem: "bond", short: "Government bond", name: "Government Bond Fund", kind: "Conventional. Indonesia", petals: 8 },
+  { key: "shariah-income", emblem: "shariah", short: "Shariah", name: "Shariah Income Fund", kind: "Shariah. Malaysia" },
+  { key: "money-market", emblem: "money", short: "Money market", name: "Money Market Fund", kind: "Conventional. Malaysia" },
+  { key: "govt-bond", emblem: "bond", short: "Government bond", name: "Government Bond Fund", kind: "Conventional. Indonesia" },
 ] as const;
 const STEPS = [["Connect MetaMask", "No sign-up"], ["Get free test tokens", "They have no value"], ["Buy your first units", "Straight to your wallet"]];
 
@@ -25,7 +25,7 @@ export function FirstCertificate() {
           <ol className="starts">{STEPS.map(([a, b], i) => <li key={a}><i>{i + 1}</i><span><b>{a}</b><small>{b}</small></span></li>)}</ol>
           <Link className="btn" href={`/app/funds/${f.key}`}>Open the {f.name}</Link>
         </div>
-        <figure><Drawing svg={Art.first(f.name, f.kind, f.petals)} /></figure>
+        <figure><Drawing svg={Art.first(f.name, f.kind)} /></figure>
       </div>
     </section>
   );

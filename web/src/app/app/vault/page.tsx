@@ -5,14 +5,13 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { Compare } from "@/components/Compare";
 import { FaucetButton } from "@/components/FaucetButton";
-import { PageHead } from "@/components/PageHead";
 import { Questions } from "@/components/Questions";
 import { RateChart } from "@/components/RateChart";
 import { TxNote } from "@/components/TxNote";
 import { VaultTour } from "@/components/VaultTour";
 import { Icon } from "@/components/icons";
 import { Emblem } from "@/components/Marks";
-import { AmountField, Choice, Kv, Msg, Rosette, Skel, StatusTag, Tag, Value } from "@/components/ui";
+import { AmountField, Choice, Kv, Msg, Moonlight, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { erc20Abi, vaultAbi } from "@/lib/abi";
 import { deployment, explorer } from "@/lib/deployment";
 import { fmtAmount, fmtPct, parseAmount, shortAddr } from "@/lib/format";
@@ -59,12 +58,11 @@ export default function VaultPage() {
 
   return (
     <div className="gap">
-      <PageHead title="Stablecoin Vault" />
       {v.isError && <Msg kind="err">Couldn’t read the vault from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2">
         <div className="gap">
           <div className="cert pcert"><div className="in">
-            <Rosette petals={10} width={0.4} rings={10} style={{ position: "absolute" }} />
+            <Moonlight />
             <div>
               <Emblem name="vault" size={56} />
               <p>Your money in the vault</p>

@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { FaucetButton } from "@/components/FaucetButton";
-import { PageHead } from "@/components/PageHead";
 import { AmountField, Drawing, Kv, Msg, Skel, StatusTag } from "@/components/ui";
 import { TestTokenButton } from "@/components/venusParts";
 import { Art } from "@/lib/art";
@@ -23,7 +22,6 @@ export default function AddPage() {
 
   return (
     <div className="gap">
-      <PageHead title="Add money" />
       <div className="g2">
         <section className="panel gap s">
           <div className="sh"><h2>From another chain</h2><StatusTag s="Live quotes" /></div>

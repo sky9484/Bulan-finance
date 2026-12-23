@@ -11,19 +11,16 @@ import { Prove } from "./Prove";
 import { Settle } from "./Settle";
 import { StepRail } from "./StepRail";
 import { TryOrder } from "./TryOrder";
-import { WhoReads } from "./WhoReads";
+import { Why } from "./Why";
 import { Icon, type IconName } from "../icons";
 import { Tech } from "../Marks";
-import { Questions } from "../Questions";
 import { Tag } from "../ui";
 import { VaultTour } from "../VaultTour";
-import { SHORT } from "@/lib/brand";
-import { FAQ } from "@/lib/faq";
 
 const THREE: [IconName, string, string, string][] = [
-  ["Wallet", "Your own wallet", "We never hold your money.", "#jobs"],
+  ["Wallet", "Your own wallet", "We never hold your money.", "/questions#jobs"],
   ["Lock", "Sealed amounts", "Coming next, with Zama.", "#try"],
-  ["Bank", "Licensed managers", "Every real fund needs one.", "#jobs"],
+  ["Bank", "Licensed managers", "Every real fund needs one.", "/questions#jobs"],
 ];
 const STEPS = [
   ["Seal", "In your browser"],
@@ -32,13 +29,6 @@ const STEPS = [
   ["Pay once", "To the fund’s trustee"],
   ["Get your units", "Still sealed"],
 ];
-const JOBS: [IconName, string, string][] = [
-  ["Wallet", "You", "Keep the keys. Sign every move."],
-  ["Manager", "Fund manager", "Licensed. Runs the fund."],
-  ["Bank", "Trustee", "Keeps the fund’s assets."],
-  ["Tools", SHORT, "Writes the software. Holds nothing."],
-];
-const FIRST_ASKED = ["real-money", "custody", "privacy", "shariah", "risk"];
 
 export function Landing() {
   return (
@@ -54,7 +44,7 @@ export function Landing() {
             <div className="cta"><Link className="btn" href="/app">Open the app</Link><a className="btn line" href="#try">Try a private order</a></div>
           </div>
           <HeroArt />
-          <ul className="three swipe">{THREE.map(([i, a, b, to]) => <li key={a}><a href={to}><span className="ic"><Icon name={i} /></span><span><b>{a}</b><small>{b}</small></span></a></li>)}</ul>
+          <ul className="three swipe">{THREE.map(([i, a, b, to]) => { const In = to.startsWith("#") ? "a" : Link; return <li key={a}><In href={to}><span className="ic"><Icon name={i} /></span><span><b>{a}</b><small>{b}</small></span></In></li>; })}</ul>
           <div className="built">
             <p><span>Built with</span><Tech name="bnb" /><Tech name="venus" /><Tech name="near" /></p>
             <p><span>Coming next</span><Tech name="zama" /><Tech name="pancake" /></p>
@@ -94,23 +84,11 @@ export function Landing() {
           <div className="slab"><VaultTour /></div>
         </div></section>
 
-        <section className="band white" id="products"><div className="wrap"><Products /></div></section>
+        <section className="band dark deep" id="products"><div className="wrap"><Products /></div></section>
 
         <section className="band white" id="prove"><div className="wrap"><Prove /></div></section>
 
-        <section className="band leaf" id="privacy"><div className="wrap">
-          <div className="head"><h2>Who can read what</h2><p>This starts with private orders. Until then, testnet orders are public.</p></div>
-          <WhoReads />
-          <ul className="jobs swipe" id="jobs">{JOBS.map(([i, a, b]) => <li key={a}><span className="ic"><Icon name={i} /></span><div><h3>{a}</h3><p>{b}</p></div></li>)}</ul>
-        </div></section>
-
-        <section className="band white" id="faq"><div className="wrap faq">
-          <div><h2>Questions people ask first</h2></div>
-          <div>
-            <Questions ids={FIRST_ASKED} open anchors />
-            <details className="rest"><summary>{FAQ.length - FIRST_ASKED.length} more questions</summary><Questions ids={FAQ.map((f) => f.id).filter((id) => !FIRST_ASKED.includes(id))} anchors /></details>
-          </div>
-        </div></section>
+        <section className="band leaf" id="why"><div className="wrap"><Why /></div></section>
       </main>
 
       <div className="last dark deep"><FirstCertificate /><Foot /></div>
