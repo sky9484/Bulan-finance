@@ -8,7 +8,8 @@ Covers the shorter landing page, the full moon, the questions page, the new app 
 |---|---|---|
 | Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 74 passing (27 new), no errors |
 | Funds and vault | Test wallet pressing the real buttons on the finished build, against a local copy of BNB testnet | 14 of 14 steps |
-| Save, borrow, repay, loop, unwind | Same | 12 of 12 steps |
+| **Real MetaMask on the real testnet** | A person: connect, get 10,000 test USDT, approve, put 2,000 in the vault, take 400 out. Then read back from the chain | 4 of 4 transactions succeeded. 8,400 in the wallet and 1,600 in the vault. The approval was for the exact amount, with nothing left over. Portfolio, vault and Activity show the same |
+| Save, borrow, repay, loop, unwind | Same local copy | 12 of 12 steps |
 | Yield, search and the assistant | Every tab, sort, chain filter, a live quote, the Shariah switch, keyboard search, five questions, at 1440 and 390 px | 34 of 34 at each size |
 | Every landing control, and the questions page | Finished build at 1440 and 390 px | 38 of 38 and 41 of 41 |
 | Landing menu | Mouse, keyboard, phone sheet, links from other pages | 12 of 12 |
@@ -31,7 +32,7 @@ The landing page is now about 930 words and 10 screens at 1440×900.
 ## Not tested
 
 - **The AI answers.** No `ANTHROPIC_API_KEY` was available. Only the answers from our own list were checked, and what the page does without a key.
-- Real MetaMask, and any signed transaction on the real testnet.
+- With real MetaMask: buying or withdrawing a fund (paused until new prices are posted), Save, Borrow and Loop, declining a request, and switching from the wrong network.
 - Safari, Firefox and a real phone. All checks used Chromium.
 
 ## Residual risk
