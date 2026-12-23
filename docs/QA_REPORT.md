@@ -1,3 +1,48 @@
+# QA report · Halal check, Multiply, Pools and the double save · 24 Dec 2026, evening
+
+Covers the first real MetaMask test of Save and Borrow, the bug it found, and four new parts: Halal check, Multiply, Pools and small stock amounts. No contract changed.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 107 passing (33 new), no errors |
+| **Real MetaMask on the real testnet: Save and Borrow** | A person saved test USDC and borrowed 50 test USDT. Then read back from the chain | The loan is right. The save went through twice, 1,000 instead of 500. That was our bug, below |
+| The double save, after the fix | A test wallet that keeps requests open, like MetaMask, on a local copy of BNB testnet: page reload, second tab, leaving and coming back | 9 of 9, 9 of 9 and 6 of 6. One save each time |
+| Halal check against the official page | Every coin's status, meeting and date compared with sc.com.my/digital-assets, read fresh | All 23 coins match. No coin has a ruling the council didn't give. 23 of 23 checks at 1440 and 390 px |
+| Multiply, Pools, Stocks | Figures on screen compared with the same sums done separately, plus every filter, sort and link | 35 of 35 at 1440 px and at 390 px |
+| SpaceX price | New price contract read on BNB, against CoinGecko | $157.06 and $155.90, 0.7% apart |
+| Funds and vault, then save, borrow, repay, loop, unwind | Real buttons on a local copy of BNB testnet | 14 of 14 and 12 of 12 |
+| Yield, search, assistant | 1440 and 390 px | 34 of 34 at each size |
+| Landing page controls and questions | 1440 and 390 px | 38 of 38 and 41 of 41 |
+| All 20 app pages: errors, contrast, touch sizes, sideways scroll | 1440 and 390 px, and the new ones at 360 px | Pass |
+| Posting fund prices | The real script, on a local copy | All three funds could be bought again afterwards |
+
+## Found and fixed during these checks
+
+- **One save could become two.** MetaMask keeps a request open while our page reloads or a second tab asks again. Our app forgot it, so pressing Save queued a second copy. The app now remembers it, says so, and sends nothing until the first is answered.
+- **A failed transaction said "Nothing moved", which made trying again natural.** It now says to check the balance first.
+- **"BNB Chain refused this: Error."** told nobody anything. The app now shows the contract's own reason, and reads the wallet again.
+- **The price scripts would have stopped on a fresh clone**, because the folder with the addresses isn't in git. They now fall back to the copy the website uses.
+- **"Link my wallet" was read as the coin LINK** in a Shariah question. Tickers that are everyday words now count only in capitals.
+- **A new wallet saw the buying form for a moment** before the page knew it still had to pass the demo check. The page now waits.
+
+## Not tested
+
+- **The AI answers.** No `ANTHROPIC_API_KEY` was available.
+- With real MetaMask: the fix for the double save, buying a fund (paused until new prices are posted), the practice loop, declining a request, and the wrong network.
+- Safari, Firefox and a real phone.
+
+## Residual risk
+
+- **Rulings can change.** The list is a dated copy. Compare it with the official page before every release.
+- **Halal check covers Malaysia's council only.** Other councils and scholars can disagree, and the page says so.
+- **Pools and Multiply depend on free public lists** from PancakeSwap, Venus, Lista and DefiLlama. If one is down for long, the page says so and leaves its numbers out.
+- **Multiply doesn't count the cost of swapping**, and the page says so.
+- Points from the earlier reports still stand: logo approval, Terms and Privacy Policy, unaudited contracts.
+
+---
+
 # QA report · Yield, the assistant and the glass app · 24 Dec 2026
 
 Covers the shorter landing page, the full moon, the questions page, the new app frame, the Yield screen, search and the assistant. No contract changed.

@@ -1,6 +1,6 @@
 # Bulan Finance · by Move Labs
 
-Shariah and conventional funds, bonds, a stablecoin vault, saving and borrowing in one app, held in your own wallet on **BNB Smart Chain**. This repo is the testnet build behind `earn.splashz.xyz`.
+A bridge between two pairs of worlds: **Shariah and conventional**, and **licensed funds and DeFi**. One app, held in your own wallet on **BNB Smart Chain**. This repo is the testnet build behind `earn.splashz.xyz`.
 
 ```
 contracts/   Solidity 0.8.24 · Hardhat · OpenZeppelin 5   (27 tests)
@@ -15,7 +15,11 @@ docs/        CEO review, build prompt, QA report
 | Fund subscribe → units → redeem → settle | Real contracts on BSC testnet. NAV is EIP-712 signed by the manager key. **Fund NAVs are demo values posted by us, not real manager data.** |
 | Non-custody | Subscriptions go straight from the investor to the trustee. The router's own stablecoin balance is always zero (tested). |
 | Stablecoin vault | Real ERC-4626 on testnet. A keeper copies the **live Venus USDT APY** from DefiLlama on-chain and pays matching test yield. When the keeper hasn't run for two days, the app says no interest is being added. |
-| Save, Borrow, Loop | Real Venus Core Pool contracts on testnet, straight from the user's wallet. The rates shown are Venus mainnet's. |
+| Halal check | The Shariah status of a coin is only ever the ruling of the Shariah Advisory Council, Securities Commission Malaysia, with its meeting and date (checked 24 Dec 2026). **We give no ruling of our own**, and the AI is never asked for one. Prices from CoinGecko. |
+| Multiply | Pairs and rates are live **mainnet** numbers from Venus, Lista and DefiLlama, with the loan's cost taken off. A same-coin USDC loop works on testnet. **One-click Multiply isn't built.** Its Shariah side, without a loan, is **planned**. |
+| Pools | Live **mainnet** numbers from PancakeSwap's public list, limited to coins we know by contract address. The "what if the price moves" figures are worked out here. **Adding money isn't built.** |
+| Bitcoin ETF | **Planned.** It needs an agreement with a licensed manager. |
+| Save, Borrow | Real Venus Core Pool contracts on testnet, straight from the user's wallet. The rates shown are Venus mainnet's. |
 | Money from other chains | Real NEAR Intents mainnet **quotes** (`dry: true`). There's no NEAR Intents testnet, so no deposit address is ever made. |
 | Roles on testnet | One of our own wallets plays the fund manager and the trustee. Real funds need a licensed manager and an independent trustee. |
 | Private orders, certificates, swap, manager desk | **Coming next.** The screens are labelled samples. No Zama contract exists in this repo yet. |
@@ -46,7 +50,7 @@ Then run these in order, all against BSC testnet:
 |---|---|---|
 | 1 | `npm run deploy:testnet` | Deploys all 12 contracts and writes `deployments/bscTestnet.json` and `web/src/config/deployment.bscTestnet.json` (addresses, `deployBlock`, `explorer`, constructor args). |
 | 2 | `npm run verify:testnet` | Verifies every contract on BscScan from the `verify` block in the deployment file. Skips ones already verified. |
-| 3 | `FUND=money-market NAV=1.0004 npm run post-nav` | Signs and posts a fresh NAV for one fund. Repeat per fund. Orders pause when a NAV is older than 7 days, so run it daily. |
+| 3 | `FUND=money-market NAV=1.0004 npm run post-nav` | Signs and posts a fresh NAV for one fund. Repeat per fund. Orders pause when a NAV is older than 7 days, so run it daily. In PowerShell: `$env:FUND="money-market"; $env:NAV="1.0004"; npm run post-nav`. On a fresh clone the scripts read the addresses from `web/src/config/`. |
 | 4 | `npm run keeper` | Copies the live Venus USDT APY on-chain and pays one hour of yield into the vault. Run it hourly from cron. |
 | 5 | `ORDER=0x… FUND=money-market npm run settle` | The trustee approves the payout and settles one pending redemption at the current NAV. Prints the payout. |
 
