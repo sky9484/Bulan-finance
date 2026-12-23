@@ -2,7 +2,7 @@
  * Atlas Oracle (CoinMarketCap-backed successor to Binance Oracle) — on-chain prices for bStocks on
  * BNB Chain MAINNET. SingleFeed contracts are Chainlink AggregatorV3-compatible, 18 decimals.
  * Addresses: lista-dao/lista-new-contracts script/oracle/deployAtlasOracleAdaptors.sol.
- * Verified live by browser eth_call on 26 Nov 2026 (AAPLb $355.66 vs CoinGecko $356.07).
+ * Verified live by browser eth_call on 26 Nov 2026 (AAPLb $355.66 vs CoinGecko $356.07). SPCXB added 24 Dec 2026.
  *
  * IMPORTANT: most feeds are in whitelist mode. Plain eth_calls (EOA-style, no contract in between)
  * are allowed; calls routed through a contract — Multicall3 or any of our testnet contracts — are not.
@@ -21,6 +21,7 @@ export const ATLAS_FEEDS: Record<string, { symbol: string; feed: Address }> = {
   AMZN: { symbol: "AMZNB/USD", feed: "0x7fCB7E7731B4D31eCc5603EC080827094A595eD5" },
   GOOGL: { symbol: "GOOGLB/USD", feed: "0x2FcEafD81a4dBDa2409B6fe5ce2afFe3cD46eDbC" },
   META: { symbol: "METAB/USD", feed: "0xD53300F42830552D826244fc17a6A0a4a95980A6" },
+  SPCX: { symbol: "SPCXB/USD", feed: "0xCf5D24C987caCD4155C83aBB95fA86951D3832f9" },
   CRCL: { symbol: "CRCLB/USD", feed: "0x3Fe4Ad1BBb3ad138AA7d8a63a9A2984eC9641064" },
   COIN: { symbol: "COINB/USD", feed: "0x758aB25F2Db37AAE2CC09D5542B2C69b5fC70E61" },
   SPY: { symbol: "SPYB/USD", feed: "0xCda6d5cE036AC0D6A387A377062EBd18Dd531177" },

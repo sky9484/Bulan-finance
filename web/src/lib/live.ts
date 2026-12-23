@@ -4,6 +4,9 @@ import { MARKETS, summarizeChart, unavailable, type MarketYield } from "./yields
 import type { RatePoint } from "./yields";
 import type { FixedQuote, FixedResult } from "./fixed";
 import type { FloatingResult } from "./floating";
+import { COINS, parseCoins } from "./halal";
+import type { MultiplyResult } from "./multiply";
+import type { PoolsResult } from "./pools";
 import { cgSimplePrice, parseAssets, parseStocks, STOCKS, ASSETS, type Quote } from "./stocks";
 import { createPublicClient, fallback as viemFallback, http as viemHttp } from "viem";
 import { bsc } from "viem/chains";
@@ -150,6 +153,9 @@ const list = async <T,>(url: string): Promise<T> => {
 };
 export const useFixed = (enabled = true) => useQuery({ queryKey: ["fixed"], enabled, queryFn: () => list<FixedResult>("/api/fixed"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const useFloating = (enabled = true) => useQuery({ queryKey: ["floating"], enabled, queryFn: () => list<FloatingResult>("/api/floating"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+export const useCoins = () => useQuery({ queryKey: ["coins"], queryFn: () => loadPrices("/api/coins", COINS.map((c) => c.cg), parseCoins), refetchInterval: 60_000 });
+export const usePools = () => useQuery({ queryKey: ["pools"], queryFn: () => list<PoolsResult>("/api/pools"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+export const useMultiply = () => useQuery({ queryKey: ["multiply"], queryFn: () => list<MultiplyResult>("/api/multiply"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const useFixedQuote = (id: string | null, amount: number) =>
   useQuery({
     queryKey: ["fixed-quote", id, amount],

@@ -9,6 +9,7 @@ import { FAQ } from "@/lib/faq";
 import { fmtPct } from "@/lib/format";
 import { useFixed, useFloating } from "@/lib/live";
 import { SCREENS } from "@/lib/nav";
+import { COINS, statusOf } from "@/lib/halal";
 import { STOCKS } from "@/lib/stocks";
 import { Icon, type IconName } from "./icons";
 
@@ -41,6 +42,7 @@ export function Search() {
       ...(fixed.data?.markets ?? []).map((m): Hit => ({ key: m.id, group: "Fixed rates", icon: "Yield", title: m.name, sub: `${m.by} on ${m.chain}, until ${day(m.ends)}`, end: fmtPct(m.fixed), go: to(`/app/yield?m=${m.id}`) })),
       ...(floating.data?.pools ?? []).map((p): Hit => ({ key: p.id, group: "Floating rates", icon: "Yield", title: `${p.where} ${p.symbol}`, sub: `On ${p.chain}${p.note ? `, ${p.note}` : ""}`, end: fmtPct(p.rate), go: to("/app/yield?tab=floating") })),
       ...STOCKS.map((s): Hit => ({ key: s.ticker, group: "Stocks", icon: "Stocks", title: s.ticker, sub: s.name, go: to("/app/stocks") })),
+      ...COINS.map((c): Hit => ({ key: `h-${c.sym}`, group: "Halal check", icon: "Halal", title: c.sym, sub: c.name, end: statusOf(c), go: to("/app/halal") })),
       ...FAQ.map((f): Hit => ({ key: `q-${f.id}`, group: "Questions", icon: "Info", title: f.q, sub: "", go: () => { close(false); openAsk({ q: f.q, a: f.a }); } })),
     ];
     const want = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -51,7 +53,7 @@ export function Search() {
       for (const w of want) { const x = t.startsWith(w) ? 5 : new RegExp(`\\b${w.replace(/[^\p{L}\p{N}]/gu, "")}`, "u").test(t) ? 4 : t.includes(w) ? 3 : s.includes(w) ? 1 : 0; if (!x) return { h, score: 0 }; score += x; }
       return { h, score };
     }).filter((x) => x.score > 0);
-    const order = ["Screens", "Funds", "Fixed rates", "Floating rates", "Stocks", "Questions"];
+    const order = ["Screens", "Funds", "Fixed rates", "Floating rates", "Stocks", "Halal check", "Questions"];
     const top = scored.sort((a, b) => b.score - a.score).slice(0, 14).map((x) => x.h);
     const found = order.flatMap((g) => top.filter((h) => h.group === g).slice(0, 5));
     return [...found, { key: "ask", group: "Assistant", icon: "Ask", title: `Ask ${SHORT}: “${q.trim().slice(0, 80)}”`, sub: "", go: () => { const text = q.trim(); close(false); openAsk({ q: text }); } } as Hit];

@@ -40,7 +40,7 @@ export function Landing() {
           <div className="say">
             <Tag>BNB testnet</Tag>
             <h1>Earn in private.</h1>
-            <p className="lead">Shariah and conventional funds, in your own wallet.</p>
+            <p className="lead">Shariah or conventional. Licensed funds or DeFi. One wallet, yours.</p>
             <div className="cta"><Link className="btn" href="/app">Open the app</Link><a className="btn line" href="#try">Try a private order</a></div>
           </div>
           <HeroArt />

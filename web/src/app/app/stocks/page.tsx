@@ -4,7 +4,7 @@ import { useOnchainStocks, useStocks } from "@/lib/live";
 import { reconcile, type PriceCheck } from "@/lib/atlas";
 import { ago } from "@/lib/format";
 import { Flash } from "@/components/motion";
-import { AmountField, Kv, Skel } from "@/components/ui";
+import { AmountField, Choice, Kv, Skel } from "@/components/ui";
 
 const CHECK: Record<PriceCheck, { label: string; kind: string; hint: string }> = {
   verified: { label: "Agrees", kind: "on", hint: "The two prices are within 1% of each other." },
@@ -20,7 +20,7 @@ export default function StocksPage() {
   const atlas = useOnchainStocks();
   const cg = useStocks();
   const [pick, setPick] = useState("AAPL");
-  const [usdt, setUsdt] = useState("");
+  const [usdt, setUsdt] = useState("10");
 
   const rows = useMemo(
     () =>
@@ -60,15 +60,16 @@ export default function StocksPage() {
         </section>
         <section className="panel gap s">
           <h2>Order preview: {pick}</h2>
+          <Choice label="Quick amounts" value={usdt} onChange={setUsdt} options={[["5", "$5"], ["10", "$10"], ["50", "$50"]] as const} />
           <AmountField id="usdt" label="You pay" unit="USDT" value={usdt} onChange={setUsdt} />
           <Kv rows={[
             ["Price we’d use, on chain", usd(recordPrice)],
             ["Price check", r ? CHECK[r.status].label : "—"],
-            ["Tokens you’d get, about", est !== null ? est.toFixed(6) : "—"],
+            ["Part of a share you’d get, about", est !== null ? est.toFixed(6) : "—"],
             !!r?.on && ["Price contract", <a key="f" href={`https://bscscan.com/address/${r.on.feed}`} target="_blank" rel="noreferrer">{r.on.symbol} on BscScan</a>],
           ]} />
           <button className="btn full" disabled>Orders need a licensed partner</button>
-          <p className="note">Tokenized stocks are securities. Even with a partner, an order is quoted only while the price check passes.</p>
+          <p className="note">You don’t need a whole share. The partner sets the smallest order and which countries can buy, because tokenized stocks are securities. An order is quoted only while the price check passes.</p>
         </section>
       </div>
     </div>

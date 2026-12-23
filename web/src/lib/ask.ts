@@ -2,6 +2,7 @@ import { FAQ } from "./faq";
 import { highestFixed, justListed, type FixedMarket } from "./fixed";
 import type { FloatingPool } from "./floating";
 import { fmtPct, fmtUsdCompact } from "./format";
+import { coinAsked, statusAnswer } from "./halal";
 import { NAV } from "./nav";
 
 export type Turn = { role: "user" | "assistant"; text: string };
@@ -20,6 +21,8 @@ const words = (s: string) => s.toLowerCase().replace(/[’']s\b/g, "").split(/[^
 
 /** Our own answers, for when the AI is off or busy. They come from the question list, the screen list and live rates, never from a guess. */
 export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?: FloatingPool[] }): Reply {
+  const coin = coinAsked(q);
+  if (coin) return { text: statusAnswer(coin), links: [{ label: "Open Halal check", href: "/app/halal" }] };
   const s = q.toLowerCase();
   const yieldLink = { label: "Open Yield", href: "/app/yield" };
   const best = /\b(highest|best|top|most|biggest|better)\b/.test(s);

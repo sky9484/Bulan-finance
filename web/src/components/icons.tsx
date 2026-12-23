@@ -27,6 +27,8 @@ import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck";
 import { SquaresFourIcon } from "@phosphor-icons/react/dist/ssr/SquaresFour";
 import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr/Storefront";
 import { SwapIcon } from "@phosphor-icons/react/dist/ssr/Swap";
+import { MoonStarsIcon } from "@phosphor-icons/react/dist/ssr/MoonStars";
+import { DropHalfBottomIcon } from "@phosphor-icons/react/dist/ssr/DropHalfBottom";
 import { VaultIcon } from "@phosphor-icons/react/dist/ssr/Vault";
 import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
 import { WarningIcon } from "@phosphor-icons/react/dist/ssr/Warning";
@@ -47,6 +49,8 @@ const ICONS = {
   Save: PiggyBankIcon,
   Borrow: HandCoinsIcon,
   Loop: ArrowsClockwiseIcon,
+  Pools: DropHalfBottomIcon,
+  Halal: MoonStarsIcon,
   Swap: SwapIcon,
   Activity: ListBulletsIcon,
   Key: KeyIcon,

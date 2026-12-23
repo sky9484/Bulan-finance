@@ -10,6 +10,7 @@ export const STOCKS = [
   { ticker: "AMZN", name: "Amazon", cg: "amazon-xstock" },
   { ticker: "GOOGL", name: "Alphabet", cg: "alphabet-xstock" },
   { ticker: "META", name: "Meta", cg: "meta-xstock" },
+  { ticker: "SPCX", name: "SpaceX", cg: "spacex-xstocks" },
   { ticker: "CRCL", name: "Circle", cg: "circle-xstock" },
   { ticker: "COIN", name: "Coinbase", cg: "coinbase-xstock" },
   { ticker: "SPY", name: "S&P 500 ETF", cg: "sp500-xstock" },

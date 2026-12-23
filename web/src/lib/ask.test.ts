@@ -33,6 +33,13 @@ describe("our own answers", () => {
     expect(quickAnswer("can i lose money", live).text).toContain("No return is guaranteed");
     expect(quickAnswer("is it shariah compliant?", live).text).toContain("Shariah adviser");
   });
+  it("answers a coin's Shariah status from the official list, never from a guess", () => {
+    expect(quickAnswer("Is Solana halal?", live).text).toMatch(/Solana \(SOL\) is Shariah-compliant.*264th meeting, 12 Jan 2023/);
+    expect(quickAnswer("is bitcoin cash halal", live).text).toContain("Bitcoin Cash (BCH)");
+    expect(quickAnswer("is BNB haram?", live).text).toMatch(/No official ruling names BNB.*isn’t a yes or a no/);
+    for (const q of ["is it shariah compliant to link my wallet?", "is there a halal cafe near me", "what does shariah mean"]) expect(quickAnswer(q, live).links[0]?.href).not.toBe("/app/halal");
+    expect(quickAnswer("Is LINK halal?", live).text).toContain("Chainlink (LINK)");
+  });
   it("admits it doesn't know", () => expect(quickAnswer("xqzz", live).text).toContain("don’t have an answer"));
 });
 

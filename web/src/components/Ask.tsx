@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { coinAsked } from "@/lib/halal";
 import { ASK_EVENT, openAsk, quickAnswer, safeHref, type AskDetail, type Link as Go, type Turn } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
 import { useFixed, useFloating } from "@/lib/live";
@@ -61,7 +62,8 @@ export function Ask() {
     if (!question || busy) return;
     const history: Line[] = [...lines, { role: "user", text: question }];
     if (a) return setLines([...history, { role: "assistant", text: a, links: [{ label: "All questions", href: "/questions" }] }]);
-    if (!ai) return setLines([...history, own(question)]);
+    // A coin's Shariah status comes from the official list, so the AI is never asked for it.
+    if (!ai || coinAsked(question)) return setLines([...history, own(question)]);
     setBusy(true);
     setLines([...history, { role: "assistant", text: "" }]);
     const last = (x: Line) => setLines([...history, x]);

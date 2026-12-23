@@ -7,14 +7,16 @@ export type NavItem = { href: string; label: string; icon: IconName; what: strin
 const item = (href: string, label: string, icon: IconName, what: string, status: Status = "Testnet"): NavItem => ({ href, label, icon, what, status });
 
 export const NAV: { title: string; items: NavItem[] }[] = [
-  { title: "", items: [item("/app", "Portfolio", "Portfolio", "Everything you own, less what you owe, in one place.")] },
+  { title: "", items: [item("/app", "Portfolio", "Portfolio", "Everything you own, less what you owe, in one place."), item("/app/halal", "Halal check", "Halal", "See the official Shariah status of a coin, and whether what you do with it involves interest.", "Live prices")] },
   {
     title: "Earn",
     items: [
       item("/app/yield", "Yield", "Yield", "Compare what stablecoins pay today. Lock a rate, or let it float.", "Live rates"),
       item("/app/vault", "Stablecoin Vault", "Vault", "Put USDT in and hold one share that grows with interest."),
+      item("/app/loop", "Multiply", "Loop", "Save a coin that earns, borrow a cheaper one, and save again."),
+      item("/app/pools", "Pools", "Pools", "Put two coins in a pool and earn a fee on every trade.", "Live rates"),
       item("/app/markets", "Funds and bonds", "Markets", "Buy units of a fund. You earn when the unit price rises."),
-      item("/app/stocks", "Stocks", "Stocks", "Check live prices of tokenized shares. Orders need a licensed partner.", "Live prices"),
+      item("/app/stocks", "Stocks", "Stocks", "Check live prices of tokenized shares, and what $5 would buy.", "Live prices"),
     ],
   },
   {
@@ -23,7 +25,6 @@ export const NAV: { title: string; items: NavItem[] }[] = [
       item("/app/add", "Add money", "Add", "Get free test tokens, or see what a coin on another chain would become."),
       item("/app/save", "Save", "Save", "Lend USDC or USDT on Venus and earn interest. Take it out any time."),
       item("/app/borrow", "Borrow", "Borrow", "Take a loan against your savings, without selling them."),
-      item("/app/loop", "Loop", "Loop", "Save, borrow and save again. It can earn more, and it can lose more."),
       item("/app/swap", "Swap", "Swap", "Change one stablecoin for another.", "Coming next"),
     ],
   },

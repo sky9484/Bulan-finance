@@ -19,7 +19,7 @@ import { Flash } from "./motion";
 import { RatePeek } from "./RatePeek";
 import { Choice, Drawing, Kv, Msg, Skel, StatusTag, Tag } from "./ui";
 
-const TABS = [["fixed", "Fixed"], ["floating", "Floating"], ["leveraged", "Leveraged"], ["pool", "Provide liquidity"], ["loop", "Loop"], ["limit", "Limit orders"]] as const;
+const TABS = [["fixed", "Fixed"], ["floating", "Floating"], ["leveraged", "Leveraged"], ["pool", "Provide liquidity"], ["loop", "Multiply"], ["limit", "Limit orders"]] as const;
 type Tab = (typeof TABS)[number][0];
 const WHAT: Record<Tab, string> = {
   fixed: "You know your return on day one. Buy below full value today, get full value on the end date.",
@@ -209,14 +209,14 @@ function Loops() {
   return (
     <div className="g2 even">
       <section className="panel gap s">
-        <div className="sh"><h2>Loop on Venus</h2><StatusTag s="Testnet" /></div>
+        <div className="sh"><h2>Multiply on Venus</h2><StatusTag s="Testnet" /></div>
         <Drawing svg={Art.icon.loop()} className="next-art" />
         {r && two !== null ? <Msg kind={two < r.supply ? "warn" : ""} icon={<Icon name={two < r.supply ? "Warning" : "Info"} />}><b>{two < 0 ? `At twice your money, you’d lose ${fmtPct(-two)} a year today.` : `At twice your money, you’d earn ${fmtPct(two)} a year today.`}</b> Plain saving pays {fmtPct(r.supply)}.</Msg> : <p>{venus.isError ? "Venus’s rates are unavailable right now." : <Skel w={220} />}</p>}
         <p>We take the loan’s cost away first, so you see what’s left for you.</p>
-        <Link className="btn full" href="/app/loop"><Icon name="Loop" />Open Loop</Link>
+        <Link className="btn full" href="/app/loop"><Icon name="Loop" />Open Multiply</Link>
       </section>
       <section className="panel gap s">
-        <div className="sh"><h2>Loop a fixed rate</h2><StatusTag s="Coming next" /></div>
+        <div className="sh"><h2>Multiply a fixed rate</h2><StatusTag s="Coming next" /></div>
         <ol className="does">
           <li><b>Buy a fixed rate</b><p>Your return is set until the end date.</p></li>
           <li><b>Borrow against it</b><p>The loan costs a floating rate.</p></li>
