@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
+import { keep } from "@/lib/keep";
 import { findToken, parseQuote, parseQuoteAmount, routeById, type Quote1Click } from "@/lib/quotes";
 
 export const dynamic = "force-dynamic";
@@ -9,14 +10,18 @@ const API = "https://1click.chaindefuser.com/v0";
     Random, because 1Click refuses well-known burn addresses. Nothing is ever sent here: every quote is a dry run. */
 const NOBODY = `0x${randomBytes(20).toString("hex")}`;
 const KEEP_MS = 30_000;
+/** The coins NEAR Intents lists. Their ids don't change, so an old list still works while the service is down. */
+const coins = keep(async () => {
+  const r = await fetch(`${API}/tokens`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error(`token list HTTP ${r.status}`);
+  return (await r.json()) as unknown;
+}, 3_600_000, 300_000);
 const cache = new Map<string, { at: number; quote: Promise<Quote1Click> }>();
 
 async function fetchQuote(route: NonNullable<ReturnType<typeof routeById>>, amount: number): Promise<Quote1Click> {
   const miss = (error: string): Quote1Click => ({ status: "unavailable", route: route.id, error });
   try {
-    const list = await fetch(`${API}/tokens`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
-    if (!list.ok) return miss("The quote service isn't answering.");
-    const tokens: unknown = await list.json();
+    const tokens = await coins();
     const from = findToken(tokens, route.blockchain, route.symbol);
     const to = findToken(tokens, "bsc", "USDT");
     if (!from || !to) return miss("This route isn't listed right now.");
@@ -24,7 +29,7 @@ async function fetchQuote(route: NonNullable<ReturnType<typeof routeById>>, amou
       method: "POST",
       headers: { "content-type": "application/json" },
       cache: "no-store",
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         dry: true, // preview only: never creates a deposit address
         swapType: "EXACT_INPUT",
