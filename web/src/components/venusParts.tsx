@@ -43,7 +43,7 @@ export function TestTokenButton({ asset, onDone }: { asset: VenusAsset; onDone?:
     <div className="gap s">
       <button className="btn line full" disabled={!address || tx.busy} onClick={async () => {
         if (!address) return;
-        if (await tx.run({ address: VENUS[asset].underlying, abi: testTokenAbi, functionName: "allocateTo", args: [address, amount] })) onDone?.();
+        if (await tx.run({ address: VENUS[asset].underlying, abi: testTokenAbi, functionName: "allocateTo", args: [address, amount] }, `Get 1,000 test ${asset}`, { done: `1,000 test ${asset} is in your wallet.` })) onDone?.();
       }}><Icon name="Drop" />Get 1,000 test {asset}</button>
       <TxNote state={tx.state} success={`1,000 test ${asset} is in your wallet.`} />
     </div>

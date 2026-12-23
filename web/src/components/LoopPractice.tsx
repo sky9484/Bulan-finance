@@ -41,7 +41,7 @@ export function LoopPractice() {
       ...(m.entered ? [] : [{ label: "Use your savings as backing", venus: true, call: { address: COMPTROLLER, abi: comptrollerAbi, functionName: "enterMarkets", args: [[VENUS[ASSET].vToken]] } } as Step]),
       ...plan.flatMap((x) => [venusStep(ASSET, `Borrow ${units(x)} ${ASSET}`, "borrow", x), venusStep(ASSET, `Save ${units(x)} ${ASSET}`, "mint", x)]),
     ];
-    if (await tx.runAll(steps)) setInput("");
+    if (await tx.runAll(steps, { title: `Open a ${times}× loop with ${units(amount)} ${ASSET}`, done: "Your loop is open." })) setInput("");
     await v.refetch();
   };
   const unwind = async () => {
@@ -58,7 +58,7 @@ export function LoopPractice() {
         return [venusStep(ASSET, `Take out ${units(take)} ${ASSET}`, "redeemUnderlying", take), venusStep(ASSET, last ? "Repay what’s left" : `Repay ${units(x)} ${ASSET}`, "repayBorrow", last && take > x ? 2n ** 256n - 1n : x)];
       }),
     ];
-    await tx.runAll(steps);
+    await tx.runAll(steps, { title: "Unwind the loop and repay it all", done: "Your loop is closed and the loan is repaid." });
     await v.refetch();
   };
 
@@ -106,8 +106,8 @@ export function LoopPractice() {
             <section className="panel gap s">
               <h3>Close your loop</h3>
               <Kv rows={[[`${ASSET} saved`, units(m.supplied)], [`${ASSET} owed`, units(m.debt)]]} />
-              {undo ? <button className="btn line full" disabled={tx.busy} onClick={unwind}>Unwind and repay it all</button> : <Msg>Your savings can’t clear this loan alone. Repay some on the Borrow page first.</Msg>}
-              {undo && <p className="note">You’ll sign about {undo.length * 2 + 1} times. Your own money stays in Save.</p>}
+              {undo ? <button className="btn line full" disabled={tx.busy} onClick={unwind}>Unwind and repay it all</button> : <Msg>Your savings can’t clear this loan alone. Repay some under Lend and borrow first.</Msg>}
+              {undo && <p className="note">You’ll sign about {undo.length * 2 + 1} times. Your own money stays saved.</p>}
             </section>
           )}
         </div>

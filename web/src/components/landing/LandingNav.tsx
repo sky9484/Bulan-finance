@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
 import { Icon, type IconName } from "../icons";
 import { Wordmark } from "../Logo";
-import { Emblem } from "../Marks";
+import { Iso } from "../Marks";
 import { StatusTag, type Status } from "../ui";
 
 const Ic = ({ name }: { name: IconName }) => <span className="ic"><Icon name={name} /></span>;
 const PRODUCTS: { to: string; name: string; text: string; status: Status; pic: ReactNode }[] = [
-  { to: "products", name: "Funds and bonds", text: "Shariah and conventional", status: "Testnet", pic: <Emblem name="shariah" /> },
-  { to: "/app/halal", name: "Halal check", text: "Official rulings on coins", status: "Live prices", pic: <Ic name="Halal" /> },
-  { to: "vault", name: "Stablecoin Vault", text: "Earn on USDT", status: "Testnet", pic: <Emblem name="vault" /> },
+  { to: "products", name: "Funds and bonds", text: "Shariah and conventional", status: "Testnet", pic: <Iso name="shariah" /> },
+  { to: "/app/stocks?tab=halal", name: "Halal check", text: "Official rulings on coins", status: "Live prices", pic: <Ic name="Halal" /> },
+  { to: "vault", name: "Stablecoin Vault", text: "Earn on USDT", status: "Testnet", pic: <Iso name="vault" /> },
   { to: "products", name: "Yield", text: "Fixed and floating rates", status: "Live rates", pic: <Ic name="Yield" /> },
   { to: "products", name: "Save, Borrow, Multiply", text: "On Venus", status: "Testnet", pic: <Ic name="Save" /> },
   { to: "try", name: "Private orders", text: "Your amount, sealed", status: "Coming next", pic: <Ic name="Lock" /> },

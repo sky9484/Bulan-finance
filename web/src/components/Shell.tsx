@@ -1,38 +1,58 @@
 "use client";
-import { BRAND, SHORT } from "@/lib/brand";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { activeHref, NAV, screenAt, SHORT_LABEL, TABS } from "@/lib/nav";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useAccountEffect } from "wagmi";
+import { BRAND, SHORT } from "@/lib/brand";
 import { isDeployed } from "@/lib/deployment";
+import { say, setSplash } from "@/lib/flow";
+import { activeHref, NAV, screenAt, SETTINGS, SHORT_LABEL, TABS } from "@/lib/nav";
+import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
 import { Ask, AskButton } from "./Ask";
 import { DisclaimerGate } from "./DisclaimerGate";
+import { FlowWindow, Notes, SplashScreen } from "./Flow";
 import { Icon } from "./icons";
 import { Mark, Wordmark } from "./Logo";
+import { Iso } from "./Marks";
 import { NetworkGuard } from "./NetworkGuard";
 import { Search } from "./Search";
 import { Msg, StatusTag, Tag } from "./ui";
 import { WalletButton } from "./WalletButton";
 import { WalletGate } from "./WalletGate";
 
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function ThemeButton() {
+  const dark = useDark();
+  return <button type="button" className="topic" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"} onClick={() => setPrefs({ theme: dark ? "light" : "dark" })}><Icon name={dark ? "Sun" : "Moon"} /></button>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const small = usePrefs().menu === "small";
   const here = activeHref(path), screen = screenAt(path);
   const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
+  // The landing page has one look, so your theme comes off again when you leave the app.
+  useBeforePaint(() => { applyPrefs(); return clearMarks; }, []);
+  useAccountEffect({
+    onConnect: ({ isReconnected }) => { if (!isReconnected) { setSplash("in"); say("Wallet connected"); } },
+    onDisconnect: () => { setSplash("out"); say("Signed out. Your money stays in your wallet"); },
+  });
   return (
     <div className="app">
       <nav className="side" aria-label="App">
-        <Link href="/" className="brand" aria-label={`${BRAND} home`}><Wordmark /></Link>
+        <button type="button" className="brand" aria-expanded={!small} aria-label={`${BRAND} menu`} title={small ? "Open the menu" : "Shrink the menu"} onClick={() => setPrefs({ menu: small ? "open" : "small" })}><Wordmark /></button>
         {NAV.map((g) => (
-          <div key={g.title || "top"}>
-            {g.title && <h2 className="navhead">{g.title}</h2>}
+          <div key={g.title} role="group" aria-label={g.title}>
+            <h2 className="navhead" aria-hidden="true">{g.title}</h2>
             {g.items.map((n) => (
-              <Link key={n.href} href={n.href} title={n.what} aria-current={n.href === here ? "page" : undefined}>
-                <Icon name={n.icon} />{n.label}{n.status === "Coming next" && <small>Next</small>}
+              <Link key={n.href} href={n.href} title={small ? n.label : n.what} aria-current={n.href === here ? "page" : undefined}>
+                <Iso name={n.art} size={32} /><span className="itxt">{n.label}</span>{n.status === "Coming next" && <small>Next</small>}
               </Link>
             ))}
           </div>
         ))}
+        <Link href="/" className="homelink" title="Front page"><Icon name="Back" /><span className="itxt">Front page</span></Link>
       </nav>
       <div className="page">
         <header className="top">
@@ -41,21 +61,26 @@ export function Shell({ children }: { children: ReactNode }) {
           <Search />
           <AskButton />
           <WalletButton />
+          <ThemeButton />
+          <Link href={SETTINGS.href} className="topic" aria-label="Settings" title="Settings" aria-current={here === SETTINGS.href ? "page" : undefined}><Icon name="Settings" /></Link>
         </header>
         <main className="mainp">
           <div className="intro"><p>{screen.what}</p><span className="tags">{screen.status !== "Testnet" && <StatusTag s={screen.status} />}<Tag>BNB testnet</Tag></span></div>
           {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
           <NetworkGuard />
-          <WalletGate screen={screen}>{children}</WalletGate>
+          {here === SETTINGS.href ? children : <WalletGate screen={screen}>{children}</WalletGate>}
           <p className="note foot">BNB Smart Chain testnet. Test tokens have no value, and nothing here is an offer. {SHORT} never holds your money.</p>
         </main>
       </div>
       <nav className="tabbar" aria-label="App sections">
         {TABS.map((t) => (
-          <Link key={t.href} href={t.href} aria-current={t.href === tab ? "page" : undefined}><Icon name={t.icon} />{SHORT_LABEL[t.href] ?? t.label}</Link>
+          <Link key={t.href} href={t.href} aria-current={t.href === tab ? "page" : undefined}><Iso name={t.art} size={28} />{SHORT_LABEL[t.href] ?? t.label}</Link>
         ))}
       </nav>
       <Ask />
+      <FlowWindow />
+      <Notes />
+      <SplashScreen />
       <DisclaimerGate />
     </div>
   );

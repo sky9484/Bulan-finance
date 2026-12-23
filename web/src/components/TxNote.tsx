@@ -1,10 +1,13 @@
 "use client";
 import type { TxState } from "@/lib/useTx";
 import { explorer } from "@/lib/deployment";
+import { useFlow } from "@/lib/flow";
 import { Msg } from "./ui";
 
 export function TxNote({ state, success }: { state: TxState; success?: string }) {
-  if (state.status === "idle") return null;
+  // The signing window says all of this already. This line takes over once it’s closed.
+  const open = useFlow();
+  if (state.status === "idle" || open) return null;
   const link = state.hash ? <a href={`${explorer}/tx/${state.hash}`} target="_blank" rel="noreferrer">See it on BscScan</a> : null;
   const step = state.step && state.step.of > 1 ? <b>Step {state.step.at} of {state.step.of}. {state.step.label}. </b> : null;
   return (

@@ -25,6 +25,8 @@ export const Cert = ({ children, className = "" }: { children: ReactNode; classN
 );
 /** A covered amount. */
 export const Bar = ({ w = 96, label = "Hidden amount" }: { w?: number; label?: string }) => <i className="bar" style={{ width: w }} role="img" aria-label={label} />;
+/** Your own balances. Settings can cover them. */
+export const Mine = ({ children }: { children: ReactNode }) => <span className="mine">{children}</span>;
 export const Skel = ({ w = 72 }: { w?: number }) => <span className="skeleton" style={{ width: w }} aria-label="Loading" role="img" />;
 
 /** A figure that is loading, unavailable or real. Never a guess. */

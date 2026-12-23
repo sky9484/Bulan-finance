@@ -32,6 +32,22 @@ import { DropHalfBottomIcon } from "@phosphor-icons/react/dist/ssr/DropHalfBotto
 import { VaultIcon } from "@phosphor-icons/react/dist/ssr/Vault";
 import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
 import { WarningIcon } from "@phosphor-icons/react/dist/ssr/Warning";
+import { SunIcon } from "@phosphor-icons/react/dist/ssr/Sun";
+import { MoonIcon } from "@phosphor-icons/react/dist/ssr/Moon";
+import { GearSixIcon } from "@phosphor-icons/react/dist/ssr/GearSix";
+import { CopyIcon } from "@phosphor-icons/react/dist/ssr/Copy";
+import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown";
+import { CursorIcon } from "@phosphor-icons/react/dist/ssr/Cursor";
+import { LineSegmentIcon } from "@phosphor-icons/react/dist/ssr/LineSegment";
+import { MinusIcon } from "@phosphor-icons/react/dist/ssr/Minus";
+import { RectangleIcon } from "@phosphor-icons/react/dist/ssr/Rectangle";
+import { TextTIcon } from "@phosphor-icons/react/dist/ssr/TextT";
+import { TrashIcon } from "@phosphor-icons/react/dist/ssr/Trash";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
+import { CornersOutIcon } from "@phosphor-icons/react/dist/ssr/CornersOut";
+import { CrosshairIcon } from "@phosphor-icons/react/dist/ssr/Crosshair";
+import { RulerIcon } from "@phosphor-icons/react/dist/ssr/Ruler";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
 /** Phosphor icons, imported one file each so the page never loads the whole set. */
@@ -71,6 +87,22 @@ const ICONS = {
   Clock: ClockIcon,
   Caret: CaretDownIcon,
   Menu: ListIcon,
+  Sun: SunIcon,
+  Moon: MoonIcon,
+  Settings: GearSixIcon,
+  Copy: CopyIcon,
+  Down: ArrowDownIcon,
+  Cursor: CursorIcon,
+  Line: LineSegmentIcon,
+  Level: MinusIcon,
+  Box: RectangleIcon,
+  Text: TextTIcon,
+  Trash: TrashIcon,
+  Undo: ArrowCounterClockwiseIcon,
+  Full: CornersOutIcon,
+  Bracket: CrosshairIcon,
+  Measure: RulerIcon,
+  Back: ArrowLeftIcon,
 } as const;
 export type IconName = keyof typeof ICONS;
 export function Icon({ name }: { name: IconName }) {

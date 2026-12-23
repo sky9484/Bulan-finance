@@ -10,8 +10,8 @@ import { FaucetButton } from "@/components/FaucetButton";
 import { Questions } from "@/components/Questions";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
-import { Emblem } from "@/components/Marks";
-import { AmountField, Choice, Drawing, Kv, Msg, Moonlight, Skel, StatusTag, Tag } from "@/components/ui";
+import { Iso } from "@/components/Marks";
+import { AmountField, Choice, Drawing, Kv, Mine, Msg, Moonlight, Skel, StatusTag, Tag } from "@/components/ui";
 import { erc20Abi, registryAbi, routerAbi } from "@/lib/abi";
 import { Art } from "@/lib/art";
 import { deployment, explorer, fundByKey, isDeployed } from "@/lib/deployment";
@@ -70,7 +70,7 @@ export default function FundPage() {
   const refresh = async () => { await Promise.all([reads.refetch(), refetch(), qc.invalidateQueries({ queryKey: ["withdrawals"] }), qc.invalidateQueries({ queryKey: ["receipts"] })]); };
 
   const certify = async () => {
-    if (await tx.run({ address: deployment.registry, abi: registryAbi, functionName: "selfCertify" })) { await reads.refetch(); tx.reset(); }
+    if (await tx.run({ address: deployment.registry, abi: registryAbi, functionName: "selfCertify" }, "Pass the demo check", { done: "Your wallet is approved for the demo funds." })) { await reads.refetch(); tx.reset(); }
   };
   const buy = async () => {
     if (!amount || !units || !address || !client) return;
@@ -82,14 +82,14 @@ export default function FundPage() {
       ...((allowance ?? 0n) < amount ? [{ label: `Approve ${fmtAmount(amount)} test USDT`, call: { address: deployment.stable, abi: erc20Abi, functionName: "approve", args: [fund.router, amount] } } as Step] : []),
       { label: "Buy the units", call: { address: fund.router, abi: routerAbi, functionName: "subscribe", args: [amount, withSlippage(units), order.id] } },
     ];
-    if (await tx.runAll(steps)) { clearBuyOrder(fund.router, address); setInput(""); }
+    if (await tx.runAll(steps, { title: `Buy ${fund.name} for ${fmtAmount(amount)} USDT`, done: "Done. The units are in your wallet." })) { clearBuyOrder(fund.router, address); setInput(""); }
     await refresh();
   };
   const withdraw = async () => {
     if (!amount || !address) return;
     const id = newOrderId();
     rememberWithdrawal(fund.router, address, id);
-    if (await tx.run({ address: fund.router, abi: routerAbi, functionName: "requestRedeem", args: [amount, id] })) setInput("");
+    if (await tx.run({ address: fund.router, abi: routerAbi, functionName: "requestRedeem", args: [amount, id] }, `Withdraw ${fmtAmount(amount, 18, 4)} units`, { done: "Sent. It shows as waiting until the trustee pays." })) setInput("");
     await refresh();
   };
 
@@ -101,14 +101,14 @@ export default function FundPage() {
           <div className="cert pcert"><div className="in">
             <Moonlight />
             <div>
-              <Emblem name={meta.emblem} size={56} />
+              <Iso name={meta.emblem} size={92} />
               <p>{fund.market}. Licensed fund manager.</p>
               <p className="d h34">Your certificate</p>
               <p className="tags"><StatusTag s="Testnet" /><Tag kind={meta.shelf}>{SHELF[meta.shelf]}</Tag><Tag>{meta.kind}</Tag><Tag>Demo prices</Tag></p>
             </div>
             <dl className="rowx">
-              <div><dt>Your units</dt><dd className="num">{s?.units !== undefined ? fmtAmount(s.units, 18, 4) : <Skel />}</dd></div>
-              <div><dt>Worth</dt><dd className="num">{worth !== undefined ? `$${fmtAmount(worth)}` : "—"}</dd></div>
+              <div><dt>Your units</dt><dd className="num">{s?.units !== undefined ? <Mine>{fmtAmount(s.units, 18, 4)}</Mine> : <Skel />}</dd></div>
+              <div><dt>Worth</dt><dd className="num">{worth !== undefined ? <Mine>${fmtAmount(worth)}</Mine> : "—"}</dd></div>
               <div><dt>Unit price</dt><dd className="num">{s?.nav ? fmtAmount(s.nav, 18, 4) : "—"}</dd></div>
               <div><dt>Price posted</dt><dd>{s?.asOf ? ago(s.asOf) : "—"}</dd></div>
               <div><dt>All units issued</dt><dd className="num">{supply !== undefined ? fmtAmount(supply, 18, 2) : "—"}</dd></div>
@@ -128,7 +128,7 @@ export default function FundPage() {
           ) : (
             <>
               <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { setInput(v); setNote(""); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={have === undefined || tx.busy}
-                hint={have === undefined ? "Reading your balance…" : mode === "buy" ? `In your wallet: ${fmtAmount(wallet)} test USDT` : `You hold: ${fmtAmount(s?.units, 18, 4)} units`} />
+                hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "buy" ? `In your wallet: ${fmtAmount(wallet)} test USDT` : `You hold: ${fmtAmount(s?.units, 18, 4)} units`}</Mine>} />
               {mode === "buy" ? (
                 <Kv rows={[
                   ["Units you get, about", units ? fmtAmount(units, 18, 4) : "—"],

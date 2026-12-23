@@ -6,6 +6,7 @@ import { Art } from "@/lib/art";
 import { day, openAsk } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
 import { deployment } from "@/lib/deployment";
+import { usePrefs } from "@/lib/prefs";
 import { atRate, HIGH, QUOTE_SIZES, THIN, type FixedMarket, type Kind, type Sort, yearly } from "@/lib/fixed";
 import { ago, fmtAmount, fmtPct, fmtUsdCompact } from "@/lib/format";
 import { useFixed, useFixedQuote, useFloating, useVenusRates } from "@/lib/live";
@@ -14,7 +15,7 @@ import { useFunds } from "@/lib/useFunds";
 import { loopApy } from "@/lib/venus";
 import { Icon } from "./icons";
 import { WhyTable } from "./landing/Why";
-import { Emblem } from "./Marks";
+import { Iso } from "./Marks";
 import { Flash } from "./motion";
 import { RatePeek } from "./RatePeek";
 import { Choice, Drawing, Kv, Msg, Skel, StatusTag, Tag } from "./ui";
@@ -90,7 +91,7 @@ function Quote({ m, tab }: { m: FixedMarket; tab: keyof typeof FOOT }) {
         ["Money in the market", fmtUsdCompact(m.liquidity)],
       ]} />
       <button className="btn full" disabled>Buying opens on mainnet</button>
-      <div className="twobtn"><a className="btn line sm" href={m.url} target="_blank" rel="noreferrer">See it on Pendle<Icon name="Out" /></a><button type="button" className="btn line sm" onClick={() => openAsk({ q: `What is the ${m.name} ${about} on ${m.chain}, and what could go wrong?` })}><Icon name="Ask" />Ask about it</button></div>
+      <div className="twobtn"><a className="btn line sm" href={m.url} target="_blank" rel="noreferrer">See the market<Icon name="Out" /></a><button type="button" className="btn line sm" onClick={() => openAsk({ q: `What is the ${m.name} ${about} on ${m.chain}, and what could go wrong?` })}><Icon name="Ask" />Ask about it</button></div>
       <p className="note">{FOOT[tab]}</p>
     </section>
   );
@@ -121,7 +122,7 @@ function Markets({ tab, wanted }: { tab: "fixed" | "leveraged" | "pool"; wanted:
   const picked = markets?.find((m) => m.id === id) ?? rows[0];
   const shown = all ? rows : rows.slice(0, FEW);
 
-  if (isError && !data) return <Msg kind="err">Pendle isn’t answering, so there’s nothing to show. We’ll keep trying.</Msg>;
+  if (isError && !data) return <Msg kind="err">The fixed-rate markets aren’t answering, so there’s nothing to show. We’ll keep trying.</Msg>;
   const head = tab === "fixed" ? ["Market", "Fixed, a year", "Floating now", "Ends", "Money in it"] : tab === "leveraged" ? ["Market", "If today’s rate holds", "$1 controls", "Ends", "Money in it"] : ["Market", "Pays, a year", "With top rewards", "Ends", "Money in it"];
   return (
     <div className="g2 yieldgrid">
@@ -153,7 +154,7 @@ function Markets({ tab, wanted }: { tab: "fixed" | "leveraged" | "pool"; wanted:
         </table>
         {data && !rows.length && <p>No market matches. Try another kind or chain.</p>}
         {rows.length > FEW && <button type="button" className="btn line sm showall" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>}
-        <p className="note">From Pendle’s public list{data ? `, read ${ago(Date.parse(data.fetchedAt) / 1000)}` : ""}. The kinds are Pendle’s own labels. {SHORT} doesn’t set these rates.</p>
+        <p className="note">Source: Pendle’s public market list{data ? `, read ${ago(Date.parse(data.fetchedAt) / 1000)}` : ""}. The kinds are the list’s own labels. {SHORT} doesn’t set these rates.</p>
       </section>
       <div ref={panel} className="stay">{picked ? <Quote key={picked.id} m={picked} tab={tab} /> : <section className="panel"><Skel w={200} /></section>}</div>
     </div>
@@ -172,7 +173,7 @@ function Floating() {
     <div className="gap">
       <div className="g2">
         <Link className="panel lift doorway" href="/app/vault"><span className="ico"><Icon name="Vault" /></span><span><b>Stablecoin Vault</b><small>One share that grows. Works on testnet now.</small></span><Icon name="Out" /></Link>
-        <Link className="panel lift doorway" href="/app/save"><span className="ico"><Icon name="Save" /></span><span><b>Save on Venus</b><small>Lend USDC or USDT yourself. Works on testnet now.</small></span><Icon name="Out" /></Link>
+        <Link className="panel lift doorway" href="/app/lend"><span className="ico"><Icon name="Save" /></span><span><b>Save on Venus</b><small>Lend USDC or USDT yourself. Works on testnet now.</small></span><Icon name="Out" /></Link>
       </div>
       <section className="panel">
         <div className="filters"><div className="two">
@@ -221,7 +222,7 @@ function Loops() {
           <li><b>Buy a fixed rate</b><p>Your return is set until the end date.</p></li>
           <li><b>Borrow against it</b><p>The loan costs a floating rate.</p></li>
           <li><b>Buy more, up to a limit</b><p>You keep the gap between the two, on more money.</p></li>
-          <li><b>A stop you choose</b><p>If the loan starts to cost more than you earn, we warn you before Venus or Aave can sell.</p></li>
+          <li><b>A stop you choose</b><p>If the loan starts to cost more than you earn, we warn you before the lender can sell.</p></li>
         </ol>
         <p className="note">It needs mainnet, an outside audit, and a lender that accepts fixed-rate tokens.</p>
       </section>
@@ -259,13 +260,13 @@ function ShariahSide() {
       <div className="g2 even">
         {fund && (
           <Link className="cert fund" href={`/app/funds/${fund.key}`}><div className="in">
-            <Emblem name="shariah" size={56} /><span className="d h25">{fund.name}</span><span className="note">{fund.market}. Licensed fund manager.</span>
+            <Iso name="shariah" size={92} /><span className="d h25">{fund.name}</span><span className="note">{fund.market}. Licensed fund manager.</span>
             <span className="tags"><StatusTag s="Testnet" /><Tag kind="shariah">Shariah</Tag></span>
             <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["How you earn", "The unit price rises"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"]]} />
           </div></Link>
         )}
         <div className="cert fund"><div className="in">
-          <Emblem name="shariah" size={56} /><span className="d h25">Shariah Cash Vault</span><span className="note">Needs a licensed manager.</span>
+          <Iso name="shariah" size={92} /><span className="d h25">Shariah Cash Vault</span><span className="note">Needs a licensed manager.</span>
           <span className="tags"><StatusTag s="Planned" /></span>
           <p>One share backed by units of a Shariah money market fund, instead of lending for interest.</p>
         </div></div>
@@ -278,7 +279,9 @@ function ShariahSide() {
 export function YieldScreen() {
   const params = useSearchParams(), router = useRouter();
   const wanted = params.get("m");
-  const [side, setSide] = useState<"conv" | "shariah">("conv");
+  const prefs = usePrefs();
+  const [chosen, setSide] = useState<"conv" | "shariah" | null>(null);
+  const side = chosen ?? (prefs.side === "shariah" ? "shariah" : "conv");
   const [tab, setTab] = useState<Tab>("fixed");
   const asked = params.get("tab");
   useEffect(() => {
@@ -298,7 +301,7 @@ export function YieldScreen() {
           {tab === "floating" ? <Floating /> : tab === "loop" ? <Loops /> : tab === "limit" ? <Limits /> : <Markets key={tab} tab={tab} wanted={tab === "fixed" ? wanted : null} />}
         </>
       )}
-      <section className="panel why"><h2>Why look here and not on each site?</h2>
+      <section className="panel why"><h2>Why look here and not on each app?</h2>
         <ul className="reasons">
           <li><Icon name="Eye" /><span><b>What you’d get back, first</b>We quote the real amount after fees. If you’d lose money getting in, we say so.</span></li>
           <li><Icon name="Merge" /><span><b>One list, nine chains</b>Fixed, floating and licensed funds side by side, with Shariah kept apart.</span></li>

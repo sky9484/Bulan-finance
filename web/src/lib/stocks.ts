@@ -3,24 +3,24 @@
  * price is live even when Nasdaq is closed. CoinGecko ids verified live on 26 Nov 2026.
  */
 export const STOCKS = [
-  { ticker: "AAPL", name: "Apple", cg: "apple-xstock" },
-  { ticker: "NVDA", name: "NVIDIA", cg: "nvidia-xstock" },
-  { ticker: "TSLA", name: "Tesla", cg: "tesla-xstock" },
-  { ticker: "MSFT", name: "Microsoft", cg: "microsoft-xstock" },
-  { ticker: "AMZN", name: "Amazon", cg: "amazon-xstock" },
-  { ticker: "GOOGL", name: "Alphabet", cg: "alphabet-xstock" },
-  { ticker: "META", name: "Meta", cg: "meta-xstock" },
-  { ticker: "SPCX", name: "SpaceX", cg: "spacex-xstocks" },
-  { ticker: "CRCL", name: "Circle", cg: "circle-xstock" },
-  { ticker: "COIN", name: "Coinbase", cg: "coinbase-xstock" },
-  { ticker: "SPY", name: "S&P 500 ETF", cg: "sp500-xstock" },
-  { ticker: "QQQ", name: "Nasdaq 100 ETF", cg: "nasdaq-xstock" },
+  { ticker: "AAPL", name: "Apple", cmc: 40927, cg: "apple-xstock" },
+  { ticker: "NVDA", name: "NVIDIA", cmc: 40215, cg: "nvidia-xstock" },
+  { ticker: "TSLA", name: "Tesla", cmc: 40214, cg: "tesla-xstock" },
+  { ticker: "MSFT", name: "Microsoft", cmc: 40589, cg: "microsoft-xstock" },
+  { ticker: "AMZN", name: "Amazon", cmc: 40929, cg: "amazon-xstock" },
+  { ticker: "GOOGL", name: "Alphabet", cmc: 40793, cg: "alphabet-xstock" },
+  { ticker: "META", name: "Meta", cmc: 40592, cg: "meta-xstock" },
+  { ticker: "SPCX", name: "SpaceX", cmc: 40217, cg: "spacex-xstocks" },
+  { ticker: "CRCL", name: "Circle", cmc: 40213, cg: "circle-xstock" },
+  { ticker: "COIN", name: "Coinbase", cmc: 40789, cg: "coinbase-xstock" },
+  { ticker: "SPY", name: "S&P 500 ETF", cmc: 40790, cg: "sp500-xstock" },
+  { ticker: "QQQ", name: "Nasdaq 100 ETF", cmc: 40593, cg: "nasdaq-xstock" },
 ] as const;
 
 export const ASSETS = [
-  { symbol: "BNB", cg: "binancecoin" },
-  { symbol: "USDT", cg: "tether" },
-  { symbol: "USDC", cg: "usd-coin" },
+  { symbol: "BNB", cmc: 1839, cg: "binancecoin" },
+  { symbol: "USDT", cmc: 825, cg: "tether" },
+  { symbol: "USDC", cmc: 3408, cg: "usd-coin" },
 ] as const;
 
 export type Quote = {

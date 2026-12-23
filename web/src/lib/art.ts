@@ -78,18 +78,6 @@ export const Art = (() => {
   const CRESCENT_STAR = 'M4200 720l107 732 414-613-222 706 639-373-506 540 738-59-690 267 690 267-738-59 506 540-639-373 222 706-414-613-107 732-107-732-414 613 222-706-639 373 506-540-738 59 690-267-690-267 738 59-506-540 639 373-222-706 414 613zM3600 750a1280 1280 0 1 0 0 2340 1440 1440 0 1 1 0-2340z';
   const crescentStar = (cx: number, cy: number, w: number, fill = '#fc0') => `<path fill="${fill}" transform="translate(${cx} ${cy}) scale(${(w / 4080).toFixed(5)}) translate(-3360 -1920)" d="${CRESCENT_STAR}"/>`;
   // Small pictures for lists: one clear idea each, readable at 40 px
-  const tile = (fill: string, body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round"><rect x=".75" y=".75" width="46.5" height="46.5" rx="11" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>${body}</svg>`;
-  const pen = `stroke="${INK}" stroke-width="1.5"`;
-  const emblem = {
-    // Shariah
-    shariah: () => tile('var(--deep)', crescentStar(24, 24, 36)),
-    // Money market fund: a small stack of coins
-    money: () => tile('#fce0c6', [33, 27, 21, 15].map((y, i) => `<path d="M9 ${y}v5a15 6 0 0 0 30 0v-5" fill="var(--y1)" ${pen}/><ellipse cx="24" cy="${y}" rx="15" ry="6" fill="var(--y0)" ${pen}/>${i === 3 ? `<ellipse cx="24" cy="${y}" rx="7.5" ry="2.7" fill="none" ${pen}/>` : ''}`).join('')),
-    // Government bond fund: a public building
-    bond: () => tile('#fce0c6', `<path d="M24 8.5L40 17.5H8Z" fill="var(--t0)" ${pen}/>${[11, 18.5, 26, 33.5].map(x => `<rect x="${x}" y="20.5" width="3.5" height="13" fill="#fff" ${pen}/>`).join('')}<rect x="8" y="36.5" width="32" height="4" rx="1" fill="#fff" ${pen}/>`),
-    // Stablecoin Vault: a safe with a dollar coin in front
-    vault: () => tile('#fce0c6', `<path d="M12 36v4M30 36v4" stroke="${INK}" stroke-width="4"/><rect x="6.5" y="7" width="30" height="29.5" rx="4" fill="var(--t1)" ${pen}/><rect x="11" y="11.5" width="21" height="20.5" rx="2.5" fill="#fff" ${pen}/><path d="M6.5 15.5h2.5M6.5 28h2.5" stroke="${INK}" stroke-width="3"/><path d="M20.5 13.5v14M13.5 20.5h14M15.6 15.6l9.8 9.8M25.4 15.6l-9.8 9.8" ${pen}/><circle cx="20.5" cy="20.5" r="3.8" fill="var(--t0)" ${pen}/><circle cx="34" cy="33.5" r="9.6" fill="var(--y0)" ${pen}/><path d="M37.2 30.6c-.7-1.1-1.8-1.6-3.2-1.6-1.8 0-3.1.8-3.1 2.2 0 3.1 6.3 1.5 6.3 4.5 0 1.4-1.4 2.3-3.2 2.3-1.5 0-2.7-.6-3.4-1.7M34 27.2v12.6" fill="none" stroke="${INK}" stroke-width="1.7"/>`),
-  };
 
   // The Bulan moon: full, with joined-up seas. Every version of it is drawn from these numbers.
   const SEAS = [[-19, -15, 14], [-5, -25, 9], [-28, 3, 8.5], [18, 9, 9.5], [27, -2, 6], [1, 28, 5.5], [24, -25, 4]];
@@ -160,6 +148,43 @@ export const Art = (() => {
     prove: () => wrap(VB, '', shadow(-64, -98, -60, 128, 196) + cert(-64, -98, 0, 128, 196, 8, (w, h) => frame(w, h, 8) + T(24, 66, 'Yes', 52, { serif: 1, w: 600 }) + bar(24, 84, 64, 18) + `<g transform="translate(${w - 52} ${h / 2})">${stamp(36)}</g>`, C.paper)),
     swap: () => wrap('-160 -124 320 239', '', raised(across(66, 1), -44, -44, -30, 11, C.ox) + coin(-54, 54, -34, 38, C.moon, 20) + coin(54, -54, -34, 38, C.sage, 20) + raised(across(66, -1), 48, 48, -30, 11, C.teal)),
   };
+  /**
+   * Isometric icons, one per product and screen. Each is a single bold object, so it still reads at 30 px in the menu
+   * and looks finished at 90 px on a card.
+   */
+  const gear = () => { const a: Pt[] = []; for (let i = 0; i < 8; i++) { const c = i * 45; a.push(at(33, c - 15), at(45, c - 9), at(45, c + 9), at(33, c + 15)); } return poly(a); };
+  const plus = (L: number, w: number) => poly([[-w, -L], [w, -L], [w, -w], [L, -w], [L, w], [w, w], [w, L], [-w, L], [-w, w], [-L, w], [-L, -w], [-w, -w]]);
+  const spin = (d: string) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${n((+a - +b) * Math.SQRT1_2)} ${n((+a + +b) * Math.SQRT1_2)}`);
+  const disc = (z: number, r: number, f: string) => `<circle r="${r}" transform="${m.flat(0, 0, z)}" fill="${f}" ${line}/>`;
+  const col = (x: number, y: number, z: number, h: number, c: Faces) => slab(x - 5, y - 5, z, 10, 10, h, c, 0);
+  const mini = (body: string, box = '-64 -64 128 128') => wrap(box, '', body, 'mini');
+  const iso = {
+    portfolio: () => mini(slab(-42, -42, -24, 38, 38, 44, C.sage) + slab(4, -42, -24, 38, 38, 22, C.moon) + slab(-42, 4, -24, 38, 38, 26, C.teal) + slab(4, 4, -24, 38, 38, 12, C.paper), '-75 -73 150 150'),
+    activity: () => mini(slab(-34, -44, -14, 68, 88, 14, C.sage) + cert(-30, -40, 0, 60, 80, 8, (w, h) => [15, 31, 47].map((y, i) => `<circle cx="14" cy="${y}" r="5" fill="${['var(--t1)', 'var(--y1)', 'var(--l2)'][i]}"/>` + bar(25, y - 4, [42, 30, 38][i], 8)).join('')), '-70 -65 140 140'),
+    tools: () => mini(cert(-34, -46, -12, 68, 92, 18, (w) => `<rect x="9" y="8" width="${w - 18}" height="17" rx="2" fill="var(--l1)" ${line}/>` + [0, 1, 2, 3].map(i => [0, 1].map(j => `<rect x="${9 + i * 19.5}" y="${32 + j * 16}" width="14" height="11" rx="2" fill="${i === 3 ? 'var(--t1)' : 'var(--ink)'}"/>`).join('')).join('')), '-72 -69 144 144'),
+    funds: () => mini([0, 1, 2].map(i => cert(-32, -44, -26 + i * 18, 64, 88, 7, (w, h) => i === 2 ? frame(w, h, 5) + bar(13, 17, 30, 9) + bar(13, 34, 20, 9, 'var(--t1)') + `<g transform="translate(${w - 25} ${h / 2 + 3})">${full(15, 'var(--y0)', 'var(--ym)', line)}</g>` : '', [C.ox, C.teal, C.paper][i])).join(''), '-68 -64 137 137'),
+    stocks: () => mini(slab(-46, -26, -34, 92, 52, 7, C.sage) + slab(-38, -13, -27, 20, 26, 22, C.moon) + slab(-10, -13, -27, 20, 26, 44, C.teal) + slab(18, -13, -27, 20, 26, 68, C.ox), '-65 -49 130 130'),
+    vault: () => mini(slab(-36, -36, -40, 72, 72, 62, C.teal) + `<g transform="${m.left(-36, 36, 22)}"><rect x="8" y="8" width="56" height="46" rx="4" fill="#fff" ${line}/><g transform="translate(36 31)">${wheel(18)}</g></g>` + coin(0, 0, 22, 22, C.moon, 9), '-69 -60 139 139'),
+    yield: () => mini(slab(-36, -36, -36, 72, 72, 66, C.paper) + `<g transform="${m.left(-36, 36, 30)}">${T(36, 52, '%', 54, { w: 800, a: 'middle' })}</g><g transform="${m.right(36, 36, 30)}"><path d="M11 52L28 35l12 9L61 17" fill="none" stroke="var(--t2)" stroke-width="7" stroke-linejoin="round"/></g>` + slab(-36, -36, 30, 72, 72, 5, C.moon), '-74 -73 148 148'),
+    lend: () => mini(slab(-50, -32, -30, 100, 64, 8, C.sage) + [0, 1, 2, 3, 4].map(i => coin(-22, 0, -22 + i * 10, 22, C.moon, 9)).join('') + [0, 1].map(i => coin(27, 0, -22 + i * 10, 20, C.teal, 9)).join(''), '-74 -65 147 147'),
+    loop: () => mini(cyl(0, 0, -24, 38, 10, C.sage) + `<g transform="translate(0 1) scale(.52)">${raised(turn(200, 335), 0, 0, 28, 14, C.teal)}${coin(0, 0, 28, 26, C.moon, 30)}${raised(turn(20, 155), 0, 0, 28, 14, C.ox)}</g>`, '-72 -76 144 144'),
+    pools: () => mini(cyl(0, 0, -26, 44, 24, C.paper) + disc(-2, 38, 'var(--l1)') + `<ellipse cx="-4" cy="6" rx="24" ry="12" fill="none" stroke="#fff" stroke-width="2.5" stroke-opacity=".8"/>` + coin(-12, 12, 4, 16, C.moon, 8) + coin(14, -14, 14, 16, C.teal, 8), '-68 -58 137 137'),
+    add: () => mini(slab(-40, -40, -30, 80, 80, 14, C.sage) + raised(spin(plus(32, 11)), 0, 0, -14, 20, C.teal), '-72 -55 144 144'),
+    swap: () => mini(`<g transform="scale(.62)">${raised(across(62, 1), -36, -36, -30, 15, C.ox)}${coin(-50, 50, -34, 36, C.moon, 22)}${coin(50, -50, -34, 36, C.sage, 22)}${raised(across(62, -1), 40, 40, -30, 15, C.teal)}</g>`, '-85 -70 170 170'),
+    certificate: () => mini(shadow(-32, -46, -34, 64, 92, 4, .3) + cert(-34, -48, -4, 68, 96, 9, (w, h) => frame(w, h, 5) + bar(14, 18, 34, 10) + bar(14, 36, 24, 10, 'var(--l2)') + `<g transform="translate(${w - 27} ${h / 2 + 2})">${stamp(20)}</g>`), '-74 -60 147 147'),
+    access: () => mini(slab(-42, -42, -28, 84, 84, 10, C.sage) + raised('M-26 -26a17 17 0 0 1 28 14L30 16v14H16l-5-6-7 0 0-7-10-10a17 17 0 0 1-20-33z', 0, 0, -18, 15, C.moon) + `<circle cx="-15" cy="-15" r="6" transform="${m.flat(0, 0, -3)}" fill="var(--l2)" ${line}/>`, '-75 -55 150 150'),
+    manager: () => mini(cert(-38, -50, -34, 76, 100, 8, (w, h) => bar(12, h - 24, 34, 8) + bar(12, h - 42, 22, 8, 'var(--l2)')) + slab(-22, -26, -26, 44, 44, 14, C.ox) + cyl(0, -4, -12, 8, 26, C.teal) + cyl(0, -4, 14, 14, 10, C.teal), '-79 -58 157 157'),
+    settings: () => mini(raised(gear(), 0, 0, -20, 20, C.sage) + disc(0, 15, 'var(--deep)'), '-79 -69 159 159'),
+    more: () => mini([[-30, 30, C.moon], [0, 0, C.sage], [30, -30, C.teal]].map(([x, y, c]) => slab((x as number) - 13, (y as number) - 13, -14, 26, 26, 26, c as Faces)).join(''), '-77 -76 154 154'),
+    halal: () => mini(slab(-40, -40, -26, 80, 80, 18, C.ox) + `<g transform="${m.top(-40, 40, -8)}">${crescentStar(41, 40, 66)}</g>`, '-72 -55 144 144'),
+    // products
+    money: () => mini(slab(-46, -46, -36, 92, 92, 7, C.sage) + [0, 1, 2].map(i => coin(-20, -20, -29 + i * 10, 19, C.moon, 9)).join('') + [0, 1, 2, 3, 4].map(i => coin(22, -20, -29 + i * 10, 19, C.moon, 9)).join('') + [0, 1].map(i => coin(-20, 22, -29 + i * 10, 19, C.moon, 9)).join('') + [0, 1, 2].map(i => coin(22, 22, -29 + i * 10, 19, C.moon, 9)).join(''), '-82 -58 164 164'),
+    bond: () => mini(slab(-44, -44, -38, 88, 88, 7, C.sage) + slab(-37, -37, -31, 74, 74, 5, C.paper) + slab(-20, -20, -26, 40, 40, 36, C.ox) + [[-28, -28], [0, -28], [28, -28], [-28, 0], [28, 0], [-28, 28], [0, 28], [28, 28]].sort((a, b) => a[0] + a[1] - b[0] - b[1]).map(([x, y]) => col(x, y, -26, 36, C.paper)).join('') + slab(-40, -40, 10, 80, 80, 8, C.teal) + slab(-27, -27, 18, 54, 54, 7, C.moon), '-79 -67 157 157'),
+    shariah: () => mini(slab(-38, -38, -38, 76, 76, 60, C.ox) + `<g transform="${m.left(-38, 38, 22)}">${crescentStar(39, 30, 58)}</g><g transform="${m.right(38, 38, 22)}"><path d="M12 48L30 32l12 8 20-24" fill="none" stroke="var(--y0)" stroke-width="6" stroke-linejoin="round"/></g>` + slab(-38, -38, 22, 76, 76, 6, C.moon), '-73 -68 147 147'),
+    shariahcash: () => mini(slab(-38, -38, -40, 76, 76, 54, C.ox) + `<g transform="${m.left(-38, 38, 14)}">${crescentStar(39, 27, 54)}</g>` + slab(-16, -38, 14, 32, 76, 3, C.sage) + [0, 1, 2].map(i => coin(0, 2, 17 + i * 9, 18, C.moon, 8)).join(''), '-69 -58 138 138'),
+    bitcoin: () => mini(slab(-44, -44, -34, 88, 88, 9, C.sage) + cyl(0, 0, -25, 38, 24, C.moon, 12) + `<g transform="${m.top(-38, 38, -1)}"><circle cx="38" cy="38" r="31" fill="none" ${line}/>${T(38, 57, '₿', 54, { w: 700, a: 'middle' })}</g>`, '-79 -55 157 157'),
+    order: () => mini(slab(-44, -32, -34, 88, 64, 8, C.sage) + cert(-30, -44, -8, 60, 88, 9, (w, h) => frame(w, h, 5, '#fff') + bar(14, h / 2 - 6, 32, 12, '#fff') + `<g transform="translate(${w - 23} ${h / 2})">${full(14, 'var(--y0)', 'var(--ym)', line)}</g>`, C.ox), '-68 -51 137 137'),
+  };
   function vault() {
     let o = shadow(-150, -150, -96, 300, 300, 0, .3) + slab(-140, -140, -96, 280, 280, 14, C.sage) + slab(-122, -122, -82, 244, 244, 10, C.paper) + slab(-104, -104, -72, 208, 208, 168, C.teal);
     // round door on the left face
@@ -225,5 +250,6 @@ export const Art = (() => {
   // The moon with its light, for the corner of a card. Its gradients are the same wherever it's drawn, so one id is enough
   const glow = () => wrap('-150 -150 300 300', '', rising(0, 0, 100, 'moon-card'));
   const badge = () => `<svg viewBox="-52 -52 104 104" aria-hidden="true">${stamp(50)}</svg>`;
-  return { badge, glow, hero, pocket, emblem, press, sealer, step, icon, vault, first, foot, moon };
+  return { badge, glow, hero, pocket, iso, press, sealer, step, icon, vault, first, foot, moon };
 })();
+export type IsoName = keyof typeof Art.iso;

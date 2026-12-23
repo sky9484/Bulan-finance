@@ -4,13 +4,19 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { coinAsked } from "@/lib/halal";
-import { ASK_EVENT, openAsk, quickAnswer, safeHref, type AskDetail, type Link as Go, type Turn } from "@/lib/ask";
+import { ASK_EVENT, chartAnswer, openAsk, quickAnswer, safeHref, type AskDetail, type Link as Go, type Turn } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
+import { intervalWord } from "@/lib/candles";
+import { sendMarks, useOpenChart } from "@/lib/chartnow";
+import type { Shape } from "@/lib/draw";
+import { usePrefs } from "@/lib/prefs";
 import { useFixed, useFloating } from "@/lib/live";
 import { Icon } from "./icons";
 import { Mark } from "./Logo";
 
-const TRY = ["What pays the most on USDT now?", "What is a fixed rate?", "Can I lose money?", `Why ${SHORT} and not Pendle?`];
+const TRY = ["What pays the most on USDT now?", "What is a fixed rate?", "Can I lose money?", `Why ${SHORT}?`];
+const TRY_CHART = ["What does this chart show?", "Where did the price turn before?", "What is a candle?", "Is more money trading than usual?"];
+const marked = (n: number) => `${n === 1 ? "1 place is" : `${n} places are`} marked on the chart. You can keep or remove ${n === 1 ? "it" : "them"} there.`;
 type Line = Turn & { links?: Go[]; note?: string };
 
 export const AskButton = () => <button type="button" className="askbtn" aria-label={`Ask ${SHORT}`} onClick={() => openAsk()}><Icon name="Ask" /><span>Ask {SHORT}</span></button>;
@@ -45,6 +51,8 @@ export function Ask() {
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState<string | null>(null);
   const path = usePathname();
+  const seen = useOpenChart(), { readChart } = usePrefs();
+  const chart = readChart ? seen : null;
   const box = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLDivElement>(null), stop = useRef<AbortController | null>(null), back = useRef<Element | null>(null);
   const mode = useQuery({ queryKey: ["ask-on"], enabled: open, staleTime: Infinity, queryFn: async () => ((await (await fetch("/api/ask")).json()) as { on: boolean }).on });
   const ai = mode.data === true;
@@ -53,6 +61,8 @@ export function Ask() {
 
   const close = () => { stop.current?.abort(); setOpen(false); (back.current as HTMLElement | null)?.focus?.(); };
   const own = (q: string, note?: string): Line => {
+    const c = !coinAsked(q) && chart ? chartAnswer(q, chart) : null;
+    if (c) { if (c.marks?.length) sendMarks(c.marks); return { role: "assistant", text: c.text, links: c.links, note: [note, c.marks?.length && marked(c.marks.length)].filter(Boolean).join(" ") || undefined }; }
     const r = quickAnswer(q, { fixed: fixed.data?.markets, floating: floating.data?.pools });
     return { role: "assistant", text: r.text, links: r.links, note };
   };
@@ -68,9 +78,9 @@ export function Ask() {
     setLines([...history, { role: "assistant", text: "" }]);
     const last = (x: Line) => setLines([...history, x]);
     stop.current = new AbortController();
-    let text = "", end = "cut";
+    let text = "", end = "cut", marks: Shape[] = [];
     try {
-      const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, signal: stop.current.signal, body: JSON.stringify({ page: path, turns: history.map(({ role, text: t }) => ({ role, text: t })) }) });
+      const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, signal: stop.current.signal, body: JSON.stringify({ page: path, ...(chart && { chart: { s: chart.ticker, i: chart.interval, drawings: chart.drawings.filter((d) => d.kind !== "text").map(({ kind, pts, color }) => ({ kind, pts, color })) } }), turns: history.map(({ role, text: t }) => ({ role, text: t })) }) });
       if (!r.ok || !r.body) { last(own(question, r.status === 429 ? "The AI is busy, so this is from our own list." : "The AI isn’t answering, so this is from our own list.")); return; }
       const reader = r.body.getReader(), decode = new TextDecoder();
       let rest = "";
@@ -81,12 +91,14 @@ export function Ask() {
         rest = parts.pop() ?? "";
         for (const p of parts) {
           if (!p) continue;
-          const m = JSON.parse(p) as { t?: string; end?: string };
+          const m = JSON.parse(p) as { t?: string; end?: string; marks?: Shape[] };
           if (m.t) { text += m.t; last({ role: "assistant", text }); }
+          if (m.marks) marks = m.marks;
           if (m.end) end = m.end;
         }
       }
-      if (end === "refusal" || !text) last(own(question, "The AI didn’t answer this one, so this is from our own list."));
+      if (end === "ok" && marks.length) { sendMarks(marks); last({ role: "assistant", text: text || marks.map((x) => `- ${x.text}`).join("\n"), note: marked(marks.length) }); }
+      else if (end === "refusal" || !text) last(own(question, "The AI didn’t answer this one, so this is from our own list."));
       else if (end !== "ok") last({ role: "assistant", text, note: "The answer was cut short. Ask again to get the rest." });
     } catch {
       if (stop.current?.signal.aborted) last({ role: "assistant", text: text || "Stopped.", note: text ? "You stopped this answer." : undefined });
@@ -128,9 +140,9 @@ export function Ask() {
   const submit = (e: FormEvent) => { e.preventDefault(); send(input); };
   return (
     <aside className="ask" role="dialog" aria-label={`Ask ${SHORT}`}>
-      <div className="askhead"><Mark size={34} /><div><h2>Ask {SHORT}</h2><p>{ai ? "AI, with today’s live rates" : "Quick answers, with today’s live rates"}</p></div><button type="button" className="iconbtn" aria-label="Close" onClick={close}><Icon name="Close" /></button></div>
+      <div className="askhead"><Mark size={34} /><div><h2>Ask {SHORT}</h2><p>{chart ? `Reading ${chart.name}, ${intervalWord(chart.interval)} bars` : ai ? "AI, with today’s live rates" : "Quick answers, with today’s live rates"}</p></div><button type="button" className="iconbtn" aria-label="Close" onClick={close}><Icon name="Close" /></button></div>
       <div className="asklog" ref={log} aria-live="polite" aria-busy={busy}>
-        {!lines.length && !waiting && <div className="asktry"><p>Ask about a rate, a screen, or anything you’d like explained.</p>{TRY.map((t) => <button key={t} type="button" onClick={() => send(t)}>{t}</button>)}</div>}
+        {!lines.length && !waiting && <div className="asktry"><p>Ask about a rate, a screen, or anything you’d like explained.</p>{(chart ? TRY_CHART : TRY).map((t) => <button key={t} type="button" onClick={() => send(t)}>{t}</button>)}</div>}
         {lines.map((l, i) => (
           <div key={i} className={`turn ${l.role}`}>
             {l.text ? <Rich text={l.text} /> : <span className="dots" role="img" aria-label="Thinking"><i /><i /><i /></span>}

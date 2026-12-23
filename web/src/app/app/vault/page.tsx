@@ -10,8 +10,8 @@ import { RateChart } from "@/components/RateChart";
 import { TxNote } from "@/components/TxNote";
 import { VaultTour } from "@/components/VaultTour";
 import { Icon } from "@/components/icons";
-import { Emblem } from "@/components/Marks";
-import { AmountField, Choice, Kv, Msg, Moonlight, Skel, StatusTag, Tag, Value } from "@/components/ui";
+import { Iso } from "@/components/Marks";
+import { AmountField, Choice, Kv, Mine, Msg, Moonlight, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { erc20Abi, vaultAbi } from "@/lib/abi";
 import { deployment, explorer } from "@/lib/deployment";
 import { fmtAmount, fmtPct, parseAmount, shortAddr } from "@/lib/format";
@@ -52,7 +52,7 @@ export default function VaultPage() {
         ]
       // Taking everything out gives back every share, so no dust is left behind.
       : [amount === v.position ? { label: "Take it all out", call: { ...vault, functionName: "redeem", args: [v.shares, address, address] } } : { label: "Take it out", call: { ...vault, functionName: "withdraw", args: [amount, address, address] } }];
-    if (await tx.runAll(steps)) setInput("");
+    if (await tx.runAll(steps, { title: mode === "in" ? `Put ${fmtAmount(amount)} USDT in the vault` : `Take ${fmtAmount(amount)} USDT out of the vault`, done: mode === "in" ? "Done. The shares are in your wallet." : "It’s back in your wallet." })) setInput("");
     await v.refetch();
   };
 
@@ -64,13 +64,13 @@ export default function VaultPage() {
           <div className="cert pcert"><div className="in">
             <Moonlight />
             <div>
-              <Emblem name="vault" size={56} />
+              <Iso name="vault" size={92} />
               <p>Your money in the vault</p>
-              <p className="big d num">{v.position !== undefined ? `${fmtAmount(v.position)} USDT` : v.isError ? "unavailable" : <Skel w={220} />}</p>
+              <p className="big d num">{v.position !== undefined ? <Mine>{fmtAmount(v.position)} USDT</Mine> : v.isError ? "unavailable" : <Skel w={220} />}</p>
               <p className="tags"><StatusTag s="Testnet" /><Tag kind="conv">Conventional</Tag><Tag>No fee</Tag></p>
             </div>
             <dl className="rowx">
-              <div><dt>Your shares</dt><dd className="num">{v.shares !== undefined ? fmtAmount(v.shares, SHARE_DECIMALS, 2) : <Skel />}</dd></div>
+              <div><dt>Your shares</dt><dd className="num">{v.shares !== undefined ? <Mine>{fmtAmount(v.shares, SHARE_DECIMALS, 2)}</Mine> : <Skel />}</dd></div>
               <div><dt>Share price</dt><dd className="num">{v.price !== undefined ? fmtAmount(v.price, 18, 4) : <Skel />}</dd></div>
               <div><dt>Everyone’s total</dt><dd className="num">{v.total !== undefined ? `${fmtAmount(v.total)} USDT` : <Skel />}</dd></div>
               <div><dt>Venus pays today</dt><dd className="num"><Value v={venus} loading={rates.isLoading}>{fmtPct(venus)}</Value></dd></div>
@@ -84,7 +84,7 @@ export default function VaultPage() {
           <h2>{mode === "in" ? "Put USDT in" : "Take USDT out"}</h2>
           <Choice label="Direction" value={mode} onChange={(x) => change(() => setMode(x))} options={[["in", "Put in"], ["out", "Take out"]] as const} />
           <AmountField id="vault-amt" label="Amount" unit="USDT" value={input} onChange={(x) => { setInput(x); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={!v.ready || tx.busy}
-            hint={have === undefined ? "Reading your balance…" : mode === "in" ? `In your wallet: ${fmtAmount(v.wallet)} test USDT` : `In the vault: ${fmtAmount(v.position)} test USDT`} />
+            hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "in" ? `In your wallet: ${fmtAmount(v.wallet)} test USDT` : `In the vault: ${fmtAmount(v.position)} test USDT`}</Mine>} />
           <Kv rows={mode === "in"
             ? [["Shares you get, about", shares ? fmtAmount(shares, SHARE_DECIMALS, 2) : "—"], ["Fee", "None"], ["Take it out", "Any time"]]
             : [["Shares you give back, about", shares ? fmtAmount(shares, SHARE_DECIMALS, 2) : "—"], ["Fee", "None"], ["Arrives", "In the same transaction"]]} />
@@ -132,7 +132,7 @@ export default function VaultPage() {
         </section>
       </div>
 
-      <section className="panel"><h2>Which one fits?</h2><Compare /><p className="tags"><Link className="btn line sm" href="/app/markets">See the funds</Link><Link className="btn line sm" href="/app/save">Open Save</Link></p></section>
+      <section className="panel"><h2>Which one fits?</h2><Compare /><p className="tags"><Link className="btn line sm" href="/app/markets">See the funds</Link><Link className="btn line sm" href="/app/lend">Open Save</Link></p></section>
       <section className="panel"><h2>Questions about the vault</h2><Questions ids={["vault", "vault-yield", "vault-or-save", "custody", "risk"]} /></section>
     </div>
   );

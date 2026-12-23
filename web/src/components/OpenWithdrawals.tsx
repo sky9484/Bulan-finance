@@ -20,7 +20,7 @@ export function OpenWithdrawals({ fund, onChange }: { fund: FundDeployment; onCh
         <div className="waiting" key={w.id}>
           <div><b className="num">{fmtAmount(w.units, 18, 4)} units</b><p className="note">Asked {ago(w.requestedAt)}. The trustee pays at the unit price on that day.</p></div>
           <button className="btn line sm" disabled={tx.busy} onClick={async () => {
-            if (await tx.run({ address: fund.router, abi: routerAbi, functionName: "cancelRedemption", args: [w.id] })) { await q.refetch(); onChange?.(); }
+            if (await tx.run({ address: fund.router, abi: routerAbi, functionName: "cancelRedemption", args: [w.id] }, "Cancel this withdrawal", { done: "Cancelled. Your units are unlocked." })) { await q.refetch(); onChange?.(); }
           }}>Cancel and take the units back</button>
         </div>
       ))}

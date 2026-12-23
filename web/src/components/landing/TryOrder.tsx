@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Art } from "@/lib/art";
 import { Icon } from "../icons";
-import { Emblem } from "../Marks";
+import { Iso } from "../Marks";
 import { AmountField, Bar, Choice, Drawing, Kv } from "../ui";
 
 /** A demonstration on the page: sample prices, nothing encrypted and nothing sent. Amounts are whole cents. */
@@ -41,7 +41,7 @@ export function TryOrder() {
           <h3>You see</h3>
           <div className="picks" role="group" aria-label="Where the money goes">
             {PICKS.map((x) => (
-              <button key={x.id} className="pick" aria-pressed={x.id === id} onClick={() => edit(() => setId(x.id))}><Emblem name={x.emblem} /><span><b>{x.name}</b><small>{x.kind}</small></span></button>
+              <button key={x.id} className="pick" aria-pressed={x.id === id} onClick={() => edit(() => setId(x.id))}><Iso name={x.emblem} /><span><b>{x.name}</b><small>{x.kind}</small></span></button>
             ))}
           </div>
           <AmountField id="try-amt" label="Amount" unit="USDT" value={amount} onChange={(v) => edit(() => setAmount(v))} />

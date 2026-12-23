@@ -1,8 +1,7 @@
-import { Art } from "@/lib/art";
+import { Art, type IsoName } from "@/lib/art";
 
-/** Small pictures that say what a product is at a glance. */
-export type EmblemName = keyof typeof Art.emblem;
-export const Emblem = ({ name, size = 44 }: { name: EmblemName; size?: number }) => <span className="emblem" aria-hidden="true" style={{ width: size, height: size }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: Art.emblem[name]() }} />;
+/** Isometric icons: one drawing per product and screen, used small in the menu and large on cards. */
+export const Iso = ({ name, size = 48 }: { name: IsoName; size?: number }) => <span className="iso" aria-hidden="true" style={{ width: size, height: size }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: Art.iso[name]() }} />;
 
 /**
  * Logos of the technology we use, exactly as their owners publish them: no recolouring, stretching or effects.

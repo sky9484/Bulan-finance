@@ -11,14 +11,15 @@ import { cgSimplePrice, parseAssets, parseStocks, STOCKS, ASSETS, type Quote } f
 import { createPublicClient, fallback as viemFallback, http as viemHttp } from "viem";
 import { bsc } from "viem/chains";
 import type { Quote1Click, RouteId } from "./quotes";
+import { candlesUrl, parseCandles, type Candle, type CandlesResult, type Interval } from "./candles";
 import { apyFromBlockRate, VENUS, VENUS_ASSETS, vTokenAbi, type VenusAsset } from "./venus";
 import { ATLAS_FEEDS, BSC_MAINNET_RPCS, aggregatorV3Abi, decodeRound, type OnchainPrice } from "./atlas";
 
 
 /**
- * Every live feed tries our server route first (cached, keeps API keys server-side), then the
- * public API straight from the browser if the server can't reach it. Both DefiLlama and CoinGecko
- * allow browser calls. If both fail, the UI shows "unavailable" — never a made-up number.
+ * Every live feed tries our server route first (cached, keeps API keys server-side), then a
+ * public API straight from the browser if the server can't reach it. DefiLlama and CoinGecko allow
+ * browser calls; CoinMarketCap doesn't, so the server asks it. If both fail, the UI shows "unavailable" — never a made-up number.
  */
 const LLAMA = "https://yields.llama.fi";
 const CG = "https://api.coingecko.com";
@@ -56,7 +57,9 @@ export async function loadYields(): Promise<YieldsResult> {
   return { fetchedAt: new Date().toISOString(), via, markets };
 }
 
-export type PricesResult = { status: "live" | "unavailable"; via: "server" | "browser" | null; quotes: Quote[] };
+export type LastTrade = { price: number; change: number; volume: number; at: number };
+/** `source` is whoever really answered. `trades` holds the last trade on Binance, for shares only. */
+export type PricesResult = { status: "live" | "unavailable"; via: "server" | "browser" | null; source: "CoinMarketCap" | "CoinGecko" | null; quotes: Quote[]; trades?: Record<string, LastTrade> };
 
 async function loadPrices(route: string, ids: readonly string[], parse: (b: unknown, n: number) => Quote[]): Promise<PricesResult> {
   try {
@@ -66,9 +69,9 @@ async function loadPrices(route: string, ids: readonly string[], parse: (b: unkn
     /* fall through */
   }
   try {
-    return { status: "live", via: "browser", quotes: parse(await json(CG + cgSimplePrice(ids)), now()) };
+    return { status: "live", via: "browser", source: "CoinGecko", quotes: parse(await json(CG + cgSimplePrice(ids)), now()) };
   } catch {
-    return { status: "unavailable", via: null, quotes: parse(null, now()) };
+    return { status: "unavailable", via: null, source: null, quotes: parse(null, now()) };
   }
 }
 
@@ -77,6 +80,21 @@ export const useStocks = () =>
   useQuery({ queryKey: ["stocks"], queryFn: () => loadPrices("/api/stocks", STOCKS.map((s) => s.cg), parseStocks), refetchInterval: 60_000 });
 export const useAssets = () =>
   useQuery({ queryKey: ["assets"], queryFn: () => loadPrices("/api/market", ASSETS.map((a) => a.cg), parseAssets), refetchInterval: 60_000 });
+
+/* ---------- The bars behind a stock chart, from Binance's public market data ---------- */
+
+export async function loadCandles(ticker: string, i: Interval): Promise<Candle[]> {
+  try {
+    const body = (await json(`/api/candles?s=${ticker}&i=${i}`)) as CandlesResult;
+    if (body.status === "live") return body.candles;
+  } catch {
+    /* fall through to the browser */
+  }
+  const c = parseCandles(await json(candlesUrl(ticker, i)));
+  if (!c.length) throw new Error("No bars");
+  return c;
+}
+export const useCandles = (ticker: string, i: Interval) => useQuery({ queryKey: ["candles", ticker, i], queryFn: () => loadCandles(ticker, i), refetchInterval: 15_000, staleTime: 10_000 });
 
 /* ---------- On-chain stock prices: Atlas on BNB Chain mainnet, read directly by the browser ---------- */
 

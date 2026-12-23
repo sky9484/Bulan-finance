@@ -1,14 +1,15 @@
 /**
- * Why use Bulan when Pendle and Aave exist. Read from their public pages and market lists on the date below.
- * Say what each one is for, and keep every line checkable: no claim that a rival lacks something unless we looked.
+ * Bulan beside the two kinds of app people already know. It's a general picture of each kind, so every line is worded that way
+ * and no company is named or judged.
  */
-export const WHY_CHECKED = "24 December 2026";
+export const WHY_CHECKED = "December 2026";
 export const WHY: { cols: [string, string, string]; rows: [string, string, string, string][] } = {
-  cols: ["Bulan", "Pendle", "Aave"],
+  cols: ["Bulan", "Fintech apps", "Web3 protocols"],
   rows: [
-    ["Best at", "Funds, vaults and rates in one place", "Fixing a rate, and trading it", "Lending and borrowing"],
-    ["Funds and bonds", "Buy the units yourself. A demo on testnet today", "Trade the rate on tokens backed by them", "Borrow against them, if the issuer approves you"],
-    ["Shariah side", "Yes, beside conventional", "None in its live markets", "None. It lends for interest"],
-    ["Your amounts", "Public today. Sealed next", "Public", "Public"],
+    ["Best at", "Funds, vaults and on-chain rates in one place", "Everyday money, cards and licensed funds", "On-chain lending, trading and fixed rates"],
+    ["Who holds your money", "You do, in your own wallet", "Usually the company, or a bank it works with", "You do, or a smart contract"],
+    ["Licensed funds", "Buy the units yourself. A demo on testnet today", "Often, inside the company’s own account", "Mostly tokens backed by them"],
+    ["Shariah side", "Yes, beside conventional", "Some offer one", "Rarely marked"],
+    ["Your amounts", "Public today. Sealed orders are being built", "Hidden from the public, seen by the company", "Public"],
   ],
 };

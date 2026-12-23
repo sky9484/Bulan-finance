@@ -6,7 +6,8 @@ import type { NavItem } from "@/lib/nav";
 import { useMounted } from "@/lib/useMounted";
 import { RatePeek } from "./RatePeek";
 import { ScreenGrid } from "./ScreenGrid";
-import { Drawing, Skel } from "./ui";
+import { MoonLoader } from "./Flow";
+import { Drawing } from "./ui";
 import { WalletButton } from "./WalletButton";
 
 /** The app needs your own wallet. Until one is connected we say what each screen is for and show live rates. */
@@ -20,7 +21,7 @@ export function WalletGate({ screen, children }: { screen: NavItem; children: Re
     return () => clearTimeout(t);
   }, []);
   if (mounted && status === "connected") return <>{children}</>;
-  if (!mounted || (status === "reconnecting" && patience)) return <div className="panel" aria-busy="true"><Skel w={240} /></div>;
+  if (!mounted || (status === "reconnecting" && patience)) return <MoonLoader text="Opening your account" />;
   return (
     <div className="gap">
       <section className="cert"><div className="in gate">

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Art } from "@/lib/art";
-import { Emblem } from "../Marks";
+import { Iso } from "../Marks";
 import { Drawing } from "../ui";
 
 const FIRST = [
@@ -21,7 +21,7 @@ export function FirstCertificate() {
       <div className="wrap">
         <div className="txt">
           <h2>Hold your first certificate</h2>
-          <div className="firsts" role="group" aria-label="Your first certificate">{FIRST.map((x) => <button key={x.key} aria-pressed={x.key === key} onClick={() => setKey(x.key)}><Emblem name={x.emblem} size={40} /><span>{x.short}</span></button>)}</div>
+          <div className="firsts" role="group" aria-label="Your first certificate">{FIRST.map((x) => <button key={x.key} aria-pressed={x.key === key} onClick={() => setKey(x.key)}><Iso name={x.emblem} size={40} /><span>{x.short}</span></button>)}</div>
           <ol className="starts">{STEPS.map(([a, b], i) => <li key={a}><i>{i + 1}</i><span><b>{a}</b><small>{b}</small></span></li>)}</ol>
           <Link className="btn" href={`/app/funds/${f.key}`}>Open the {f.name}</Link>
         </div>

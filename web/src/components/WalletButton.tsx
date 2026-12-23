@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
+import { say } from "@/lib/flow";
 import { METAMASK_RDNS } from "@/lib/wagmi";
 import { explorer } from "@/lib/deployment";
 import { shortAddr } from "@/lib/format";
@@ -47,8 +48,10 @@ export function WalletButton({ big = false }: { big?: boolean }) {
             {connected ? (
               <>
                 <p className="mono">{address}</p>
+                <button className="btn line full" onClick={() => navigator.clipboard.writeText(address).then(() => say("Address copied"), () => say("Couldn’t copy. Select the address instead", "warn"))}><Icon name="Copy" />Copy address</button>
                 <a className="btn line full" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">See it on BscScan</a>
-                <button className="btn line full" onClick={() => { disconnect(); setOpen(false); }}>Disconnect</button>
+                <button className="btn line full" onClick={() => { disconnect(); setOpen(false); }}>Sign out</button>
+                <p className="note">Signing out only closes your wallet here. Your money stays where it is.</p>
               </>
             ) : metamask ? (
               <button className="walletopt" disabled={isPending} onClick={() => connect({ connector: metamask }, { onSuccess: () => setOpen(false) })}>

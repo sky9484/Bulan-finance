@@ -6,11 +6,12 @@ import { openAsk } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
 import { ago, fmtPct, fmtUsdCompact } from "@/lib/format";
 import { useMultiply } from "@/lib/live";
+import { usePrefs } from "@/lib/prefs";
 import { breakEven, dropToSale, type Pair } from "@/lib/multiply";
 import { loopApy } from "@/lib/venus";
 import { Icon } from "./icons";
 import { LoopPractice } from "./LoopPractice";
-import { Emblem } from "./Marks";
+import { Iso } from "./Marks";
 import { Flash } from "./motion";
 import { Choice, Drawing, Kv, Msg, Skel, StatusTag } from "./ui";
 import { InterestNote } from "./venusParts";
@@ -87,7 +88,7 @@ const NoLoan = () => (
   <div className="gap">
     <div className="g2 even">
       <section className="cert fund"><div className="in">
-        <Emblem name="shariah" size={56} /><span className="d h25">Grow without a loan</span><span className="note">Needs a licensed manager and its Shariah adviser.</span>
+        <Iso name="shariah" size={92} /><span className="d h25">Grow without a loan</span><span className="note">Needs a licensed manager and its Shariah adviser.</span>
         <span className="tags"><StatusTag s="Planned" /></span>
         <ol className="does">
           <li><b>Your fund pays out</b><p>Say, from a Shariah money market fund or sukuk.</p></li>
@@ -106,7 +107,9 @@ const NoLoan = () => (
 );
 
 export function MultiplyScreen() {
-  const [side, setSide] = useState<"conv" | "shariah">(useSearchParams().get("side") === "shariah" ? "shariah" : "conv");
+  const prefs = usePrefs(), asked = useSearchParams().get("side");
+  const [picked, setSide] = useState<"conv" | "shariah" | null>(asked === "shariah" || asked === "conv" ? asked : null);
+  const side = picked ?? (prefs.side === "shariah" ? "shariah" : "conv");
   return (
     <div className="gap">
       <Choice label="Side" value={side} onChange={setSide} options={[["conv", "Conventional"], ["shariah", "Shariah"]] as const} />

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useReadContracts } from "wagmi";
 import { LiveStrip } from "@/components/LiveStrip";
-import { Emblem } from "@/components/Marks";
-import { Choice, Kv, Msg, Skel, StatusTag, Tag, Value } from "@/components/ui";
+import { Iso } from "@/components/Marks";
+import { Choice, Kv, Mine, Msg, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { erc20Abi } from "@/lib/abi";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { fmtAmount, fmtPct } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
+import { usePrefs } from "@/lib/prefs";
 import { fundMeta, SHELF, type Shelf } from "@/lib/products";
 import { useFunds } from "@/lib/useFunds";
 import { useVault } from "@/lib/useVault";
@@ -19,7 +20,9 @@ import { VENUS_ASSETS } from "@/lib/venus";
 const SHOW = [["all", "Everything"], ["conv", "Conventional"], ["shariah", "Shariah"]] as const;
 
 export default function MarketsPage() {
-  const [show, setShow] = useState<"all" | Shelf>("all");
+  const prefs = usePrefs();
+  const [picked, setShow] = useState<"all" | Shelf | null>(null);
+  const show = picked ?? prefs.side;
   const { funds, isError } = useFunds();
   const rates = useVenusRates();
   const vault = useVault();
@@ -35,10 +38,10 @@ export default function MarketsPage() {
           <div className="g3 fit">
             {shelf === "conv" && (
               <Link className="cert fund" href="/app/vault"><div className="in">
-                <Emblem name="vault" size={56} />
+                <Iso name="vault" size={92} />
                 <span className="d h25">Stablecoin Vault</span><span className="note">One share that grows with interest.</span>
                 <span className="tags"><StatusTag s="Testnet" /><Tag>No fee</Tag></span>
-                <Kv rows={[["Venus pays today", <Value key="v" v={rates.data?.USDT.supply} loading={rates.isLoading}>{fmtPct(rates.data?.USDT.supply)} a year</Value>], ["Adding interest", <Value key="q" v={vault.quiet} loading={!vault.isError}>{vault.quiet ? "Not right now" : "Yes"}</Value>], ["In the vault", vault.total !== undefined ? `$${fmtAmount(vault.total, 18, 0)}` : "—"], ["Yours", vault.position !== undefined ? `$${fmtAmount(vault.position)}` : "—"]]} />
+                <Kv rows={[["Venus pays today", <Value key="v" v={rates.data?.USDT.supply} loading={rates.isLoading}>{fmtPct(rates.data?.USDT.supply)} a year</Value>], ["Adding interest", <Value key="q" v={vault.quiet} loading={!vault.isError}>{vault.quiet ? "Not right now" : "Yes"}</Value>], ["In the vault", vault.total !== undefined ? `$${fmtAmount(vault.total, 18, 0)}` : "—"], ["Yours", vault.position !== undefined ? <Mine key="m">${fmtAmount(vault.position)}</Mine> : "—"]]} />
               </div></Link>
             )}
             {deployment.funds.map((f, i) => ({ f, i, m: fundMeta(f.key) })).filter((x) => x.m.shelf === shelf).map(({ f, i, m }) => {
@@ -46,16 +49,16 @@ export default function MarketsPage() {
               const total = supply.data?.[i]?.result;
               return (
                 <Link key={f.key} className="cert fund" href={`/app/funds/${f.key}`}><div className="in">
-                  <Emblem name={m.emblem} size={56} />
+                  <Iso name={m.emblem} size={92} />
                   <span className="d h25">{f.name}</span><span className="note">{f.market}. Licensed fund manager.</span>
                   <span className="tags"><StatusTag s="Testnet" /><Tag kind={m.shelf}>{m.kind}</Tag></span>
-                  <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"], ["Yours", s?.units !== undefined ? `${fmtAmount(s.units, 18, 2)} units` : "—"]]} />
+                  <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"], ["Yours", s?.units !== undefined ? <Mine key="m">{fmtAmount(s.units, 18, 2)} units</Mine> : "—"]]} />
                 </div></Link>
               );
             })}
             {shelf === "shariah" && (
               <div className="cert fund"><div className="in">
-                <Emblem name="shariah" size={56} />
+                <Iso name="shariah" size={92} />
                 <span className="d h25">Shariah Cash Vault</span><span className="note">Needs a licensed manager.</span>
                 <span className="tags"><StatusTag s="Planned" /></span>
                 <p>It would hold units of a Shariah money market fund instead of lending for interest. It opens after a manager and its Shariah adviser agree.</p>
@@ -68,9 +71,9 @@ export default function MarketsPage() {
       <section className="panel"><h2>Which one fits?</h2><Compare /></section>
       {show !== "shariah" && (
         <section className="panel">
-          <h2>Save and borrow in public</h2>
+          <h2>Lend and borrow in public</h2>
           <table className="stack"><thead><tr><th>Token</th><th>You earn</th><th>You pay to borrow</th><th /></tr></thead>
-            <tbody>{VENUS_ASSETS.map((a) => <tr key={a}><th scope="row">{a} on Venus</th><td data-l="You earn" className="num"><Value v={rates.data?.[a].supply} loading={rates.isLoading}>{fmtPct(rates.data?.[a].supply)} a year</Value></td><td data-l="You pay to borrow" className="num"><Value v={rates.data?.[a].borrow} loading={rates.isLoading}>{fmtPct(rates.data?.[a].borrow)} a year</Value></td><td><Link className="btn line sm" href="/app/save">Save</Link> <Link className="btn line sm" href="/app/borrow">Borrow</Link></td></tr>)}</tbody></table>
+            <tbody>{VENUS_ASSETS.map((a) => <tr key={a}><th scope="row">{a} on Venus</th><td data-l="You earn" className="num"><Value v={rates.data?.[a].supply} loading={rates.isLoading}>{fmtPct(rates.data?.[a].supply)} a year</Value></td><td data-l="You pay to borrow" className="num"><Value v={rates.data?.[a].borrow} loading={rates.isLoading}>{fmtPct(rates.data?.[a].borrow)} a year</Value></td><td><Link className="btn line sm" href="/app/lend">Save</Link> <Link className="btn line sm" href="/app/lend?do=borrow">Borrow</Link></td></tr>)}</tbody></table>
           <p className="note">Real Venus rates on BNB Chain mainnet, variable. This is interest. In our assessment it isn’t Shariah compliant.</p>
         </section>
       )}

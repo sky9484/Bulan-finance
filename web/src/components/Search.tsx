@@ -42,7 +42,7 @@ export function Search() {
       ...(fixed.data?.markets ?? []).map((m): Hit => ({ key: m.id, group: "Fixed rates", icon: "Yield", title: m.name, sub: `${m.by} on ${m.chain}, until ${day(m.ends)}`, end: fmtPct(m.fixed), go: to(`/app/yield?m=${m.id}`) })),
       ...(floating.data?.pools ?? []).map((p): Hit => ({ key: p.id, group: "Floating rates", icon: "Yield", title: `${p.where} ${p.symbol}`, sub: `On ${p.chain}${p.note ? `, ${p.note}` : ""}`, end: fmtPct(p.rate), go: to("/app/yield?tab=floating") })),
       ...STOCKS.map((s): Hit => ({ key: s.ticker, group: "Stocks", icon: "Stocks", title: s.ticker, sub: s.name, go: to("/app/stocks") })),
-      ...COINS.map((c): Hit => ({ key: `h-${c.sym}`, group: "Halal check", icon: "Halal", title: c.sym, sub: c.name, end: statusOf(c), go: to("/app/halal") })),
+      ...COINS.map((c): Hit => ({ key: `h-${c.sym}`, group: "Halal check", icon: "Halal", title: c.sym, sub: c.name, end: statusOf(c), go: to("/app/stocks?tab=halal") })),
       ...FAQ.map((f): Hit => ({ key: `q-${f.id}`, group: "Questions", icon: "Info", title: f.q, sub: "", go: () => { close(false); openAsk({ q: f.q, a: f.a }); } })),
     ];
     const want = q.toLowerCase().split(/\s+/).filter(Boolean);

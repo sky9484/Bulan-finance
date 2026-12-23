@@ -7,19 +7,19 @@ import { useVault } from "@/lib/useVault";
 import { useVenusRates } from "@/lib/live";
 import { SHELF, type Shelf } from "@/lib/products";
 import { Icon } from "../icons";
-import { Emblem } from "../Marks";
+import { Iso } from "../Marks";
 import { Choice, Drawing, StatusTag, Tag, type Status } from "../ui";
 
 const BOTH: Shelf[] = ["shariah", "conv"];
 type Good = { href: string; art: keyof typeof Art.icon; name: string; text: string; status: Status; shelves: Shelf[]; rate?: "vault" | "save"; badge?: ReactNode; /** Left out of "Both", so that view stays on one screen. */ side?: true };
 const GOODS: Good[] = [
-  { href: "/app/markets", art: "funds", name: "Funds and bonds", text: "Run by licensed managers. You earn when the unit price rises.", status: "Testnet", shelves: BOTH, badge: <><Emblem name="shariah" size={34} /><Emblem name="money" size={34} /><Emblem name="bond" size={34} /></> },
-  { href: "/app/vault", art: "vault", name: "Stablecoin Vault", text: "One share that grows with interest. Take it out any time.", status: "Testnet", shelves: ["conv"], rate: "vault", badge: <Emblem name="vault" size={34} /> },
+  { href: "/app/markets", art: "funds", name: "Funds and bonds", text: "Run by licensed managers. You earn when the unit price rises.", status: "Testnet", shelves: BOTH, badge: <><Iso name="shariah" size={34} /><Iso name="money" size={34} /><Iso name="bond" size={34} /></> },
+  { href: "/app/vault", art: "vault", name: "Stablecoin Vault", text: "One share that grows with interest. Take it out any time.", status: "Testnet", shelves: ["conv"], rate: "vault", badge: <Iso name="vault" size={34} /> },
   { href: "/app/yield", art: "yield", name: "Yield", text: "Fixed and floating rates across chains, side by side.", status: "Live rates", shelves: ["conv"], badge: <span className="ic"><Icon name="Yield" /></span> },
-  { href: "/app/halal", art: "halal", name: "Halal check", text: "Official rulings on coins, and what you do with them.", status: "Live prices", shelves: ["shariah"] },
+  { href: "/app/stocks?tab=halal", art: "halal", name: "Halal check", text: "Official rulings on coins, and what you do with them.", status: "Live prices", shelves: ["shariah"] },
   { href: "/app/markets", art: "cash", name: "Shariah Cash Vault", text: "The simple vault, without interest.", status: "Planned", shelves: ["shariah"] },
-  { href: "/app/save", art: "save", name: "Save", text: "Lend USDC or USDT on Venus.", status: "Testnet", shelves: ["conv"], rate: "save" },
-  { href: "/app/borrow", art: "borrow", name: "Borrow", text: "Keep your savings and borrow against them.", status: "Testnet", shelves: ["conv"] },
+  { href: "/app/lend", art: "save", name: "Save", text: "Lend USDC or USDT on Venus.", status: "Testnet", shelves: ["conv"], rate: "save" },
+  { href: "/app/lend?do=borrow", art: "borrow", name: "Borrow", text: "Keep your savings and borrow against them.", status: "Testnet", shelves: ["conv"] },
   { href: "/app/loop", art: "loop", name: "Multiply", text: "Save, borrow and save again.", status: "Testnet", shelves: ["conv"] },
   { href: "/app/swap", art: "swap", name: "Swap", text: "One stablecoin for another.", status: "Coming next", shelves: ["conv"], side: true },
 ];

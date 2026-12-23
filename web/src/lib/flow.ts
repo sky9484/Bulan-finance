@@ -1,0 +1,67 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import type { Hash } from "viem";
+
+/**
+ * One window for everything you sign. A page starts a request; this says what's about to happen, waits for a yes, and then
+ * follows it to the end. There is only ever one, because only one request may be open at a time.
+ */
+export type FlowStep = { label: string; note: string };
+export type Flow = {
+  phase: "review" | "checking" | "signing" | "pending" | "success" | "error";
+  title: string;
+  steps: FlowStep[];
+  at: number;
+  hash?: Hash;
+  message?: string;
+  done?: string;
+  /** Set when an earlier request may still be open in MetaMask. */
+  release?: () => void;
+  since: number;
+};
+let flow: Flow | null = null;
+let answer: ((yes: boolean) => void) | null = null;
+const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((f) => f());
+
+export const useFlow = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => flow, () => null);
+export function startFlow(f: Pick<Flow, "title" | "steps" | "done">, ask: boolean): Promise<boolean> {
+  answer?.(false);
+  flow = { ...f, at: 0, phase: ask ? "review" : "checking", since: Date.now() };
+  tell();
+  return ask ? new Promise((r) => { answer = r; }) : Promise.resolve(true);
+}
+export function moveFlow(change: Partial<Flow>) {
+  if (!flow) return;
+  flow = { ...flow, ...change, since: change.phase && change.phase !== flow.phase ? Date.now() : flow.since };
+  tell();
+}
+export function answerFlow(yes: boolean) {
+  const a = answer;
+  answer = null;
+  if (yes) moveFlow({ phase: "checking" }); else closeFlow();
+  a?.(yes);
+}
+/** Hides the window. A request that's already with MetaMask or the chain carries on. */
+export function closeFlow() {
+  if (answer) { const a = answer; answer = null; a(false); }
+  flow = null;
+  tell();
+}
+
+/* ---------- short notes, and the screen you see while signing in or out ---------- */
+export type Note = { id: number; text: string; kind: "good" | "warn" };
+let notes: Note[] = [], count = 0;
+const noteListeners = new Set<() => void>();
+export const useNotes = () => useSyncExternalStore((f) => { noteListeners.add(f); return () => { noteListeners.delete(f); }; }, () => notes, () => notes);
+export function say(text: string, kind: Note["kind"] = "good") {
+  const id = ++count;
+  notes = [...notes.slice(-2), { id, text, kind }];
+  noteListeners.forEach((f) => f());
+  setTimeout(() => { notes = notes.filter((n) => n.id !== id); noteListeners.forEach((f) => f()); }, 4200);
+}
+export type Splash = "in" | "out" | null;
+let splash: Splash = null;
+const splashListeners = new Set<() => void>();
+export const useSplash = () => useSyncExternalStore((f) => { splashListeners.add(f); return () => { splashListeners.delete(f); }; }, () => splash, () => null);
+export const setSplash = (s: Splash) => { splash = s; splashListeners.forEach((f) => f()); };

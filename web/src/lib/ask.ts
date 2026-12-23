@@ -1,13 +1,17 @@
+import { isInterval, type Candle, type Interval } from "./candles";
+import { measure, quickMarks, quickParts, type Part } from "./chartread";
+import { cleanShapes, type Shape } from "./draw";
 import { FAQ } from "./faq";
 import { highestFixed, justListed, type FixedMarket } from "./fixed";
 import type { FloatingPool } from "./floating";
 import { fmtPct, fmtUsdCompact } from "./format";
 import { coinAsked, statusAnswer } from "./halal";
 import { NAV } from "./nav";
+import { STOCKS } from "./stocks";
 
 export type Turn = { role: "user" | "assistant"; text: string };
 export type Link = { label: string; href: string };
-export type Reply = { text: string; links: Link[] };
+export type Reply = { text: string; links: Link[]; marks?: Shape[] };
 
 /** Any button can open the assistant. With `a`, the answer is ours and is shown as it is, with nothing sent anywhere. */
 export const ASK_EVENT = "bulan:ask";
@@ -19,10 +23,48 @@ export const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStr
 const STOP = new Set("a an and are as at be can do does for from get have how i if in is it its me my of on or our should so tell that the them then there this to use was we what when where which who why will with would you your bulan about explain mean means much more work works".split(" "));
 const words = (s: string) => s.toLowerCase().replace(/[’']s\b/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w)).map((w) => (w.length > 4 ? w.replace(/(ies|es|s|ing|ed)$/, "") : w));
 
+/** Asking us to pick for you, or to see the future. Nobody gets an answer to that here. */
+export const wantsAdvice = (q: string) => /\b(should (i|we)|(good|right|best) time|worth (buying|selling|it)|buy|sell|predict\w*|forecast\w*|price target|signals?|tomorrow|next (week|month|year|day)|going (to|up|down)|(will|would|could|can) (it|this|the price|\w+) (go|rise|fall|drop|reach|hit|crash|double))\b/i.test(q);
+const aboutChart = (q: string) => /\b(chart|candles?|bars?|trend\w*|price|prices|high|highest|low|lowest|average|averages|volume|levels?|support|resistance|range|turn\w*|explain this|happen\w*|moving|doing|trading|busy)\b/i.test(q);
+const TERMS: [RegExp, string][] = [
+  [/\b(candles?|bars?)\b/i, "A candle, or bar, shows one stretch of time. The thick part runs from the price at the start to the price at the end. The thin lines reach the highest and lowest prices in between. Green means it ended higher than it started, and orange means lower."],
+  [/\baverages?\b/i, "An average line smooths out the jumps. The average of 20 is the mean closing price of the last 20 bars, so it shows where the price has mostly been."],
+  [/\bvolume\b/i, "Volume is how much money traded in each bar. The small bars at the bottom of the chart show it."],
+  [/\b(support|resistance|levels?)\b/i, "People call a price support when it stopped falling there several times, and resistance when it stopped rising there. It’s a record of the past, not a rule."],
+  [/\bbracket\b/i, "A bracket is a drawing with three prices: where you’d start, where you’d aim and where you’d give up. It only draws. It doesn’t place an order."],
+];
+const PARTS: [RegExp, Part[]][] = [
+  [/\b(volume|money|trading|busy)\b/i, ["busy"]],
+  [/\b(turn\w*|support|resistance|levels?)\b/i, ["turn"]],
+  [/\baverages?\b/i, ["average"]],
+  [/\b(high|highest|low|lowest|range)\b/i, ["range"]],
+];
+/** Our own answer about the open chart: only what we measured, with marks for the prices it names. */
+export function chartAnswer(q: string, c: { name: string; interval: Interval; candles: Candle[] }): Reply | null {
+  const advice = wantsAdvice(q);
+  const term = !advice && /\b(what(’|')?s?( is| are| does)?( an?| the)?|mean\w*|explain) /i.test(`${q} `) && /^(what|explain)/i.test(q.trim()) && !/\b(this|here|now)\b/i.test(q) ? TERMS.find(([r]) => r.test(q)) : null;
+  if (term) return { text: term[1], links: [] };
+  if (!advice && !aboutChart(q) && !q.toLowerCase().includes(c.name.toLowerCase())) return null;
+  const f = measure(c.candles);
+  if (!f) return { text: "This chart doesn’t have enough bars yet to say anything useful.", links: [] };
+  const parts = quickParts(f, c.name, c.interval), about = advice ? null : PARTS.find(([r]) => r.test(q))?.[1], some = about && parts.filter((p) => about.includes(p.part));
+  const lines = (some?.length ? some : parts).map((l) => `- ${l.text}`).join("\n");
+  return { text: `${advice ? "I can’t tell you whether to buy or sell, or where a price goes next. Nobody knows that. Here is what this chart already shows:\n" : ""}${lines}${advice ? "" : "\nThat’s the past. It can’t tell you what comes next."}`, links: [], ...(!advice && (!about || about[0] === "turn") && { marks: quickMarks(f) }) };
+}
+
+/** What the browser may say about the chart: which one, and where the person's own lines are. The bars come from our server, never from the browser. */
+export type ChartAsk = { ticker: string; name: string; interval: Interval; drawings: Shape[] };
+export function parseChart(body: unknown): ChartAsk | null {
+  const c = (body as { chart?: unknown } | null)?.chart as { s?: unknown; i?: unknown; drawings?: unknown } | null | undefined;
+  const s = STOCKS.find((x) => x.ticker === c?.s);
+  // A note's words are the person's own, so they're dropped here even if a browser sends them.
+  return s && isInterval(c?.i) ? { ticker: s.ticker, name: s.name, interval: c.i, drawings: cleanShapes(c.drawings).filter((d) => d.kind !== "text").slice(0, 12).map(({ text: _, ...d }) => d) } : null;
+}
+
 /** Our own answers, for when the AI is off or busy. They come from the question list, the screen list and live rates, never from a guess. */
 export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?: FloatingPool[] }): Reply {
   const coin = coinAsked(q);
-  if (coin) return { text: statusAnswer(coin), links: [{ label: "Open Halal check", href: "/app/halal" }] };
+  if (coin) return { text: statusAnswer(coin), links: [{ label: "Open Halal check", href: "/app/stocks?tab=halal" }] };
   const s = q.toLowerCase();
   const yieldLink = { label: "Open Yield", href: "/app/yield" };
   const best = /\b(highest|best|top|most|biggest|better)\b/.test(s);
@@ -79,4 +121,4 @@ export function readEvents(buffer: string): { events: Record<string, unknown>[];
   return { events, rest };
 }
 /** Links in an answer may only lead to our own pages. */
-export const safeHref = (h: string) => (/^\/(app|questions|legal)(\/[a-z0-9-]+)*(\?m=[a-z0-9-]+)?(#[a-z-]+)?$/.test(h) ? h : null);
+export const safeHref = (h: string) => (/^\/(app|questions|legal)(\/[a-z0-9-]+)*(\?(m=[a-z0-9-]+|s=[A-Z]{2,6}|tab=halal|do=borrow|side=shariah))?(#[a-z-]+)?$/.test(h) ? h : null);

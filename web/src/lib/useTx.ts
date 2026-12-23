@@ -3,6 +3,8 @@ import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BaseError, ContractFunctionRevertedError, toEventSelector, type Hash, type TransactionReceipt } from "viem";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
+import { closeFlow, moveFlow, startFlow } from "./flow";
+import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { CHAIN } from "./wagmi";
 import { venusMessage } from "./venus";
@@ -18,7 +20,12 @@ export type TxState = {
 };
 type Call = Parameters<ReturnType<typeof useWriteContract>["writeContractAsync"]>[0];
 /** `venus` marks calls that report failure with a return code instead of reverting. */
-export type Step = { label: string; call: Call; venus?: boolean };
+export type Step = { label: string; call: Call; venus?: boolean; note?: string };
+/** `done` is what to say when it worked. `title` is the whole action in a few words. */
+export type Say = { title?: string; done?: string };
+
+/** One plain line per step for the window that opens before MetaMask. */
+export const stepNote = (s: Step) => s.note ?? (s.call.functionName === "approve" ? "Permission for this exact amount. No money moves yet." : s.call.functionName === "enterMarkets" ? "Permission only. No money moves." : "This is the step that does it.");
 
 const FRIENDLY: Record<string, string> = {
   NotEligible: "This wallet isn't approved for the fund yet. Confirm eligibility first.",
@@ -76,9 +83,12 @@ export function useTx() {
   const qc = useQueryClient();
 
   const runAll = useCallback(
-    async (steps: Step[]): Promise<TransactionReceipt | null> => {
+    async (steps: Step[], words: Say = {}): Promise<TransactionReceipt | null> => {
       if (busy.current || steps.length === 0 || !client) return null;
       busy.current = true;
+      const title = words.title ?? steps[steps.length - 1].label;
+      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s) })) }, getPrefs().review);
+      if (!yes) { busy.current = false; return null; }
       let last: TransactionReceipt | null = null;
       let note = "";
       try {
@@ -93,6 +103,7 @@ export function useTx() {
         for (const [i, s] of steps.entries()) {
           const step = { at: i + 1, of: steps.length, label: s.label };
           setState({ status: "signing", step });
+          moveFlow({ phase: "checking", at: i, hash: undefined });
           const dryRun = async () => {
             const { result } = await client.simulateContract({ ...s.call, account: address } as Parameters<typeof client.simulateContract>[0]);
             const no = s.venus ? venusRefusal(result) : "";
@@ -109,21 +120,26 @@ export function useTx() {
             }
           }
           if (address) note = noteRequest(address, sent + i);
+          moveFlow({ phase: "signing" });
           const hash = await writeContractAsync({ ...s.call, chainId: CHAIN.id } as Call);
           setState({ status: "pending", hash, step });
+          moveFlow({ phase: "pending", hash });
           last = await client.waitForTransactionReceipt({ hash });
           if (address) clearRequest(address, note);
           if (last.status !== "success") throw new Refused("This transaction failed on BNB Chain and only cost the network fee. Check your balance before you try again.");
           if (s.venus && last.logs.some((l) => l.topics[0] === VENUS_FAILURE)) throw new Refused(venusMessage(1n));
         }
         setState({ status: "success", hash: last?.transactionHash });
+        moveFlow({ phase: "success", hash: last?.transactionHash });
         return last;
       } catch (e) {
         // Keep the note when MetaMask never answered: its window may still be open.
         if (address && note && walletAnswered(e)) clearRequest(address, note);
         // Another tab may have moved the money, so read the wallet again before the next try.
         void qc.invalidateQueries();
-        setState((s) => ({ status: "error", hash: s.status === "pending" ? s.hash : undefined, message: explain(e), step: s.step, release: address && e instanceof StillOpen ? () => { clearRequest(address, e.id); setState({ status: "idle" }); } : undefined }));
+        const release = address && e instanceof StillOpen ? () => { clearRequest(address, e.id); setState({ status: "idle" }); closeFlow(); } : undefined;
+        setState((s) => ({ status: "error", hash: s.status === "pending" ? s.hash : undefined, message: explain(e), step: s.step, release }));
+        moveFlow({ phase: "error", message: explain(e), release });
         return null;
       } finally {
         busy.current = false;
@@ -131,7 +147,7 @@ export function useTx() {
     },
     [address, client, qc, writeContractAsync],
   );
-  const run = useCallback((call: Call, label = "") => runAll([{ label, call }]), [runAll]);
+  const run = useCallback((call: Call, label = "", words?: Say) => runAll([{ label, call }], words), [runAll]);
   const reset = useCallback(() => setState({ status: "idle" }), []);
   return { state, run, runAll, reset, busy: state.status === "signing" || state.status === "pending" };
 }

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { cookieToInitialState } from "wagmi";
 import { BRAND } from "@/lib/brand";
 import { OVERVIEW } from "@/lib/faq";
+import { BOOT } from "@/lib/boot";
 import { wagmiConfig } from "@/lib/wagmi";
 import { Providers } from "./providers";
 
@@ -17,7 +18,8 @@ export const viewport: Viewport = { themeColor: "#0c3229" };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const initialState = cookieToInitialState(wagmiConfig, (await headers()).get("cookie"));
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: BOOT }} /></head>
       <body>
         {/* The engraved shading used by every drawing */}
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><path d="M0 2H4" stroke="var(--sh)" strokeWidth=".6" strokeOpacity=".28" /></pattern></defs></svg>

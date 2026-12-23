@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { fmtAmount, parseAmount, withSlippage, fmtPct, ago } from "./format";
 import { dailyRates, summarizeChart, MARKETS } from "./yields";
+import { parseCmc } from "./coinmarketcap";
+import { parseTrades } from "./server/prices";
 import { parseStocks, parseAssets, STOCKS } from "./stocks";
 import { decodeRound, reconcile, ATLAS_FEEDS } from "./atlas";
 
@@ -77,6 +79,26 @@ describe("stocks and assets", () => {
     expect(q[3].price).toBeNull();
     expect(q).toHaveLength(STOCKS.length);
   });
+  it("maps CoinMarketCap rows by id, in either shape it answers with", () => {
+    const now = Date.parse("2026-12-24T00:10:00Z") / 1000;
+    const usd = (price: unknown, last_updated = "2026-12-24T00:09:00Z") => [{ symbol: "USD", price, percent_change_24h: 1.5, market_cap: 9e6, last_updated }];
+    const label = (s: (typeof STOCKS)[number]) => ({ ticker: s.ticker, name: s.name });
+    const id = (n: number) => STOCKS[n].cmc;
+    const q = parseCmc(STOCKS, { data: [{ id: 16493, symbol: "METAB", quote: usd(9) }, { id: id(0), quote: usd(341.98) }, { id: id(1), quote: usd(139, "2026-12-23T00:00:00Z") }, { id: id(2), quote: usd(null) }] }, now, label);
+    expect(q[0]).toMatchObject({ ticker: "AAPL", price: 341.98, change24h: 1.5, stale: false });
+    expect(q[1].stale).toBe(true);
+    expect(q[2].price).toBeNull();
+    // A dead coin shares META's symbol. It must never be used.
+    expect(q.find((x) => x.ticker === "META")!.price).toBeNull();
+    expect(parseCmc(STOCKS, { data: { [id(0)]: { id: id(0), quote: { USD: usd(5)[0] } } } }, now, label)[0].price).toBe(5);
+    expect(parseCmc(STOCKS, { status: { error_code: 1022 } }, now, label).every((x) => x.price === null && x.stale)).toBe(true);
+  });
+  it("reads the last trade for our shares only", () => {
+    const t = parseTrades([{ symbol: "AAPLBUSDT", lastPrice: "342.10", priceChangePercent: "0.5", quoteVolume: "1000", closeTime: 1_798_070_400_000 }, { symbol: "DOGEUSDT", lastPrice: "1", priceChangePercent: "0", quoteVolume: "1", closeTime: 1 }, { symbol: "NVDABUSDT", lastPrice: "0", priceChangePercent: "0", quoteVolume: "0", closeTime: 1 }]);
+    expect(Object.keys(t)).toEqual(["AAPL"]);
+    expect(t.AAPL.price).toBe(342.1);
+    expect(parseTrades({ code: -1 })).toEqual({});
+  });
   it("never invents a price when the body is empty", () => {
     expect(parseAssets(null, 1).every((a) => a.price === null && a.stale)).toBe(true);
   });
@@ -103,6 +125,8 @@ describe("atlas on-chain prices", () => {
     expect(reconcile(on, 101.5).status).toBe("check");
     expect(reconcile(on, 103).status).toBe("disagree");
     expect(reconcile(on, null).status).toBe("onchain-only");
+    expect(reconcile(on, 100.2, 103).status).toBe("disagree");
+    expect(reconcile(on, null, 100.2).status).toBe("verified");
     expect(reconcile(undefined, 100).status).toBe("offchain-only");
     expect(reconcile(undefined, null).status).toBe("unavailable");
     const stale = decodeRound("AAPL", [1n, e18(100), 0n, BigInt(now - 7 * 3600), 1n], now);

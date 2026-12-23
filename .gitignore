@@ -15,3 +15,4 @@ web/src/config/deployment.hardhat.json
 web/src/config/deployment.localhost.json
 *.log
 .DS_Store
+.next-dev/

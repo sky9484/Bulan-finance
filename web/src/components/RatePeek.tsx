@@ -17,7 +17,7 @@ export function RatePeek({ onPick, gate }: { onPick?: (id: string) => void; gate
     ["Just listed", "In the last 45 days", "Clock", m && justListed(m), (x) => `${x.chain}, ends ${day(x.ends)}`],
     ["Most money in them", "Easier to get in and out", "Drop", m && deepest(m), (x) => `${fmtUsdCompact(x.liquidity)} on ${x.chain}`],
   ];
-  if (isError && !m) return <Msg kind="warn">Pendle isn’t answering, so there are no fixed rates to show. We’ll keep trying.</Msg>;
+  if (isError && !m) return <Msg kind="warn">The fixed-rate markets aren’t answering, so there’s nothing to show. We’ll keep trying.</Msg>;
   return (
     <section aria-label="Live fixed rates">
       <div className="g3 peek">
@@ -33,7 +33,7 @@ export function RatePeek({ onPick, gate }: { onPick?: (id: string) => void; gate
           </div>
         ))}
       </div>
-      <p className="note peeknote">Fixed rates a year, from Pendle{data ? `, read ${ago(Date.parse(data.fetchedAt) / 1000)}` : ""}. {gate ? "Connect to see what you’d get back." : "Pick one to see what you’d get back."}</p>
+      <p className="note peeknote">Fixed rates a year, from live Web3 markets{data ? `, read ${ago(Date.parse(data.fetchedAt) / 1000)}` : ""}. {gate ? "Connect to see what you’d get back." : "Pick one to see what you’d get back."}</p>
     </section>
   );
 }

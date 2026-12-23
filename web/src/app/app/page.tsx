@@ -5,10 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, useReadContract } from "wagmi";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
 import { RatePeek } from "@/components/RatePeek";
-import { Icon, type IconName } from "@/components/icons";
-import { Kv, Msg, Moonlight, Skel } from "@/components/ui";
+import { Iso } from "@/components/Marks";
+import { Kv, Mine, Msg, Moonlight, Skel } from "@/components/ui";
 import { units, usd } from "@/components/venusParts";
 import { erc20Abi } from "@/lib/abi";
+import type { IsoName } from "@/lib/art";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { fmtAmount } from "@/lib/format";
 import { fundMeta, SHELF } from "@/lib/products";
@@ -17,7 +18,7 @@ import { useVault } from "@/lib/useVault";
 import { useVenus } from "@/lib/useVenus";
 import { toUsd, VENUS_ASSETS } from "@/lib/venus";
 
-const ACTIONS: [string, string, IconName][] = [["/app/add", "Add money", "Add"], ["/app/markets", "Buy a fund", "Certificate"], ["/app/save", "Save", "Save"], ["/app/borrow", "Borrow", "Borrow"]];
+const ACTIONS: [string, string, IsoName][] = [["/app/add", "Add money", "add"], ["/app/markets", "Buy a fund", "funds"], ["/app/lend", "Lend and borrow", "lend"], ["/app/swap", "Swap", "swap"]];
 
 export default function PortfolioPage() {
   const { address } = useAccount();
@@ -38,7 +39,7 @@ export default function PortfolioPage() {
   const net = inFunds + (vault.position ?? 0n) + cash + v.savedUsd - v.debtUsd;
   const failed = f.isError || v.isError || vault.isError || wallet.isError;
   const mine = held.filter((h) => (h.s?.units ?? 0n) > 0n);
-  const show = (x: bigint) => (known ? usd(x) : failed ? "unavailable" : <Skel />);
+  const show = (x: bigint) => (known ? <Mine>{usd(x)}</Mine> : failed ? "unavailable" : <Skel />);
 
   return (
     <div className="gap">
@@ -63,7 +64,7 @@ export default function PortfolioPage() {
           <p className="note">Private orders come next. They cover the amounts for funds. Venus stays public.</p>
         </section>
       </div>
-      <nav className="act" aria-label="Quick actions">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Icon name={i} />{t}</Link>)}</nav>
+      <nav className="act" aria-label="Quick actions">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Iso name={i} size={58} />{t}</Link>)}</nav>
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
       <RatePeek />
       <section className="panel">
@@ -72,18 +73,18 @@ export default function PortfolioPage() {
           <thead><tr><th>Holding</th><th>Type</th><th>Amount</th><th>Value</th></tr></thead>
           <tbody>
             {mine.map(({ d, s, worth }) => (
-              <tr key={d.key}><th scope="row"><Link href={`/app/funds/${d.key}`}>{d.name}</Link></th><td data-l="Type">{SHELF[fundMeta(d.key).shelf]}</td><td data-l="Amount" className="num">{fmtAmount(s?.units, 18, 4)} units</td><td data-l="Value" className="num">{worth !== undefined ? usd(worth) : "—"}</td></tr>
+              <tr key={d.key}><th scope="row"><Link href={`/app/funds/${d.key}`}>{d.name}</Link></th><td data-l="Type">{SHELF[fundMeta(d.key).shelf]}</td><td data-l="Amount" className="num"><Mine>{fmtAmount(s?.units, 18, 4)} units</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td></tr>
             ))}
-            {(vault.position ?? 0n) > 0n && <tr><th scope="row"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num">{fmtAmount(vault.position)} USDT</td><td data-l="Value" className="num">{usd(vault.position!)}</td></tr>}
+            {(vault.position ?? 0n) > 0n && <tr><th scope="row"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(vault.position)} USDT</Mine></td><td data-l="Value" className="num"><Mine>{usd(vault.position!)}</Mine></td></tr>}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].supplied > 0n).map((a) => (
-              <tr key={a}><th scope="row"><Link href="/app/save">{a} saved on Venus</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num">{units(v.markets[a].supplied)}</td><td data-l="Value" className="num">{usd(toUsd(v.markets[a].supplied, v.markets[a].price))}</td></tr>
+              <tr key={a}><th scope="row"><Link href="/app/lend">{a} saved on Venus</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].supplied)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].supplied, v.markets[a].price))}</Mine></td></tr>
             ))}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].debt > 0n).map((a) => (
-              <tr key={`${a}-debt`}><th scope="row"><Link href="/app/borrow">{a} you owe</Link></th><td data-l="Type">Loan</td><td data-l="Amount" className="num">−{units(v.markets[a].debt)}</td><td data-l="Value" className="num">−{usd(toUsd(v.markets[a].debt, v.markets[a].price))}</td></tr>
+              <tr key={`${a}-debt`}><th scope="row"><Link href="/app/lend?do=borrow">{a} you owe</Link></th><td data-l="Type">Loan</td><td data-l="Amount" className="num"><Mine>−{units(v.markets[a].debt)}</Mine></td><td data-l="Value" className="num"><Mine>−{usd(toUsd(v.markets[a].debt, v.markets[a].price))}</Mine></td></tr>
             ))}
-            {(wallet.data ?? 0n) > 0n && <tr><th scope="row">Test USDT for funds</th><td data-l="Type">Cash</td><td data-l="Amount" className="num">{fmtAmount(wallet.data)}</td><td data-l="Value" className="num">{usd(wallet.data!)}</td></tr>}
+            {(wallet.data ?? 0n) > 0n && <tr><th scope="row">Test USDT for funds</th><td data-l="Type">Cash</td><td data-l="Amount" className="num"><Mine>{fmtAmount(wallet.data)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(wallet.data!)}</Mine></td></tr>}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].wallet > 0n).map((a) => (
-              <tr key={`${a}-cash`}><th scope="row">Test {a} for Venus</th><td data-l="Type">Cash</td><td data-l="Amount" className="num">{units(v.markets[a].wallet)}</td><td data-l="Value" className="num">{usd(toUsd(v.markets[a].wallet, v.markets[a].price))}</td></tr>
+              <tr key={`${a}-cash`}><th scope="row">Test {a} for Venus</th><td data-l="Type">Cash</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].wallet)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].wallet, v.markets[a].price))}</Mine></td></tr>
             ))}
           </tbody>
         </table>

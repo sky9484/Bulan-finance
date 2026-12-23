@@ -5,7 +5,7 @@ import { useAssets } from "@/lib/live";
 import { CHAIN } from "@/lib/wagmi";
 import { Flash } from "./motion";
 
-/** One line of live context: market prices from CoinGecko, chain state straight from BSC testnet. */
+/** One line of live context: market prices, with their source, and chain state straight from BSC testnet. */
 export function LiveStrip() {
   const assets = useAssets();
   const block = useBlockNumber({ chainId: CHAIN.id, watch: true, query: { refetchInterval: 6_000 } });
@@ -36,6 +36,7 @@ export function LiveStrip() {
       {cell("USDC", price("USDC", 4))}
       {cell("Testnet block", block.data ? `#${block.data.toLocaleString("en-US")}` : block.isError ? "unavailable" : <span className="skeleton" style={{ width: 80 }} />)}
       {cell("Gas", gas.data !== undefined ? `${Number(formatGwei(gas.data)).toFixed(2)} gwei` : gas.isError ? "unavailable" : <span className="skeleton" style={{ width: 40 }} />)}
+      {assets.data?.source && cell("Prices from", assets.data.source)}
     </div>
   );
 }

@@ -11,44 +11,44 @@ export const SC_CHECKED = "24 Dec 2026";
 
 export type Ruling = { meeting: number; date: string };
 /** `listed`: on the SC's list for trading, with no Shariah status beside it. */
-export type Coin = { sym: string; name: string; cg: string; ruling?: Ruling; listed?: true; money?: true; note?: string };
+export type Coin = { sym: string; name: string; cmc: number; cg: string; ruling?: Ruling; listed?: true; money?: true; note?: string };
 
 const M = (meeting: number, date: string): Ruling => ({ meeting, date });
 const M234 = M(234, "20 Jul 2020"), M264 = M(264, "12 Jan 2023"), M265 = M(265, "9 Feb 2023"), M271 = M(271, "10 Aug 2023"), M279 = M(279, "16 May 2024");
 const DOLLARS = "It stands for US dollars.";
 
 export const COINS: readonly Coin[] = [
-  { sym: "BTC", name: "Bitcoin", cg: "bitcoin", ruling: M234 },
-  { sym: "ETH", name: "Ethereum", cg: "ethereum", ruling: M234 },
-  { sym: "XRP", name: "XRP", cg: "ripple", ruling: M234 },
-  { sym: "LTC", name: "Litecoin", cg: "litecoin", ruling: M234 },
-  { sym: "BCH", name: "Bitcoin Cash", cg: "bitcoin-cash", ruling: M(247, "23 Aug 2021") },
-  { sym: "SOL", name: "Solana", cg: "solana", ruling: M264 },
-  { sym: "ADA", name: "Cardano", cg: "cardano", ruling: M264 },
-  { sym: "LINK", name: "Chainlink", cg: "chainlink", ruling: M265 },
-  { sym: "UNI", name: "Uniswap", cg: "uniswap", ruling: M265 },
-  { sym: "POL", name: "Polygon", cg: "polygon-ecosystem-token", ruling: M271, note: "The ruling names Polygon (MATIC), the coin POL replaced." },
-  { sym: "AVAX", name: "Avalanche", cg: "avalanche-2", ruling: M271 },
-  { sym: "DOT", name: "Polkadot", cg: "polkadot", ruling: M279 },
-  { sym: "ATOM", name: "Cosmos", cg: "cosmos", ruling: M279 },
-  { sym: "WLD", name: "Worldcoin", cg: "worldcoin-wld", ruling: M(280, "11 Jun 2024") },
-  { sym: "XLM", name: "Stellar", cg: "stellar", ruling: M(286, "10 Dec 2024") },
-  { sym: "SNX", name: "Synthetix", cg: "havven", listed: true },
-  { sym: "MKR", name: "Maker", cg: "maker", listed: true },
-  { sym: "CRV", name: "Curve DAO", cg: "curve-dao-token", listed: true },
-  { sym: "AAVE", name: "Aave", cg: "aave", listed: true },
-  { sym: "NEAR", name: "NEAR", cg: "near", listed: true },
-  { sym: "ALGO", name: "Algorand", cg: "algorand", listed: true },
-  { sym: "HBAR", name: "Hedera", cg: "hedera-hashgraph", listed: true },
-  { sym: "GRT", name: "The Graph", cg: "the-graph", listed: true },
-  { sym: "BNB", name: "BNB", cg: "binancecoin" },
-  { sym: "USDT", name: "Tether", cg: "tether", money: true, note: DOLLARS },
-  { sym: "USDC", name: "USD Coin", cg: "usd-coin", money: true, note: DOLLARS },
-  { sym: "USD1", name: "World Liberty USD", cg: "usd1-wlfi", money: true, note: DOLLARS },
-  { sym: "USDD", name: "Decentralized USD", cg: "usdd", note: "It aims to stay at one US dollar, and it’s backed by other coins." },
-  { sym: "BTCB", name: "Bitcoin on BNB", cg: "binance-bitcoin", note: "The ruling names bitcoin itself. BTCB is a copy of it on BNB, and no ruling names the copy." },
-  { sym: "wBETH", name: "Staked ether", cg: "wrapped-beacon-eth", note: "The ruling names ether itself. This stands for ether that’s locked up to earn, and no ruling names it." },
-  { sym: "sUSDe", name: "Ethena staked USDe", cg: "ethena-staked-usde", note: "It grows with income from staking and futures trades." },
+  { sym: "BTC", name: "Bitcoin", cmc: 1, cg: "bitcoin", ruling: M234 },
+  { sym: "ETH", name: "Ethereum", cmc: 1027, cg: "ethereum", ruling: M234 },
+  { sym: "XRP", name: "XRP", cmc: 52, cg: "ripple", ruling: M234 },
+  { sym: "LTC", name: "Litecoin", cmc: 2, cg: "litecoin", ruling: M234 },
+  { sym: "BCH", name: "Bitcoin Cash", cmc: 1831, cg: "bitcoin-cash", ruling: M(247, "23 Aug 2021") },
+  { sym: "SOL", name: "Solana", cmc: 5426, cg: "solana", ruling: M264 },
+  { sym: "ADA", name: "Cardano", cmc: 2010, cg: "cardano", ruling: M264 },
+  { sym: "LINK", name: "Chainlink", cmc: 1975, cg: "chainlink", ruling: M265 },
+  { sym: "UNI", name: "Uniswap", cmc: 7083, cg: "uniswap", ruling: M265 },
+  { sym: "POL", name: "Polygon", cmc: 28321, cg: "polygon-ecosystem-token", ruling: M271, note: "The ruling names Polygon (MATIC), the coin POL replaced." },
+  { sym: "AVAX", name: "Avalanche", cmc: 5805, cg: "avalanche-2", ruling: M271 },
+  { sym: "DOT", name: "Polkadot", cmc: 6636, cg: "polkadot", ruling: M279 },
+  { sym: "ATOM", name: "Cosmos", cmc: 3794, cg: "cosmos", ruling: M279 },
+  { sym: "WLD", name: "Worldcoin", cmc: 13502, cg: "worldcoin-wld", ruling: M(280, "11 Jun 2024") },
+  { sym: "XLM", name: "Stellar", cmc: 512, cg: "stellar", ruling: M(286, "10 Dec 2024") },
+  { sym: "SNX", name: "Synthetix", cmc: 2586, cg: "havven", listed: true },
+  { sym: "MKR", name: "Maker", cmc: 1518, cg: "maker", listed: true },
+  { sym: "CRV", name: "Curve DAO", cmc: 6538, cg: "curve-dao-token", listed: true },
+  { sym: "AAVE", name: "Aave", cmc: 7278, cg: "aave", listed: true },
+  { sym: "NEAR", name: "NEAR", cmc: 6535, cg: "near", listed: true },
+  { sym: "ALGO", name: "Algorand", cmc: 4030, cg: "algorand", listed: true },
+  { sym: "HBAR", name: "Hedera", cmc: 4642, cg: "hedera-hashgraph", listed: true },
+  { sym: "GRT", name: "The Graph", cmc: 6719, cg: "the-graph", listed: true },
+  { sym: "BNB", name: "BNB", cmc: 1839, cg: "binancecoin" },
+  { sym: "USDT", name: "Tether", cmc: 825, cg: "tether", money: true, note: DOLLARS },
+  { sym: "USDC", name: "USD Coin", cmc: 3408, cg: "usd-coin", money: true, note: DOLLARS },
+  { sym: "USD1", name: "World Liberty USD", cmc: 36148, cg: "usd1-wlfi", money: true, note: DOLLARS },
+  { sym: "USDD", name: "Decentralized USD", cmc: 19891, cg: "usdd", note: "It aims to stay at one US dollar, and it’s backed by other coins." },
+  { sym: "BTCB", name: "Bitcoin on BNB", cmc: 4023, cg: "binance-bitcoin", note: "The ruling names bitcoin itself. BTCB is a copy of it on BNB, and no ruling names the copy." },
+  { sym: "wBETH", name: "Staked ether", cmc: 24760, cg: "wrapped-beacon-eth", note: "The ruling names ether itself. This stands for ether that’s locked up to earn, and no ruling names it." },
+  { sym: "sUSDe", name: "Ethena staked USDe", cmc: 29471, cg: "ethena-staked-usde", note: "It grows with income from staking and futures trades." },
 ];
 
 export const parseCoins = (body: unknown, nowSec: number) => parseCoinGecko(COINS, body, nowSec, (c) => ({ ticker: c.sym, name: c.name }));

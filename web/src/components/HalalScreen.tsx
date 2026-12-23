@@ -7,7 +7,7 @@ import { fmtUsdCompact } from "@/lib/format";
 import { checkUse, COINS, rulingText, SC_CHECKED, SC_LIST, SC_RULES, statusAnswer, statusOf, USES, type Coin, type Use } from "@/lib/halal";
 import { useCoins } from "@/lib/live";
 import { Icon } from "./icons";
-import { Emblem } from "./Marks";
+import { Iso } from "./Marks";
 import { Flash } from "./motion";
 import { Choice, Msg, Skel, StatusTag, type Status } from "./ui";
 
@@ -50,7 +50,7 @@ export function HalalScreen() {
     const want = find.trim().toLowerCase();
     return COINS.map((c) => {
       const q = data?.quotes.find((x) => x.ticker === c.sym);
-      // CoinGecko answers 0 when it doesn't know a coin's size.
+      // A price list answers 0 when it doesn't know a coin's size.
       return { c, price: q?.price ?? null, size: q?.marketCap || null };
     })
       .filter(({ c }) => (show === "all" || (show === "ruled") === !!c.ruling) && (!want || `${c.sym} ${c.name}`.toLowerCase().includes(want)))
@@ -82,7 +82,7 @@ export function HalalScreen() {
           </table>
           {!rows.length && <p>No coin here matches. That says nothing about its status.</p>}
           {rows.length > FEW && <button type="button" className="btn line sm showall" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>}
-          <p className="note">Status from the <a href={SC_LIST} target="_blank" rel="noreferrer">Securities Commission Malaysia</a>, checked {SC_CHECKED}. Price data by CoinGecko.</p>
+          <p className="note">Status from the <a href={SC_LIST} target="_blank" rel="noreferrer">Securities Commission Malaysia</a>, checked {SC_CHECKED}. Prices from {data?.source ?? "CoinMarketCap"}.</p>
         </section>
         <div className="stay"><CoinCheck key={picked.sym} c={picked} /></div>
       </div>
@@ -96,7 +96,7 @@ export function HalalScreen() {
         <p className="note">Scholars and other countries can disagree. Read the council’s <a href={SC_RULES} target="_blank" rel="noreferrer">general rules on digital assets</a>. This isn’t religious or financial advice.</p>
       </section>
       <section className="panel gap s">
-        <div className="sh"><h2>On the Shariah side of {SHORT}</h2><Emblem name="shariah" size={40} /></div>
+        <div className="sh"><h2>On the Shariah side of {SHORT}</h2><Iso name="shariah" size={40} /></div>
         <ul className="sides">{SIDE.map((s) => <li key={s.name}><Link href={s.href}><span><b>{s.name}</b><small>{s.text}</small></span><StatusTag s={s.status} /></Link></li>)}</ul>
         <Msg icon={<Icon name="Info" />}>The conventional side, with Yield, Multiply and Pools, stays one tap away. We keep the two apart and always say which is which.</Msg>
       </section>

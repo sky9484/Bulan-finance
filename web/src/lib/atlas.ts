@@ -65,17 +65,18 @@ export function decodeRound(ticker: string, raw: readonly [bigint, bigint, bigin
 export type PriceCheck = "verified" | "check" | "disagree" | "onchain-only" | "offchain-only" | "unavailable";
 
 /**
- * Pure: the on-chain price is the price of record; the off-chain price is a witness.
- *   ≤ 1%  → verified   (both sources agree)
+ * Pure: the on-chain price is the price of record. The market price and the last real trade are witnesses, and the one
+ * furthest away decides. The on-chain price is itself built on CoinMarketCap data, so the trade is the independent check.
+ *   ≤ 1%  → verified   (they agree)
  *   ≤ 2%  → check      (shown, flagged)
  *   > 2%  → disagree   (order preview paused)
  * A stale on-chain price never counts as verified.
  */
-export function reconcile(onchain: OnchainPrice | undefined, offchain: number | null): { status: PriceCheck; deviationPct: number | null } {
+export function reconcile(onchain: OnchainPrice | undefined, ...witnesses: (number | null | undefined)[]): { status: PriceCheck; deviationPct: number | null } {
   const on = onchain && !onchain.stale ? onchain.price : null;
-  if (on === null && offchain === null) return { status: "unavailable", deviationPct: null };
-  if (on === null) return { status: "offchain-only", deviationPct: null };
-  if (offchain === null) return { status: "onchain-only", deviationPct: null };
-  const dev = (Math.abs(on - offchain) / on) * 100;
+  const seen = witnesses.filter((x): x is number => typeof x === "number" && x > 0);
+  if (on === null) return { status: seen.length ? "offchain-only" : "unavailable", deviationPct: null };
+  if (!seen.length) return { status: "onchain-only", deviationPct: null };
+  const dev = Math.max(...seen.map((x) => (Math.abs(on - x) / on) * 100));
   return { status: dev <= 1 ? "verified" : dev <= 2 ? "check" : "disagree", deviationPct: dev };
 }

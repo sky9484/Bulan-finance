@@ -16,7 +16,7 @@ export function FaucetButton({ onDone }: { onDone?: () => void }) {
   return (
     <div className="gap s">
       <button className="btn line full" disabled={!address || !isDeployed || wait > 0 || tx.busy} onClick={async () => {
-        if (await tx.run({ address: deployment.stable, abi: mockUsdtAbi, functionName: "faucet" })) { await last.refetch(); onDone?.(); }
+        if (await tx.run({ address: deployment.stable, abi: mockUsdtAbi, functionName: "faucet" }, "Get free test USDT", { done: "Test USDT is in your wallet." })) { await last.refetch(); onDone?.(); }
       }}><Icon name="Drop" />{wait > 0 ? `More test USDT in ${wait} hour${wait === 1 ? "" : "s"}` : "Get 10,000 test USDT"}</button>
       <TxNote state={tx.state} success="10,000 test USDT is in your wallet." />
     </div>

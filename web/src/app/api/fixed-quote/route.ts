@@ -31,7 +31,7 @@ export async function GET(req: Request) {
   const list = await fixedMarkets().catch(() => null);
   const m = list?.markets.find((x) => x.id === p.get("id"));
   if (list && (!m || size === null)) return NextResponse.json({ error: "Unknown market or amount." }, { status: 400 });
-  if (!m || size === null) return NextResponse.json({ status: "unavailable", id: "", error: "Pendle isn’t answering." } satisfies FixedQuote);
+  if (!m || size === null) return NextResponse.json({ status: "unavailable", id: "", error: "The market isn’t answering." } satisfies FixedQuote);
   const key = `${m.id}:${size}`, now = Date.now();
   for (const [k, v] of cache) if (now - v.at > KEEP_MS) cache.delete(k);
   const hit = cache.get(key) ?? { at: now, quote: load(m, size) };
