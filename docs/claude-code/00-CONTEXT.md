@@ -44,10 +44,13 @@ This is a BNB Bangkok hackathon build on **BNB Smart Chain testnet (chain 97)**.
    - Never read, print or commit `.env*` values.
    - Never handle private keys. Sebastian deploys with his own key.
 10. **Brand:** "Bulan Finance", with a small "by Move Labs". "Bulan" alone in sentences. The name lives in `web/src/lib/brand.ts`. Older files in this folder still say Splashz: use Bulan.
-11. **Colours:** green is the frame and Shariah, apricot is main buttons and conventional, lilac is sealed, moon yellow is earning and the logo. One design only. Section grounds are white, pale green or deep green with one soft light and fine grain: no lines or grids behind content, and no apricot or lilac grounds.
+11. **Colours:** green is the frame and Shariah, apricot is main buttons and conventional, sage is sealed, moon yellow is earning, certificates and the logo. No purple. One design only. Section grounds are white, pale green or deep green with one soft light and fine grain: no lines or grids behind content, and no apricot grounds. **The app is glass** (asked for on 24 Dec 2026): frosted white panels over a still, soft-lit green ground, one dark green card for the main total, a floating side menu and a glass top bar. Text always sits on at least 60% white. The landing page is not glass.
 12. **Phones get their own layout with the same information.** Rows to swipe, one side of a pair at a time, a sheet instead of a dropdown. Never drop a fact on a phone.
-13. **Landing page:** as few words as possible, one idea per section, and each section fits one screen on a computer. The scroll rule is in `web/src/lib/settle.ts`. Styles for it live in `web/src/app/landing.css`; the app uses only `globals.css`.
+13. **Landing page:** as few words as possible, one idea per section, and each section fits one screen on a computer. The scroll rule is in `web/src/lib/settle.ts`. Styles for it live in `web/src/app/landing.css`; the app uses only `globals.css`. Long answers live on `/questions`, not here.
 14. **Logos:** we show the technology we build with (BNB, Venus, NEAR Intents, and next Zama and PancakeSwap) under "Built with" or "Coming next", never "partners". Use the owners' files in `web/public/brand/` unaltered. BNB Chain and Zama ask projects to get approval first. Write "BNB", not "BNB Chain", on the landing page. In the app, say which network to pick in full.
+15. **Every app screen** has its title, search, "Ask Bulan" and the wallet button in the top bar, and one plain line saying what it's for. All of that comes from `web/src/lib/nav.ts`: add a screen there and it appears in the menu, search, the connect page and the assistant.
+16. **Yield:** conventional first, Shariah one tap away. Never list a market as Shariah because of its name. Show what someone would get back after fees, and say it plainly when that's less than they put in. Flag rates over 15% and thin markets. "Fixed" means the rate, never the safety.
+17. **Assistant:** sends no wallet address or balance. It never promises a return or gives personal financial advice, and it says when it doesn't know.
 
 ## Repo map
 
@@ -57,11 +60,12 @@ contracts/                Hardhat 2.22, solc 0.8.24 (solcjs), OpenZeppelin 5.1
   scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), post-nav.ts, keeper.ts
   test/Treasury.test.ts   14 tests
 web/                      Next.js 15 App Router, React 19, wagmi 2, viem 2, TanStack Query 5, vitest
-  src/app/page.tsx        landing (/)
-  src/app/app/*           wallet-gated app (/app, /app/funds/[key], /app/portfolio, /app/stocks)
-  src/app/api/*           yields (DefiLlama), stocks + market (CoinGecko), receipts (RPC logs)
-  src/lib/                atlas.ts, live.ts, stocks.ts, yields.ts, wagmi.ts, useTx.ts, useFunds.ts, format.ts, abi.ts
-  src/components/         Shell, WalletGate, WalletButton, NetworkGuard, LiveStrip, LiveMarkets, VaultPanel, motion.tsx, landing/*
+  src/app/page.tsx        landing (/), questions/ and legal/ beside it
+  src/app/app/*           wallet-gated app: 17 screens, listed in src/lib/nav.ts
+  src/app/api/*           fixed, fixed-quote (Pendle), floating, yields (DefiLlama), stocks + market (CoinGecko), quote (NEAR Intents), ask (Claude)
+  src/lib/                atlas.ts, live.ts, stocks.ts, yields.ts, wagmi.ts, useTx.ts, useFunds.ts, format.ts, abi.ts,
+                          nav.ts (screens), fixed.ts + floating.ts (rates), ask.ts (assistant), server/ (caches and limits)
+  src/components/         Shell, Search, Ask, YieldScreen, RatePeek, ScreenGrid, WalletGate, WalletButton, NetworkGuard, LiveStrip, LiveMarkets, VaultPanel, motion.tsx, landing/*
 docs/                     CEO_REVIEW.md, QA_REPORT.md, claude-code/ (this pack)
 ```
 

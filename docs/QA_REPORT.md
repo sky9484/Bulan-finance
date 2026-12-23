@@ -1,3 +1,49 @@
+# QA report · Yield, the assistant and the glass app · 24 Dec 2026
+
+Covers the shorter landing page, the full moon, the questions page, the new app frame, the Yield screen, search and the assistant. No contract changed.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 74 passing (27 new), no errors |
+| Funds and vault | Test wallet pressing the real buttons on the finished build, against a local copy of BNB testnet | 14 of 14 steps |
+| Save, borrow, repay, loop, unwind | Same | 12 of 12 steps |
+| Yield, search and the assistant | Every tab, sort, chain filter, a live quote, the Shariah switch, keyboard search, five questions, at 1440 and 390 px | 34 of 34 at each size |
+| Every landing control, and the questions page | Finished build at 1440 and 390 px | 38 of 38 and 41 of 41 |
+| Landing menu | Mouse, keyboard, phone sheet, links from other pages | 12 of 12 |
+| All 18 app pages | Read-only wallet on the real testnet, 1440 and 390 px. Eight pages also at 1024 and 360 px | No errors, no sideways scroll |
+| Contrast (WCAG AA) on glass | Measured from the real pixels behind each word, because the panels are see-through | Pass on all of the pages above |
+| 44 px targets on phones | Same pages at 390 and 360 px | Pass |
+| One section, one screen | 1366×650 and 1440×900 | Each landing section fits, within 1% |
+| Links to Pendle | Opened for one market on Monad and one on BNB Chain | Right market, same rates as ours |
+
+The landing page is now about 930 words and 10 screens at 1440×900.
+
+## Found and fixed during these checks
+
+- **The yearly rate could contradict the payout.** One card said "a loss of $8.87" and "4.50% a year after fees". Pendle's own figure leaves out the swap into the market's coin. We now work the rate out from what you'd really get back.
+- **The Leveraged and Provide liquidity tabs showed the fixed rate's payout.** Each tab now has its own example, and Leveraged says you can lose it all.
+- **Answers could come back in the wrong order** when a second question was typed before the first was answered.
+- **On phones the side menu covered the page, and the search box pushed the title away.**
+- **The new top bar's style leaked onto the landing page's product cards.**
+
+## Not tested
+
+- **The AI answers.** No `ANTHROPIC_API_KEY` was available. Only the answers from our own list were checked, and what the page does without a key.
+- Real MetaMask, and any signed transaction on the real testnet.
+- Safari, Firefox and a real phone. All checks used Chromium.
+
+## Residual risk
+
+- **Yield depends on Pendle's and DefiLlama's free public lists.** If one is down for long, that list says so and stays empty.
+- **The AI's limits are counted in memory**, per server instance. Set a spending limit in the Claude Console before adding a key.
+- **AI answers can be wrong.** The page says so, and the assistant is told never to promise a return. Read a sample of answers before a public demo.
+- **The local copy of testnet** had its price age limit raised so buying could be tested. On the real testnet, buying stays paused until new prices are posted.
+- Points from the earlier reports still stand: logo approval, Terms and Privacy Policy, unaudited contracts.
+
+---
+
 # QA report · Landing page, second pass · 23 Dec 2026, late
 
 Covers the floating menu, the new hero, the calmer grounds, the product icons, the scroll rule, the phone layout and the legal page. No contract, order or wallet code changed, so the flow tests in the next report weren't run again.
