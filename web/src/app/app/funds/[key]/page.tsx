@@ -120,7 +120,7 @@ export default function FundPage() {
           <h2>{mode === "buy" ? "Buy units" : "Withdraw"}</h2>
           <Choice label="Direction" value={mode} onChange={(x) => change(() => setMode(x))} options={[["buy", "Buy"], ["out", "Withdraw"]] as const} />
           {mode === "buy" && s && s.nav !== undefined && s.stale && <Msg kind="warn" icon={<Icon name="Clock" />}><b>Buying is paused.</b> The unit price is more than {s.maxAge ? Math.round(s.maxAge / 86400) : 7} days old, and the contract refuses old prices. It opens again when the manager posts a new one. You can still withdraw.</Msg>}
-          {mode === "buy" && eligible === false ? (
+          {mode === "buy" && eligible === undefined && reads.isLoading ? <><Skel w={240} /><Skel w={180} /></> : mode === "buy" && eligible === false ? (
             <>
               <p>Real funds check who you are once. On testnet it’s one button, and nobody asks for documents.</p>
               <button className="btn full" disabled={!selfCert || tx.busy} onClick={certify}><Icon name="Seal" />{tx.busy ? "Working…" : selfCert ? "Pass the demo check" : "The manager approves wallets"}</button>

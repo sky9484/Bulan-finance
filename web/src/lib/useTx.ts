@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { BaseError, ContractFunctionRevertedError, toEventSelector, type Hash, type TransactionReceipt } from "viem";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
+import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { CHAIN } from "./wagmi";
 import { venusMessage } from "./venus";
 
@@ -11,6 +13,8 @@ export type TxState = {
   message?: string;
   /** Where we are when one action needs several signatures. */
   step?: { at: number; of: number; label: string };
+  /** Set when an earlier request may still be open in MetaMask. Call it once the person says it isn't. */
+  release?: () => void;
 };
 type Call = Parameters<ReturnType<typeof useWriteContract>["writeContractAsync"]>[0];
 /** `venus` marks calls that report failure with a return code instead of reverting. */
@@ -31,13 +35,21 @@ const FRIENDLY: Record<string, string> = {
 };
 
 class Refused extends Error {}
+class StillOpen extends Refused {
+  constructor(readonly id: string) {
+    super("MetaMask may still have your last request open. Confirm or decline it there first, so nothing is sent twice.");
+  }
+}
 const VENUS_FAILURE = toEventSelector("Failure(uint256,uint256,uint256)");
 
 export function explain(e: unknown): string {
   if (e instanceof BaseError) {
     const revert = e.walk((x) => x instanceof ContractFunctionRevertedError);
     if (revert instanceof ContractFunctionRevertedError && revert.data?.errorName) {
-      return FRIENDLY[revert.data.errorName] ?? `BNB Chain refused this: ${revert.data.errorName}.`;
+      // A plain Solidity error carries its reason as text, and its name is only ever "Error".
+      const why = revert.data.errorName === "Error" ? String(revert.data.args?.[0] ?? "") : revert.data.errorName;
+      if (/allowance/i.test(why)) return "This page was a moment behind your wallet. We’re reading it again, so press once more.";
+      return FRIENDLY[why] ?? `BNB Chain refused this${why ? `: ${why.replace(/\.$/, "")}` : ""}.`;
     }
     if (/rejected|denied/i.test(e.shortMessage)) return "You declined the request in MetaMask. Nothing was sent.";
     if (/insufficient funds/i.test(e.shortMessage)) return "You need a little tBNB for network fees. Get some free from the BNB Chain testnet faucet.";
@@ -61,13 +73,23 @@ export function useTx() {
   const client = usePublicClient({ chainId: CHAIN.id });
   const [state, setState] = useState<TxState>({ status: "idle" });
   const busy = useRef(false);
+  const qc = useQueryClient();
 
   const runAll = useCallback(
     async (steps: Step[]): Promise<TransactionReceipt | null> => {
       if (busy.current || steps.length === 0 || !client) return null;
       busy.current = true;
       let last: TransactionReceipt | null = null;
+      let note = "";
       try {
+        setState({ status: "signing" });
+        const sent = address ? await client.getTransactionCount({ address }) : 0;
+        const open = address ? openRequest(address) : null;
+        if (address && open) {
+          if (sent <= open.nonce) throw new StillOpen(open.id);
+          clearRequest(address, open.id);
+          throw new Refused("Something was sent from this wallet after your last request here. Check your balance first, then press again if you still want this.");
+        }
         for (const [i, s] of steps.entries()) {
           const step = { at: i + 1, of: steps.length, label: s.label };
           setState({ status: "signing", step });
@@ -86,22 +108,28 @@ export function useTx() {
               await new Promise((r) => setTimeout(r, 1500));
             }
           }
+          if (address) note = noteRequest(address, sent + i);
           const hash = await writeContractAsync({ ...s.call, chainId: CHAIN.id } as Call);
           setState({ status: "pending", hash, step });
           last = await client.waitForTransactionReceipt({ hash });
-          if (last.status !== "success") throw new Refused("The transaction failed on BNB Chain. Nothing moved except the network fee.");
+          if (address) clearRequest(address, note);
+          if (last.status !== "success") throw new Refused("This transaction failed on BNB Chain and only cost the network fee. Check your balance before you try again.");
           if (s.venus && last.logs.some((l) => l.topics[0] === VENUS_FAILURE)) throw new Refused(venusMessage(1n));
         }
         setState({ status: "success", hash: last?.transactionHash });
         return last;
       } catch (e) {
-        setState((s) => ({ status: "error", hash: s.status === "pending" ? s.hash : undefined, message: explain(e), step: s.step }));
+        // Keep the note when MetaMask never answered: its window may still be open.
+        if (address && note && walletAnswered(e)) clearRequest(address, note);
+        // Another tab may have moved the money, so read the wallet again before the next try.
+        void qc.invalidateQueries();
+        setState((s) => ({ status: "error", hash: s.status === "pending" ? s.hash : undefined, message: explain(e), step: s.step, release: address && e instanceof StillOpen ? () => { clearRequest(address, e.id); setState({ status: "idle" }); } : undefined }));
         return null;
       } finally {
         busy.current = false;
       }
     },
-    [address, client, writeContractAsync],
+    [address, client, qc, writeContractAsync],
   );
   const run = useCallback((call: Call, label = "") => runAll([{ label, call }]), [runAll]);
   const reset = useCallback(() => setState({ status: "idle" }), []);

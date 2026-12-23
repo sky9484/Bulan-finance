@@ -15,6 +15,7 @@ export function TxNote({ state, success }: { state: TxState; success?: string })
       {state.status === "error" && (
         <Msg kind="err">
           {step}{state.message} {state.step && state.step.at > 1 ? "The steps before this one did go through. " : ""}{link}
+          {state.release && <button className="btn line sm" onClick={state.release}>It’s not there any more</button>}
         </Msg>
       )}
     </div>
