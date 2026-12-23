@@ -7,13 +7,17 @@ import {InvestorRegistry} from "./InvestorRegistry.sol";
 
 /// @title FundShare — units of one fund, recorded in the investor's own wallet.
 /// @notice Only the subscription router mints, burns or escrows. Holders may only transfer
-///         to other eligible investors, so units never leave the eligible set.
+///         to other eligible investors, so units never leave the eligible set. The one exception
+///         is the router handing escrowed units back to the investor who sent them: a cancelled
+///         redemption must always return the units, even if eligibility was removed meanwhile.
 contract FundShare is ERC20, AccessControl {
     bytes32 public constant ROUTER_ROLE = keccak256("ROUTER_ROLE");
 
     InvestorRegistry public immutable registry;
 
     error NotEligible(address account);
+    /// @dev Units sent straight to the router belong to no redemption, so nobody could claim them.
+    error UseRequestRedeem();
 
     constructor(string memory name_, string memory symbol_, InvestorRegistry registry_, address admin)
         ERC20(name_, symbol_)
@@ -37,11 +41,13 @@ contract FundShare is ERC20, AccessControl {
     }
 
     function _update(address from, address to, uint256 value) internal override {
+        bool burning = to == address(0);
         bool fromRouter = from != address(0) && hasRole(ROUTER_ROLE, from);
-        bool toRouter = to != address(0) && hasRole(ROUTER_ROLE, to);
-        if (to != address(0) && !toRouter && !registry.isEligible(to)) revert NotEligible(to);
-        if (from != address(0) && !fromRouter && !toRouter && to != address(0) && !registry.isEligible(from)) {
-            revert NotEligible(from);
+        bool toRouter = !burning && hasRole(ROUTER_ROLE, to);
+        if (toRouter && msg.sender != to) revert UseRequestRedeem();
+        if (!burning && !fromRouter && !toRouter) {
+            if (!registry.isEligible(to)) revert NotEligible(to);
+            if (from != address(0) && !registry.isEligible(from)) revert NotEligible(from);
         }
         super._update(from, to, value);
     }

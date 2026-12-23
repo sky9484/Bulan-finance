@@ -5,6 +5,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {FundShare} from "./FundShare.sol";
 import {NavOracle} from "./NavOracle.sol";
 import {InvestorRegistry} from "./InvestorRegistry.sol";
@@ -15,6 +16,7 @@ import {InvestorRegistry} from "./InvestorRegistry.sol";
 ///         from the trustee account at NAV. Every step emits an event that the app shows as a receipt.
 contract SubscriptionRouter is AccessControl, ReentrancyGuard {
     using SafeERC20 for IERC20;
+    using EnumerableSet for EnumerableSet.Bytes32Set;
 
     bytes32 public constant SETTLER_ROLE = keccak256("SETTLER_ROLE");
     uint16 public constant MAX_FEE_BPS = 100; // 1% hard cap
@@ -43,6 +45,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
 
     mapping(bytes32 => bool) public orderUsed;
     mapping(bytes32 => Redemption) public redemptions;
+    mapping(address => EnumerableSet.Bytes32Set) private _open;
 
     event Subscribed(
         bytes32 indexed orderId,
@@ -98,6 +101,12 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         shares = ((amount - fee) * 1e18) / navNow;
     }
 
+    /// @notice Order ids of `investor`'s redemptions that are neither paid nor cancelled. The app reads
+    ///         this instead of trusting the browser to remember, so a request is never lost from view.
+    function openRedemptions(address investor) external view returns (bytes32[] memory) {
+        return _open[investor].values();
+    }
+
     function subscribe(uint256 amount, uint256 minShares, bytes32 orderId) external nonReentrant returns (uint256 shares) {
         if (amount == 0) revert ZeroAmount();
         if (!registry.isEligible(msg.sender)) revert NotEligible(msg.sender);
@@ -122,6 +131,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         orderUsed[orderId] = true;
         share.escrow(msg.sender, shares);
         redemptions[orderId] = Redemption(msg.sender, shares, uint64(block.timestamp), Status.Pending);
+        _open[msg.sender].add(orderId);
         emit RedemptionRequested(orderId, msg.sender, shares);
     }
 
@@ -131,6 +141,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         Redemption storage r = redemptions[orderId];
         if (r.status != Status.Pending) revert NotPending(orderId);
         r.status = Status.Settled;
+        _open[r.investor].remove(orderId);
         uint256 navNow = oracle.latestNav();
         payout = (r.shares * navNow) / 1e18;
         share.burn(address(this), r.shares);
@@ -143,6 +154,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         if (r.status != Status.Pending) revert NotPending(orderId);
         if (r.investor != msg.sender && !hasRole(SETTLER_ROLE, msg.sender)) revert NotInvestor(orderId);
         r.status = Status.Cancelled;
+        _open[r.investor].remove(orderId);
         IERC20(address(share)).safeTransfer(r.investor, r.shares);
         emit RedemptionCancelled(orderId, r.investor, r.shares);
     }
