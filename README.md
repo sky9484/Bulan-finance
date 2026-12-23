@@ -1,4 +1,4 @@
-# Splashz Treasury · by Move Labs
+# Bulan Finance · by Move Labs
 
 Shariah and conventional funds, bonds, a stablecoin vault, saving and borrowing in one app, held in your own wallet on **BNB Smart Chain**. This repo is the testnet build behind `earn.splashz.xyz`.
 
@@ -77,18 +77,19 @@ Every feed tries our server route first (cached), then calls the public API stra
 
 The official `data-seed-prebsc…bnbchain.org` RPCs **reject browser requests**, so they are not used by the web app. For demo day, set `NEXT_PUBLIC_BSC_TESTNET_RPC` to a private RPC.
 
-## Two designs, one app
+## Name, logo and colours
 
-Both designs share every page, contract call and number. Pick one when the server starts:
+The app is **Bulan Finance, by Move Labs** (renamed from Splashz Treasury on 23 Dec 2026). The name lives in one file, `web/src/lib/brand.ts`. The moon logo is `web/src/app/icon.svg` for the browser tab and `moon()` in `web/src/lib/art.ts` everywhere else.
 
-| `LOOK` | Design |
+Each colour has one job:
+
+| Colour | Used for |
 |---|---|
-| `original` | The blue design with the S-mark |
-| anything else | "Certificate": green and apricot with the moon-and-star mark |
+| Green | The frame of the app, and Shariah products |
+| Apricot | Main buttons, and conventional products |
+| Lilac | Anything sealed, so only you can read it |
+| Moon yellow | Earning, and the logo |
 
-```bash
-LOOK=original npm start -- -p 3102      # blue
-LOOK=certificate npm start -- -p 3101   # green and apricot
-```
+Three old names stay on purpose: the `earn.splashz.xyz` address until a new domain is live, the browser keys that remember a tester's open orders, and the vault token's on-chain name `szUSDT`.
 
 Build with Claude Code using `docs/claude-code/` (six prompts, run in order). See `docs/QA_REPORT.md` for what was and was not tested.

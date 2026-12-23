@@ -1,3 +1,32 @@
+# QA report · Bulan Finance · 23 Dec 2026, evening
+
+Covers the rename to Bulan Finance, the single green and apricot design, the two added colours and the new landing sections. The report from earlier the same day is below: its "both designs" results include the blue design, which has since been removed.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Contract tests | `npm test` in `contracts/` | 27 passing. No contract changed |
+| Web unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 36 passing, no errors |
+| Funds and vault | Test wallet pressing the real buttons on the final build, against a local copy of BNB testnet | 14 of 14 steps |
+| Save, borrow, repay, loop, unwind | Same | 12 of 12 steps |
+| New landing sections | Step links, both sliders (one by keyboard), who's asking, Shariah and conventional filters, first certificate, app pictures, Pause motion, at 1440 and 390 px | 23 of 23 at each size |
+| All 18 pages | Read-only wallet on the real testnet | Every page loads, no console errors, no sideways scroll |
+| Layout, contrast (WCAG AA), 44 px targets | Landing, a fund and activity at 1440, 1024, 720, 390 and 360 px | Pass. Text on a gradient is measured against its least readable shade |
+
+## Not tested
+
+- Real MetaMask, and any signed transaction on the real testnet.
+- The changed contracts on testnet (needs the deployer key).
+- Safari, Firefox and a real phone. All checks used Chromium.
+
+## Residual risk
+
+- **Testers see the disclaimer again**, because its browser key was renamed.
+- The local copy of testnet had its price age limit raised so buying could be tested. On the real testnet, buying stays paused until new prices are posted.
+
+---
+
 # QA report · Splashz Treasury · 23 Dec 2026
 
 Covers the new app pages, both designs and the contract fixes. The 26 Nov report is kept below.
