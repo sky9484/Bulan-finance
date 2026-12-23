@@ -2,6 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { MARKETS, summarizeChart, unavailable, type MarketYield } from "./yields";
 import type { RatePoint } from "./yields";
+import type { FixedQuote, FixedResult } from "./fixed";
+import type { FloatingResult } from "./floating";
 import { cgSimplePrice, parseAssets, parseStocks, STOCKS, ASSETS, type Quote } from "./stocks";
 import { createPublicClient, fallback as viemFallback, http as viemHttp } from "viem";
 import { bsc } from "viem/chains";
@@ -135,4 +137,27 @@ export const useRateHistory = () =>
       return (await r.json()) as { points: RatePoint[]; url: string; fetchedAt: string };
     },
     staleTime: 30 * 60_000,
+  });
+
+/* ---------- The Yield page: fixed rates from Pendle, floating ones from DefiLlama ---------- */
+
+const list = async <T,>(url: string): Promise<T> => {
+  const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error(`${url} HTTP ${r.status}`);
+  const body = (await r.json()) as T & { status: string };
+  if (body.status !== "live") throw new Error(`${url} unavailable`);
+  return body;
+};
+export const useFixed = (enabled = true) => useQuery({ queryKey: ["fixed"], enabled, queryFn: () => list<FixedResult>("/api/fixed"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+export const useFloating = (enabled = true) => useQuery({ queryKey: ["floating"], enabled, queryFn: () => list<FloatingResult>("/api/floating"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+export const useFixedQuote = (id: string | null, amount: number) =>
+  useQuery({
+    queryKey: ["fixed-quote", id, amount],
+    enabled: id !== null,
+    queryFn: async () => {
+      const r = await fetch(`/api/fixed-quote?id=${id}&amount=${amount}`, { signal: AbortSignal.timeout(25_000) });
+      if (!r.ok) throw new Error(`Quote HTTP ${r.status}`);
+      return (await r.json()) as FixedQuote;
+    },
+    staleTime: 55_000,
   });
