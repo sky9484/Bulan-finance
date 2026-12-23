@@ -28,7 +28,7 @@ const Order = ({ vault }: { vault?: boolean }) => (
 );
 type Screen = { id: string; tab: string; nav: string; status: Status; href: string; text: string; view: () => ReactNode };
 const SCREENS: Screen[] = [
-  { id: "portfolio", tab: "Portfolio", nav: "/app", status: "Testnet", href: "/app", text: "Everything you hold in one place. Covered amounts arrive with private orders.", view: () => (
+  { id: "portfolio", tab: "Portfolio", nav: "/app", status: "Testnet", href: "/app", text: "Everything you hold, in one place.", view: () => (
     <>
       <div className="g2">
         <div className="cert pcert"><div className="in"><Rosette petals={18} width={0.4} rings={10} style={{ position: "absolute" }} /><div><p>Everything you own, less what you owe</p><p className="big d"><Bar w={280} /></p></div>
@@ -37,11 +37,11 @@ const SCREENS: Screen[] = [
       </div>
       <div className="panel"><h2>What you hold</h2><Table head={["Holding", "Type", "Amount", "Seen by the public"]} rows={[["Shariah Income Fund", "Shariah", <Bar key="1" />, "That you hold it"], ["Money Market Fund", "Conventional", <Bar key="2" />, "That you hold it"], ["USDC saved on Venus", "Conventional", "4,000.00", "Everything"]]} /></div>
     </>) },
-  { id: "order", tab: "Private order", nav: "/app/markets", status: "Coming next", href: "/app/markets", text: "Pick an amount, seal it, and cancel before the cut-off.", view: () => <Order /> },
-  { id: "vault", tab: "Private vault", nav: "/app/vault", status: "Coming next", href: "/app/vault", text: "Earn on USDT with your share sealed. The public version works today.", view: () => <Order vault /> },
+  { id: "order", tab: "Private order", nav: "/app/markets", status: "Coming next", href: "/app/markets", text: "Pick an amount and seal it.", view: () => <Order /> },
+  { id: "vault", tab: "Private vault", nav: "/app/vault", status: "Coming next", href: "/app/vault", text: "Earn on USDT with your share sealed.", view: () => <Order vault /> },
   { id: "certificates", tab: "Certificates", nav: "/app/certificates", status: "Coming next", href: "/app/certificates", text: "Prove you hold enough without saying how much.", view: () => (
     <div className="g2"><div className="panel"><h2>Prove you hold enough</h2><p>You name a figure and a person. They get one answer, yes or no.</p><Box label="Fund" value="Shariah Income Fund" /><Box label="Holds at least" value="1,000" unit="USDT" /><Box label="Who can read the answer" value="Harbour Lettings" /><Btn seal><Icon name="Certificate" />Make the certificate</Btn></div><ProofCard /></div>) },
-  { id: "borrow", tab: "Borrow", nav: "/app/borrow", status: "Testnet", href: "/app/borrow", text: "Your limit and your safety margin before you sign.", view: () => (
+  { id: "borrow", tab: "Borrow", nav: "/app/borrow", status: "Testnet", href: "/app/borrow", text: "See your limit before you sign.", view: () => (
     <div className="g2"><div className="cert"><div className="in"><h2 className="h28">Your limit</h2><div className="meter"><i style={{ width: "33%" }} /></div><p><b>33.3% used.</b> At 100%, Venus can sell part of your savings to repay the loan.</p><Kv rows={[["Savings you can put up", "$4,000.00"], ["Most Venus lets you owe", "$3,000.00"], ["You owe", "$1,000.00"]]} /></div></div><div className="panel"><h2>Borrow</h2><Box label="Amount" value="200" unit="USDT" /><Kv rows={[["Limit used after", "40.0%"]]} /><Btn><Icon name="Borrow" />Borrow it</Btn><Btn line>Repay instead</Btn></div></div>) },
   { id: "access", tab: "Access", nav: "/app/access", status: "Coming next", href: "/app/access", text: "Give an auditor a view with an end date.", view: () => (
     <div className="g2"><div className="panel"><h2>Who can read your amounts</h2><Table head={["Who", "What they see", "Until"]} rows={[["Fund managers", "Your units in their own fund", "While you hold units"], ["Auditor", "Shariah Income Fund", "31 January 2027"]]} /></div><div className="panel"><h2>Give someone a view</h2><Box label="Name or wallet address" value="Your accountant" /><Box label="Until" value="31 March 2027" /><Btn><Icon name="Key" />Give access</Btn></div></div>) },

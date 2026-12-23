@@ -75,6 +75,23 @@ export const Art = (() => {
     return slab(x, y, z, w, d, h, c, 0) + `<g transform="${m.top(x, y + d, z + h)}">${inner(d, w)}</g>`;
   }
 
+  // The crescent and 14-point star, in the exact proportions of the Malaysian flag. 4080 x 2880, centred on 3360, 1920.
+  const CRESCENT_STAR = 'M4200 720l107 732 414-613-222 706 639-373-506 540 738-59-690 267 690 267-738-59 506 540-639-373 222 706-414-613-107 732-107-732-414 613 222-706-639 373 506-540-738 59 690-267-690-267 738 59-506-540 639 373-222-706 414 613zM3600 750a1280 1280 0 1 0 0 2340 1440 1440 0 1 1 0-2340z';
+  const crescentStar = (cx: number, cy: number, w: number, fill = '#fc0') => `<path fill="${fill}" transform="translate(${cx} ${cy}) scale(${(w / 4080).toFixed(5)}) translate(-3360 -1920)" d="${CRESCENT_STAR}"/>`;
+  // Small pictures for lists: one clear idea each, readable at 40 px
+  const tile = (fill: string, body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round"><rect x=".75" y=".75" width="46.5" height="46.5" rx="11" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>${body}</svg>`;
+  const pen = `stroke="${INK}" stroke-width="1.5"`;
+  const emblem = {
+    // Shariah
+    shariah: () => tile('var(--deep)', crescentStar(24, 24, 36)),
+    // Money market fund: the engraved coin
+    money: () => tile('#fce0c6', `<circle cx="24" cy="24" r="17" fill="#fff" ${pen}/><g transform="translate(24 24)"><path d="${rosette(13.6, 10, .22, 3, 160)}" fill="none" stroke="${INK}" stroke-width=".9"/><circle r="3" fill="var(--t2)"/></g>`),
+    // Government bond fund: a public building
+    bond: () => tile('#fce0c6', `<path d="M24 8.5L40 17.5H8Z" fill="var(--t0)" ${pen}/>${[11, 18.5, 26, 33.5].map(x => `<rect x="${x}" y="20.5" width="3.5" height="13" fill="#fff" ${pen}/>`).join('')}<rect x="8" y="36.5" width="32" height="4" rx="1" fill="#fff" ${pen}/>`),
+    // Stablecoin Vault: a safe with a dollar coin in front
+    vault: () => tile('#fce0c6', `<path d="M12 36v4M30 36v4" stroke="${INK}" stroke-width="4"/><rect x="6.5" y="7" width="30" height="29.5" rx="4" fill="var(--t1)" ${pen}/><rect x="11" y="11.5" width="21" height="20.5" rx="2.5" fill="#fff" ${pen}/><path d="M6.5 15.5h2.5M6.5 28h2.5" stroke="${INK}" stroke-width="3"/><path d="M20.5 13.5v14M13.5 20.5h14M15.6 15.6l9.8 9.8M25.4 15.6l-9.8 9.8" ${pen}/><circle cx="20.5" cy="20.5" r="3.8" fill="var(--t0)" ${pen}/><circle cx="34" cy="33.5" r="9.6" fill="var(--y0)" ${pen}/><path d="M37.2 30.6c-.7-1.1-1.8-1.6-3.2-1.6-1.8 0-3.1.8-3.1 2.2 0 3.1 6.3 1.5 6.3 4.5 0 1.4-1.4 2.3-3.2 2.3-1.5 0-2.7-.6-3.4-1.7M34 27.2v12.6" fill="none" stroke="${INK}" stroke-width="1.7"/>`),
+  };
+
   // The Bulan moon: a coin seen at an angle, lit on one side. One lit crescent, one dark face, one edge.
   const LIT = 'M44.9 22A50 50 0 1 1 5.8 -49.7A41 41 0 1 0 44.9 22Z';
   // One colour, for engraving on a drawing, 100 x 100
@@ -102,7 +119,7 @@ export const Art = (() => {
       `<g transform="translate(${w - 88} ${h / 2 + 6})">${seal(76, 14, .2, 6, INK, .7, .7)}<circle r="34" fill="#fff" stroke="${INK}" vector-effect="non-scaling-stroke"/><g transform="scale(.54) translate(-50 -50)" fill="${INK}">${mark()}</g></g>` +
       T(34, 58, 'Shariah Income Fund', 25, { serif: 1, w: 600 }) + T(34, 82, 'Held in your own wallet', 13.5) +
       T(34, 128, 'Units you hold', 13) + bar(34, 138, 148, 22) +
-      T(34, 194, 'Unit price', 13) + T(34, 220, '1.0240', 23, { serif: 1, w: 600 }) + T(34, 249, 'BNB Chain testnet', 12)
+      T(34, 194, 'Unit price', 13) + T(34, 220, '1.0240', 23, { serif: 1, w: 600 }) + T(34, 249, 'BNB testnet', 12)
     ) + `</g>`;
     // chain of blocks in front, running to the door
     const by = [392, 474, 556];
@@ -134,7 +151,7 @@ export const Art = (() => {
     borrow: () => wrap(V, '', slab(-86, -52, -56, 172, 104, 10, C.paper) + slab(-68, -36, -46, 66, 72, 58, C.ox) + `<g transform="${m.left(-68, 36, 12)}">${bar(16, 22, 34, 10, '#fff')}</g>` + slab(-2, -6, -30, 26, 12, 8, C.teal) + stack(52, 0, -46, 4, 24, C.mint, 10)),
     loop: () => wrap(V, '', [86, 62, 38].map((r, i) => cyl(0, 0, -56 + i * 26, r, 18, [C.rose, C.moon, C.teal][i], 14)).join('') + coin(0, 0, 22, 22, C.paper, 9)),
     vault: () => wrap(VB, '', slab(-84, -84, -84, 168, 168, 10, C.paper) + slab(-62, -62, -74, 124, 124, 88, C.teal) + `<g transform="${m.left(-62, 62, 14)}"><circle cx="62" cy="44" r="31" fill="#fff" stroke="${INK}" vector-effect="non-scaling-stroke"/><g transform="translate(62 44)">${seal(24, 12, .2, 4)}<circle r="6" fill="${INK}"/></g></g><g transform="${m.right(62, 62, 14)}">${bar(20, 26, 84, 13, ON2)}${T(20, 62, 'USDT', 18, { fill: ON2, serif: 1, w: 600 })}</g>` + stack(-24, 16, 14, 3, 22, C.paper, 10) + stack(24, -16, 14, 5, 22, C.moon, 8)),
-    cash: () => wrap(VB, '', slab(-84, -84, -84, 168, 168, 10, C.rose) + slab(-62, -62, -74, 124, 124, 70, C.paper) + `<g transform="${m.left(-62, 62, -4)}">${frame(124, 70, 9)}</g>` + slab(-20, -62, -4, 40, 124, 3, C.ox) + cert(-50, -66, 26, 100, 132, 6, (w, h) => frame(w, h, 6) + `<g transform="translate(${w - 40} ${h / 2})">${seal(30, 14, .2, 5)}</g>` + T(16, 32, 'Units', 13) + bar(16, 42, 44, 12))),
+    cash: () => wrap(VB, '', slab(-84, -84, -84, 168, 168, 10, C.rose) + slab(-62, -62, -74, 124, 124, 70, C.ox) + `<g transform="${m.left(-62, 62, -4)}">${crescentStar(62, 35, 78)}</g>` + slab(-20, -62, -4, 40, 124, 3, C.moon) + cert(-50, -66, 26, 100, 132, 6, (w, h) => frame(w, h, 6) + `<g transform="translate(${w - 40} ${h / 2})">${seal(30, 14, .2, 5)}</g>` + T(16, 32, 'Units', 13) + bar(16, 42, 44, 12))),
     prove: () => wrap(VB, '', shadow(-58, -92, -60, 116, 184) + cert(-58, -92, 0, 116, 184, 7, (w, h) => frame(w, h, 7, ON2) + T(18, 34, 'Holds at least 1,000', 13, { fill: ON2 }) + T(18, 74, 'Yes', 36, { fill: ON2, serif: 1, w: 600 }) + bar(18, 88, 62, 11, ON2), C.lilac)),
     swap: () => wrap(V, '', slab(-92, -50, -46, 84, 100, 12, C.ox) + slab(8, -50, -46, 84, 100, 12, C.teal) + coin(-50, 0, -34, 27, C.paper, 12) + coin(50, 0, -34, 27, C.mint, 8) + path([[-50, 0, 30], [-50, 0, 44], [50, 0, 44], [50, 0, 10]], INK)),
   };
@@ -143,9 +160,9 @@ export const Art = (() => {
     let o = shadow(-150, -150, -96, 300, 300, 0, .3) + slab(-140, -140, -96, 280, 280, 14, C.paper) + slab(-122, -122, -82, 244, 244, 10, C.rose) + slab(-104, -104, -72, 208, 208, 168, c);
     // round door on the left face
     o += `<g transform="${m.left(-104, 104, 96)}"><rect x="12" y="12" width="184" height="144" fill="none" stroke="${ON2}" stroke-opacity=".5" vector-effect="non-scaling-stroke"/><circle cx="104" cy="84" r="60" fill="var(--m0)" stroke="${INK}" vector-effect="non-scaling-stroke"/><circle cx="104" cy="84" r="51" fill="#fff" stroke="${INK}" vector-effect="non-scaling-stroke"/><g transform="translate(104 84)">${seal(46, 14, .2, 6)}<circle r="12" fill="${INK}"/>${[0, 60, 120].map(a => `<path d="M-27 0H27" transform="rotate(${a})" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`).join('')}</g></g>`;
-    o += `<g transform="${m.right(104, 104, 96)}">${T(28, 62, 'Your USDT', 27, { fill: ON2, serif: 1, w: 600 })}${T(28, 90, 'in your own wallet', 15.5, { fill: ON2 })}${T(28, 111, 'on BNB Chain', 15.5, { fill: ON2 })}</g>`;
+    o += `<g transform="${m.right(104, 104, 96)}">${T(28, 62, 'Your USDT', 27, { fill: ON2, serif: 1, w: 600 })}${T(28, 90, 'in your own wallet', 15.5, { fill: ON2 })}${T(28, 111, 'on BNB', 15.5, { fill: ON2 })}</g>`;
     o += slab(-46, -7, 96, 92, 14, 3, C.ox) + `<g class="float">${coin(-60, -60, 128, 26, C.paper, 10)}${coin(56, -30, 150, 26, C.mint, 8)}${coin(-6, 40, 122, 26, C.paper, 12)}</g>`;
-    return wrap('-262 -232 524 474', 'Isometric strongbox. Coins from other chains drop in at the top. Its side reads: your USDT, in your own wallet, on BNB Chain.', o, 'vault-art');
+    return wrap('-262 -232 524 474', 'Isometric strongbox. Coins from other chains drop in at the top. Its side reads: your USDT, in your own wallet, on BNB.', o, 'vault-art');
   }
 
   // The sealing block: an order drops in, nothing readable comes out
@@ -188,6 +205,15 @@ export const Art = (() => {
       T(32, 50, name, 21, { serif: 1, w: 600 }) + T(32, 72, kind, 13.5) + T(32, 122, 'Units you hold', 13) + bar(32, 132, 128, 22) + T(32, 186, 'Held by', 13) + T(32, 209, 'You', 20, { serif: 1, w: 600 })) + `</g>`;
     return wrap('-330 -275 660 520', `Isometric certificate for the ${name}, held by you, with its amount covered. A moon rises behind it.`, o, 'first-art');
   }
+  // The hero for a phone: one certificate, the moon, and the answer someone else gets
+  function pocket() {
+    const o = rising(20, -52, 150, 'moon-pocket') + shadow(-92, -128, -90, 184, 256, 0, .34) + `<g class="float">` + cert(-92, -128, 0, 184, 256, 7, (w, h) =>
+      frame(w, h, 7) + frame(w, h, 11) + `<g transform="translate(${w - 62} ${h / 2 + 4})">${seal(48, 18, .2, 5, INK, .7, .7)}<circle r="23" fill="#fff" stroke="${INK}" vector-effect="non-scaling-stroke"/><g transform="scale(.35) translate(-50 -50)" fill="${INK}">${mark()}</g></g>` +
+      T(24, 42, 'Shariah Income Fund', 17.5, { serif: 1, w: 600 }) + T(24, 60, 'Held in your own wallet', 11.5) + T(24, 98, 'Units you hold', 11.5) + bar(24, 106, 100, 18) + T(24, 150, 'BNB testnet', 11.5)) + `</g>` +
+      stack(-120, 92, -90, 3, 18, C.mint, 10) + stack(-76, 124, -90, 2, 18, C.moon, 8) +
+      `<g class="float b">` + cert(88, 40, -46, 78, 124, 5, (w, h) => frame(w, h, 5, ON2) + T(12, 23, 'Holds at least 1,000', 9.5, { fill: ON2 }) + T(12, 52, 'Yes', 25, { fill: ON2, serif: 1, w: 600 }), C.teal) + `</g>`;
+    return wrap('-240 -215 480 385', 'Isometric fund certificate with its amount covered, floating in front of a full moon. A small card beside it says: holds at least 1,000, yes.', o, 'pocket-art');
+  }
   function foot() {
     let o = ''; const all: [number, number, number][] = [];
     for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) all.push([i * 150 + (j % 2) * 40, -j * 175, (i * 3 + j * 5) % 4]);
@@ -195,5 +221,5 @@ export const Art = (() => {
     return wrap('120 40 900 420', '', o, 'foot-art');
   }
   const flat = (k: number, col = 'currentColor', w = .5, rings = 9) => `<svg class="ros" viewBox="-100 -100 200 200" aria-hidden="true"><path d="${rosette(98, k, .2, rings, 320)}" fill="none" stroke="${col}" stroke-width="${w}"/></svg>`;
-  return { hero, press, sealer, step, icon, vault, first, foot, moon, mark, flat };
+  return { hero, pocket, emblem, press, sealer, step, icon, vault, first, foot, moon, mark, flat };
 })();

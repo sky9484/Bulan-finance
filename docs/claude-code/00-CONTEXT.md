@@ -44,7 +44,10 @@ This is a BNB Bangkok hackathon build on **BNB Smart Chain testnet (chain 97)**.
    - Never read, print or commit `.env*` values.
    - Never handle private keys. Sebastian deploys with his own key.
 10. **Brand:** "Bulan Finance", with a small "by Move Labs". "Bulan" alone in sentences. The name lives in `web/src/lib/brand.ts`. Older files in this folder still say Splashz: use Bulan.
-11. **Colours:** green is the frame and Shariah, apricot is main buttons and conventional, lilac is sealed, moon yellow is earning and the logo. One design only.
+11. **Colours:** green is the frame and Shariah, apricot is main buttons and conventional, lilac is sealed, moon yellow is earning and the logo. One design only. Section grounds are white, pale green or deep green with one soft light and fine grain: no lines or grids behind content, and no apricot or lilac grounds.
+12. **Phones get their own layout with the same information.** Rows to swipe, one side of a pair at a time, a sheet instead of a dropdown. Never drop a fact on a phone.
+13. **Landing page:** as few words as possible, one idea per section, and each section fits one screen on a computer. The scroll rule is in `web/src/lib/settle.ts`. Styles for it live in `web/src/app/landing.css`; the app uses only `globals.css`.
+14. **Logos:** we show the technology we build with (BNB, Venus, NEAR Intents, and next Zama and PancakeSwap) under "Built with" or "Coming next", never "partners". Use the owners' files in `web/public/brand/` unaltered. BNB Chain and Zama ask projects to get approval first. Write "BNB", not "BNB Chain", on the landing page. In the app, say which network to pick in full.
 
 ## Repo map
 

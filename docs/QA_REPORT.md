@@ -1,3 +1,42 @@
+# QA report · Landing page, second pass · 23 Dec 2026, late
+
+Covers the floating menu, the new hero, the calmer grounds, the product icons, the scroll rule, the phone layout and the legal page. No contract, order or wallet code changed, so the flow tests in the next report weren't run again.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 47 passing (11 new), no errors |
+| Every landing control | Finished build at 1440 and 390 px | 34 of 34 and 37 of 37 |
+| Menu | Normal at the top, floats after one scroll, back to normal at the top. Dropdown by mouse and keyboard, Escape, click outside, phone sheet, links from the legal page | 13 of 13 |
+| One section, one screen | 1366×650, 1366×768, 1440×900, 1920×1080 | Each section fits its window, within 1% |
+| Scroll rule | One wheel notch at a time, down and up | 27 of 27 land on a whole section |
+| Section links | The same three links pressed again and again | 33 of 33 arrive |
+| All 18 app pages | Read-only wallet on the real testnet | Every page loads, no console errors |
+| Contrast (WCAG AA), 44 px targets, sideways scroll | Landing, legal and markets at 1440, 1024, 720, 390 and 360 px | Pass |
+
+The landing page went from 1,838 words and 14.8 screens to about 1,040 words and 11 screens at 1440×900, and from 26 screens to about 12.5 at 390×844.
+
+## Found and fixed during these checks
+
+- **A section link could be cancelled.** A late "scrolling stopped" signal made the scroll rule pull the page back. It happened in 1 of 54 clicks, and every time when the signal was sent on purpose. A clicked link now always wins.
+- **Quotes could wait 25 seconds and start over.** Next.js refreshed the NEAR Intents coin list without a time limit and held every answer open until it ended. We now keep the list ourselves, with a 5 second limit and the last good list as a fallback.
+
+## Not tested
+
+- Real MetaMask, and any signed transaction on the real testnet.
+- Safari, Firefox and a real phone. All checks used Chromium.
+- Live NEAR Intents quotes. During these checks the service answered "Quoting for this pair is not available", also when asked directly. The page then says "No quote right now".
+
+## Residual risk
+
+- **Logo approval.** BNB Chain and Zama ask projects to get approval before using their logos.
+- **Terms of Use and a Privacy Policy don't exist yet**, but the notice in the app asks people to agree to them. The legal page covers the testnet demo in plain words. A lawyer has to write the real ones.
+- **Smoothness wasn't judged on a normal screen.** The test browser sometimes stopped drawing for seconds at a time, on another site too, while using almost no processor time.
+- **CoinGecko prices and the Venus rate history** still use the Next.js cache that caused the quote delay. They would wait the same way if those services hang.
+
+---
+
 # QA report · Bulan Finance · 23 Dec 2026, evening
 
 Covers the rename to Bulan Finance, the single green and apricot design, the two added colours and the new landing sections. The report from earlier the same day is below: its "both designs" results include the blue design, which has since been removed.

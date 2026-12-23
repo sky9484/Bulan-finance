@@ -5,7 +5,8 @@ import { useState } from "react";
 import { useReadContracts } from "wagmi";
 import { LiveStrip } from "@/components/LiveStrip";
 import { PageHead } from "@/components/PageHead";
-import { Choice, Kv, Msg, Rosette, Skel, StatusTag, Tag, Value } from "@/components/ui";
+import { Emblem } from "@/components/Marks";
+import { Choice, Kv, Msg, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { erc20Abi } from "@/lib/abi";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { fmtAmount, fmtPct } from "@/lib/format";
@@ -39,7 +40,7 @@ export default function MarketsPage() {
               const total = supply.data?.[i]?.result;
               return (
                 <Link key={f.key} className="cert fund" href={`/app/funds/${f.key}`}><div className="in">
-                  <Rosette petals={m.petals} width={0.7} rings={9} />
+                  <Emblem name={m.emblem} size={56} />
                   <span className="d h25">{f.name}</span><span className="note">{f.market}. Licensed fund manager.</span>
                   <span className="tags"><StatusTag s="Testnet" /><Tag kind={m.shelf}>{m.kind}</Tag></span>
                   <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"], ["Yours", s?.units !== undefined ? `${fmtAmount(s.units, 18, 2)} units` : "—"]]} />
@@ -48,14 +49,14 @@ export default function MarketsPage() {
             })}
             {shelf === "shariah" ? (
               <div className="cert fund"><div className="in">
-                <Rosette petals={14} width={0.7} rings={9} />
+                <Emblem name="shariah" size={56} />
                 <span className="d h25">Shariah Cash Vault</span><span className="note">Needs a licensed manager.</span>
                 <span className="tags"><StatusTag s="Planned" /></span>
                 <p>It would hold units of a Shariah money market fund instead of lending for interest. It opens after a manager and its Shariah adviser agree.</p>
               </div></div>
             ) : (
               <Link className="cert fund" href="/app/vault"><div className="in">
-                <Rosette petals={10} width={0.7} rings={9} />
+                <Emblem name="vault" size={56} />
                 <span className="d h25">Stablecoin Vault</span><span className="note">One share that grows with interest.</span>
                 <span className="tags"><StatusTag s="Testnet" /><Tag>No fee</Tag></span>
                 <Kv rows={[["Venus pays today", <Value key="v" v={rates.data?.USDT.supply} loading={rates.isLoading}>{fmtPct(rates.data?.USDT.supply)} a year</Value>], ["Adding interest", <Value key="q" v={vault.quiet} loading={!vault.isError}>{vault.quiet ? "Not right now" : "Yes"}</Value>], ["In the vault", vault.total !== undefined ? `$${fmtAmount(vault.total, 18, 0)}` : "—"], ["Yours", vault.position !== undefined ? `$${fmtAmount(vault.position)}` : "—"]]} />

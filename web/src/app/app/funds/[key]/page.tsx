@@ -11,6 +11,7 @@ import { PageHead } from "@/components/PageHead";
 import { Questions } from "@/components/Questions";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
+import { Emblem } from "@/components/Marks";
 import { AmountField, Choice, Drawing, Kv, Msg, Rosette, Skel, StatusTag, Tag } from "@/components/ui";
 import { erc20Abi, registryAbi, routerAbi } from "@/lib/abi";
 import { Art } from "@/lib/art";
@@ -102,6 +103,7 @@ export default function FundPage() {
           <div className="cert pcert"><div className="in">
             <Rosette petals={meta.petals} width={0.4} rings={10} style={{ position: "absolute" }} />
             <div>
+              <Emblem name={meta.emblem} size={56} />
               <p>{fund.market}. Licensed fund manager.</p>
               <p className="d h34">Your certificate</p>
               <p className="tags"><StatusTag s="Testnet" /><Tag kind={meta.shelf}>{SHELF[meta.shelf]}</Tag><Tag>{meta.kind}</Tag><Tag>Demo prices</Tag></p>

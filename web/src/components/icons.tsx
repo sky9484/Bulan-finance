@@ -3,6 +3,7 @@ import { ArrowsMergeIcon } from "@phosphor-icons/react/dist/ssr/ArrowsMerge";
 import { BankIcon } from "@phosphor-icons/react/dist/ssr/Bank";
 import { BriefcaseIcon } from "@phosphor-icons/react/dist/ssr/Briefcase";
 import { CalculatorIcon } from "@phosphor-icons/react/dist/ssr/Calculator";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { CertificateIcon } from "@phosphor-icons/react/dist/ssr/Certificate";
 import { ChartLineUpIcon } from "@phosphor-icons/react/dist/ssr/ChartLineUp";
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock";
@@ -12,6 +13,7 @@ import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
 import { HandCoinsIcon } from "@phosphor-icons/react/dist/ssr/HandCoins";
 import { InfoIcon } from "@phosphor-icons/react/dist/ssr/Info";
 import { KeyIcon } from "@phosphor-icons/react/dist/ssr/Key";
+import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
 import { ListBulletsIcon } from "@phosphor-icons/react/dist/ssr/ListBullets";
 import { LockKeyIcon } from "@phosphor-icons/react/dist/ssr/LockKey";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
@@ -55,6 +57,8 @@ const ICONS = {
   Merge: ArrowsMergeIcon,
   Drop: DropIcon,
   Clock: ClockIcon,
+  Caret: CaretDownIcon,
+  Menu: ListIcon,
 } as const;
 export type IconName = keyof typeof ICONS;
 export function Icon({ name }: { name: IconName }) {

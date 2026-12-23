@@ -1,3 +1,4 @@
+import "./landing.css";
 import { Landing } from "@/components/landing/Landing";
 import { structuredData } from "@/lib/faq";
 

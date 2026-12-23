@@ -1,10 +1,10 @@
 import { FAQ } from "@/lib/faq";
 
-/** Questions from the shared list. Each keeps its own link, so support or a search result can point straight at it. */
-export const Questions = ({ ids, open = false }: { ids?: string[]; open?: boolean }) => (
+/** Questions from the shared list, in the order asked for. With `anchors`, each keeps its own link for support and search. */
+export const Questions = ({ ids, open = false, anchors = false }: { ids: string[]; open?: boolean; anchors?: boolean }) => (
   <div className="questions">
-    {FAQ.filter((f) => !ids || ids.includes(f.id)).map((f, i) => (
-      <details key={f.id} id={ids ? undefined : f.id} open={open && i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>
+    {ids.flatMap((id) => FAQ.filter((f) => f.id === id)).map((f, i) => (
+      <details key={f.id} id={anchors ? f.id : undefined} open={open && i === 0}><summary>{f.q}</summary><p>{f.a}</p></details>
     ))}
   </div>
 );

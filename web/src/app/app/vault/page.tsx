@@ -11,6 +11,7 @@ import { RateChart } from "@/components/RateChart";
 import { TxNote } from "@/components/TxNote";
 import { VaultTour } from "@/components/VaultTour";
 import { Icon } from "@/components/icons";
+import { Emblem } from "@/components/Marks";
 import { AmountField, Choice, Kv, Msg, Rosette, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { erc20Abi, vaultAbi } from "@/lib/abi";
 import { deployment, explorer } from "@/lib/deployment";
@@ -65,6 +66,7 @@ export default function VaultPage() {
           <div className="cert pcert"><div className="in">
             <Rosette petals={10} width={0.4} rings={10} style={{ position: "absolute" }} />
             <div>
+              <Emblem name="vault" size={56} />
               <p>Your money in the vault</p>
               <p className="big d num">{v.position !== undefined ? `${fmtAmount(v.position)} USDT` : v.isError ? "unavailable" : <Skel w={220} />}</p>
               <p className="tags"><StatusTag s="Testnet" /><Tag kind="conv">Conventional</Tag><Tag>No fee</Tag></p>

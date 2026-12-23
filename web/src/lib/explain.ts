@@ -26,16 +26,16 @@ export const FUND_INFO: Record<string, FundInfo> = {
 export type Stage = { name: string; art: "seal" | "batch" | "total" | "units" | "put" | "vault" | "save" | "out"; happens: string; hold: string; public: string; wrong: string };
 export const VAULT_TOUR: Record<"today" | "next", Stage[]> = {
   today: [
-    { name: "You put USDT in", art: "put", happens: "You approve the exact amount, then deposit it. You sign both steps in your wallet.", hold: "Vault shares, called szUSDT, in your own wallet.", public: "Your wallet and the amount.", wrong: "If a step fails or you decline, your USDT stays where it was." },
-    { name: "The vault keeps it", art: "vault", happens: "The test USDT sits in the vault’s contract. On testnet it isn’t lent to anyone.", hold: "The same shares. Only they can take your part out.", public: "The vault’s total and every holder’s shares.", wrong: "The contract could have a fault. It hasn’t had an outside audit." },
-    { name: "Interest is added", art: "save", happens: "Our script looks up what Venus pays for USDT and adds the matching interest in test USDT.", hold: "The same number of shares, each worth a little more.", public: "Every payment, and the rate behind it.", wrong: "The script can stop. Your shares keep their value but earn nothing." },
-    { name: "You take it out", art: "out", happens: "You give shares back and get USDT at that moment’s share price. There’s no queue.", hold: "USDT in your wallet.", public: "Your wallet and the amount.", wrong: "You pay only the network fee. The vault has no exit fee." },
+    { name: "You put USDT in", art: "put", happens: "You approve the amount, then deposit it.", hold: "Vault shares (szUSDT) in your own wallet.", public: "Your wallet and the amount.", wrong: "If a step fails, your USDT stays where it was." },
+    { name: "The vault keeps it", art: "vault", happens: "It sits in the vault’s contract. On testnet it isn’t lent out.", hold: "The same shares. Only they can take it out.", public: "The total, and every holder’s shares.", wrong: "The contract could have a fault. No outside audit yet." },
+    { name: "Interest is added", art: "save", happens: "Our script pays in test USDT, at the rate Venus pays.", hold: "The same shares, each worth a little more.", public: "Every payment, and the rate behind it.", wrong: "The script can stop. Then your shares earn nothing." },
+    { name: "You take it out", art: "out", happens: "You give shares back and get USDT at once.", hold: "USDT in your wallet.", public: "Your wallet and the amount.", wrong: "Only the network fee applies. There’s no exit fee." },
   ],
   next: [
-    { name: "You seal an amount", art: "seal", happens: "Your browser encrypts the amount before it leaves. The order waits for the daily cut-off.", hold: "A sealed order you can still cancel.", public: "That your wallet took part. Not how much.", wrong: "The amount shows once, at the moment you turn USDT private." },
-    { name: "Only the total opens", art: "total", happens: "Once a day the vault opens a single figure: everyone’s orders added together.", hold: "Sealed shares in your own wallet.", public: "The day’s total.", wrong: "A day with very few orders could give one away, so that total waits." },
-    { name: "Venus pays interest", art: "save", happens: "The vault lends the total on Venus in one deposit. Venus pays a rate that changes all day.", hold: "The same sealed shares, each worth a little more.", public: "The vault’s total and its share price.", wrong: "Venus could lose money on bad loans, and so would the vault." },
-    { name: "You’re paid out", art: "out", happens: "Ask before the cut-off, and you’re paid when the day closes.", hold: "Sealed USDT, which you can turn back into normal USDT.", public: "The day’s total going out.", wrong: "If Venus is short of cash that day, payment waits." },
+    { name: "You seal an amount", art: "seal", happens: "Your browser encrypts it, and it waits for the daily cut-off.", hold: "A sealed order. You can still cancel.", public: "That your wallet took part. Not how much.", wrong: "The amount shows once, at the moment you turn USDT private." },
+    { name: "Only the total opens", art: "total", happens: "Once a day, everyone’s orders open as one figure.", hold: "Sealed shares in your own wallet.", public: "The day’s total.", wrong: "Too few orders could give one away, so the total waits." },
+    { name: "Venus pays interest", art: "save", happens: "The vault lends the total on Venus, at a rate that changes.", hold: "The same sealed shares, worth a little more.", public: "The vault’s total and its share price.", wrong: "Bad loans on Venus would cost the vault too." },
+    { name: "You’re paid out", art: "out", happens: "Ask before the cut-off. You’re paid when the day closes.", hold: "Sealed USDT, which you can turn back.", public: "The day’s total going out.", wrong: "If Venus is short of cash that day, payment waits." },
   ],
 };
 

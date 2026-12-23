@@ -4,7 +4,7 @@ Shariah and conventional funds, bonds, a stablecoin vault, saving and borrowing 
 
 ```
 contracts/   Solidity 0.8.24 · Hardhat · OpenZeppelin 5   (27 tests)
-web/         Next.js 15 · wagmi 2 · viem                 (landing at /, app at /app)
+web/         Next.js 15 · wagmi 2 · viem                 (landing at /, legal at /legal, app at /app)
 docs/        CEO review, build prompt, QA report
 ```
 

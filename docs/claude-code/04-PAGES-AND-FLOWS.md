@@ -40,7 +40,7 @@ The sections, in order:
 11. **CTA band.**
 12. **Footer:** with the risk disclaimer.
 
-Copy rules are in 00-CONTEXT. Do not add logos of partners who have not signed, or any testimonials or statistics.
+Copy rules are in 00-CONTEXT. Do not call anyone a partner who has not signed, and add no testimonials or statistics. Technology logos follow rule 14 in 00-CONTEXT.
 
 ## Shell and gate
 
