@@ -1,110 +1,93 @@
 "use client";
 import Link from "next/link";
-import { useAccount, useReadContracts } from "wagmi";
-import { FaucetButton } from "@/components/FaucetButton";
-import { VaultPanel } from "@/components/VaultPanel";
-import { LiveMarkets } from "@/components/LiveMarkets";
-import { useFunds } from "@/lib/useFunds";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAccount, useReadContract } from "wagmi";
+import { OpenWithdrawals } from "@/components/OpenWithdrawals";
+import { PageHead } from "@/components/PageHead";
+import { Icon, type IconName } from "@/components/icons";
+import { Kv, Msg, Rosette, Skel } from "@/components/ui";
+import { units, usd } from "@/components/venusParts";
+import { erc20Abi } from "@/lib/abi";
 import { deployment, isDeployed } from "@/lib/deployment";
-import { erc20Abi, vaultAbi } from "@/lib/abi";
-import { ago, fmtAmount } from "@/lib/format";
-import { Reveal } from "@/components/motion";
+import { fmtAmount } from "@/lib/format";
+import { fundMeta, SHELF } from "@/lib/products";
+import { useFunds } from "@/lib/useFunds";
+import { useVault } from "@/lib/useVault";
+import { useVenus } from "@/lib/useVenus";
+import { toUsd, VENUS_ASSETS } from "@/lib/venus";
 
-export default function EarnPage() {
+const ACTIONS: [string, string, IconName][] = [["/app/add", "Add money", "Add"], ["/app/markets", "Buy a fund", "Certificate"], ["/app/save", "Save", "Save"], ["/app/borrow", "Borrow", "Borrow"]];
+
+export default function PortfolioPage() {
   const { address } = useAccount();
-  const { funds } = useFunds();
-  const user = address ?? "0x0000000000000000000000000000000000000000";
-  const bal = useReadContracts({
-    contracts: [
-      { address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [user] },
-      { address: deployment.vault, abi: vaultAbi, functionName: "balanceOf", args: [user] },
-    ],
-    query: { enabled: isDeployed && !!address, refetchInterval: 20_000 },
+  const qc = useQueryClient();
+  const f = useFunds();
+  const v = useVenus();
+  const vault = useVault();
+  const wallet = useReadContract({ address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [address ?? "0x0000000000000000000000000000000000000000"], query: { enabled: isDeployed && !!address, refetchInterval: 20_000 } });
+
+  const held = deployment.funds.map((d) => {
+    const s = f.funds.find((x) => x.key === d.key);
+    return { d, s, worth: s?.units !== undefined && s.nav !== undefined ? (s.units * s.nav) / 10n ** 18n : undefined };
   });
-  const wallet = bal.data?.[0]?.result as bigint | undefined;
-  const vaultShares = bal.data?.[1]?.result as bigint | undefined;
-  const vaultVal = useReadContracts({
-    contracts: [{ address: deployment.vault, abi: vaultAbi, functionName: "convertToAssets", args: [vaultShares ?? 0n] }],
-    query: { enabled: isDeployed && vaultShares !== undefined },
-  }).data?.[0]?.result as bigint | undefined;
-  const inFunds = address ? funds.reduce((s, f) => s + (f.units && f.nav ? (f.units * f.nav) / 10n ** 18n : 0n), 0n) : undefined;
+  const known = held.every((h) => h.worth !== undefined) && wallet.data !== undefined && v.ready && vault.position !== undefined;
+  const inFunds = held.reduce((t, h) => t + (h.worth ?? 0n), 0n);
+  const venusCash = VENUS_ASSETS.reduce((t, a) => t + toUsd(v.markets[a].wallet, v.markets[a].price), 0n);
+  const cash = (wallet.data ?? 0n) + venusCash;
+  const net = inFunds + (vault.position ?? 0n) + cash + v.savedUsd - v.debtUsd;
+  const failed = f.isError || v.isError || vault.isError || wallet.isError;
+  const mine = held.filter((h) => (h.s?.units ?? 0n) > 0n);
+  const show = (x: bigint) => (known ? usd(x) : failed ? "unavailable" : <Skel />);
 
   return (
-    <>
-      <div className="top">
-        <div>
-          <h1>Dashboard</h1>
-          <p className="muted" style={{ margin: "8px 0 0" }}>Licensed funds and bonds, and live stablecoin vaults. Your assets stay in your wallet.</p>
-        </div>
+    <div className="gap">
+      <PageHead title="Portfolio" />
+      {failed && <Msg kind="err">Some balances couldn’t be read from BNB Chain. We’ll keep trying.</Msg>}
+      <div className="g2">
+        <div className="cert pcert"><div className="in">
+          <Rosette petals={18} width={0.4} rings={10} style={{ position: "absolute" }} />
+          <div><p>Everything you own, less what you owe</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
+          <dl className="rowx">
+            <div><dt>In funds</dt><dd className="num">{show(inFunds)}</dd></div>
+            <div><dt>In the vault</dt><dd className="num">{show(vault.position ?? 0n)}</dd></div>
+            <div><dt>Saved</dt><dd className="num">{show(v.savedUsd)}</dd></div>
+            <div><dt>Owed</dt><dd className="num">{show(v.debtUsd)}</dd></div>
+            <div><dt>Ready to use</dt><dd className="num">{show(cash)}</dd></div>
+          </dl>
+          <p className="note">Test tokens with no real value. Read from BNB Chain, not from a Splashz database.</p>
+        </div></div>
+        <section className="panel">
+          <h2>What the public sees</h2>
+          <p>Today, everything. Anyone with your wallet address can look up each amount on this page.</p>
+          <Kv rows={[["Fund units", "Your wallet and the amount"], ["Vault, savings and loans", "Your wallet and the amount"], ["Your name", "Never on chain"]]} />
+          <p className="note">Private orders come next. They cover the amounts for funds. Venus stays public.</p>
+        </section>
       </div>
-
-      <Reveal i={0} className="grid3 cells">
-        <div className="stat dark" style={{ background: "var(--ink)", color: "#fff" }}>
-          <div className="label">Test USDT in your wallet</div>
-          <div className="value">{address ? fmtAmount(wallet) : "—"}</div>
-          <div style={{ marginTop: 14 }}><FaucetButton onDone={() => bal.refetch()} /></div>
-        </div>
-        <div className="stat">
-          <div className="label">In funds and bonds</div>
-          <div className="value">{fmtAmount(inFunds)}</div>
-          <div className="xs" style={{ color: "var(--green)", marginTop: 10 }}>Units in your wallet, valued at signed NAV</div>
-        </div>
-        <div className="stat">
-          <div className="label">In stablecoin vault</div>
-          <div className="value">{address ? fmtAmount(vaultVal) : "—"}</div>
-          <div className="xs" style={{ color: "var(--amber)", marginTop: 10 }}>Vault shares in your wallet</div>
-        </div>
-      </Reveal>
-
-      <Reveal as="section" i={1} className="panel">
-        <div className="sechead">
-          <div>
-            <h2>Funds and bonds</h2>
-            <p>From licensed fund managers in Malaysia, Indonesia and more. You subscribe in your own name; money goes straight to the fund trustee.</p>
-          </div>
-        </div>
-        <div className="table">
-          <div className="row head" style={{ gridTemplateColumns: "2.4fr 1fr 1fr 1fr 1fr 1fr" }}>
-            <span>Product</span><span>Market</span><span>NAV per unit</span><span>NAV struck</span><span>Platform fee</span><span />
-          </div>
-          {deployment.funds.length === 0 && <div className="muted small" style={{ padding: "16px 0" }}>Funds appear here once the testnet contracts are deployed.</div>}
-          {deployment.funds.map((f) => {
-            const s = funds.find((x) => x.key === f.key);
-            return (
-              <div key={f.key} className="row" style={{ gridTemplateColumns: "2.4fr 1fr 1fr 1fr 1fr 1fr" }}>
-                <div>
-                  <div className="name">{f.name}</div>
-                  <div className="xs muted" style={{ marginTop: 3 }}>Licensed fund manager · {f.ccy}</div>
-                </div>
-                <span>{f.market}</span>
-                <span className="num">{s?.nav ? fmtAmount(s.nav, 18, 4) : <span className="skeleton" />}</span>
-                <span>{s?.asOf ? (s.stale ? <span className="tag red">Stale · paused</span> : ago(s.asOf)) : "—"}</span>
-                <span>{s?.feeBps !== undefined ? `${(s.feeBps / 100).toFixed(2)}%` : "—"}</span>
-                <Link className="btn primary" href={`/app/funds/${f.key}`} style={{ justifySelf: "end" }}>Subscribe</Link>
-              </div>
-            );
-          })}
-        </div>
-      </Reveal>
-
-      <Reveal as="section" i={2} className="panel">
-        <div className="sechead">
-          <div>
-            <h2>Stablecoin vault</h2>
-            <p>Leading protocols on BNB Chain and Ethereum. Rates move daily, and smart contract risk applies.</p>
-          </div>
-        </div>
-        <VaultPanel />
-        <LiveMarkets />
-      </Reveal>
-
-      <Reveal as="section" i={3} className="panel blue" style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ maxWidth: 640 }}>
-          <h2 style={{ color: "#fff" }}>Tokenized stocks</h2>
-          <p style={{ margin: "6px 0 0", color: "rgba(255,255,255,0.78)", lineHeight: 1.6 }}>Live 24/7 prices for tokenized US stocks, ready to buy with USDT once a licensed tokenizer partner is connected.</p>
-        </div>
-        <Link href="/app/stocks" className="btn" style={{ background: "#fff", color: "var(--primary)" }}>Open Stocks</Link>
-      </Reveal>
-    </>
+      <nav className="act" aria-label="Quick actions">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Icon name={i} />{t}</Link>)}</nav>
+      {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
+      <section className="panel">
+        <h2>What you hold</h2>
+        <table className="stack">
+          <thead><tr><th>Holding</th><th>Type</th><th>Amount</th><th>Value</th></tr></thead>
+          <tbody>
+            {mine.map(({ d, s, worth }) => (
+              <tr key={d.key}><th scope="row"><Link href={`/app/funds/${d.key}`}>{d.name}</Link></th><td data-l="Type">{SHELF[fundMeta(d.key).shelf]}</td><td data-l="Amount" className="num">{fmtAmount(s?.units, 18, 4)} units</td><td data-l="Value" className="num">{worth !== undefined ? usd(worth) : "—"}</td></tr>
+            ))}
+            {(vault.position ?? 0n) > 0n && <tr><th scope="row"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num">{fmtAmount(vault.position)} USDT</td><td data-l="Value" className="num">{usd(vault.position!)}</td></tr>}
+            {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].supplied > 0n).map((a) => (
+              <tr key={a}><th scope="row"><Link href="/app/save">{a} saved on Venus</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num">{units(v.markets[a].supplied)}</td><td data-l="Value" className="num">{usd(toUsd(v.markets[a].supplied, v.markets[a].price))}</td></tr>
+            ))}
+            {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].debt > 0n).map((a) => (
+              <tr key={`${a}-debt`}><th scope="row"><Link href="/app/borrow">{a} you owe</Link></th><td data-l="Type">Loan</td><td data-l="Amount" className="num">−{units(v.markets[a].debt)}</td><td data-l="Value" className="num">−{usd(toUsd(v.markets[a].debt, v.markets[a].price))}</td></tr>
+            ))}
+            {(wallet.data ?? 0n) > 0n && <tr><th scope="row">Test USDT for funds</th><td data-l="Type">Cash</td><td data-l="Amount" className="num">{fmtAmount(wallet.data)}</td><td data-l="Value" className="num">{usd(wallet.data!)}</td></tr>}
+            {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].wallet > 0n).map((a) => (
+              <tr key={`${a}-cash`}><th scope="row">Test {a} for Venus</th><td data-l="Type">Cash</td><td data-l="Amount" className="num">{units(v.markets[a].wallet)}</td><td data-l="Value" className="num">{usd(toUsd(v.markets[a].wallet, v.markets[a].price))}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && vault.position === 0n && <p>Nothing here yet. <Link href="/app/add">Get free test tokens</Link> to start.</p>}
+      </section>
+    </div>
   );
 }

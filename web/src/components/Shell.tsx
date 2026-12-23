@@ -2,61 +2,45 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useAccount } from "wagmi";
-import { Wordmark } from "./Logo";
-import { DisclaimerGate } from "./DisclaimerGate";
-import { NetworkGuard } from "./NetworkGuard";
-import { WalletButton } from "./WalletButton";
-import { WalletGate } from "./WalletGate";
-import { LiveStrip } from "./LiveStrip";
+import { activeHref, NAV, TABS } from "@/lib/nav";
 import { isDeployed } from "@/lib/deployment";
-import { useMounted } from "@/lib/useMounted";
-
-const NAV = [
-  { href: "/app", label: "Dashboard", match: (p: string) => p === "/app" || p.startsWith("/app/funds") },
-  { href: "/app/portfolio", label: "Portfolio", match: (p: string) => p.startsWith("/app/portfolio") },
-  { href: "/app/stocks", label: "Stocks", match: (p: string) => p.startsWith("/app/stocks") },
-];
+import { DisclaimerGate } from "./DisclaimerGate";
+import { Icon } from "./icons";
+import { Wordmark } from "./Logo";
+import { NetworkGuard } from "./NetworkGuard";
+import { Msg } from "./ui";
+import { WalletGate } from "./WalletGate";
 
 export function Shell({ children }: { children: ReactNode }) {
-  const path = usePathname();
-  const { isConnected: rawConnected } = useAccount();
-  const isConnected = useMounted() && rawConnected;
-  const here = NAV.find((n) => n.match(path));
+  const here = activeHref(usePathname());
+  const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
   return (
     <div className="app">
-      <aside className="rail">
-        <Link href="/" className="brand" aria-label="Splashz home"><Wordmark /></Link>
-        <div className="eyebrow grey navlabel">Earn</div>
-        {NAV.map((n) => {
-          const on = n.match(path);
-          return (
-            <Link key={n.href} href={n.href} className={`navlink${on ? " on" : ""}${!isConnected && !on ? " off" : ""}`} aria-current={on ? "page" : undefined}>
-              {n.label}
-            </Link>
-          );
-        })}
-        <div className="railnote">
-          <div className="chainpill" style={{ marginBottom: 8 }}><i />BNB Smart Chain testnet</div>
-          Testnet demo. Nothing here is an offer, and test tokens have no value.
-        </div>
-      </aside>
-      <div className="content">
-        <header className="topbar">
-          <div className="eyebrow grey">{here?.label ?? "Fund"}</div>
-          <WalletButton />
-        </header>
-        <main className="main">
-          {!isDeployed && (
-            <div className="notice warn">
-              Contracts are not deployed yet. Run <span className="mono">npm run deploy:testnet</span> in <span className="mono">contracts/</span>. Live market data still works.
-            </div>
-          )}
-          <LiveStrip />
-          <NetworkGuard />
-          <WalletGate>{children}</WalletGate>
-        </main>
-      </div>
+      <nav className="side" aria-label="App">
+        <Link href="/" className="brand" aria-label="Splashz Treasury home"><Wordmark /></Link>
+        {NAV.map((g) => (
+          <div key={g.title || "top"}>
+            {g.title && <h2 className="navhead">{g.title}</h2>}
+            {g.items.map((n) => (
+              <Link key={n.href} href={n.href} aria-current={n.href === here ? "page" : undefined}>
+                <Icon name={n.icon} />{n.label}{n.next && <small>Next</small>}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <main className="mainp">
+        <Link href="/" className="brand phonebrand" aria-label="Splashz Treasury home"><Wordmark size={26} /></Link>
+        {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
+        <NetworkGuard />
+        <WalletGate>{children}</WalletGate>
+        <p className="note foot">BNB Smart Chain testnet. Test tokens have no value, and nothing here is an offer. Splashz never holds your money.</p>
+      </main>
+      <nav className="tabbar" aria-label="App sections">
+        {TABS.map((t) => (
+          <Link key={t.href} href={t.href} aria-current={t.href === tab ? "page" : undefined}><Icon name={t.icon} />{t.label}</Link>
+        ))}
+      </nav>
       <DisclaimerGate />
     </div>
   );

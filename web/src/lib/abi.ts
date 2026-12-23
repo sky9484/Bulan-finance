@@ -35,6 +35,8 @@ export const routerAbi = parseAbi([
   "function subscribe(uint256 amount, uint256 minShares, bytes32 orderId) returns (uint256)",
   "function requestRedeem(uint256 shares, bytes32 orderId)",
   "function cancelRedemption(bytes32 orderId)",
+  "function orderUsed(bytes32) view returns (bool)",
+  "function openRedemptions(address investor) view returns (bytes32[])",
   "function redemptions(bytes32) view returns (address investor, uint256 shares, uint64 requestedAt, uint8 status)",
   "event Subscribed(bytes32 indexed orderId, address indexed investor, uint256 amount, uint256 fee, uint256 shares, uint256 nav, address trustee)",
   "event RedemptionRequested(bytes32 indexed orderId, address indexed investor, uint256 shares)",
@@ -48,9 +50,11 @@ export const routerAbi = parseAbi([
   "error NotPending(bytes32 orderId)",
 ]);
 
+
 export const vaultAbi = parseAbi([
   "function deposit(uint256 assets, address receiver) returns (uint256)",
   "function redeem(uint256 shares, address receiver, address owner) returns (uint256)",
+  "function withdraw(uint256 assets, address receiver, address owner) returns (uint256)",
   "function balanceOf(address) view returns (uint256)",
   "function convertToAssets(uint256 shares) view returns (uint256)",
   "function totalAssets() view returns (uint256)",

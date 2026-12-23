@@ -1,16 +1,22 @@
 "use client";
 import type { TxState } from "@/lib/useTx";
 import { explorer } from "@/lib/deployment";
+import { Msg } from "./ui";
 
 export function TxNote({ state, success }: { state: TxState; success?: string }) {
   if (state.status === "idle") return null;
-  const link = state.hash ? (
-    <a className="mono" href={`${explorer}/tx/${state.hash}`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>
-      {state.hash.slice(0, 10)}…
-    </a>
-  ) : null;
-  if (state.status === "signing") return <div className="notice ok">Confirm in MetaMask…</div>;
-  if (state.status === "pending") return <div className="notice ok">Waiting for BNB Chain to confirm {link}</div>;
-  if (state.status === "success") return <div className="notice ok">{success ?? "Confirmed."} {link}</div>;
-  return <div className="notice err">{state.message} {link}</div>;
+  const link = state.hash ? <a href={`${explorer}/tx/${state.hash}`} target="_blank" rel="noreferrer">See it on BscScan</a> : null;
+  const step = state.step && state.step.of > 1 ? <b>Step {state.step.at} of {state.step.of}. {state.step.label}. </b> : null;
+  return (
+    <div role="status" aria-live="polite">
+      {state.status === "signing" && <Msg>{step}Confirm it in MetaMask.</Msg>}
+      {state.status === "pending" && <Msg>{step}Waiting for BNB Chain. {link}</Msg>}
+      {state.status === "success" && <Msg>{success ?? "Done."} {link}</Msg>}
+      {state.status === "error" && (
+        <Msg kind="err">
+          {step}{state.message} {state.step && state.step.at > 1 ? "The steps before this one did go through. " : ""}{link}
+        </Msg>
+      )}
+    </div>
+  );
 }

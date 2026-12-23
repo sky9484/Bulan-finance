@@ -1,54 +1,32 @@
 "use client";
 import { ago, fmtPct, fmtUsdCompact } from "@/lib/format";
-import { useYields as useMarkets } from "@/lib/live";
+import { useYields } from "@/lib/live";
 import { Flash } from "./motion";
+import { Msg, Skel } from "./ui";
 
-export { useYields as useMarkets } from "@/lib/live";
-
-export function LiveMarkets({ title = "Live mainnet markets" }: { title?: string }) {
-  const { data, isLoading, isError } = useMarkets();
+/** Real mainnet lending rates, so nobody has to take our word for Venus. */
+export function LiveMarkets() {
+  const { data, isError } = useYields();
   return (
-    <div>
-      <div className="sechead" style={{ marginTop: title === "Live mainnet markets" ? 32 : 0 }}>
-        <div>
-          <h3>{title}</h3>
-          <p>Real supply rates from DefiLlama, refreshed every 5 minutes. The testnet vault mirrors the Venus USDT rate.</p>
-        </div>
-        {data && <span className="xs muted">Fetched {ago(Date.parse(data.fetchedAt) / 1000)}</span>}
-      </div>
-      {isError && <div className="notice err">Could not load live rates. They will retry automatically.</div>}
-      <div className="cards">
-        {(data?.markets ?? Array.from({ length: 6 }, () => null)).map((m, i) =>
-          m ? (
-            <a key={m.id} className="card" href={m.url} target="_blank" rel="noreferrer" aria-label={`${m.protocol} ${m.asset} on DefiLlama`}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span className={`tag ${m.chain === "BNB Chain" ? "gold" : "grey"}`}>{m.chain}</span>
-                <span className="xs muted">{m.asset}</span>
-              </div>
-              <div style={{ fontWeight: 600 }}>{m.protocol}</div>
-              <div className="xs muted" style={{ lineHeight: 1.5 }}>{m.note}</div>
-              {m.status === "live" ? (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-                  <div>
-                    <div className="xs muted">Supply APY now</div>
-                    <div className="apy"><Flash value={m.apy}>{fmtPct(m.apy)}</Flash></div>
-                  </div>
-                  <div style={{ textAlign: "right" }} className="xs muted">
-                    <div>30-day avg {fmtPct(m.apy30d)}</div>
-                    <div>TVL {fmtUsdCompact(m.tvlUsd)}</div>
-                  </div>
-                </div>
-              ) : (
-                <div className="notice warn xs">Live rate unavailable right now. We show nothing rather than a guess.</div>
-              )}
-            </a>
-          ) : (
-            <div key={i} className="card" aria-busy={isLoading}>
-              <span className="skeleton" /> <span className="skeleton" style={{ width: "60%" }} /> <span className="skeleton" style={{ height: 28 }} />
-            </div>
-          ),
-        )}
-      </div>
-    </div>
+    <section className="panel">
+      <div className="sh"><h2>What other markets pay</h2>{data && <span>Read {ago(Date.parse(data.fetchedAt) / 1000)}</span>}</div>
+      {isError && <Msg kind="err">Couldn’t load live rates. We’ll keep trying.</Msg>}
+      <table className="stack">
+        <thead><tr><th>Market</th><th>Chain</th><th>Pays now</th><th>30-day average</th><th>Money in it</th></tr></thead>
+        <tbody>
+          {(data?.markets ?? []).map((m) => (
+            <tr key={m.id}>
+              <th scope="row"><a href={m.url} target="_blank" rel="noreferrer">{m.protocol} {m.asset}</a></th>
+              <td data-l="Chain">{m.chain}</td>
+              <td data-l="Pays now" className="num">{m.status === "live" ? <Flash value={m.apy}>{fmtPct(m.apy)}</Flash> : "unavailable"}</td>
+              <td data-l="30-day average" className="num">{fmtPct(m.apy30d)}</td>
+              <td data-l="Money in it" className="num">{fmtUsdCompact(m.tvlUsd)}</td>
+            </tr>
+          ))}
+          {!data && !isError && [0, 1, 2].map((i) => <tr key={i}><th scope="row"><Skel w={160} /></th><td colSpan={4} /></tr>)}
+        </tbody>
+      </table>
+      <p className="note">Real mainnet rates from DefiLlama. They change every day. All of them are interest.</p>
+    </section>
   );
 }

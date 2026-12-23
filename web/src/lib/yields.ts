@@ -57,3 +57,15 @@ export function summarizeChart(source: MarketSource, body: unknown): MarketYield
 export function unavailable(source: MarketSource, error: string): MarketYield {
   return { ...source, status: "unavailable", apy: null, apyBase: null, apy30d: null, tvlUsd: null, asOf: null, url: `https://defillama.com/yields/pool/${source.pool}`, error };
 }
+
+export type RatePoint = { day: string; apy: number };
+
+/** Pure: one point per day (the day's last reading) for the newest `days` days, oldest first. */
+export function dailyRates(body: unknown, days = 90): RatePoint[] {
+  const data = (body as { data?: ChartPoint[] } | null)?.data;
+  const byDay = new Map<string, number>();
+  for (const p of Array.isArray(data) ? data : []) {
+    if (typeof p?.timestamp === "string" && typeof p.apy === "number" && Number.isFinite(p.apy)) byDay.set(p.timestamp.slice(0, 10), p.apy);
+  }
+  return [...byDay].map(([day, apy]) => ({ day, apy })).sort((a, b) => (a.day < b.day ? -1 : 1)).slice(-days);
+}

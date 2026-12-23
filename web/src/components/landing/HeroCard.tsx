@@ -1,77 +1,53 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useMarkets } from "../LiveMarkets";
-import { fmtPct } from "@/lib/format";
 import { deployment } from "@/lib/deployment";
+import { fmtAmount, fmtPct } from "@/lib/format";
+import { useVenusRates } from "@/lib/live";
+import { fundMeta, SHELF } from "@/lib/products";
+import { useFunds } from "@/lib/useFunds";
+import { useVault } from "@/lib/useVault";
+import { Skel, Value } from "../ui";
 
-const FLOW = ["Deposit signed in your wallet", "Units minted to your wallet", "Receipt written on BNB Chain"];
+const STABLE = [
+  ["Save USDT", "Lend on Venus from your wallet", "USDT", "/app/save"],
+  ["Save USDC", "Lend on Venus from your wallet", "USDC", "/app/save"],
+] as const;
+const FLOW = ["Deposit signed in your wallet", "Units sent to your wallet", "Receipt written on BNB Chain"];
 
-/** A working miniature of the dashboard. Vault rates are live; fund rows are testnet products. */
+/** A working miniature of the app: fund prices from the testnet, lending rates from mainnet. Every row opens its page. */
 export function HeroCard() {
-  const { data } = useMarkets();
+  const rates = useVenusRates();
+  const { funds } = useFunds();
+  const vault = useVault();
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setStep(3);
-      return;
-    }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setStep(3);
     const t = setInterval(() => setStep((s) => (s + 1) % 4), 1400);
     return () => clearInterval(t);
   }, []);
-  const vaults = data?.markets ?? [];
-  const funds = deployment.funds.length
-    ? deployment.funds.map((f) => ({ name: f.name, market: f.market }))
-    : [
-        { name: "Shariah Income Fund", market: "Malaysia" },
-        { name: "Money Market Fund", market: "Malaysia" },
-        { name: "Government Bond Fund", market: "Indonesia" },
-      ];
-
   return (
-    <div className="rise" style={{ background: "var(--panel)", border: "1px solid var(--line)", boxShadow: "var(--lift)", marginTop: 56 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 22px", borderBottom: "1px solid var(--line)" }}>
-        <span className="eyebrow grey">Splashz · Dashboard</span>
-        <span className="chainpill"><i />BNB Smart Chain</span>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)" }}>
-        <div style={{ padding: "22px 22px 26px", borderRight: "1px solid var(--line)" }}>
-          <div className="eyebrow grey" style={{ marginBottom: 6 }}>Funds and bonds · licensed fund manager</div>
-          {funds.slice(0, 3).map((f) => (
-            <div key={f.name} className="kv">
-              <span style={{ color: "var(--ink)" }}>{f.name}</span>
-              <span className="tag grey">{f.market}</span>
-            </div>
-          ))}
-          <p className="xs muted" style={{ margin: "12px 0 0" }}>NAV signed by the manager, checked on-chain before every order.</p>
+    <div className="o-card">
+      <div className="o-cardhead"><span className="eyebrow grey">Splashz Treasury</span><span className="chainpill"><i />BNB Chain testnet</span></div>
+      <div className="o-cardcols">
+        <div>
+          <h2 className="eyebrow grey">Funds and bonds. Unit price</h2>
+          {deployment.funds.map((f) => {
+            const s = funds.find((x) => x.key === f.key);
+            return <Link key={f.key} className="o-row" href={`/app/funds/${f.key}`}><span><b>{f.name}</b><small>{f.market}. {SHELF[fundMeta(f.key).shelf]}</small></span><span className="num">{s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel w={56} />}</span></Link>;
+          })}
+          <p className="note">Demo prices. A contract checks each one before any order.</p>
         </div>
-        <div style={{ padding: "22px 22px 26px" }}>
-          <div className="eyebrow grey" style={{ marginBottom: 6 }}>Stablecoin vaults · live supply APY</div>
-          {(vaults.length ? vaults.slice(0, 4) : [null, null, null, null]).map((m, i) => (
-            <div key={m?.id ?? i} className="kv">
-              <span style={{ color: "var(--ink)" }}>{m ? `${m.protocol} ${m.asset}` : <span className="skeleton" />}</span>
-              <span className="num">{m ? (m.status === "live" ? fmtPct(m.apy) : "—") : <span className="skeleton" style={{ width: 40 }} />}</span>
-            </div>
+        <div>
+          <h2 className="eyebrow grey">Stablecoins. Rate a year</h2>
+          <Link className="o-row" href="/app/vault"><span><b>Stablecoin Vault</b><small>One share, no fee</small></span><span className="num"><Value v={vault.quiet} loading={!vault.isError}>{vault.quiet ? "Paused" : fmtPct(vault.rate)}</Value></span></Link>
+          {STABLE.map(([name, text, asset, href]) => (
+            <Link key={name} className="o-row" href={href}><span><b>{name}</b><small>{text}</small></span><span className="num"><Value v={rates.data?.[asset].supply} loading={rates.isLoading}>{fmtPct(rates.data?.[asset].supply)}</Value></span></Link>
           ))}
-          <p className="xs muted" style={{ margin: "12px 0 0" }}>Source: DefiLlama. Rates move daily.</p>
+          <p className="note">{vault.quiet ? "The test vault isn’t adding interest right now. " : ""}Save shows what Venus pays on mainnet today.</p>
         </div>
       </div>
-      <ol style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", margin: 0, padding: 0, listStyle: "none", borderTop: "1px solid var(--line)" }}>
-        {FLOW.map((label, i) => {
-          const done = step > i;
-          return (
-            <li key={label} style={{ padding: "16px 22px", borderRight: i < 2 ? "1px solid var(--line)" : 0, display: "flex", gap: 10, alignItems: "center", background: done ? "var(--primary-soft)" : "transparent", transition: "background 0.4s" }}>
-              <span style={{ width: 18, height: 18, borderRadius: 99, border: `1.5px solid ${done ? "var(--primary)" : "var(--line-strong)"}`, background: done ? "var(--primary)" : "transparent", display: "inline-grid", placeItems: "center", flex: "none", transition: "all 0.3s" }}>
-                {done && (
-                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-                    <path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#fff" strokeWidth="1.6" />
-                  </svg>
-                )}
-              </span>
-              <span className="xs" style={{ letterSpacing: 1.1, textTransform: "uppercase", color: done ? "var(--primary)" : "var(--muted)" }}>{label}</span>
-            </li>
-          );
-        })}
-      </ol>
+      <ol className="o-flow3">{FLOW.map((t, i) => <li key={t} className={step > i ? "done" : ""}><i aria-hidden="true">{step > i && <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5.2l2 2 4-4.4" fill="none" stroke="#fff" strokeWidth="1.6" /></svg>}</i>{t}</li>)}</ol>
     </div>
   );
 }

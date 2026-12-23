@@ -1,8 +1,25 @@
 import { describe, it, expect } from "vitest";
 import { fmtAmount, parseAmount, withSlippage, fmtPct, ago } from "./format";
-import { summarizeChart, MARKETS } from "./yields";
+import { dailyRates, summarizeChart, MARKETS } from "./yields";
 import { parseStocks, parseAssets, STOCKS } from "./stocks";
 import { decodeRound, reconcile, ATLAS_FEEDS } from "./atlas";
+
+describe("daily rates for the chart", () => {
+  const p = (timestamp: unknown, apy: unknown) => ({ timestamp, apy });
+  it("keeps the last reading of each day, oldest first", () => {
+    const body = { data: [p("2026-12-22T01:00:00Z", 2.4), p("2026-12-21T01:00:00Z", 2.5), p("2026-12-22T23:00:00Z", 2.27)] };
+    expect(dailyRates(body)).toEqual([{ day: "2026-12-21", apy: 2.5 }, { day: "2026-12-22", apy: 2.27 }]);
+  });
+  it("returns only the days asked for", () => {
+    const data = Array.from({ length: 9 }, (_, i) => p(`2026-12-0${i + 1}T00:00:00Z`, i));
+    expect(dailyRates({ data }, 3).map((x) => x.day)).toEqual(["2026-12-07", "2026-12-08", "2026-12-09"]);
+  });
+  it("skips broken readings and never invents one", () => {
+    expect(dailyRates({ data: [p("2026-12-22T01:00:00Z", null), p(null, 2), p("2026-12-20T01:00:00Z", Infinity), null] })).toEqual([]);
+    expect(dailyRates(null)).toEqual([]);
+    expect(dailyRates({ data: "down" })).toEqual([]);
+  });
+});
 
 describe("format", () => {
   it("formats 18-decimal amounts without rounding up", () => {

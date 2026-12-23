@@ -1,0 +1,63 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
+import { ArrowsMergeIcon } from "@phosphor-icons/react/dist/ssr/ArrowsMerge";
+import { BankIcon } from "@phosphor-icons/react/dist/ssr/Bank";
+import { BriefcaseIcon } from "@phosphor-icons/react/dist/ssr/Briefcase";
+import { CalculatorIcon } from "@phosphor-icons/react/dist/ssr/Calculator";
+import { CertificateIcon } from "@phosphor-icons/react/dist/ssr/Certificate";
+import { ChartLineUpIcon } from "@phosphor-icons/react/dist/ssr/ChartLineUp";
+import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock";
+import { DotsThreeIcon } from "@phosphor-icons/react/dist/ssr/DotsThree";
+import { DropIcon } from "@phosphor-icons/react/dist/ssr/Drop";
+import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
+import { HandCoinsIcon } from "@phosphor-icons/react/dist/ssr/HandCoins";
+import { InfoIcon } from "@phosphor-icons/react/dist/ssr/Info";
+import { KeyIcon } from "@phosphor-icons/react/dist/ssr/Key";
+import { ListBulletsIcon } from "@phosphor-icons/react/dist/ssr/ListBullets";
+import { LockKeyIcon } from "@phosphor-icons/react/dist/ssr/LockKey";
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
+import { PiggyBankIcon } from "@phosphor-icons/react/dist/ssr/PiggyBank";
+import { PlusCircleIcon } from "@phosphor-icons/react/dist/ssr/PlusCircle";
+import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck";
+import { SquaresFourIcon } from "@phosphor-icons/react/dist/ssr/SquaresFour";
+import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr/Storefront";
+import { SwapIcon } from "@phosphor-icons/react/dist/ssr/Swap";
+import { VaultIcon } from "@phosphor-icons/react/dist/ssr/Vault";
+import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
+import { WarningIcon } from "@phosphor-icons/react/dist/ssr/Warning";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+
+/** Phosphor icons, imported one file each so the page never loads the whole set. */
+const ICONS = {
+  Portfolio: SquaresFourIcon,
+  Markets: StorefrontIcon,
+  Vault: VaultIcon,
+  Stocks: ChartLineUpIcon,
+  Certificate: CertificateIcon,
+  Add: PlusCircleIcon,
+  Save: PiggyBankIcon,
+  Borrow: HandCoinsIcon,
+  Loop: ArrowsClockwiseIcon,
+  Swap: SwapIcon,
+  Activity: ListBulletsIcon,
+  Key: KeyIcon,
+  Tools: CalculatorIcon,
+  Manager: BriefcaseIcon,
+  More: DotsThreeIcon,
+  Wallet: WalletIcon,
+  Close: XIcon,
+  Seal: SealCheckIcon,
+  Info: InfoIcon,
+  Warning: WarningIcon,
+  Lock: LockKeyIcon,
+  Bank: BankIcon,
+  Eye: EyeIcon,
+  Send: PaperPlaneTiltIcon,
+  Merge: ArrowsMergeIcon,
+  Drop: DropIcon,
+  Clock: ClockIcon,
+} as const;
+export type IconName = keyof typeof ICONS;
+export function Icon({ name }: { name: IconName }) {
+  const I = ICONS[name];
+  return <I className="ph" aria-hidden="true" />;
+}

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Icon } from "./icons";
 
 const KEY = "splashz.disclaimer.v1";
 
@@ -30,16 +31,9 @@ export function DisclaimerGate() {
   return (
     <div className="scrim" role="presentation">
       <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="disc-title">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#15171C" strokeWidth="2" aria-hidden="true">
-            <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" />
-            <path d="M9 12l2 2 4-4" />
-          </svg>
-          <h2 id="disc-title" style={{ fontSize: 24 }}>Before you continue</h2>
-        </div>
-        <p className="small muted" style={{ margin: 0 }}>Please confirm the following to use Splashz.</p>
+        <div className="dhead"><h2 id="disc-title">Before you continue</h2><Icon name="Seal" /></div>
         <div className="terms" tabIndex={0}>
-          <div style={{ fontWeight: 600, marginBottom: 8 }}>By continuing, I confirm that:</div>
+          <b>By continuing, I confirm that:</b>
           <ol>
             <li>I am not a US person, and I am not located in a country or territory under sanctions.</li>
             <li>I have read and agree to the Terms of Use and Privacy Policy.</li>
@@ -48,11 +42,11 @@ export function DisclaimerGate() {
             <li>This is a testnet demo on BNB Smart Chain Testnet. Nothing shown is an offer, and testnet tokens have no value.</li>
           </ol>
         </div>
-        <label style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ width: 20, height: 20, accentColor: "#15171C" }} />
-          I confirm all of the above and agree to continue.
+        <label className="sw">
+          <span>I confirm all of the above and agree to continue.</span>
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         </label>
-        <button className="btn primary block" disabled={!agreed} onClick={accept}>Agree and continue</button>
+        <button className="btn full" disabled={!agreed} onClick={accept}>Agree and continue</button>
       </div>
     </div>
   );

@@ -1,63 +1,120 @@
 import { NextResponse } from "next/server";
-import { createPublicClient, fallback, http, isAddress, parseAbiItem, type Address } from "viem";
+import { createPublicClient, http, isAddress, numberToHex, pad, parseAbi, parseEventLogs, toEventSelector, type Address, type RpcLog, formatLog } from "viem";
 import { bscTestnet } from "viem/chains";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { BSC_TESTNET_RPCS } from "@/lib/wagmi";
+import { scan, type Range } from "@/lib/history";
+import type { Receipt, ReceiptKind, ReceiptsResult } from "@/lib/receipts";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
-const EVENTS = {
-  Subscribed: parseAbiItem("event Subscribed(bytes32 indexed orderId, address indexed investor, uint256 amount, uint256 fee, uint256 shares, uint256 nav, address trustee)"),
-  RedemptionRequested: parseAbiItem("event RedemptionRequested(bytes32 indexed orderId, address indexed investor, uint256 shares)"),
-  RedemptionSettled: parseAbiItem("event RedemptionSettled(bytes32 indexed orderId, address indexed investor, uint256 shares, uint256 payout, uint256 nav)"),
-  RedemptionCancelled: parseAbiItem("event RedemptionCancelled(bytes32 indexed orderId, address indexed investor, uint256 shares)"),
-  Deposit: parseAbiItem("event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)"),
-  Withdraw: parseAbiItem("event Withdraw(address indexed sender, address indexed receiver, address indexed owner, uint256 assets, uint256 shares)"),
-};
+const abi = parseAbi([
+  "event Subscribed(bytes32 indexed orderId, address indexed investor, uint256 amount, uint256 fee, uint256 shares, uint256 nav, address trustee)",
+  "event RedemptionRequested(bytes32 indexed orderId, address indexed investor, uint256 shares)",
+  "event RedemptionSettled(bytes32 indexed orderId, address indexed investor, uint256 shares, uint256 payout, uint256 nav)",
+  "event RedemptionCancelled(bytes32 indexed orderId, address indexed investor, uint256 shares)",
+  "event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)",
+  "event Withdraw(address indexed sender, address indexed receiver, address indexed owner, uint256 assets, uint256 shares)",
+]);
+const SIGNATURES = abi.map((e) => toEventSelector(e));
 
-export type Receipt = { kind: string; product: string; txHash: string; blockNumber: string; amount: string; detail: string };
+/** publicnode serves up to 10,000 blocks per eth_getLogs, but keeps only the last few hours of events (see lib/history). */
+const client = createPublicClient({ chain: bscTestnet, transport: http(process.env.NEXT_PUBLIC_BSC_TESTNET_RPC || BSC_TESTNET_RPCS[0], { timeout: 6_000, retryCount: 4, retryDelay: 250 }) });
+/** These keep every event, but allow only 1,000 blocks and a few questions at a time. */
+const FULL = ["https://97.rpc.thirdweb.com", "https://bnb-testnet.api.onfinality.io/public"].map((url) => createPublicClient({ chain: bscTestnet, transport: http(url, { timeout: 4_000, retryCount: 0 }) }));
+/** History is served in fixed pages of blocks, about three days each, so a finished page never needs reading again. */
+const PAGE = 640_000n;
+/** How long one read may spend on doubtful spots. The rest are reported as unchecked and tried again next time. */
+const PATIENCE = 10_000;
 
-const client = createPublicClient({ chain: bscTestnet, transport: fallback(BSC_TESTNET_RPCS.map((u) => http(u))) });
-const CHUNK = 5_000n; // public BSC testnet RPCs cap eth_getLogs ranges
-const MAX_CHUNKS = 40n; // ~200k blocks, about a day at 0.45s blocks
-
-/** Receipts are read straight from contract events. No database: the chain is the record. */
-export async function GET(req: Request) {
-  const address = new URL(req.url).searchParams.get("address");
-  if (!address || !isAddress(address)) return NextResponse.json({ error: "address required" }, { status: 400 });
-  if (!isDeployed) return NextResponse.json({ receipts: [], note: "Contracts not deployed yet." });
-  const investor = address as Address;
-
-  try {
-    const latest = await client.getBlockNumber();
-    const floor = BigInt(deployment.deployBlock || 0);
-    const start = latest - CHUNK * MAX_CHUNKS > floor ? latest - CHUNK * MAX_CHUNKS : floor;
-    const receipts: Receipt[] = [];
-
-    for (let from = start; from <= latest; from += CHUNK) {
-      const to = from + CHUNK - 1n > latest ? latest : from + CHUNK - 1n;
-      const jobs = deployment.funds.flatMap((f) => [
-        client.getLogs({ address: f.router, event: EVENTS.Subscribed, args: { investor }, fromBlock: from, toBlock: to }).then((ls) =>
-          ls.map((l) => ({ kind: "Subscribed", product: f.name, txHash: l.transactionHash, blockNumber: String(l.blockNumber), amount: String(l.args.amount), detail: `${String(l.args.shares)} units at NAV ${String(l.args.nav)}` }))),
-        client.getLogs({ address: f.router, event: EVENTS.RedemptionRequested, args: { investor }, fromBlock: from, toBlock: to }).then((ls) =>
-          ls.map((l) => ({ kind: "Redemption requested", product: f.name, txHash: l.transactionHash, blockNumber: String(l.blockNumber), amount: "0", detail: `${String(l.args.shares)} units escrowed` }))),
-        client.getLogs({ address: f.router, event: EVENTS.RedemptionSettled, args: { investor }, fromBlock: from, toBlock: to }).then((ls) =>
-          ls.map((l) => ({ kind: "Redemption paid", product: f.name, txHash: l.transactionHash, blockNumber: String(l.blockNumber), amount: String(l.args.payout), detail: `paid from trustee at NAV ${String(l.args.nav)}` }))),
-        client.getLogs({ address: f.router, event: EVENTS.RedemptionCancelled, args: { investor }, fromBlock: from, toBlock: to }).then((ls) =>
-          ls.map((l) => ({ kind: "Redemption cancelled", product: f.name, txHash: l.transactionHash, blockNumber: String(l.blockNumber), amount: "0", detail: `${String(l.args.shares)} units returned` }))),
-      ]);
-      jobs.push(
-        client.getLogs({ address: deployment.vault, event: EVENTS.Deposit, args: { owner: investor }, fromBlock: from, toBlock: to }).then((ls) =>
-          ls.map((l) => ({ kind: "Vault deposit", product: "Splashz USDT Vault", txHash: l.transactionHash, blockNumber: String(l.blockNumber), amount: String(l.args.assets), detail: "shares to your wallet" }))),
-        client.getLogs({ address: deployment.vault, event: EVENTS.Withdraw, args: { owner: investor }, fromBlock: from, toBlock: to }).then((ls) =>
-          ls.map((l) => ({ kind: "Vault withdrawal", product: "Splashz USDT Vault", txHash: l.transactionHash, blockNumber: String(l.blockNumber), amount: String(l.args.assets), detail: "assets to your wallet" }))),
-      );
-      for (const batch of await Promise.all(jobs)) receipts.push(...batch);
+/**
+ * Every event we care about has the investor in the same indexed slot, so one filter covers all funds and the vault at
+ * once. Naming the wallet also keeps doubtful spots rare. (Our app always withdraws from the vault to the owner's wallet.)
+ */
+async function read(investor: Address, [oldest, latest]: Range): Promise<{ receipts: Receipt[]; unsure: Range[] }> {
+  const address = [...deployment.funds.map((f) => f.router), deployment.vault];
+  const ask = (c: typeof client) => (a: bigint, b: bigint) =>
+    c.request({ method: "eth_getLogs", params: [{ address, topics: [SIGNATURES, null, pad(investor)], fromBlock: numberToHex(a), toBlock: numberToHex(b) }] }) as Promise<RpcLog[]>;
+  const stop = Date.now() + PATIENCE;
+  const { items: logs, unsure } = await scan<RpcLog>(oldest, latest, ask(client), async (a, b) => {
+    if (Date.now() > stop) throw new Error("Out of time");
+    for (const c of FULL.slice(0, -1)) {
+      const found = await ask(c)(a, b).catch(() => null);
+      if (found) return found;
     }
-    receipts.sort((a, b) => Number(BigInt(b.blockNumber) - BigInt(a.blockNumber)));
-    return NextResponse.json({ receipts, scannedFrom: String(start), scannedTo: String(latest) });
+    return ask(FULL[FULL.length - 1])(a, b);
+  });
+  const receipts = parseEventLogs({ abi, logs: logs.map((l) => formatLog(l)) as never }).map((l) => {
+    const log = l as unknown as { eventName: ReceiptKind; address: Address; transactionHash: string; blockNumber: bigint; logIndex: number; args: Record<string, bigint> };
+    const fund = deployment.funds.find((f) => f.router.toLowerCase() === log.address.toLowerCase());
+    return {
+      id: `${log.transactionHash}-${log.logIndex}`,
+      kind: log.eventName,
+      product: fund?.name ?? "Stablecoin Vault",
+      txHash: log.transactionHash,
+      blockNumber: String(log.blockNumber),
+      amount: log.args.amount ?? log.args.payout ?? log.args.assets,
+      units: fund ? log.args.shares : undefined,
+      nav: log.args.nav,
+    };
+  }).map((r) => ({ ...r, amount: r.amount?.toString(), units: r.units?.toString(), nav: r.nav?.toString() }));
+  return { receipts, unsure };
+}
+
+type Page = { to: bigint; receipts: Receipt[]; unsure: Range[] };
+/** What this server has already read, and what it's reading now, by wallet and page. */
+const seen = new Map<string, Page>();
+const reading = new Map<string, Promise<Page>>();
+
+/** Reads only what's missing: new blocks, and any spot that couldn't be checked last time. */
+async function topUp(investor: Address, known: Page | undefined, start: bigint, end: bigint): Promise<Page> {
+  // Go back over the last few blocks each time in case the chain reorganised.
+  const from = known && known.to - 20n > start ? known.to - 20n : start;
+  const missing: Range[] = known && known.to >= end ? known.unsure : [...(known?.unsure.filter(([, b]) => b < from) ?? []), [from, end]];
+  const receipts = (known?.receipts ?? []).filter((r) => known!.to >= end || BigInt(r.blockNumber) < from);
+  const unsure: Range[] = [];
+  for (const range of missing) {
+    const fresh = await read(investor, range);
+    receipts.push(...fresh.receipts);
+    unsure.push(...fresh.unsure);
+  }
+  return { to: end, receipts: receipts.sort((a, b) => Number(BigInt(b.blockNumber) - BigInt(a.blockNumber))), unsure };
+}
+
+async function readPage(investor: Address, page: bigint, start: bigint, end: bigint): Promise<Page> {
+  const key = `${investor.toLowerCase()}:${page}`;
+  const known = seen.get(key);
+  if (known && !known.unsure.length && known.to >= end) return known;
+  const busy = reading.get(key); // a second tab, or an impatient refresh, waits for the first
+  if (busy) return busy;
+  if (seen.size > 600) seen.clear();
+  const job = topUp(investor, known, start, end).then((r) => (seen.set(key, r), r)).finally(() => reading.delete(key));
+  reading.set(key, job);
+  return job;
+}
+
+/** Receipts come straight from contract events, newest page first. No database: the chain is the record. */
+export async function GET(req: Request) {
+  const params = new URL(req.url).searchParams;
+  const raw = params.get("address");
+  const asked = params.get("page");
+  if (!raw || !isAddress(raw)) return NextResponse.json({ error: "A wallet address is needed." }, { status: 400 });
+  if (asked !== null && !/^\d{1,9}$/.test(asked)) return NextResponse.json({ error: "Unknown page." }, { status: 400 });
+  if (!isDeployed) return NextResponse.json({ receipts: [], since: null, next: null, complete: true, unsure: 0 } satisfies ReceiptsResult);
+  try {
+    const latest = await client.getBlockNumber({ cacheTime: 0 });
+    const deployed = BigInt(deployment.deployBlock || 0);
+    const page = asked === null ? latest / PAGE : BigInt(asked);
+    const start = page * PAGE > deployed ? page * PAGE : deployed;
+    const end = (page + 1n) * PAGE - 1n < latest ? (page + 1n) * PAGE - 1n : latest;
+    if (start > end) return NextResponse.json({ error: "Unknown page." }, { status: 400 });
+
+    const { receipts, unsure } = await readPage(raw, page, start, end);
+    const first = await client.getBlock({ blockNumber: start }).catch(() => null);
+    return NextResponse.json({ receipts, since: first ? Number(first.timestamp) : null, next: start > deployed ? Number(page - 1n) : null, complete: start <= deployed, unsure: unsure.length } satisfies ReceiptsResult);
   } catch (e) {
-    console.warn("[receipts] RPC failed", e);
-    return NextResponse.json({ receipts: [], error: "Could not read receipts from the chain. Try again." }, { status: 502 });
+    console.warn("[receipts] RPC failed", e instanceof Error ? e.message.split("\n")[0] : e);
+    return NextResponse.json({ error: "Couldn't read your records from BNB Chain. Try again in a minute." }, { status: 502 });
   }
 }

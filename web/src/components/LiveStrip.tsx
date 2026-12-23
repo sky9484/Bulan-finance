@@ -14,14 +14,14 @@ export function LiveStrip() {
   const bnb = q("BNB");
   const cell = (label: string, value: React.ReactNode, sub?: React.ReactNode) => (
     <div className="strip-cell">
-      <span className="eyebrow grey">{label}</span>
+      <span className="lbl">{label}</span>
       <span className="num">{value}</span>
       {sub}
     </div>
   );
   const price = (t: string, d = 2) => {
     const x = q(t);
-    if (assets.isLoading) return <span className="skeleton" style={{ width: 50 }} />;
+    if (assets.isLoading) return <span className="skeleton" />;
     return x?.price != null ? <Flash value={x.price}>{`$${x.price.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`}</Flash> : "unavailable";
   };
   return (
@@ -30,7 +30,7 @@ export function LiveStrip() {
       {cell(
         "BNB",
         price("BNB"),
-        bnb?.change24h != null ? <span className={`xs ${bnb.change24h >= 0 ? "up" : "down"}`}>{bnb.change24h >= 0 ? "+" : ""}{bnb.change24h.toFixed(2)}%</span> : null,
+        bnb?.change24h != null ? <span className={`small ${bnb.change24h >= 0 ? "up" : "down"}`}>{bnb.change24h >= 0 ? "+" : ""}{bnb.change24h.toFixed(2)}%</span> : null,
       )}
       {cell("USDT", price("USDT", 4))}
       {cell("USDC", price("USDC", 4))}

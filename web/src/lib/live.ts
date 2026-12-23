@@ -1,9 +1,12 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { MARKETS, summarizeChart, unavailable, type MarketYield } from "./yields";
+import type { RatePoint } from "./yields";
 import { cgSimplePrice, parseAssets, parseStocks, STOCKS, ASSETS, type Quote } from "./stocks";
 import { createPublicClient, fallback as viemFallback, http as viemHttp } from "viem";
 import { bsc } from "viem/chains";
+import type { Quote1Click, RouteId } from "./quotes";
+import { apyFromBlockRate, VENUS, VENUS_ASSETS, vTokenAbi, type VenusAsset } from "./venus";
 import { ATLAS_FEEDS, BSC_MAINNET_RPCS, aggregatorV3Abi, decodeRound, type OnchainPrice } from "./atlas";
 
 
@@ -93,4 +96,43 @@ export async function loadOnchainStocks(): Promise<OnchainPrice[]> {
   );
 }
 
+/* ---------- Venus's real rates: BNB Chain mainnet, read directly by the browser ---------- */
+
+export type VenusRates = Record<VenusAsset, { supply: number; borrow: number }>;
+export async function loadVenusRates(): Promise<VenusRates> {
+  const rate = async (a: VenusAsset, functionName: "supplyRatePerBlock" | "borrowRatePerBlock") =>
+    apyFromBlockRate(await mainnet.readContract({ address: VENUS[a].mainnet, abi: vTokenAbi, functionName }));
+  const rows = await Promise.all(VENUS_ASSETS.map(async (a) => [a, { supply: await rate(a, "supplyRatePerBlock"), borrow: await rate(a, "borrowRatePerBlock") }] as const));
+  return Object.fromEntries(rows) as VenusRates;
+}
+export const useVenusRates = () => useQuery({ queryKey: ["venus-rates"], queryFn: loadVenusRates, refetchInterval: 5 * 60_000, staleTime: 60_000 });
+
+/* ---------- Any-chain quotes: our server asks NEAR Intents for a preview ---------- */
+
+export const useQuote = (route: RouteId | null, amount: number | null) =>
+  useQuery({
+    queryKey: ["quote", route, amount],
+    enabled: route !== null && amount !== null,
+    queryFn: async () => {
+      const r = await fetch(`/api/quote?route=${route}&amount=${amount}`, { signal: AbortSignal.timeout(25_000) });
+      if (!r.ok) throw new Error(`Quote HTTP ${r.status}`);
+      return (await r.json()) as Quote1Click;
+    },
+    refetchInterval: 60_000,
+    staleTime: 25_000,
+  });
+
 export const useOnchainStocks = () => useQuery({ queryKey: ["atlas"], queryFn: loadOnchainStocks, refetchInterval: 30_000 });
+
+/* ---------- Ninety days of the Venus USDT rate, for the vault page ---------- */
+
+export const useRateHistory = () =>
+  useQuery({
+    queryKey: ["rate-history"],
+    queryFn: async () => {
+      const r = await fetch("/api/rate-history", { signal: AbortSignal.timeout(15_000) });
+      if (!r.ok) throw new Error(`Rate history HTTP ${r.status}`);
+      return (await r.json()) as { points: RatePoint[]; url: string; fetchedAt: string };
+    },
+    staleTime: 30 * 60_000,
+  });
