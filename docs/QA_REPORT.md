@@ -1,3 +1,46 @@
+# QA report · Splashz Treasury · 23 Dec 2026
+
+Covers the new app pages, both designs and the contract fixes. The 26 Nov report is kept below.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Contract tests | `npm test` in `contracts/` | 27 passing |
+| Web unit tests | `npm test` in `web/` | 36 passing |
+| Types and production build | `npm run typecheck`, `npm run build` | No errors. One warning from a wallet library's own code |
+| Funds and vault, both designs | Test wallet on a local copy of BNB testnet: confirm, get test USDT, decline, buy 500, withdraw 100, cancel, vault in 1,000, out 400, too much refused | 14 of 14 steps in each design |
+| Save, borrow, repay, loop, unwind | Same local copy, real Venus testnet contracts | 12 of 12 steps in each design |
+| All 18 pages, both designs | Read-only wallet on the real testnet | Every page loads, no console errors, no sideways scroll |
+| Layout, contrast (WCAG AA), 44 px targets | Landing, vault and activity at 1440, 1024, 720, 390 and 360 px. Other pages at 1440 and 390 | Pass |
+| Activity finds real history | A real buy from 27 Nov, compared with the fund's on-chain total | Found: 2,000 USDT for 1,945.58 units |
+| Quotes from other chains | Live NEAR Intents, Solana, Ethereum and Tron | Pass |
+
+## Found and fixed
+
+1. **Activity failed or could say "nothing" about deleted history.** Free testnet servers keep events for only a few hours. See "Activity" in the README.
+2. **Every cross-chain quote was refused**, because the recipient was a burn address. It's now a random address made when the server starts, never the user's.
+3. **Satoshi, the body font, never loaded on the live site.** Asking for two fonts in one request drops the second.
+4. **A withdrawal could be lost** if the browser forgot its id. The new router lists open withdrawals on-chain (needs a redeploy).
+5. **The page said an independent trustee keeps the assets.** On testnet that's one of our own wallets, and the app now says so.
+
+## Not tested
+
+| What | Why |
+|---|---|
+| Real MetaMask, and any signed transaction on the real testnet | Needs a person with a wallet |
+| The changed contracts on testnet | Needs the deployer key |
+| Buying a fund on the real testnet | Paused: unit prices are over 7 days old. Run `npm run post-nav` for each fund |
+| Vault interest on the real testnet | The keeper last ran on 30 Nov. Run `npm run keeper` hourly |
+
+## Residual risk
+
+- Contracts are unaudited. Testnet only.
+- Activity depends on free servers. Older pages can take up to 20 seconds, and a spot can come back as "couldn't check".
+- Private orders and certificates are samples until the Zama contracts exist.
+
+---
+
 # QA report · Splashz Treasury · 26 Nov 2026
 
 Environment: an isolated build sandbox. Only the npm registry was reachable. There was **no** BSC RPC, DefiLlama, Pyth, Fontshare or MetaMask. Every result below says which of these it depended on.

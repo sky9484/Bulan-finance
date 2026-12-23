@@ -71,7 +71,7 @@ Atlas is the right price of record on BNB Chain: it is the oracle Venus and List
 
 ## Not in scope (deferred, with reasons)
 
-- **Real fund integration** (Halogen-style IUTA/CUTA onboarding): needs a signed agreement and a nominee or trustee structure.
+- **Real fund integration** (IUTA/CUTA onboarding): needs a signed agreement and a nominee or trustee structure.
 - **KYC provider:** testnet self-certify stands in for it; the registry already has `COMPLIANCE_ROLE` for a real provider.
 - **Multiply / looping on fund tokens:** needs a lending market that accepts the units as collateral, plus liquidation design. Too risky to demo half-built.
 - **IDRX / MYR rails, BTC collateral:** partner-dependent.

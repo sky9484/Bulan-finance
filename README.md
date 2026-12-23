@@ -1,9 +1,9 @@
 # Splashz Treasury · by Move Labs
 
-Earn on idle stablecoins without leaving your wallet. Licensed funds and bonds, live stablecoin vaults and tokenized stocks, on **BNB Smart Chain**. This repo is the BNB Bangkok testnet build behind `earn.splashz.xyz`.
+Shariah and conventional funds, bonds, a stablecoin vault, saving and borrowing in one app, held in your own wallet on **BNB Smart Chain**. This repo is the testnet build behind `earn.splashz.xyz`.
 
 ```
-contracts/   Solidity 0.8.24 · Hardhat · OpenZeppelin 5   (14 tests)
+contracts/   Solidity 0.8.24 · Hardhat · OpenZeppelin 5   (27 tests)
 web/         Next.js 15 · wagmi 2 · viem                 (landing at /, app at /app)
 docs/        CEO review, build prompt, QA report
 ```
@@ -14,11 +14,15 @@ docs/        CEO review, build prompt, QA report
 |---|---|
 | Fund subscribe → units → redeem → settle | Real contracts on BSC testnet. NAV is EIP-712 signed by the manager key. **Fund NAVs are demo values posted by us, not real manager data.** |
 | Non-custody | Subscriptions go straight from the investor to the trustee. The router's own stablecoin balance is always zero (tested). |
-| Stablecoin vault | Real ERC-4626 on testnet. A keeper copies the **live Venus USDT APY** from DefiLlama on-chain and pays matching test yield. |
+| Stablecoin vault | Real ERC-4626 on testnet. A keeper copies the **live Venus USDT APY** from DefiLlama on-chain and pays matching test yield. When the keeper hasn't run for two days, the app says no interest is being added. |
+| Save, Borrow, Loop | Real Venus Core Pool contracts on testnet, straight from the user's wallet. The rates shown are Venus mainnet's. |
+| Money from other chains | Real NEAR Intents mainnet **quotes** (`dry: true`). There's no NEAR Intents testnet, so no deposit address is ever made. |
+| Roles on testnet | One of our own wallets plays the fund manager and the trustee. Real funds need a licensed manager and an independent trustee. |
+| Private orders, certificates, swap, manager desk | **Coming next.** The screens are labelled samples. No Zama contract exists in this repo yet. |
 | Live market rates | Real mainnet data from DefiLlama: Venus USDT/USDC, Lista USD1, Aave V3 USDT (BNB Chain), Aave V3 USDC/USDT (Ethereum). Pool ids verified live 26 Nov. |
 | Live prices + chain | BNB, USDT, USDC and tokenized stocks (xStocks) from CoinGecko; testnet block and gas straight from BSC testnet. Keyless. |
 | Tokenized stocks | **On-chain price of record from Atlas oracle** (BNB Chain mainnet), cross-checked against CoinGecko; >2% gap pauses quotes. Buying is **disabled** until a licensed tokenizer partner is signed. |
-| Receipts | Read from contract events on-chain (no database). |
+| Activity | Read from contract events on-chain (no database), back to the day the contracts went live. |
 | Wallet | MetaMask only (EIP-6963 `io.metamask`), chain 97. The app is gated until a wallet connects. |
 
 ## Deploy (Sebastian)
@@ -30,7 +34,7 @@ You need: Node 20+, a deployer key with tBNB (BNB Chain testnet faucet), and opt
 cd contracts
 npm ci --legacy-peer-deps
 cp .env.example .env          # fill DEPLOYER_PRIVATE_KEY and ETHERSCAN_API_KEY (never commit .env)
-npm test                      # 21 passing (14 behaviour + 7 invariant/fuzz)
+npm test                      # 27 passing
 ```
 
 Then run these in order, all against BSC testnet:
@@ -51,6 +55,8 @@ cp .env.example .env.local    # all optional; COINGECKO_API_KEY (free demo key) 
 npm run build && npm start    # serve on earn.splashz.xyz
 ```
 
+**The contracts on testnet are older than this code.** The router now lists a wallet's open withdrawals on-chain, and fund units can always be returned to an investor. The web app works with both versions. Until step 1 is run again, open withdrawals are remembered by the browser that asked for them.
+
 Commit the generated `web/src/config/deployment.bscTestnet.json` after deploying so the site points at the new contracts.
 
 **Keys:** the deploy key is the contracts' admin, manager and trustee by default. For anything beyond a demo, set `MANAGER_ADDRESS`, `TRUSTEE_ADDRESS` and `FEE_RECIPIENT` to separate wallets.
@@ -67,10 +73,22 @@ Every feed tries our server route first (cached), then calls the public API stra
 | BNB / USDT / USDC | `/api/market` | same |
 | Block, gas, contract reads | n/a | `bsc-testnet-rpc.publicnode.com`, then `bsc-testnet.drpc.org` |
 
+**Activity** needs old events, and free servers delete them after a few hours. A block's header still shows when a block holds none of our events, so the app skips those and asks a full-history server (thirdweb, then OnFinality) only about the few doubtful spots. A spot nobody can check is reported on screen, never shown as "nothing happened". A private RPC with full history makes this faster.
+
 The official `data-seed-prebsc…bnbchain.org` RPCs **reject browser requests**, so they are not used by the web app. For demo day, set `NEXT_PUBLIC_BSC_TESTNET_RPC` to a private RPC.
 
-## Themes
+## Two designs, one app
 
-**Cobalt is the chosen theme** (Sky, 26 Nov). Alternate tokens (`midnight`, `azure`, `splash`, `emerald`) exist in `globals.css` but are not used.
+Both designs share every page, contract call and number. Pick one when the server starts:
+
+| `LOOK` | Design |
+|---|---|
+| `original` | The blue design with the S-mark |
+| anything else | "Certificate": green and apricot with the moon-and-star mark |
+
+```bash
+LOOK=original npm start -- -p 3102      # blue
+LOOK=certificate npm start -- -p 3101   # green and apricot
+```
 
 Build with Claude Code using `docs/claude-code/` (six prompts, run in order). See `docs/QA_REPORT.md` for what was and was not tested.
