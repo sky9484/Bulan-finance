@@ -1,0 +1,82 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useAccount } from "wagmi";
+import { SHORT } from "@/lib/brand";
+import { explorer } from "@/lib/deployment";
+import { say } from "@/lib/flow";
+import { ago, fmtAmount } from "@/lib/format";
+import { useQuote } from "@/lib/live";
+import { MAX_QUOTE, MIN_QUOTE, parseQuoteAmount, routeById, ROUTES, type RouteId } from "@/lib/quotes";
+import { useDebounced } from "@/lib/useDebounced";
+import { useSwap } from "@/lib/useSwap";
+import { useVenus } from "@/lib/useVenus";
+import { FaucetButton } from "./FaucetButton";
+import { Icon } from "./icons";
+import type { IsoName } from "@/lib/art";
+import { Iso } from "./Marks";
+import { AmountField, Kv, Mine, Msg, Skel, StatusTag } from "./ui";
+import { TestTokenButton, units } from "./venusParts";
+
+/** Your MetaMask wallet is the account. This page shows its address, what's in it, and every way to fill it. */
+export function AddScreen() {
+  const { address } = useAccount(), s = useSwap(), v = useVenus();
+  const copy = () => address && navigator.clipboard.writeText(address).then(() => say("Address copied"), () => say("Couldn’t copy. Select the address instead", "warn"));
+  const held = s.data?.held;
+  const fresh = () => { void s.refetch(); void v.refetch(); };
+  const rows: [IsoName, string, string, string | null, React.ReactNode][] = [
+    ["add", "tBNB", "Pays network fees", held ? fmtAmount(held.tBNB, 18, 4) : null, <a key="f" className="btn line full" href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer"><Icon name="Drop" />Get test BNB</a>],
+    ["vault", "tUSDT", "Buys funds and the Stablecoin Vault", held ? fmtAmount(held.tUSDT) : null, <FaucetButton key="f" onDone={fresh} />],
+    ["lend", "USDC", "For lending and Multiply", held ? units(held.USDC) : null, <TestTokenButton key="f" asset="USDC" onDone={fresh} />],
+    ["lend", "USDT", "For lending and borrowing", v.ready ? units(v.markets.USDT.wallet) : null, <TestTokenButton key="f" asset="USDT" onDone={fresh} />],
+  ];
+  return (
+    <div className="gap">
+      <div className="g2">
+        <section className="panel gap s">
+          <div className="sh"><h2>Your wallet</h2><StatusTag s="Testnet" /></div>
+          <p>This is your account here. Send BNB testnet coins to it from anywhere.</p>
+          <div className="addr"><code>{address}</code><button type="button" className="btn sm" onClick={copy}><Icon name="Copy" />Copy</button><a className="btn line sm" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">BscScan</a></div>
+          <Msg icon={<Icon name="Wallet" />}>There’s no second wallet to fill inside {SHORT}. What’s in MetaMask is what you can use, so there’s nothing to move in or out.</Msg>
+          <ul className="held">
+            {rows.map(([art, name, what, amount, get]) => (
+              <li key={name}><Iso name={art} size={40} /><div><b>{name}</b><small>{what}</small></div><span className="amt">{amount === null ? <Skel /> : <Mine>{amount}</Mine>}</span><div className="get">{get}</div></li>
+            ))}
+          </ul>
+          <p className="note">These are test coins with no value. Need a different one? <Link href="/app/swap">Swap it</Link>.</p>
+        </section>
+        <OtherChains />
+      </div>
+    </div>
+  );
+}
+
+function OtherChains() {
+  const [route, setRoute] = useState<RouteId>("sol-usdc");
+  const [input, setInput] = useState("500");
+  const amount = parseQuoteAmount(useDebounced(input.replace(/,/g, "").trim(), 500));
+  const q = useQuote(route, amount);
+  const r = routeById(route)!;
+  const live = q.data?.status === "live" && q.data.route === route ? q.data : null;
+  const bad = parseQuoteAmount(input.replace(/,/g, "").trim()) === null;
+  const wait = q.isFetching && !live;
+  const cell = (x?: string | null) => (bad ? "—" : wait ? <Skel /> : x ?? "unavailable");
+  return (
+    <section className="panel gap s">
+      <div className="sh"><h2>From another chain</h2><StatusTag s="Live quotes" /></div>
+      <div className="field"><span id="from-label">You have</span>
+        <div className="chips" role="group" aria-labelledby="from-label">{ROUTES.map((x) => <button key={x.id} aria-pressed={x.id === route} onClick={() => setRoute(x.id)}>{x.symbol} on {x.chain}</button>)}</div>
+      </div>
+      <AmountField id="add-amt" label="Amount" unit={r.symbol} value={input} onChange={setInput} hint={`Whole amounts, from ${MIN_QUOTE} to ${MAX_QUOTE.toLocaleString("en-US")}`} />
+      <Kv rows={[
+        ["You’d get on BNB Chain", cell(live && `${live.amountOut} USDT`)],
+        ["At least", cell(live && (live.minOut ? `${live.minOut} USDT` : "—"))],
+        ["Takes about", cell(live && `${live.seconds} seconds`)],
+        ["Route", "NEAR Intents"],
+      ]} />
+      {!bad && (q.isError || q.data?.status === "unavailable") && <Msg kind="err">{q.data?.status === "unavailable" ? q.data.error : "The quote service isn’t answering."} We’ll keep trying.</Msg>}
+      <button className="btn full" disabled>Deposits open on mainnet</button>
+      <p className="note">This is a real mainnet quote{live ? `, read ${ago(Date.parse(live.fetchedAt) / 1000)}` : ""}. NEAR Intents has no testnet, so we show quotes and never create a deposit address. No wallet address is sent to get them.</p>
+    </section>
+  );
+}

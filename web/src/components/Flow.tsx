@@ -1,5 +1,6 @@
 "use client";
 import { useIsFetching } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { answerFlow, closeFlow, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
@@ -24,6 +25,11 @@ export function FlowWindow() {
   const back = useRef<Element | null>(null);
   const open = !!f;
   const [late, setLate] = useState(false);
+  // Leaving the page takes back a question you haven't answered. Anything already with MetaMask carries on.
+  const path = usePathname();
+  const from = useRef(path);
+  const asking = f?.phase === "review";
+  useEffect(() => { if (from.current !== path) { from.current = path; if (asking) closeFlow(); } }, [path, asking]);
   useEffect(() => {
     if (!open) return;
     back.current = document.activeElement;
