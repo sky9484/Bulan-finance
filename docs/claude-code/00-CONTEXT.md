@@ -27,6 +27,7 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
    - Own wallets are listed in `web/src/lib/wallets.ts`, found by their EIP-6963 id: MetaMask and Phantom for now (asked for on 25 Dec 2026). Trust Wallet, WalletConnect and others come later: a wallet that announces itself is one line there.
    - **Phantom has no BNB testnet.** It can sign in, sign messages, look around and link. It can’t send here until mainnet, so `useTx` says so before it opens (`canSendWith`). Never word it as if it could.
    - On a phone without a wallet in the browser, each one opens this page inside its own app (`inItsApp`).
+   - Settings, Security and Publish open without a wallet, so anything there that depends on one waits for `useMounted()`. Otherwise the page draws itself twice for someone already signed in.
    - Name the wallet someone is using with `useWallet()`. Never write "MetaMask" where it could be another one.
    - Every visitor gets their own wallet state (`makeConfig()` in `web/src/lib/wagmi.ts`). One shared state on the server mixes visitors up.
    - The button label is exactly **"Sign in"**, because it covers all of them.
