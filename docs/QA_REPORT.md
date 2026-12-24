@@ -1,3 +1,52 @@
+# QA report · The front page, the signing window and live security checks · 24 Dec 2026, evening
+
+Covers the new front page line and sections, the window you see before every signature, the Security button, window and page, publishing the private contracts one fund at a time, and the guide's new step for an empty wallet. No contract changed.
+
+Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's real testnet contracts. Private money moved on a local Zama chain. The wallet inside Bulan ran with a pretend wallet service.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 424 passing (16 new), no errors |
+| Contract tests | `contracts/` and `confidential/` | 27 and 30 passing |
+| The front page on a computer | Every section, both sides of the coin and all three steps, at seven sizes from 1280×720 to 2560×1300 | Each fits one screen. Nothing is cut off or scrolls sideways |
+| The front page on phones and a tablet | 360, 390 and 820 px wide | No sideways scroll |
+| Every link | Followed on all 26 pages | 36 different links, 10 of them to a spot on a page. None broken |
+| **The new signing window, with real requests** | Funds, vault, save, borrow, repay, swap, Multiply, pools and sending money out, with MetaMask and with the wallet inside Bulan, light and dark, from 390×844 to 1366×650 | All pass. The amounts in the window match what left the wallet |
+| **The private side** | Publish, seal, send, unseal, order as three people, prove, give access, withdraw as three people | 62 of 62 with each kind of wallet |
+| Publishing one fund first | Six confirmations, then four more for the next fund | Private screens open after the first six. It costs about 0.0014 test BNB |
+| **Security** | The button, the window and the page, on a computer and a phone: open, close three ways, keyboard focus, live answers, the contract list | 23 of 23 and 21 of 21 |
+| Security when something is wrong | Contract code that differs, a vault that's short, a stopped chain, a service that doesn't answer | Each one says so. No answer never counts as a pass |
+| Our 12 contracts, read from the real testnet | `npm run note-code` | All 12 are the same as this morning |
+| The guide | The whole tour at three sizes, every other lesson at two, an empty wallet, keyboard only, as a visitor, and signing in halfway | All pass |
+| Signing in | Email and Google through the pretend service | 31 of 31 and 6 of 6 |
+| Motion | "Reduce motion" on the computer, and "Pause motion" on the page | Everything stands still, and the coin still shows both sides |
+
+## Found and fixed during these checks
+
+- **On a small laptop, the foot of the menu was below the screen**, with Security and Guides in it. The list now scrolls by itself, and the logo and the foot stay in view.
+- **On a phone, new visitors couldn't reach Security.** "More" asked them to sign in first, though it only lists screens. It's open now, like Settings.
+- **The guide told people with an empty wallet to type an amount**, while the free coins button sat in the dark part where nothing can be pressed. It now lights that button first, and carries on by itself once the coins are there.
+- **A green dot kept pulsing with motion turned off.**
+- **The assistant dropped its own link to the live checks**, because Security wasn't on the short list of pages it may link to. And it took "why should I use Bulan?" for a request for financial advice.
+- **The Publish page asked for 14 confirmations at once.** One fund is enough to switch the private side on, so it now starts with 6.
+
+## Not tested
+
+- **These screens on the real testnet with real MetaMask.** All money moved on the private copies.
+- **The private contracts on the real testnet, the real Privy service and real AI answers.** Same reasons as in the reports below.
+- Safari, Firefox and a real phone.
+
+## Residual risk
+
+- **Nobody independent has read our contracts.** The Security page says so.
+- **The units and orders contracts online are older than the code here.** The live check compares them with what we noted down, not with this source.
+- **A test copy of BNB testnet is only good for about an hour.** After that, free servers refuse to look up old data, and pages on the copy say they can't read a pool or a balance. The real site only asks for new data.
+- Points from the earlier reports still stand.
+
+---
+
 # QA report · The three steps, the guide, price ranges, one-click loops and sending money out · 24 Dec 2026, afternoon
 
 Covers the front page's joined "Add money, Seal your order, One total opens" section, the "New to Bulan?" guide, looking around without signing in, dragging your own price range in a pool, Multiply on BTC, SOL and BNB, sending money out of the wallet, and what the assistant learned about all of it. No contract of ours changed.

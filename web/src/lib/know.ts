@@ -133,7 +133,7 @@ export function know(q: string, me: Me = {}): Said | null {
   const s = tidy(q), ms = MALAY.test(s);
   if (!s) return null;
   const same = FAQ.find((f) => tidy(f.q) === s);
-  if (same) return { id: same.id, text: same.a, links: [ALL] };
+  if (same) return { id: same.id, text: same.a, links: same.id === "audit" ? [SAFE, ALL] : [ALL] };
   const core = s.replace(HEAD, "").replace(TAIL, "").trim(), word = core.split(" ").length <= 4 ? LINE.find(([r]) => r.test(core)) : undefined;
   if (word) return { id: `word:${core}`, text: (ms && word[3]) || (typeof word[1] === "function" ? word[1]() : word[1]), links: word[2] ?? [] };
   const stock = stockIn(s), coin = coinIn(s), t = TOPICS.find((x) => x.when.test(s) && !x.not?.test(s));
