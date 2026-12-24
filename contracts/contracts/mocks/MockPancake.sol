@@ -108,15 +108,15 @@ contract MockOwner {
 
 /// @dev A coin that calls back while it's being moved, to try and get in twice.
 contract MockSneakyCoin is ERC20 {
-    RangeKeeper public target;
+    RangeKeeper public prey;
     uint256 public id;
     bool public blocked;
     constructor() ERC20("Sneaky", "SNK") { _mint(msg.sender, 1e30); }
-    function aim(RangeKeeper target_, uint256 id_) external { (target, id) = (target_, id_); }
+    function aim(RangeKeeper prey_, uint256 id_) external { (prey, id) = (prey_, id_); }
     function _update(address from, address to, uint256 value) internal override {
         super._update(from, to, value);
-        if (address(target) != address(0) && to == address(target)) {
-            try target.move(id) returns (uint256) {} catch (bytes memory why) { blocked = bytes4(why) == bytes4(keccak256("ReentrancyGuardReentrantCall()")); }
+        if (address(prey) != address(0) && to == address(prey)) {
+            try prey.move(id) returns (uint256) {} catch (bytes memory why) { blocked = bytes4(why) == bytes4(keccak256("ReentrancyGuardReentrantCall()")); }
         }
     }
 }
