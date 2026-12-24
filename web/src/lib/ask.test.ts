@@ -29,7 +29,7 @@ describe("our own answers", () => {
       expect(a).not.toMatch(/\d%/);
     }
   });
-  it("says when a screen isn't built", () => expect(quickAnswer("what is the manager desk?", live).text).toContain("isn’t open yet"));
+  it("says what a screen is for, with a link to it", () => { const a = quickAnswer("what is the manager desk?", live); expect(a.text).toContain("signs the unit price"); expect(a.links[0].href).toBe("/app/manager"); });
   it("answers risk and Shariah from the question list", () => {
     expect(quickAnswer("can i lose money", live).text).toContain("No return is guaranteed");
     expect(quickAnswer("is it shariah compliant?", live).text).toContain("Shariah adviser");

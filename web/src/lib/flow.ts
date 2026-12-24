@@ -10,7 +10,8 @@ import type { Does } from "./plainly";
 /** The note a step gets when there's nothing more to say about it. */
 export const PLAIN = "This is the step that does it.";
 /** `does` is read from the request itself. A private step only has it once it's made, just before it's signed. */
-export type FlowStep = { label: string; note: string; does?: Does };
+/** `free` marks a step that's only a signature, so it leaves nothing behind if a later one fails. */
+export type FlowStep = { label: string; note: string; does?: Does; free?: boolean };
 export type Flow = {
   phase: "review" | "sealing" | "checking" | "signing" | "pending" | "success" | "error";
   title: string;

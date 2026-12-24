@@ -62,7 +62,7 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 605, on: "25 December 2026" };
+export const TESTED = { count: 619, on: "25 December 2026" };
 
 /** How it's built. Each line is something the code does, so anyone can look it up. */
 export const PARTS: { art: "wallet" | "cover" | "shield" | "card" | "chain" | "ask"; title: string; points: string[]; next?: boolean }[] = [

@@ -1,10 +1,11 @@
 import { type Abi, type Address, decodeFunctionData, encodeDeployData, encodeFunctionData, formatUnits, getContractAddress, type Hex, maxUint256, parseAbi, zeroAddress } from "viem";
-import { erc20Abi, mockUsdtAbi, registryAbi, routerAbi, SHARE_DECIMALS, vaultAbi } from "./abi";
+import { erc20Abi, mockUsdtAbi, oracleAbi, registryAbi, routerAbi, SHARE_DECIMALS, vaultAbi } from "./abi";
 import { deployment } from "./deployment";
 import { shortAddr } from "./format";
 import { ACL, aclAbi, deskAbi, memoryAbi, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi } from "./sealed";
 import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
 import { fmtPrice, isEvery } from "./range";
+import { BUNDLER, bundlerAbi, PRICE_DOMAIN, showPrice, type Update } from "./prices";
 import { HELPER, helperAbi } from "./ranges";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
@@ -47,7 +48,9 @@ put(deployment.vault, "Stablecoin Vault", [...tokenAbi, ...vaultAbi], { sym: "va
 deployment.funds.forEach((f) => {
   put(f.router, f.name, routerAbi);
   put(f.share, `${f.name} units`, tokenAbi, { sym: "units", decimals: 18 });
+  put(f.oracle, `${f.name} price`, oracleAbi);
 });
+put(BUNDLER, "Multicall3", bundlerAbi);
 export function knowSide(side: PrivateSide | null) {
   if (!side) return;
   put(side.money, "Sealed USDT", sealedAbi, { sym: "USDT", decimals: SEALED_DECIMALS });
@@ -74,7 +77,7 @@ export const nameOf = (a: string) => book.get(low(a))?.name ?? shortAddr(a);
 
 /** Every plain coin on the list, and every contract on it that can take one. For the page that shows what may still act for you. */
 const PULLS = /^(subscribe|deposit|mint|swapExactTokensForTokens|multicall|exactInputSingle|wrap|enterLeverageFromBorrow)$/;
-const pulls = (e: Entry) => e.abi.some((f) => f.type === "function" && PULLS.test(f.name));
+const pulls = (e?: Entry) => !!e && e.abi.some((f) => f.type === "function" && PULLS.test(f.name));
 export const spendersListed = (): Address[] => [...book].filter(([, e]) => pulls(e)).map(([a]) => a as Address);
 export const coinsListed = (): Address[] => [...book].filter(([, e]) => e.coin && e.abi.some((f) => f.type === "function" && f.name === "allowance") && !/^(Sealed|Venus [A-Z]+$)/.test(e.name)).map(([a]) => a as Address);
 export const amountOf = (coin: Address, n: bigint) => (n >= 2n ** 200n ? `any amount of ${coinAt(coin)?.sym ?? "this coin"}` : exact(n, coinAt(coin)));
@@ -105,6 +108,7 @@ export const WORDS: Record<string, string> = {
   wrap: "Seal money", unwrap: "Unseal money", finalizeUnwrap: "Finish unsealing", confidentialTransfer: "Send a sealed amount", confidentialTransferAndCall: "Send a sealed order", issueCertificate: "Make a certificate",
   setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range",
   delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect units", quit: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
+  submit: "Post a fund’s price", aggregate3: "Several things at once",
 };
 const SEALED = "Sealed. Nobody can read it, not even this window";
 type Say = { lines: [string, string][]; goes?: Address; warn?: string; /** When the request is a bundle, what the bundle does. */ action?: string };
@@ -163,6 +167,14 @@ function routerBundle(datas: readonly Hex[]): Say {
   } catch { /* something else */ }
   return { action: "Several things at once", lines: [["How many", String(datas.length)]], warn: ODD };
 }
+/** Several unit prices carried in one transaction. If there's anything else in there, the whole thing gets a warning instead. */
+function priceBundle(calls: readonly { target: Address; allowFailure: boolean; callData: Hex }[], value: bigint): Say {
+  const lines = calls.map((c): [string, string] | null => {
+    const fund = deployment.funds.find((f) => low(f.oracle) === low(c.target));
+    try { const d = decodeFunctionData({ abi: oracleAbi, data: c.callData }); return fund && !c.allowFailure && d.functionName === "submit" ? [fund.name, showPrice((d.args as readonly [Update, Hex])[0].nav)] : null; } catch { return null; }
+  });
+  return lines.length && value === 0n && lines.every((l) => l !== null) ? { action: `Post ${lines.length} unit prices`, lines } : { action: "Several things at once", lines: [["How many", String(calls.length)]], warn: ODD };
+}
 /** What the helper may do with a position, in the words of its own limits. */
 const helperSays = (fn: string, a: readonly unknown[]): Say => {
   const id: [string, string] = ["Position", `Number ${a[0]}`];
@@ -177,7 +189,7 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
   const path = (i: number) => { const p = a[i] as Address[]; return [coinAt(p[0]), coinAt(p[p.length - 1])] as const; };
   switch (fn) {
     case "approve": if (low(to) === low(MANAGER)) return { action: "Let a contract move one position", lines: [["Contract", who(at(0))], ["Position", `Number ${n(1)}`]], warn: nameOf(at(0)) === "Range helper" ? undefined : "This would let a contract that isn’t on Bulan’s list take this position." };
-      return { lines: [["Contract", who(at(0))], ["Up to", n(1) === maxUint256 ? "No limit" : exact(n(1), mine)]], warn: n(1) === maxUint256 ? "There’s no limit on this one. Bulan always asks for an exact amount." : book.has(low(at(0))) ? undefined : "This would let a contract that isn’t on Bulan’s list take your coins." };
+      return { lines: [["Contract", who(at(0))], ["Up to", n(1) === maxUint256 ? "No limit" : exact(n(1), mine)]], warn: n(1) === maxUint256 ? "There’s no limit on this one. Bulan always asks for an exact amount." : !book.has(low(at(0))) ? "This would let a contract that isn’t on Bulan’s list take your coins." : pulls(book.get(low(at(0)))) ? undefined : "This contract never needs your coins. Decline it." };
     case "transfer": return { lines: [["Amount", exact(n(1), mine)]], goes: at(0) };
     case "allocateTo": return { lines: [["Amount", exact(n(1), mine)]], goes: at(0) };
     case "subscribe": return { lines: [["You pay", exact(n(0), usdt)], ["You get at least", exact(n(1), units)]] };
@@ -207,6 +219,8 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "enterSingleAssetLeverage": { const c = loopSide(at(0)); return { lines: [["You put in", exact(n(1), c)], ["Venus lends you", exact(n(2), c)], ["It saves", exact(n(1) + n(2), c)]], warn: listed(c) }; }
     case "exitLeverage": { const c = loopSide(at(0)), l = loopSide(at(2)); return { lines: [["It sells", exact(n(1), c)], ["For at least", exact(n(4), l)], ["It repays up to", exact(n(3), l)], ["What’s left", "Comes to your wallet"]], warn: listed(c, l) }; }
     case "exitSingleAssetLeverage": { const c = loopSide(at(0)); return { lines: [["It repays up to", exact(n(1), c)], ["Paid from", "Your own savings on Venus"]], warn: listed(c) }; }
+    case "submit": { const u = a[0] as Update; return { lines: [["One unit costs", exact(u.nav, usdt)], ["Dated", day(u.asOf)]] }; }
+    case "aggregate3": return priceBundle(a[0] as Parameters<typeof priceBundle>[0], value);
     case "wrap": return { lines: [["You seal", exact(n(1), { sym: mine?.sym ?? "", decimals: 18 })]], goes: at(0) };
     case "unwrap": return { lines: [["Amount", SEALED]], goes: at(1) };
     case "finalizeUnwrap": return { lines: [["Amount", exact(n(1), mine)]] };
@@ -262,8 +276,12 @@ export function doesWhat(from: Address, made: unknown, sent = 0): Does | undefin
   } catch { return undefined; }
 }
 
-/** The only kind of message this wallet signs: Zama's permission to read your own sealed amounts. Null for anything else, which is refused. */
+/** The two kinds of message this wallet signs: Zama's permission to read your own sealed amounts, and a fund's unit price from its manager. Null for anything else, which is refused. */
 export function plainTyped(d: Typed): Plain | null {
+  if (d.domain?.name === PRICE_DOMAIN && d.primaryType === "NavUpdate") {
+    const fund = deployment.funds.find((f) => low(f.oracle) === low(d.domain?.verifyingContract ?? "")), m = d.message as { nav: string | bigint; asOf: string | bigint };
+    return fund && Number(d.domain.chainId) === deployment.chainId ? { action: "Sign a fund’s unit price", place: fund.name, lines: [["One unit costs", exact(BigInt(m.nav), { sym: "USDT", decimals: 18 })], ["Dated", day(BigInt(m.asOf))]] } : null;
+  }
   if (d.domain?.name !== "Decryption" || !/^(Delegated)?UserDecryptRequestVerification$/.test(d.primaryType)) return null;
   const m = d.message as { contractAddresses?: string[]; durationDays?: string | number | bigint; delegatorAddress?: string }, list = m.contractAddresses ?? [];
   const names = [...new Set(list.map(nameOf))], days = Number(m.durationDays ?? 0);

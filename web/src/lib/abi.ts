@@ -22,11 +22,22 @@ export const registryAbi = parseAbi([
 ]);
 
 export const oracleAbi = parseAbi([
+  "struct NavUpdate { uint256 nav; uint64 asOf; uint64 nonce; }",
   "function nav() view returns (uint256)",
   "function asOf() view returns (uint64)",
   "function maxAge() view returns (uint64)",
+  "function maxDeltaBps() view returns (uint16)",
+  "function nextNonce() view returns (uint64)",
+  "function hasRole(bytes32 role, address account) view returns (bool)",
+  "function submit(NavUpdate u, bytes signature)",
   "error StaleNav(uint64 asOf, uint64 maxAge)",
   "error NoNav()",
+  "error ZeroNav()",
+  "error BadSigner(address signer)",
+  "error BadNonce(uint64 expected, uint64 got)",
+  "error NotNewer(uint64 current, uint64 got)",
+  "error FromFuture(uint64 asOf)",
+  "error JumpTooLarge(uint256 previous, uint256 proposed)",
 ]);
 
 export const routerAbi = parseAbi([

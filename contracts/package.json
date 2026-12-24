@@ -9,6 +9,7 @@
     "deploy:local": "hardhat run scripts/deploy.ts",
     "deploy:testnet": "hardhat run scripts/deploy.ts --network bscTestnet",
     "post-nav": "hardhat run scripts/post-nav.ts --network bscTestnet",
+    "let-post": "hardhat run scripts/let-post.ts --network bscTestnet",
     "keeper": "hardhat run scripts/keeper.ts --network bscTestnet",
     "settle": "hardhat run scripts/settle.ts --network bscTestnet",
     "ranges": "hardhat run scripts/ranges.ts --network bscTestnet",

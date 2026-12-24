@@ -19,6 +19,8 @@ export type Deployment = {
   registry: Address;
   vault: Address;
   funds: FundDeployment[];
+  /** Who was given what when the funds were published. */
+  roles?: { manager: Address };
 };
 
 const ZERO = "0x0000000000000000000000000000000000000000";

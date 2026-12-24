@@ -85,9 +85,9 @@ export function FlowWindow() {
         )}
         {f.phase === "sealing" && <Msg icon={<Icon name="Lock" />}>{f.message ?? "Your browser is sealing the amount. It leaves this computer already encrypted. The first time can take a minute."}</Msg>}
         {f.phase === "checking" && <p className="note">We test it against BNB Chain before asking you, so you don’t pay a fee for something that would fail.</p>}
-        {f.phase === "signing" && !ask && <Msg icon={<Icon name="Wallet" />}>{inside ? "Working out the network fee, or sending what you approved." : late ? `Still waiting. If you can’t see ${name}, click its icon in your browser’s toolbar.` : `Check the amount in ${name}, then press Confirm there.`}</Msg>}
+        {f.phase === "signing" && !ask && <Msg icon={<Icon name="Wallet" />}>{inside ? "Working out the network fee, or sending what you approved." : late ? `Still waiting. If you can’t see ${name}, click its icon in your browser’s toolbar.` : f.steps[f.at].free ? `${name} asks for a signature. It’s free, and nothing moves yet.` : `Check the amount in ${name}, then press Confirm there.`}</Msg>}
         {f.phase === "pending" && <Msg icon={<Icon name="Clock" />}>{late ? "This is slower than usual. You can hide this window. It carries on, and shows under Activity." : "BNB Chain is recording it. This takes a few seconds."} {link}</Msg>}
-        {f.phase === "error" && <Msg kind="err">{f.message}{many && f.at > 0 ? " The steps before this one did go through." : ""} {link}</Msg>}
+        {f.phase === "error" && <Msg kind="err">{f.message}{f.steps.slice(0, f.at).some((s) => !s.free) ? " The steps before this one did go through." : ""} {link}</Msg>}
         {f.phase === "success" && link && <p>{link}</p>}
         {over && (
           <div className={f.release ? "twobtn" : "gap s"}>

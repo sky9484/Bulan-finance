@@ -32,19 +32,22 @@ export type Call = Parameters<ReturnType<typeof useWriteContract>["writeContract
 export type Publish = { abi: Abi; bytecode: Hex; args: readonly unknown[] };
 /** Sending test BNB itself. No contract is involved. */
 export type Send = { to: Address; value: bigint };
+/** A free signature, with no transaction of its own. A later step carries it to the chain. */
+export type Sign = { sign: () => Promise<unknown> };
 /**
  * `venus` marks calls that report failure with a return code instead of reverting.
  * A private step has to be made just before it's signed, so `call` can be a function that gets the last step's receipt.
  * `wait` says what it's doing meanwhile. An empty one says nothing.
  */
-export type Step = { label: string; call: Call | Send | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string };
+export type Step = { label: string; call: Call | Send | Sign | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string };
 /** `done` is what to say when it worked. `title` is the whole action in a few words. */
 export type Say = { title?: string; done?: string };
 
+const isSign = (c: Step["call"]): c is Sign => typeof c === "object" && "sign" in c;
 /** One plain line per step for the window that opens before your wallet does. */
 export const stepNote = (s: Step) => {
   const does = "functionName" in s.call ? s.call.functionName : "";
-  return s.note ?? (does === "approve" ? "Permission for this exact amount. No money moves yet." : does === "enterMarkets" ? "Permission only. No money moves." : PLAIN);
+  return s.note ?? (isSign(s.call) ? "Free. It’s a signature, so nothing moves yet." : does === "approve" ? "Permission for this exact amount. No money moves yet." : does === "enterMarkets" ? "Permission only. No money moves." : PLAIN);
 };
 
 const FRIENDLY: Record<string, string> = {
@@ -76,6 +79,10 @@ const FRIENDLY: Record<string, string> = {
   "Price slippage check": "The pool’s price moved while you were confirming. Check the new amounts and try again.",
   STF: "PancakeSwap couldn’t take the coins. Check what’s in your wallet and try again.",
   "Transaction too old": "The pool refused this as too old. Check that this device’s clock is right, then try again.",
+  BadSigner: "This wallet may not post this fund’s price.",
+  BadNonce: "Someone just posted a price for this fund. We’re reading it again, so press once more.",
+  NotNewer: "A newer price is already posted. We’re reading it again, so press once more.",
+  JumpTooLarge: "That price moves too far in one go. Nothing changed.",
   UseRequestRedeem: "Fund units can't be sent to the fund contract. Use Withdraw instead.",
 };
 
@@ -100,7 +107,7 @@ export function explain(e: unknown): string {
     }
     if (/rejected|denied/i.test(e.shortMessage)) return "You declined it. Nothing was sent.";
     if (/insufficient funds/i.test(e.shortMessage) || e.walk((x) => x instanceof InsufficientFundsError)) return "This wallet needs a little test BNB for the network fee. Add money shows how to get some.";
-    if (/chain/i.test(e.name) && /match/i.test(e.shortMessage + e.name)) return "Your wallet is on another network. Switch to BNB Chain testnet and try again.";
+    if (/chain/i.test(e.name) && /match/i.test(e.shortMessage + e.name)) return OTHER_NET;
     return e.shortMessage;
   }
   return e instanceof Error ? e.message : "Something went wrong.";
@@ -113,6 +120,8 @@ export function venusRefusal(result: unknown): string {
   return "";
 }
 
+const OTHER_NET = "Your wallet is on another network. Switch to BNB Chain testnet and try again.";
+
 /** What a request takes out of the wallet, in dollars. It only asks for prices when it needs one. */
 async function weigh(qc: QueryClient, me: Address, call: unknown): Promise<number | null> {
   if (!needsPrices(me, call)) return dollarsOut(me, call, () => undefined);
@@ -122,7 +131,7 @@ async function weigh(qc: QueryClient, me: Address, call: unknown): Promise<numbe
 
 /** Try the call without sending it, so a doomed transaction never reaches the wallet or costs a fee. */
 export function useTx() {
-  const { address } = useAccount(), { inside, name, canSend } = useWallet();
+  const { address, chainId } = useAccount(), { inside, name, canSend } = useWallet();
   const { writeContractAsync } = useWriteContract();
   const { deployContractAsync } = useDeployContract();
   const { sendTransactionAsync } = useSendTransaction();
@@ -148,10 +157,10 @@ export function useTx() {
         return !why || past;
       };
       if (limited) {
-        const known = await Promise.all(steps.map((s) => (typeof s.call === "function" ? 0 : weigh(qc, address, s.call))));
+        const known = await Promise.all(steps.map((s) => (typeof s.call === "function" || isSign(s.call) ? 0 : weigh(qc, address, s.call))));
         if (!(await within(known.some((x) => x === null) ? null : known.reduce<number>((t, x) => t + x!, 0)))) { busy.current = false; return null; }
       }
-      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" ? undefined : doesWhat(address, s.call) })) }, getPrefs().review);
+      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" || isSign(s.call) ? undefined : doesWhat(address, s.call), free: isSign(s.call) })) }, getPrefs().review);
       if (!yes) { busy.current = false; return null; }
       let last: TransactionReceipt | null = null;
       // A browser wallet can hold a request after a reload, so we keep a note of it. The wallet inside Bulan can't, and always asks anyway.
@@ -166,14 +175,18 @@ export function useTx() {
           clearRequest(address, open.id);
           throw new Refused("Something was sent from this wallet after your last request here. Check your balance first, then press again if you still want this.");
         }
+        let out = 0; // how many transactions this run has sent
         for (const [i, s] of steps.entries()) {
           const step = { at: i + 1, of: steps.length, label: s.label };
           setState({ status: "signing", step });
+          // A wallet on another network refuses to sign for this one, in words only a developer would understand.
+          if (isSign(s.call) && chainId !== CHAIN.id) throw new Refused(OTHER_NET);
+          if (isSign(s.call)) { moveFlow({ phase: "signing", at: i, hash: undefined }); await s.call.sign(); continue; }
           let call: Call | Publish | Send;
           if (typeof s.call === "function") {
             if (s.wait !== "") moveFlow({ phase: "sealing", at: i, hash: undefined, message: s.wait });
             call = await s.call(last);
-            knowStep(i, doesWhat(address, call, sent + i));
+            knowStep(i, doesWhat(address, call, sent + out));
           } else call = s.call;
           const takes = limited ? await weigh(qc, address, call) : 0;
           if (!(await within(takes))) throw new Refused("You stopped it at your own limit. Nothing more was sent.");
@@ -186,7 +199,7 @@ export function useTx() {
             if (no) throw new Refused(no);
           };
           // A public RPC node can lag a block or two behind the step we just waited for, so later steps get retries.
-          for (let tries = i === 0 ? 0 : 4; ; tries--) {
+          for (let tries = last ? 4 : 0; ; tries--) {
             try {
               await dryRun();
               break;
@@ -195,12 +208,13 @@ export function useTx() {
               await new Promise((r) => setTimeout(r, 1500));
             }
           }
-          if (address && keepNote) note = noteRequest(address, sent + i);
+          if (address && keepNote) note = noteRequest(address, sent + out);
           moveFlow({ phase: "signing" });
           const hash = "bytecode" in call ? await deployContractAsync({ ...call, chainId: CHAIN.id }) : !("functionName" in call) ? await sendTransactionAsync({ to: (call as Send).to, value: call.value, chainId: CHAIN.id }) : await writeContractAsync({ ...call, chainId: CHAIN.id } as Call);
           setState({ status: "pending", hash, step });
           moveFlow({ phase: "pending", hash });
           last = await client.waitForTransactionReceipt({ hash });
+          out++;
           if (address) clearRequest(address, note);
           if (last.status !== "success") throw new Refused("This transaction failed on BNB Chain and only cost the network fee. Check your balance before you try again.");
           if (s.venus && last.logs.some((l) => l.topics[0] === VENUS_FAILURE)) throw new Refused(venusMessage(1n));
@@ -222,7 +236,7 @@ export function useTx() {
         busy.current = false;
       }
     },
-    [address, canSend, client, deployContractAsync, inside, name, qc, sendTransactionAsync, writeContractAsync],
+    [address, canSend, chainId, client, deployContractAsync, inside, name, qc, sendTransactionAsync, writeContractAsync],
   );
   const run = useCallback((call: Call, label = "", words?: Say) => runAll([{ label, call }], words), [runAll]);
   const reset = useCallback(() => setState({ status: "idle" }), []);

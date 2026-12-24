@@ -9,6 +9,7 @@ import { around } from "./range";
 import { transferAbi } from "./sendOut";
 import { dollarsOut, needsPrices, pricedAs } from "./spend";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
+import { submitCall, together } from "./prices";
 import { LOOP_COINS, VENUS, vTokenAbi } from "./venus";
 
 const ME = "0x1111111111111111111111111111111111111111" as Address, YOU = "0x2222222222222222222222222222222222222222" as Address, E18 = 10n ** 18n, soon = 2_000_000_000n;
@@ -45,6 +46,11 @@ describe("what a request takes out of the wallet", () => {
     for (const [a, abi, fn, args] of [[usdt, erc20Abi, "approve", [YOU, maxUint256]], [deployment.vault, vaultAbi, "withdraw", [E18, ME, ME]], [VENUS.USDT.vToken, vTokenAbi, "repayBorrow", [maxUint256]], [VENUS.USDT.vToken, vTokenAbi, "borrow", [5n]]] as const) expect(out(call(a, abi, fn, args)), fn).toBe(0);
     expect(out({ abi: [], bytecode: "0x60", args: [] })).toBe(0);
   });
+  it("counts posting fund prices as nothing, and says nothing about any other bundle", () => {
+    const signed = deployment.funds.map((f) => ({ oracle: f.oracle, update: { nav: E18, asOf: 1n, nonce: 0n }, signature: "0x" as const })), all = together(signed), [calls] = all.args;
+    expect(out(submitCall(signed[0]))).toBe(0); expect(out(all)).toBe(0); expect(out({ ...all, value: 1n })).toBeNull();
+    expect(out({ ...all, args: [[...calls, { ...calls[0], target: usdt }]] })).toBeNull();
+  });
   it("says it can't tell, and never guesses low", () => {
     const odd = learnCoin({ sym: "ODD", address: "0x3333333333333333333333333333333333333333", decimals: 18 });
     expect(pricedAs(odd.address)).toBeNull();
@@ -61,7 +67,7 @@ describe("what a request takes out of the wallet", () => {
   });
   it("has an answer for every action the app can put into words", () => {
     // These two are sealed on purpose, and the rest of the list needs real figures, which the tests above give.
-    const needs = ["transfer", "subscribe", "deposit", "mint", "swapExactTokensForTokens", "swapExactETHForTokens", "swapExactTokensForETH", "addLiquidity", "addLiquidityETH", "enterLeverageFromBorrow", "enterSingleAssetLeverage", "wrap", "confidentialTransfer", "confidentialTransferAndCall"];
+    const needs = ["transfer", "subscribe", "deposit", "mint", "swapExactTokensForTokens", "swapExactETHForTokens", "swapExactTokensForETH", "addLiquidity", "addLiquidityETH", "enterLeverageFromBorrow", "enterSingleAssetLeverage", "wrap", "confidentialTransfer", "confidentialTransferAndCall", "aggregate3"];
     for (const fn of Object.keys(WORDS).filter((x) => !needs.includes(x))) expect(out(call(usdt, [], fn, [])), fn).toBe(0);
   });
   it("encodes what it weighed", () => expect(encodeFunctionData({ abi: transferAbi, functionName: "transfer", args: [YOU, 1n] })).toMatch(/^0xa9059cbb/));

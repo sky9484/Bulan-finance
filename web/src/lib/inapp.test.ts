@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Address, createWalletClient, custom, encodeFunctionData, getContractAddress, type Hex, maxUint256, numberToHex, parseAbi, parseTransaction, stringToHex, type TransactionSerializedLegacy, UserRejectedRequestError, verifyMessage, verifyTypedData } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi } from "./abi";
+import { erc20Abi, mockUsdtAbi, oracleAbi, registryAbi, routerAbi, vaultAbi } from "./abi";
 import { deployment } from "./deployment";
 import { answerAsk, type Exact, getAsk, getDoor, inApp, isAsking, setDoor, type Signer } from "./inapp";
 import { doesWhat, knowPool, knowSide, madeBy, nameOf, plainCall, plainTyped, type Typed, WORDS } from "./plainly";
+import { BUNDLER, bundlerAbi, priceMessage, submitCall, together } from "./prices";
 import { ACL, aclAbi, deskAbi, memoryAbi, sealedAbi } from "./sealed";
 import { textFor } from "./signText";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
@@ -77,8 +78,22 @@ describe("saying what a request does, from the request alone", () => {
     expect(may(other.address, true).warn).toMatch(/borrow in your name/); expect(may(other.address, true).lines[0]).toEqual(["Contract", other.address]);
     expect(may(other.address, false)).toMatchObject({ action: "Take back a permission", warn: undefined });
   });
+  const signed = deployment.funds.map((f, i) => ({ oracle: f.oracle, update: { nav: (10_004n + BigInt(i)) * 10n ** 14n, asOf: 1_798_000_000n, nonce: 6n }, signature: `0x${"11".repeat(65)}` as Hex }));
+  const carried = (all: typeof signed, change: (c: { target: Address; allowFailure: boolean; callData: Hex }) => object = () => ({})) => encodeFunctionData({ abi: bundlerAbi, functionName: "aggregate3", args: [together(all).args[0].map((c) => ({ ...c, ...change(c) }))] });
+  it("reads a fund’s new price, one or several", () => {
+    expect(say(signed[0].oracle, encodeFunctionData(submitCall(signed[0])))).toEqual({ action: "Post a fund’s price", place: `${fund.name} price`, lines: [["One unit costs", "1.0004 USDT"], ["Dated", "23 Dec 2026"]], warn: undefined });
+    expect(say(BUNDLER, carried(signed))).toEqual({ action: "Post 3 unit prices", place: "Multicall3", lines: deployment.funds.map((f, i) => [f.name, `1.000${4 + i}`]), warn: undefined });
+  });
+  it("warns when something else rides along with the prices", () => {
+    const odd = /can’t tell what all of this does/;
+    expect(say(BUNDLER, carried(signed, () => ({ allowFailure: true }))).warn).toMatch(odd); expect(say(BUNDLER, carried(signed), 1n)).toMatchObject({ warn: expect.stringMatching(odd), lines: expect.arrayContaining([["Also sends", expect.any(String)]]) });
+    expect(say(BUNDLER, carried(signed, (c) => (c.target === signed[2].oracle ? { target: deployment.stable, callData: approveFund() } : {}))).warn).toMatch(odd); expect(say(BUNDLER, carried([])).warn).toMatch(odd);
+  });
+  it("never lets a contract that takes no coins look like a safe place to approve them", () => {
+    for (const who of [BUNDLER, signed[0].oracle, deployment.registry]) expect(say(deployment.stable, approveFund(1n, who)).warn, who).toMatch(/never needs your coins/);
+  });
   it("has words for everything our contracts can do", () => {
-    const all = [erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi, aclAbi, deskAbi, memoryAbi, sealedAbi, pancakeAbi, comptrollerAbi, oneClickAbi, testTokenAbi, vTokenAbi].flatMap((abi) => [...abi] as { type: string; name?: string; stateMutability?: string }[]);
+    const all = [oracleAbi, bundlerAbi, erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi, aclAbi, deskAbi, memoryAbi, sealedAbi, pancakeAbi, comptrollerAbi, oneClickAbi, testTokenAbi, vTokenAbi].flatMap((abi) => [...abi] as { type: string; name?: string; stateMutability?: string }[]);
     const acts = all.filter((x) => x.type === "function" && !["view", "pure"].includes(x.stateMutability!)).map((x) => x.name!);
     expect(acts.length).toBeGreaterThan(30); expect(acts.filter((n) => !WORDS[n])).toEqual([]);
   });
@@ -111,6 +126,11 @@ describe("signing a message", () => {
     expect(plainTyped(permit())).toMatchObject({ action: "Read your own sealed amounts", lines: [["What", "Test USDT"], ["For", "30 days, in this browser only"]] });
     expect(plainTyped(permit({ primaryType: "Permit" }))).toBeNull();
     expect(plainTyped(permit({ domain: { name: "Test USDT" } }))).toBeNull();
+  });
+  it("explains a manager’s price, for our own funds on this network only", () => {
+    const price = (oracle: Address, chain = 97) => JSON.parse(JSON.stringify(priceMessage(chain, oracle, { nav: 1_000_400_000_000_000_000n, asOf: 1_798_000_000n, nonce: 6n }), (_, v) => (typeof v === "bigint" ? String(v) : v))) as Typed;
+    expect(plainTyped(price(fund.oracle))).toEqual({ action: "Sign a fund’s unit price", place: fund.name, lines: [["One unit costs", "1.0004 USDT"], ["Dated", "23 Dec 2026"]] });
+    expect(plainTyped(price(other.address))).toBeNull(); expect(plainTyped(price(fund.oracle, 56))).toBeNull(); expect(plainTyped({ ...price(fund.oracle), primaryType: "Permit" })).toBeNull();
   });
 });
 

@@ -65,7 +65,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
   },
 ];
 /** For fund managers, not for investors, so it isn't in the menu. Funds and bonds, More and search lead to it. */
-export const MANAGER: NavItem = item("/app/manager", "Manager desk", "Manager", "manager", "Where a licensed manager closes the day, pays the trustee and posts the unit price.", "Coming next");
+export const MANAGER: NavItem = item("/app/manager", "Manager desk", "Manager", "manager", "Where a fund’s manager signs the unit price, and sees one total per batch.");
 /** Your profile opens from your wallet in the top bar, from Settings and from the Portfolio. */
 export const PROFILE: NavItem = item("/app/profile", "Profile", "Wallet", "profile", "Your name here, your two wallets, and eight things worth trying first.");
 /** Settings sits in the top bar, not in the menu. */
