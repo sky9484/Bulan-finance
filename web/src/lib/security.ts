@@ -26,6 +26,8 @@ export const NOTED_ON = new Date(noted.checked).toLocaleDateString("en-GB", { da
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** 42 becomes "42 seconds", 7200 becomes "2 hours". */
 export const span = (s: number) => (s < 90 ? many(Math.max(0, Math.round(s)), "second") : s < 5400 ? many(Math.round(s / 60), "minute") : s < 172_800 ? many(Math.round(s / 3600), "hour") : many(Math.floor(s / 86_400), "day"));
+/** The same, short enough to sit beside a title. */
+export const brief = (s: number) => (s < 90 ? `${Math.max(0, Math.round(s))}s` : s < 5400 ? `${Math.round(s / 60)} min` : span(s));
 const sum = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 /** Turns what we read into words. Every line says what was checked, not how safe to feel. */
@@ -60,7 +62,7 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 481, on: "24 December 2026" };
+export const TESTED = { count: 484, on: "24 December 2026" };
 
 /** How it's built. Each line is something the code does, so anyone can look it up. */
 export const PARTS: { art: "wallet" | "cover" | "shield" | "card" | "chain" | "ask"; title: string; points: string[]; next?: boolean }[] = [

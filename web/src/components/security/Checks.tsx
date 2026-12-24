@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { type Check, checks, overall, span, type State } from "@/lib/security";
+import { brief, type Check, checks, overall, type State } from "@/lib/security";
 import { loadChecks, useSecurity } from "@/lib/securityStore";
 import { Iso } from "../Marks";
 
@@ -26,5 +26,5 @@ export function Verdict() {
   useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 5_000); return () => clearInterval(t); }, [got]);
   if (!facts) return <p className="sumup"><i className={`beatdot ${failed ? "quiet" : ""}`} />{failed ? "No answer" : "Checking now"}</p>;
   const o = overall(checks(facts)), ago = Math.max(0, (now - got) / 1000);
-  return <p className="sumup"><i className={`beatdot ${o.state}`} /><span role="status">{o.text}</span><small>{ago < 20 ? "just now" : `${span(ago)} ago`}</small></p>;
+  return <p className="sumup"><i className={`beatdot ${o.state}`} /><span role="status">{o.text}</span><small>{ago < 20 ? "just now" : `${brief(ago)} ago`}</small></p>;
 }

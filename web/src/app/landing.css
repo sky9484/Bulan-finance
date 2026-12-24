@@ -530,7 +530,9 @@ html:has(.landing){scroll-padding-top:0}
 
 /* questions */
 :where(.landing) .faqs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px;margin-top:36px;align-items:start}
+:where(.landing) .faqs>div{display:grid;gap:36px;align-content:start}
 :where(.landing) .faqs h2{font-size:26px;margin-bottom:12px}
+:where(.landing) .faqs details{scroll-margin-top:98px}
 :where(.landing) .faqs summary{padding-block:15px}
 :where(.landing) .faqs summary::after{top:7px}
 
@@ -650,7 +652,8 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .three a{padding-inline:10px 14px;gap:4px 12px}
 :where(.landing) .three .iso{width:66px!important;height:66px!important;margin-top:-24px}
 :where(.landing) .three .ph{display:none}}
-@media(max-width:820px){:where(.landing) .faqs,:where(.landing) .end .wrap,:where(.landing) .legalparts{grid-template-columns:minmax(0,1fr)}
+@media(max-width:820px){:where(.landing) .faqs>div{display:contents}
+:where(.landing) .faqs,:where(.landing) .end .wrap,:where(.landing) .legalparts{grid-template-columns:minmax(0,1fr)}
 :where(.landing) .startline{grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:16px}
 :where(.landing) .startline li+li::before,:where(.landing) .startline li+li::after{display:none}
 :where(.landing) .stage{grid-template-columns:minmax(0,1fr);padding:9px}
@@ -873,6 +876,7 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .guardpic b{display:block;font:600 21px/1.2 var(--serif)}
 :where(.landing) .guardpic li span{display:block;margin-top:2px;font-size:15.5px;line-height:1.38;color:#d3e6db}
 :where(.landing).secpage .band:not(.guardband){padding-block:72px}
+:where(.landing).secpage #live{scroll-margin-top:34px}
 :where(.landing) .livepanel{padding:20px 26px 24px}
 :where(.landing) .livehead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-bottom:14px}
 :where(.landing) .livehead .sumup{margin:0;font-size:17px}

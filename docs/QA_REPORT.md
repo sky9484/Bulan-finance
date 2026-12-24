@@ -8,11 +8,11 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 
 | Check | How | Result |
 |---|---|---|
-| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 424 passing (16 new), no errors |
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 427 passing (19 new), no errors |
 | Contract tests | `contracts/` and `confidential/` | 27 and 30 passing |
 | The front page on a computer | Every section, both sides of the coin and all three steps, at seven sizes from 1280×720 to 2560×1300 | Each fits one screen. Nothing is cut off or scrolls sideways |
 | The front page on phones and a tablet | 360, 390 and 820 px wide | No sideways scroll |
-| Every link | Followed on all 26 pages | 36 different links, 10 of them to a spot on a page. None broken |
+| Every link | Followed on all 26 pages, on a computer and a phone | 36 different links, 10 of them to a spot on a page. None broken, and each stops below the menu bar |
 | **The new signing window, with real requests** | Funds, vault, save, borrow, repay, swap, Multiply, pools and sending money out, with MetaMask and with the wallet inside Bulan, light and dark, from 390×844 to 1366×650 | All pass. The amounts in the window match what left the wallet |
 | **The private side** | Publish, seal, send, unseal, order as three people, prove, give access, withdraw as three people | 62 of 62 with each kind of wallet |
 | Publishing one fund first | Six confirmations, then four more for the next fund | Private screens open after the first six. It costs about 0.0014 test BNB |
@@ -30,6 +30,7 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 - **The guide told people with an empty wallet to type an amount**, while the free coins button sat in the dark part where nothing can be pressed. It now lights that button first, and carries on by itself once the coins are there.
 - **A green dot kept pulsing with motion turned off.**
 - **The assistant dropped its own link to the live checks**, because Security wasn't on the short list of pages it may link to. And it took "why should I use Bulan?" for a request for financial advice.
+- **"Who can read what" in the footer led to the wrong place**: a closed question, half under the menu bar. Two things on that page had the same name. A link to one question now opens it too, and the page has no empty corner any more.
 - **The Publish page asked for 14 confirmations at once.** One fund is enough to switch the private side on, so it now starts with 6.
 
 ## Not tested

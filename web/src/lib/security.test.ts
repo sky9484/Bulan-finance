@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checks, CONTRACTS, type Facts, NOTED, overall, PARTS, span, TESTED } from "./security";
+import { brief, checks, CONTRACTS, type Facts, NOTED, overall, PARTS, span, TESTED } from "./security";
 
 const at = Date.UTC(2026, 11, 24, 8, 0, 0), now = at / 1000, day = 86_400;
 const fine: Facts = { at, chain: { block: "150307354", time: now - 2 }, code: { same: 12, of: 12 }, vault: { holds: 2100, owes: 2100 }, prices: [{ asOf: now - 7200, maxAge: 7 * day }, { asOf: now - 3 * day, maxAge: 7 * day }], venus: true, zama: true };
@@ -48,5 +48,6 @@ describe("what the security page says", () => {
     expect(TESTED.count).toBeGreaterThan(400);
     expect(PARTS.at(-1)!.points[0]).toContain(String(TESTED.count));
     expect([span(1), span(89), span(120), span(7200), span(3 * day + 5)]).toEqual(["1 second", "89 seconds", "2 minutes", "2 hours", "3 days"]);
+    expect([brief(29.4), brief(89), brief(200), brief(7200)]).toEqual(["29s", "89s", "3 min", "2 hours"]);
   });
 });

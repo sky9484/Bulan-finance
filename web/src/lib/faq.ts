@@ -49,6 +49,13 @@ export const structuredData = () => ({
     { "@type": "WebApplication", name: BRAND, url: "https://earn.splashz.xyz", applicationCategory: "FinanceApplication", operatingSystem: "Web", description: OVERVIEW, publisher: { "@id": "#org" }, dateModified: UPDATED.iso },
   ],
 });
+/** The Questions page, in reading order. A test checks that every question has its place. */
+export const GROUPS: [string, string[]][] = [
+  ["Start here", ["real-money", "today", "sides", "path", "everyone", "why", "wallets", "signin", "chains", "name"]],
+  ["Funds and vault", ["funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
+  ["Rates, pools and Multiply", ["fixed", "rates", "pools", "multiply"]],
+  ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "halal", "assistant", "memory", "audit", "risk"]],
+];
 export const faqData = () => ({
   "@context": "https://schema.org", "@type": "FAQPage", dateModified: UPDATED.iso,
   mainEntity: FAQ.map((f) => ({ "@type": "Question", "@id": `#${f.id}`, name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
