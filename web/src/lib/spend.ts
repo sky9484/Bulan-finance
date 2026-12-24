@@ -1,0 +1,77 @@
+import { type Abi, type Address, decodeFunctionData, type Hex, maxUint256 } from "viem";
+import { deployment } from "./deployment";
+import { coin3At, isBnb, MANAGER, managerAbi, ROUTER3, router3Abi } from "./pool3";
+import { COINS } from "./swap";
+import { LOOP_COINS, LOOP_IDS, VENUS, VENUS_ASSETS, VENUS_DECIMALS } from "./venus";
+
+/**
+ * How much a request takes out of the wallet, in dollars. It reads the request itself, so it can't be told a smaller figure.
+ * Permissions, withdrawals and paying back a loan count as nothing. Null means nobody can say, such as a sealed amount.
+ */
+type Coin = { sym: string; decimals: number };
+type Out = [coin: Coin | null, amount: bigint];
+const low = (a: string) => a.toLowerCase(), USDT: Coin = { sym: "usd", decimals: 18 }, BNB: Coin = { sym: "BNB", decimals: 18 };
+/** What a coin is priced as. Null for one we have no price for. */
+export function pricedAs(a: string): Coin | null {
+  const x = low(a);
+  if (x === low(deployment.stable) || x === low(COINS.BUSD.address)) return USDT;
+  if (VENUS_ASSETS.some((v) => low(VENUS[v].underlying) === x)) return { sym: "usd", decimals: VENUS_DECIMALS };
+  const loop = LOOP_IDS.find((c) => low(LOOP_COINS[c].underlying) === x), c = coin3At(a);
+  if (loop) return { sym: loop, decimals: 18 };
+  return c?.known ? { sym: c.like === "usd" ? "usd" : isBnb(c) ? "BNB" : c.sym, decimals: c.decimals } : null;
+}
+const market = (a: string): Coin | null => { const x = low(a), usd = VENUS_ASSETS.find((v) => low(VENUS[v].vToken) === x), c = LOOP_IDS.find((v) => low(LOOP_COINS[v].vToken) === x); return usd ? { sym: "usd", decimals: VENUS_DECIMALS } : c ? { sym: c, decimals: 18 } : null; };
+
+const FREE = /^(approve|faucet|allocateTo|selfCertify|requestRedeem|cancelRedemption|redeem|redeemUnderlying|withdraw|borrow|repayBorrow|enterMarkets|removeLiquidity|removeLiquidityETH|updateDelegate|exitLeverage|exitSingleAssetLeverage|unwrap|finalizeUnwrap|issueCertificate|setApprovalForAll|watch|stop|move|moveMine|delegateForUserDecryption|revokeDelegationForUserDecryption|dispatchBatch|dispatchBatchCallback|claim|quit|save|forget|setExitDesk)$/;
+type Made = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint } | { bytecode: Hex } | { to: Address; value: bigint };
+
+/** Null when the request isn't one we can weigh. */
+function leaves(me: Address, made: unknown): Out[] | null {
+  const call = made as Made;
+  if ("bytecode" in call) return [];
+  if (!("functionName" in call)) return low(call.to) === low(me) ? [] : [[BNB, call.value]];
+  const a = call.args ?? [], n = (i: number) => a[i] as bigint, value = call.value ?? 0n, coin = pricedAs(call.address);
+  switch (call.functionName) {
+    case "transfer": return low(a[0] as string) === low(me) ? [] : [[coin, n(1)]];
+    case "deposit": case "subscribe": return [[USDT, n(0)]];
+    case "mint": return [[market(call.address), n(0)]];
+    case "wrap": return low(a[0] as string) === low(me) ? [] : [[low(call.address) === low(deployment.stable) ? USDT : null, n(1)]];
+    case "swapExactTokensForTokens": case "swapExactTokensForETH": return [[pricedAs((a[2] as Address[])[0]), n(0)]];
+    case "swapExactETHForTokens": return [[BNB, value]];
+    case "addLiquidity": return [[pricedAs(a[0] as string), n(2)], [pricedAs(a[1] as string), n(3)]];
+    case "addLiquidityETH": return [[pricedAs(a[0] as string), n(1)], [BNB, value]];
+    case "exactInputSingle": { const t = a[0] as { tokenIn: Address; amountIn: bigint }; return [[pricedAs(t.tokenIn), t.amountIn]]; }
+    case "enterLeverageFromBorrow": return [[market(a[1] as string), n(2)]];
+    case "enterSingleAssetLeverage": return [[market(a[0] as string), n(1)]];
+    case "multicall": return bundled(call.address, a[0] as readonly Hex[]);
+    // Anything new has to be added here on purpose. Until then nobody can say what it takes.
+    default: return FREE.test(call.functionName) && value === 0n ? [] : null;
+  }
+}
+/** PancakeSwap's bundles. Putting coins in and trading take something. Taking out and collecting don't. */
+function bundled(to: Address, datas: readonly Hex[]): Out[] | null {
+  try {
+    if (low(to) !== low(MANAGER) && low(to) !== low(ROUTER3)) return null;
+    return datas.flatMap((data): Out[] => {
+      if (low(to) === low(ROUTER3)) { const c = decodeFunctionData({ abi: router3Abi, data }); if (c.functionName !== "exactInputSingle") return []; const t = c.args[0] as { tokenIn: Address; amountIn: bigint }; return [[pricedAs(t.tokenIn), t.amountIn]]; }
+      const c = decodeFunctionData({ abi: managerAbi, data });
+      if (c.functionName !== "mint") return [];
+      const m = c.args![0] as { token0: Address; token1: Address; amount0Desired: bigint; amount1Desired: bigint };
+      return [[pricedAs(m.token0), m.amount0Desired], [pricedAs(m.token1), m.amount1Desired]];
+    });
+  } catch { return null; }
+}
+/** `price` gives dollars for one BNB, BTC and so on. Dollars themselves are never asked for. */
+export function dollarsOut(me: Address, made: unknown, price: (sym: string) => number | undefined): number | null {
+  const out = leaves(me, made);
+  let all = 0;
+  for (const [coin, amount] of out ?? []) {
+    if (amount === 0n) continue;
+    const one = coin?.sym === "usd" ? 1 : coin ? price(coin.sym) : undefined;
+    if (!coin || !one || amount === maxUint256) return null;
+    all += (Number(amount) / 10 ** coin.decimals) * one;
+  }
+  return out ? all : null;
+}
+/** Does weighing this need today's prices at all? */
+export const needsPrices = (me: Address, made: unknown) => dollarsOut(me, made, () => undefined) === null;

@@ -1,75 +1,151 @@
-import { createPublicClient, createTestClient, createWalletClient, http, type Hash } from "viem";
+import { createPublicClient, createTestClient, createWalletClient, encodeDeployData, http, type Hash, type Hex, type TransactionReceipt } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import helperCode from "@/config/range-helper.json";
 import { erc20Abi, mockUsdtAbi } from "./abi";
 import { deployment } from "./deployment";
-import { FACTORY3, factory3Abi, FEE, heldFrom, MANAGER, managerAbi, pool3Abi, putIn, shownPrice, snap, startAt, T0, T1, takeFees, takeOut, testTrade, ticksOf, which } from "./pool3";
-import { beside, sqrtAt } from "./range";
+import { handMove, helpedMove, startWatching } from "./moveRange";
+import { bnbIn, COINS3, FACTORY3, factory3Abi, FIRST, type Held, heldFrom, isBnb, MANAGER, managerAbi, moveCost, newId, type Pair, pairOf, pool3Abi, putIn, ROUTER3, shownPrice, snap, startAt, takeFees, takeOut, ticksOf, tokensOf, trade, which } from "./pool3";
+import { around, beside, sqrtAt } from "./range";
+import { helperAbi, spotOf, WHY } from "./ranges";
+import { testTokenAbi } from "./venus";
 
 /**
  * Runs against PancakeSwap's real contracts, on a private copy of BNB testnet that lives on this computer.
  * Off by default. With a Hardhat node forking BNB testnet: FORK_RPC=http://127.0.0.1:8546 npx vitest run pool3.fork
  */
 const url = process.env.FORK_RPC, ONE = 10n ** 18n, MAX128 = 2n ** 128n - 1n;
-describe.skipIf(!url)("a real position on PancakeSwap's testnet contracts", () => {
-  const net = { chain: bscTestnet, transport: http(url, { timeout: 60_000 }) }, read = createPublicClient(net), who = privateKeyToAccount(generatePrivateKey()), me = who.address, send = createWalletClient({ ...net, account: who }), test = createTestClient({ ...net, mode: "hardhat" });
-  // A throwaway wallet, made for this run only. The famous test accounts have code of their own on the real testnet.
-  let id = 0n, spent = 0n;
-  const done = async (hash: Hash) => { const r = await read.waitForTransactionReceipt({ hash }); expect(r.status).toBe("success"); spent += r.gasUsed * r.effectiveGasPrice; return r; };
+type Any = Parameters<ReturnType<typeof createPublicClient>["simulateContract"]>[0];
+describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () => {
+  const net = { chain: bscTestnet, transport: http(url, { timeout: 60_000 }) }, read = createPublicClient(net), test = createTestClient({ ...net, mode: "hardhat" });
+  // Throwaway wallets, made for this run only. The famous test accounts have code of their own on the real testnet.
+  const wallet = () => { const who = privateKeyToAccount(generatePrivateKey()); return { me: who.address, send: createWalletClient({ ...net, account: who }) }; };
+  const { me, send } = wallet(), crowd = wallet();
+  let spent = 0n, clean: Hex;
+  const done = async (hash: Hash): Promise<TransactionReceipt> => { const r = await read.waitForTransactionReceipt({ hash }); expect(r.status).toBe("success"); spent += r.gasUsed * r.effectiveGasPrice; return r; };
+  const run = async (call: unknown, by = { me, send }) => { await read.simulateContract({ ...(call as Any), account: by.me }); return done(await by.send.writeContract(call as never)); };
   const later = async () => (await read.getBlock()).timestamp + 1200n;
-  const usdt = () => read.readContract({ address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [me] });
-  const bundle = (args: `0x${string}`[], value = 0n) => read.simulateContract({ address: MANAGER, abi: managerAbi, functionName: "multicall", args: [args], value, account: me } as never).then(() => send.writeContract({ address: MANAGER, abi: managerAbi, functionName: "multicall", args: [args], value } as never));
-  const pool = () => read.readContract({ address: FACTORY3, abi: factory3Abi, functionName: "getPool", args: [T0, T1, FEE] });
-  const sqrt = async () => (await read.readContract({ address: await pool(), abi: pool3Abi, functionName: "slot0" }))[0];
-  const position = async () => {
-    const p = await read.readContract({ address: MANAGER, abi: managerAbi, functionName: "positions", args: [id] });
+  const holds = (coin: Pair["a"], who = me) => (isBnb(coin) ? read.getBalance({ address: who }) : read.readContract({ address: coin.address, abi: erc20Abi, functionName: "balanceOf", args: [who] }));
+  const bundle = (args: Hex[], value = 0n) => run({ address: MANAGER, abi: managerAbi, functionName: "multicall", args: [args], value });
+  const poolOf = (p: Pair) => read.readContract({ address: FACTORY3, abi: factory3Abi, functionName: "getPool", args: [...tokensOf(p), p.fee] });
+  const sqrt = async (p: Pair) => { const at = await poolOf(p); return /^0x0+$/.test(at) ? null : (await read.readContract({ address: at, abi: pool3Abi, functionName: "slot0" }))[0]; };
+  const position = async (id: bigint, p: Pair): Promise<Held> => {
+    const x = await read.readContract({ address: MANAGER, abi: managerAbi, functionName: "positions", args: [id] });
     const { result } = await read.simulateContract({ address: MANAGER, abi: managerAbi, functionName: "collect", args: [{ tokenId: id, recipient: me, amount0Max: MAX128, amount1Max: MAX128 }], account: me });
-    return heldFrom(id, p[5], p[6], p[7], await sqrt(), result);
+    return heldFrom(id, p, x[5], x[6], x[7], (await sqrt(p))!, result);
   };
-  const range = { lo: snap(410), hi: snap(545) };
+  const allow = (coin: Pair["a"], to: Hex, amount: bigint, by = { me, send }) => (isBnb(coin) ? null : run({ address: coin.address, abi: erc20Abi, functionName: "approve", args: [to, amount] }, by));
+  /** Put this much of `a` in, with whatever goes beside it. */
+  const open = async (pair: Pair, a: bigint, price: number, percent: number, by = { me, send }) => {
+    const at = await sqrt(pair), now = at ?? startAt(pair, price), s = snap(pair), wide = around(shownPrice(pair, now), percent), range = { lo: s(wide.lo), hi: s(wide.hi) }, [lo, hi] = ticksOf(pair, range);
+    const b = beside(a, which(pair, "a"), now, sqrtAt(lo), sqrtAt(hi))!;
+    await allow(pair.a, MANAGER, a, by); await allow(pair.b, MANAGER, b, by);
+    const r = await run({ address: MANAGER, abi: managerAbi, functionName: "multicall", args: [putIn({ me: by.me, pair, a, b, now, open: at !== null, range, slip: 1, until: await later() })], value: bnbIn(pair, { a, b }) }, by);
+    return { id: newId(r)!, a, b, range };
+  };
+  /** Somebody else trades until the price has gone where we want it. */
+  const push = async (pair: Pair, from: "a" | "b", until: (h: Held) => boolean, id: bigint, amount: bigint) => {
+    for (let i = 0; i < 12 && !until(await position(id, pair)); i++) { await allow(pair[from], ROUTER3, amount, crowd); await run(trade(pair, from, crowd.me, amount, 1n, await later()), crowd); }
+    expect(until(await position(id, pair))).toBe(true);
+  };
+  const steps = async (list: ReturnType<typeof handMove>) => { let last: TransactionReceipt | null = null; for (const s of list) last = await run(typeof s.call === "function" ? await s.call(last) : s.call); return last!; };
+  const wait = async (seconds: number) => { await test.increaseTime({ seconds }); await test.mine({ blocks: 1 }); };
 
   beforeAll(async () => {
-    await test.setBalance({ address: me, value: 5n * ONE });
-    if ((await usdt()) < 1000n * ONE) await done(await send.writeContract({ address: deployment.stable, abi: mockUsdtAbi, functionName: "faucet" }));
+    clean = await test.snapshot();
+    for (const who of [me, crowd.me]) await test.setBalance({ address: who, value: 500n * ONE });
+    const deep = wallet();
+    await test.setBalance({ address: deep.me, value: 500n * ONE });
+    for (const by of [{ me, send }, crowd, deep]) { await run({ address: deployment.stable, abi: mockUsdtAbi, functionName: "faucet" }, by); await run({ address: COINS3.USDC.address, abi: testTokenAbi, functionName: "allocateTo", args: [by.me, 1_000_000n * 10n ** 6n] }, by); }
+    // Somebody else keeps the pool filled, as in a real one. In a thin pool one trade can send the price off the scale.
+    await open(FIRST, 6n * ONE, 454, 150, deep);
   }, 60_000);
+  afterAll(async () => { await test.revert({ id: clean }); });
 
-  it("opens the pool if nobody has, puts both coins in and sends spare BNB back", async () => {
-    const at = await pool(), open = !/^0x0+$/.test(at), now = open ? await sqrt() : startAt(454), [lo, hi] = ticksOf(range);
-    const bnb = ONE / 2n, other = beside(bnb, which("bnb"), now, sqrtAt(lo), sqrtAt(hi))!, before = await read.getBalance({ address: me });
-    spent = 0n;
-    await done(await send.writeContract({ address: deployment.stable, abi: erc20Abi, functionName: "approve", args: [MANAGER, other] }));
-    // More BNB than fits, on purpose.
-    await done(await bundle(putIn({ me, bnb, usdt: other, now, open, range, slip: 1, until: await later() }), bnb));
-    const n = await read.readContract({ address: MANAGER, abi: managerAbi, functionName: "balanceOf", args: [me] });
-    id = await read.readContract({ address: MANAGER, abi: managerAbi, functionName: "tokenOfOwnerByIndex", args: [me, n - 1n] });
-    const h = await position();
+  it("opens a position, earns a fee, collects it as plain BNB and takes everything out again", async () => {
+    const p = await open(FIRST, ONE / 2n, 454, 20), h = await position(p.id, FIRST);
     expect(h.inRange).toBe(true);
-    expect(h.range.lo).toBeCloseTo(range.lo, 6);
-    expect(Math.abs(Number(h.bnb - bnb))).toBeLessThan(1e6);
-    expect(Math.abs(Number(h.usdt - other))).toBeLessThan(1e6);
-    expect(before - (await read.getBalance({ address: me })) - spent).toBeLessThanOrEqual(bnb);
-    expect(shownPrice(await sqrt())).toBeGreaterThan(range.lo);
+    expect(h.range.lo / p.range.lo).toBeCloseTo(1, 6);
+    expect(Math.abs(Number(h.a - p.a)) < 1e6 && Math.abs(Number(h.b - p.b)) < 1e6).toBe(true);
+    await run(trade(FIRST, "a", me, ONE / 100n, 1n, await later()));
+    const f = await position(p.id, FIRST);
+    expect(f.feeA > 0n && f.feeA <= ONE / 40_000n).toBe(true);
+    let had = await holds(COINS3.BNB); spent = 0n;
+    await bundle(takeFees(me, f));
+    expect((await holds(COINS3.BNB)) + spent - had).toBe(f.feeA);
+    const now = await position(p.id, FIRST), usdt = await holds(COINS3.USDT);
+    had = await holds(COINS3.BNB); spent = 0n;
+    await bundle(takeOut({ me, h: now, now: now.now, slip: 1, until: await later() }));
+    expect((await holds(COINS3.BNB)) + spent - had).toBe(now.a + now.feeA);
+    expect((await holds(COINS3.USDT)) - usdt).toBe(now.b + now.feeB);
+    await expect(read.readContract({ address: MANAGER, abi: managerAbi, functionName: "positions", args: [p.id] })).rejects.toThrow();
   }, 60_000);
 
-  it("earns a fee on a trade, and collects it as plain BNB", async () => {
-    await done(await send.writeContract(testTrade(me, ONE / 100n, 1n, await later()) as never));
-    const h = await position();
-    // A quarter of a percent of 0.01 BNB, less PancakeSwap's own cut.
-    expect(h.feeBnb > 0n && h.feeBnb <= ONE / 40_000n).toBe(true);
-    const before = await read.getBalance({ address: me });
-    spent = 0n;
-    await done(await bundle(takeFees(me, h)));
-    expect((await read.getBalance({ address: me })) + spent - before).toBe(h.feeBnb);
-    expect((await position()).feeBnb).toBe(0n);
+  // Two dollars, one with 18 decimals and one with 6, and no BNB in it. Nobody has this pool on testnet, so it's opened here.
+  const dollars = pairOf(COINS3.USDC, COINS3.USDT, 100);
+  it("creates a new pool for two coins and trades in it", async () => {
+    expect(await sqrt(dollars)).toBeNull();
+    const p = await open(dollars, 200n * 10n ** 6n, 1, 0.5), h = await position(p.id, dollars);
+    expect(shownPrice(dollars, h.now)).toBeCloseTo(1, 4);
+    expect(Number(h.b) / 1e18).toBeGreaterThan(195);
+    const usdc = await holds(COINS3.USDC), usdt = await holds(COINS3.USDT);
+    await bundle(takeOut({ me, h, now: h.now, slip: 1, until: await later() }));
+    expect([(await holds(COINS3.USDC)) - usdc, (await holds(COINS3.USDT)) - usdt]).toEqual([h.a, h.b]);
   }, 60_000);
 
-  it("takes it all out to the same wallet and closes the position", async () => {
-    const h = await position(), bnb = await read.getBalance({ address: me }), had = await usdt();
-    spent = 0n;
-    await done(await bundle(takeOut({ me, h, now: await sqrt(), slip: 1, until: await later() })));
-    expect((await read.getBalance({ address: me })) + spent - bnb).toBe(h.bnb + h.feeBnb);
-    expect((await usdt()) - had).toBe(h.usdt + h.feeUsdt);
-    await expect(read.readContract({ address: MANAGER, abi: managerAbi, functionName: "positions", args: [id] })).rejects.toThrow();
-  }, 60_000);
+  it("moves a range by hand after the price has left it, whichever way it went", async () => {
+    for (const from of ["a", "b"] as const) {
+      const p = await open(FIRST, ONE / 5n, 454, 3), pool = await poolOf(FIRST);
+      await push(FIRST, from, (h) => spotOf(h) === "out", p.id, from === "a" ? ONE / 4n : 110n * ONE);
+      const h = await position(p.id, FIRST), list = handMove({ client: read as never, me, h, pool, slip: 300, soon: () => BigInt(Math.floor(Date.now() / 1000) + 864_000) });
+      const guess = moveCost(FIRST, h.now, await read.readContract({ address: pool, abi: pool3Abi, functionName: "liquidity" }), { a: h.a + h.feeA, b: h.b + h.feeB }), had = { bnb: await holds(COINS3.BNB), usdt: await holds(COINS3.USDT) };
+      spent = 0n;
+      expect(list.map((s) => s.label)).toEqual(from === "a" ? ["Take it out", "Swap half to USDT", "Allow USDT", "Put it back in"] : ["Take it out", "Allow the swap of USDT", "Swap half to BNB", "Allow USDT", "Put it back in"]);
+      const n = await position(newId(await steps(list))!, FIRST);
+      expect(spotOf(n)).toBe("in");
+      expect(n.upper - n.lower).toBe(h.upper - h.lower);
+      // What they're told it costs is what it costs, at the price from before the move and with the change counted.
+      const was = shownPrice(FIRST, h.now), total = (b: bigint, u: bigint) => (Number(b) / 1e18) * was + Number(u) / 1e18, change = total((await holds(COINS3.BNB)) + spent - had.bnb, (await holds(COINS3.USDT)) - had.usdt);
+      expect(Math.abs(1 - (total(n.a, n.b) + change) / total(h.a + h.feeA, h.b + h.feeB) - guess)).toBeLessThan(0.002);
+      expect(guess).toBeGreaterThan(0.004);
+      await bundle(takeOut({ me, h: n, now: n.now, slip: 3, until: await later() }));
+    }
+  }, 110_000);
+
+  it("lets the helper move a range while its owner is away, and only then", async () => {
+    const other = await open(FIRST, ONE / 10n, 454, 30, crowd), hash = await send.sendTransaction({ data: encodeDeployData({ abi: helperCode.abi, bytecode: helperCode.bytecode as Hex, args: [MANAGER, ROUTER3] }) }), helper = (await done(hash)).contractAddress!;
+    const p = await open(FIRST, ONE / 20n, 454, 2);
+    const ready = async (id: bigint) => WHY[await read.readContract({ address: helper, abi: helperAbi, functionName: "ready", args: [id] })], move = (id: bigint) => run({ address: helper, abi: helperAbi, functionName: "move", args: [id] }, crowd);
+    expect(await ready(p.id)).toBe("NotWatched");
+    await steps(startWatching(helper, p.id, false, 100));
+    await wait(400);
+    expect(await ready(p.id)).toBe("InRange");
+    await expect(move(p.id)).rejects.toThrow(/NotNow/);
+    await push(FIRST, "a", (h) => spotOf(h) === "out", p.id, ONE / 10n);
+    // Right after a trade nobody can say what the average was, so it waits.
+    expect(await ready(p.id)).toBe("NoHistory");
+    await wait(400);
+    expect(await ready(p.id)).toBe("Ready");
+    const bnb = await holds(COINS3.BNB), usdt = await holds(COINS3.USDT), before = await position(p.id, FIRST), r = await move(p.id), id = newId(r)!, after = await position(id, FIRST), price = shownPrice(FIRST, after.now), worth = (x: Held) => (Number(x.a + x.feeA) / 1e18) * price + Number(x.b + x.feeB) / 1e18;
+    expect(await read.readContract({ address: MANAGER, abi: [{ type: "function", name: "ownerOf", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "address" }] }], functionName: "ownerOf", args: [id] })).toBe(me);
+    expect(spotOf(after)).toBe("in");
+    expect(after.upper - after.lower).toBe(before.upper - before.lower);
+    // What didn't fit goes home in the same transaction, and BNB goes as plain BNB.
+    const change = (await holds(COINS3.BNB)) - bnb, small = (await holds(COINS3.USDT)) - usdt, all = worth(after) + (Number(change) / 1e18) * price + Number(small) / 1e18;
+    expect([change >= 0n, small >= 0n, change + small > 0n]).toEqual([true, true, true]);
+    expect(all / worth(before)).toBeGreaterThan(0.985);
+    expect(await read.readContract({ address: COINS3.BNB.address, abi: erc20Abi, functionName: "balanceOf", args: [me] })).toBe(0n);
+    for (const c of tokensOf(FIRST)) expect(await read.readContract({ address: c, abi: erc20Abi, functionName: "balanceOf", args: [helper] })).toBe(0n);
+    expect(await read.getBalance({ address: helper })).toBe(0n);
+    expect(await ready(id)).toBe("TooSoon");
+    console.log(`a helped move used ${r.gasUsed} gas, and publishing the helper ${(await read.getTransactionReceipt({ hash })).gasUsed}`);
+    // Its owner can also ask for a move at any time, with permission for one position only.
+    await run({ address: helper, abi: helperAbi, functionName: "stop", args: [id] });
+    await run({ address: MANAGER, abi: managerAbi, functionName: "setApprovalForAll", args: [helper, false] });
+    await wait(400);
+    const byMe = newId(await steps(helpedMove(helper, id, false, 100)))!;
+    expect(spotOf(await position(byMe, FIRST))).toBe("in");
+    await expect(run({ address: helper, abi: helperAbi, functionName: "moveMine", args: [other.id, 100] })).rejects.toThrow();
+  }, 110_000);
 });

@@ -53,6 +53,12 @@ export function AmountField({ id, label, unit, value, onChange, hint, onMax, dis
   );
 }
 
+/** One line in a list of settings: a title, a few words, and a control. */
+export const Row = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => <div className="setrow"><div><b>{title}</b><p>{text}</p></div>{children}</div>;
+export const Switch = ({ title, text, on, set, disabled }: { title: string; text: string; on: boolean; set: (v: boolean) => void; disabled?: boolean }) => (
+  <label className="setrow"><span><b>{title}</b><small>{text}</small></span><input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(e) => set(e.target.checked)} /></label>
+);
+
 export function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
     <div className="seg" role="group" aria-label={label}>

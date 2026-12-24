@@ -1,5 +1,5 @@
 "use client";
-import { PrivyProvider, type PrivyClientConfig, useCreateWallet, useExportWallet, useLoginWithEmail, useLoginWithOAuth, usePrivy, useSignTransaction, useSignTypedData, useWallets } from "@privy-io/react-auth";
+import { PrivyProvider, type PrivyClientConfig, useCreateWallet, useExportWallet, useLoginWithEmail, useLoginWithOAuth, usePrivy, useSignMessage, useSignTransaction, useSignTypedData, useWallets } from "@privy-io/react-auth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { PRIVY_APP } from "@/lib/door";
@@ -22,13 +22,13 @@ const whenOpen = lockedWindow();
 
 function Bridge() {
   const { ready, authenticated, user, logout } = usePrivy(), { wallets } = useWallets(), { at } = useDoor();
-  const { createWallet } = useCreateWallet(), { signTransaction } = useSignTransaction(), { signTypedData } = useSignTypedData(), { exportWallet } = useExportWallet();
+  const { createWallet } = useCreateWallet(), { signTransaction } = useSignTransaction(), { signTypedData } = useSignTypedData(), { signMessage } = useSignMessage(), { exportWallet } = useExportWallet();
   const mail = useLoginWithEmail(), google = useLoginWithOAuth();
   const [returning, setReturning] = useState(cameFromGoogle), making = useRef(false);
 
   // The hooks change on every render, so the app gets one steady set of handles that always calls the latest.
-  const now = useRef({ mail, google, logout, createWallet, signTransaction, signTypedData, exportWallet });
-  now.current = { mail, google, logout, createWallet, signTransaction, signTypedData, exportWallet };
+  const now = useRef({ mail, google, logout, createWallet, signTransaction, signTypedData, signMessage, exportWallet });
+  now.current = { mail, google, logout, createWallet, signTransaction, signTypedData, signMessage, exportWallet };
   const keys = useMemo<Keys>(() => ({
     google: () => now.current.google.initOAuth({ provider: "google" }),
     sendCode: (email) => now.current.mail.sendCode({ email }),
@@ -57,6 +57,10 @@ function Bridge() {
     async signTyped(d: Typed) {
       await whenOpen();
       return (await now.current.signTypedData(d as never, { address, uiOptions: QUIET })).signature as Hex;
+    },
+    async signText(message: string) {
+      await whenOpen();
+      return (await now.current.signMessage({ message }, { address, uiOptions: QUIET })).signature as Hex;
     },
     async backUp() {
       await whenOpen();

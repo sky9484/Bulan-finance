@@ -3,6 +3,7 @@ import { Art } from "@/lib/art";
 import type { Does } from "@/lib/plainly";
 import { Icon, type IconName } from "./icons";
 import { Wordmark } from "./Logo";
+import { useSafety } from "@/lib/safety";
 import { Drawing, Msg } from "./ui";
 
 export type Scene = keyof typeof Art.sign;
@@ -11,10 +12,11 @@ const SCENES = Object.fromEntries(Object.entries(Art.sign).map(([k, draw]) => [k
 
 /** The green top of every window you sign in: whose window it is, what's happening now, and a small scene of it. */
 export function FlowHead({ id, scene, title, text, close, onClose }: { id: string; scene: Scene; title: string; text?: string; close: string; onClose: () => void }) {
+  const { word } = useSafety();
   return (
     <div className="flowhead">
       <div className="flowtop">
-        <span className="flowbrand"><Wordmark size={34} /></span>
+        <span className="flowbrand"><Wordmark size={34} />{word && <span className="myword" title="Your safety word. If it isn’t here, it isn’t Bulan."><Icon name="Shield" /><b>{word}</b></span>}</span>
         <button type="button" className="iconbtn" aria-label={close} onClick={onClose}><Icon name="Close" /></button>
       </div>
       <div className="flowwords" aria-live="polite"><h2 id={id}>{title}</h2>{text && <p className="flowtitle">{text}</p>}</div>

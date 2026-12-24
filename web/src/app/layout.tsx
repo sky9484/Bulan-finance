@@ -2,7 +2,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { Albert_Sans, Bodoni_Moda } from "next/font/google";
 import { headers } from "next/headers";
-import { cookieToInitialState } from "wagmi";
+import { cookieToInitialState, type State } from "wagmi";
 import { ToTop } from "@/components/ToTop";
 import { BRAND } from "@/lib/brand";
 import { OVERVIEW } from "@/lib/faq";
@@ -16,8 +16,11 @@ const sans = Albert_Sans({ subsets: ["latin"], variable: "--font-sans", display:
 export const metadata: Metadata = { title: `${BRAND}: earn on both sides`, description: OVERVIEW };
 export const viewport: Viewport = { themeColor: "#0c3229" };
 
+/** What this visitor's own cookie says about their wallet. A broken cookie means we start without one. */
+function fromCookie(cookie: string | null): State | undefined { try { const s = cookieToInitialState(wagmiConfig, cookie); return s?.connections instanceof Map ? s : undefined; } catch { return undefined; } }
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const initialState = cookieToInitialState(wagmiConfig, (await headers()).get("cookie"));
+  const initialState = fromCookie((await headers()).get("cookie"));
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: BOOT }} /></head>

@@ -1,0 +1,68 @@
+import { type Address, encodeFunctionData, maxUint256 } from "viem";
+import { describe, expect, it } from "vitest";
+import { erc20Abi, routerAbi, vaultAbi } from "./abi";
+import { deployment } from "./deployment";
+import { ONE_CLICK, oneClickAbi } from "./leverage";
+import { WORDS } from "./plainly";
+import { COINS3, FIRST, learnCoin, MANAGER, managerAbi, pairOf, putIn, ROUTER3, router3Abi, startAt, takeFees, trade } from "./pool3";
+import { around } from "./range";
+import { transferAbi } from "./sendOut";
+import { dollarsOut, needsPrices, pricedAs } from "./spend";
+import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
+import { LOOP_COINS, VENUS, vTokenAbi } from "./venus";
+
+const ME = "0x1111111111111111111111111111111111111111" as Address, YOU = "0x2222222222222222222222222222222222222222" as Address, E18 = 10n ** 18n, soon = 2_000_000_000n;
+const price = (s: string) => ({ BNB: 450, BTC: 98_000, SOL: 180 })[s], out = (call: unknown) => dollarsOut(ME, call, price);
+const call = (address: Address, abi: readonly unknown[], functionName: string, args: readonly unknown[], value?: bigint) => ({ address, abi, functionName, args, value });
+const usdt = deployment.stable;
+
+describe("what a request takes out of the wallet", () => {
+  it("weighs plain sends, in any coin", () => {
+    expect(out({ to: YOU, value: 2n * E18 })).toBe(900);
+    expect(out(call(usdt, transferAbi, "transfer", [YOU, 120n * E18]))).toBe(120);
+    expect(out(call(VENUS.USDC.underlying, transferAbi, "transfer", [YOU, 5_000_000n]))).toBe(5);
+    expect(out(call(usdt, transferAbi, "transfer", [ME, 120n * E18]))).toBe(0);
+  });
+  it("weighs every way to put money to work", () => {
+    expect(out(call(deployment.vault, vaultAbi, "deposit", [300n * E18, ME]))).toBe(300);
+    expect(out(call(deployment.funds[0].router, routerAbi, "subscribe", [50n * E18, 1n, `0x${"0".repeat(64)}`]))).toBe(50);
+    expect(out(call(VENUS.USDT.vToken, vTokenAbi, "mint", [7_500_000n]))).toBe(7.5);
+    expect(out(call(ROUTER, pancakeAbi, "swapExactTokensForETH", [10n * E18, 1n, [COINS.BUSD.address, COINS.tBNB.address], ME, soon]))).toBe(10);
+    expect(out(call(ROUTER, pancakeAbi, "swapExactETHForTokens", [1n, [COINS.tBNB.address, COINS.BUSD.address], ME, soon], E18))).toBe(450);
+    expect(out(call(ROUTER, pancakeAbi, "addLiquidityETH", [usdt, 45n * E18, 1n, 1n, ME, soon], E18 / 10n))).toBe(90);
+    expect(out(call(ONE_CLICK, oneClickAbi, "enterSingleAssetLeverage", [LOOP_COINS.BNB.vToken, E18, 2n * E18]))).toBe(450);
+    expect(out(call(ONE_CLICK, oneClickAbi, "enterLeverageFromBorrow", [LOOP_COINS.BTC.vToken, VENUS.USDT.vToken, 25_000_000n, 50_000_000n, 1n, "0x"]))).toBe(25);
+  });
+  it("reads PancakeSwap's bundles", () => {
+    const now = startAt(FIRST, 450), args = [putIn({ me: ME, pair: FIRST, a: E18, b: 450n * E18, now, open: false, range: around(450, 10), slip: 1, until: soon })];
+    expect(out(call(MANAGER, managerAbi, "multicall", args, E18))).toBeCloseTo(900, 6);
+    expect(out(call(MANAGER, managerAbi, "multicall", [takeFees(ME, { id: 1n, pair: FIRST })]))).toBe(0);
+    for (const from of ["a", "b"] as const) expect(out(trade(FIRST, from, ME, E18, 1n, soon))).toBe(from === "a" ? 450 : 1);
+    expect(out(call(ROUTER3, router3Abi, "multicall", [["0x12345678"]]))).toBeNull();
+    expect(out(call(YOU, managerAbi, "multicall", args))).toBeNull();
+  });
+  it("counts permissions and money coming back as nothing", () => {
+    for (const [a, abi, fn, args] of [[usdt, erc20Abi, "approve", [YOU, maxUint256]], [deployment.vault, vaultAbi, "withdraw", [E18, ME, ME]], [VENUS.USDT.vToken, vTokenAbi, "repayBorrow", [maxUint256]], [VENUS.USDT.vToken, vTokenAbi, "borrow", [5n]]] as const) expect(out(call(a, abi, fn, args)), fn).toBe(0);
+    expect(out({ abi: [], bytecode: "0x60", args: [] })).toBe(0);
+  });
+  it("says it can't tell, and never guesses low", () => {
+    const odd = learnCoin({ sym: "ODD", address: "0x3333333333333333333333333333333333333333", decimals: 18 });
+    expect(pricedAs(odd.address)).toBeNull();
+    expect(out(call(odd.address, transferAbi, "transfer", [YOU, 1n]))).toBeNull();
+    expect(out(call(MANAGER, managerAbi, "multicall", [putIn({ me: ME, pair: pairOf(odd, COINS3.USDT, 2500), a: E18, b: E18, now: startAt(pairOf(odd, COINS3.USDT, 2500), 1), open: false, range: around(1, 10), slip: 1, until: soon })]))).toBeNull();
+    expect(out(call(usdt, [], "confidentialTransfer", [YOU, "0x", "0x"]))).toBeNull();
+    expect(out(call(usdt, [], "somethingNew", []))).toBeNull();
+    expect(out(call(usdt, erc20Abi, "approve", [YOU, 1n], 5n))).toBeNull();
+    expect(dollarsOut(ME, { to: YOU, value: 1n }, () => undefined)).toBeNull();
+  });
+  it("knows when prices are needed", () => {
+    expect(needsPrices(ME, { to: YOU, value: 1n })).toBe(true);
+    expect(needsPrices(ME, call(usdt, transferAbi, "transfer", [YOU, 1n]))).toBe(false);
+  });
+  it("has an answer for every action the app can put into words", () => {
+    // These two are sealed on purpose, and the rest of the list needs real figures, which the tests above give.
+    const needs = ["transfer", "subscribe", "deposit", "mint", "swapExactTokensForTokens", "swapExactETHForTokens", "swapExactTokensForETH", "addLiquidity", "addLiquidityETH", "enterLeverageFromBorrow", "enterSingleAssetLeverage", "wrap", "confidentialTransfer", "confidentialTransferAndCall"];
+    for (const fn of Object.keys(WORDS).filter((x) => !needs.includes(x))) expect(out(call(usdt, [], fn, [])), fn).toBe(0);
+  });
+  it("encodes what it weighed", () => expect(encodeFunctionData({ abi: transferAbi, functionName: "transfer", args: [YOU, 1n] })).toMatch(/^0xa9059cbb/));
+});

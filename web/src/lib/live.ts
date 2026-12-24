@@ -78,8 +78,8 @@ async function loadPrices(route: string, ids: readonly string[], parse: (b: unkn
 export const useYields = () => useQuery({ queryKey: ["yields"], queryFn: loadYields, refetchInterval: 5 * 60_000, staleTime: 60_000 });
 export const useStocks = () =>
   useQuery({ queryKey: ["stocks"], queryFn: () => loadPrices("/api/stocks", STOCKS.map((s) => s.cg), parseStocks), refetchInterval: 60_000 });
-export const useAssets = () =>
-  useQuery({ queryKey: ["assets"], queryFn: () => loadPrices("/api/market", ASSETS.map((a) => a.cg), parseAssets), refetchInterval: 60_000 });
+export const ASSETS_ASK = { queryKey: ["assets"], queryFn: () => loadPrices("/api/market", ASSETS.map((a) => a.cg), parseAssets) } as const;
+export const useAssets = () => useQuery({ ...ASSETS_ASK, refetchInterval: 60_000 });
 
 /* ---------- The bars behind a stock chart, from Binance's public market data ---------- */
 
@@ -171,7 +171,8 @@ const list = async <T,>(url: string): Promise<T> => {
 };
 export const useFixed = (enabled = true) => useQuery({ queryKey: ["fixed"], enabled, queryFn: () => list<FixedResult>("/api/fixed"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const useFloating = (enabled = true) => useQuery({ queryKey: ["floating"], enabled, queryFn: () => list<FloatingResult>("/api/floating"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
-export const useCoins = () => useQuery({ queryKey: ["coins"], queryFn: () => loadPrices("/api/coins", COINS.map((c) => c.cg), parseCoins), refetchInterval: 60_000 });
+export const COINS_ASK = { queryKey: ["coins"], queryFn: () => loadPrices("/api/coins", COINS.map((c) => c.cg), parseCoins) } as const;
+export const useCoins = () => useQuery({ ...COINS_ASK, refetchInterval: 60_000 });
 export const usePools = () => useQuery({ queryKey: ["pools"], queryFn: () => list<PoolsResult>("/api/pools"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const usePoolDepth = (id: string | null) => useQuery({ queryKey: ["pool-depth", id], enabled: id !== null, queryFn: () => list<DepthResult>(`/api/pool-depth?id=${id}`), staleTime: 5 * 60_000 });
 /** The rates come first. Asking what each swap costs can take several seconds, so that follows in a second answer. */

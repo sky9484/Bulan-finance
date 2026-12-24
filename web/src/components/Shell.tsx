@@ -9,21 +9,26 @@ import { say, setSplash } from "@/lib/flow";
 import { lessonAt } from "@/lib/guide";
 import { openGuides, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
-import { knowSide } from "@/lib/plainly";
+import { knowHelper, knowSide } from "@/lib/plainly";
 import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
+import { useHelper } from "@/lib/usePool3";
+import { useRangeTrouble } from "@/lib/useRanges";
 import { ApproveWindow } from "./Approve";
 import { Ask, AskButton } from "./Ask";
-import { DisclaimerGate } from "./DisclaimerGate";
 import { Door } from "./door/Door";
 import { FlowWindow, Notes, SplashScreen } from "./Flow";
 import { Guide } from "./Guide";
 import { Icon } from "./icons";
 import { Mark, Wordmark } from "./Logo";
 import { Iso } from "./Marks";
+import { Lock } from "./Lock";
 import { NetworkGuard } from "./NetworkGuard";
 import { Search } from "./Search";
+import { TermsGate } from "./Terms";
+import { TwiceWindow } from "./Twice";
+import { Watch } from "./Watch";
 import { SecurityButton, SecurityWindow } from "./security/SecurityWindow";
 import { Msg, StatusTag, Tag } from "./ui";
 import { WalletButton } from "./WalletButton";
@@ -36,17 +41,21 @@ function ThemeButton() {
   return <button type="button" className="topic" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"} onClick={() => setPrefs({ theme: dark ? "light" : "dark" })}><Icon name={dark ? "Sun" : "Moon"} /></button>;
 }
 
+/** A dot beside Pools when a price range needs a look. */
+const Trouble = ({ n }: { n: number }) => (n > 0 ? <i className="needsyou" role="img" aria-label={n === 1 ? "One price range needs a look" : `${n} price ranges need a look`} /> : null);
+
 /** These two show nothing of yours, so they don’t wait for a wallet. On a phone, More is the way to Security and the guides. */
 const OPEN = [SETTINGS.href, "/app/more"];
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const small = usePrefs().menu === "small";
-  const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), status = statusNow(screen, sealedSide);
+  const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), helper = useHelper(), trouble = useRangeTrouble(), status = statusNow(screen, sealedSide);
   const line = lineOf(here), lesson = lessonAt(here), { status: wallet } = useAccount(), looking = useLooking();
   const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
   // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
   useEffect(() => knowSide(sealedSide), [sealedSide]);
+  useEffect(() => knowHelper(helper), [helper]);
   // The landing page has one look, so your theme comes off again when you leave the app.
   useBeforePaint(() => { applyPrefs(); return clearMarks; }, []);
   useAccountEffect({
@@ -62,7 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <h2 className="navhead" aria-hidden="true">{g.title}{g.note && <small>{g.note}</small>}</h2>
             {g.items.map((n) => (
               <Link key={n.href} href={n.href} title={small ? n.label : n.under ?? n.what} aria-current={n.href === line?.href ? "page" : undefined}>
-                <Iso name={n.art} size={34} /><span className="itxt">{n.label}{n.under && <span className="itwo">{n.under}</span>}</span>{statusNow(n, sealedSide) === "Coming next" && <small>Next</small>}
+                <Iso name={n.art} size={34} /><span className="itxt">{n.label}{n.under && <span className="itwo">{n.under}</span>}</span>{n.href === "/app/pools" && <Trouble n={trouble} />}{statusNow(n, sealedSide) === "Coming next" && <small>Next</small>}
               </Link>
             ))}
           </div>
@@ -84,9 +93,9 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         <main className="mainp">
           {line?.tabs && (
-            <nav className="doors" aria-label={line.label}>{line.tabs.map((t) => <Link key={t.href} href={t.href} aria-current={t.href === here ? "page" : undefined}><Iso name={t.art} size={36} />{t.label}</Link>)}</nav>
+            <nav className="doors" aria-label={line.label}>{line.tabs.map((t) => <Link key={t.href} href={t.href} aria-current={t.href === here ? "page" : undefined}><Iso name={t.art} size={36} />{t.label}{t.href === "/app/pools" && <Trouble n={trouble} />}</Link>)}</nav>
           )}
-          <div className="intro"><p>{screen.what}{lesson && <> <button type="button" className="textbtn showme" onClick={() => startGuide([lesson.id], here, wallet !== "connected" && !looking && here !== SETTINGS.href)}>Show me how</button></>}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
+          <div className="intro"><p>{screen.what}{lesson && <> <button type="button" className="textbtn showme" onClick={() => startGuide([lesson.id], path, wallet !== "connected" && !looking && here !== SETTINGS.href)}>Show me how</button></>}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
           {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
           <NetworkGuard />
           {OPEN.includes(path) ? children : <WalletGate screen={screen}>{children}</WalletGate>}
@@ -95,7 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       <nav className="tabbar" aria-label="App sections">
         {TABS.map((t) => (
-          <Link key={t.href} href={t.href} aria-current={t.href === tab ? "page" : undefined}><Iso name={t.art} size={28} />{SHORT_LABEL[t.href] ?? t.label}</Link>
+          <Link key={t.href} href={t.href} aria-current={t.href === tab ? "page" : undefined}><Iso name={t.art} size={28} />{SHORT_LABEL[t.href] ?? t.label}{t.href === "/app/more" && <Trouble n={trouble} />}</Link>
         ))}
       </nav>
       <Ask />
@@ -103,9 +112,12 @@ export function Shell({ children }: { children: ReactNode }) {
       <ApproveWindow />
       <SecurityWindow />
       <Door />
+      <Watch />
       <Notes />
       <SplashScreen />
-      <DisclaimerGate><Guide /></DisclaimerGate>
+      <Lock />
+      <TwiceWindow />
+      <TermsGate><Guide /></TermsGate>
     </div>
   );
 }

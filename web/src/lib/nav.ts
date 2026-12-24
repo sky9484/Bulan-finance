@@ -2,6 +2,7 @@ import type { IconName } from "@/components/icons";
 import type { Status } from "@/components/ui";
 import type { IsoName } from "./art";
 import { deployment } from "./deployment";
+import { SYMBOLS } from "./pools";
 import { SIDES, type Side } from "./products";
 import type { PrivateSide } from "./sealed";
 
@@ -35,7 +36,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
         secret("/app/access", "Access", "Key", "access", "Let one person, like your accountant, read your amounts until a date you pick."),
       ]),
       item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof."),
-      item("/app/tools", "Tools", "Tools", "tools", "See what savings could earn in a year, and set alerts later."),
+      item("/app/tools", "Tools", "Tools", "tools", "Choose what Bulan tells you about, and see what savings could earn in a year."),
     ],
   },
   {
@@ -65,10 +66,12 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
 ];
 /** For fund managers, not for investors, so it isn't in the menu. Funds and bonds, More and search lead to it. */
 export const MANAGER: NavItem = item("/app/manager", "Manager desk", "Manager", "manager", "Where a licensed manager closes the day, pays the trustee and posts the unit price.", "Coming next");
+/** Your profile opens from your wallet in the top bar, from Settings and from the Portfolio. */
+export const PROFILE: NavItem = item("/app/profile", "Profile", "Wallet", "profile", "Your name here, your two wallets, and eight things worth trying first.");
 /** Settings sits in the top bar, not in the menu. */
 export const SETTINGS: NavItem = item("/app/settings", "Settings", "Settings", "settings", "Colours, menu, safety and privacy. Saved on this device only.");
 /** Every screen by group, with the ones that share a line in the menu laid out one by one. */
-export const ALL = [...NAV.map((g) => ({ ...g, items: g.items.flatMap((n) => n.tabs ?? [n]) })), { title: "More", items: [SETTINGS, MANAGER] }];
+export const ALL = [...NAV.map((g) => ({ ...g, items: g.items.flatMap((n) => n.tabs ?? [n]) })), { title: "More", items: [PROFILE, SETTINGS, MANAGER] }];
 export const SCREENS: NavItem[] = ALL.flatMap((g) => g.items);
 /** The line in the menu that leads to a screen: itself, or the one it shares. */
 export const lineOf = (href: string): NavItem | undefined => NAV.flatMap((g) => g.items).find((n) => n.href === href || n.tabs?.some((t) => t.href === href));
@@ -78,8 +81,10 @@ export const TABS: NavItem[] = [at("/app"), at("/app/markets"), at("/app/vault")
 /** What the phone's tab bar has room for. */
 export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/app/vault": "Vault", "/app/add": "Add" };
 
-/** Fund pages belong to Funds and bonds. */
-export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.replace(/\/$/, ""));
+/** A fund's page belongs to Funds and bonds, and a pair's page to Pools. */
+export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.startsWith("/app/pools") ? "/app/pools" : path.replace(/\/$/, ""));
+/** "bnb-usdt" back to "BNB/USDT". */
+const pairOfPath = (slug: string) => slug.split("-").map((x) => SYMBOLS.find((s) => s.toLowerCase() === x.toLowerCase()) ?? x.toUpperCase()).join("/");
 
 /** The title and the one line for any address in the app. */
 export function screenAt(path: string): NavItem {
@@ -87,6 +92,8 @@ export function screenAt(path: string): NavItem {
   const fund = deployment.funds.find((f) => clean === `/app/funds/${f.key}`);
   if (fund) return item(clean, fund.name, "Certificate", "funds", `Buy or withdraw units. ${fund.market}, licensed fund manager.`);
   if (clean === "/app/setup") return item(clean, "Publish", "Key", "settings", "Put the private contracts on testnet from your own wallet.");
+  if (clean === "/app/pools/new") return item(clean, "Create a pool", "Pools", "pools", "Pick two coins, a fee and your own price range.");
+  if (clean.startsWith("/app/pools/")) return item(clean, pairOfPath(clean.slice(11)), "Pools", "pools", "Pick your prices, put both coins in, and earn a fee on every trade between them.", "Live rates");
   if (clean.startsWith("/app/funds/")) return item(clean, "Fund not found", "Certificate", "funds", "This fund isn’t part of the testnet.");
   return SCREENS.find((n) => n.href === clean) ?? MORE;
 }

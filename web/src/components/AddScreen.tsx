@@ -7,6 +7,8 @@ import { explorer } from "@/lib/deployment";
 import { ago, fmtAmount } from "@/lib/format";
 import { FREE_FEES } from "@/lib/free";
 import { useQuote } from "@/lib/live";
+import { useProfile } from "@/lib/profile";
+import { shortSol } from "@/lib/solana";
 import { MAX_QUOTE, MIN_QUOTE, parseQuoteAmount, routeById, ROUTES, type RouteId } from "@/lib/quotes";
 import { useDebounced } from "@/lib/useDebounced";
 import { useInside } from "@/lib/useDoor";
@@ -61,7 +63,7 @@ function OtherChains() {
   const [route, setRoute] = useState<RouteId>("sol-usdc");
   const [input, setInput] = useState("500");
   const amount = parseQuoteAmount(useDebounced(input.replace(/,/g, "").trim(), 500));
-  const q = useQuote(route, amount);
+  const q = useQuote(route, amount), { sol } = useProfile();
   const r = routeById(route)!;
   const live = q.data?.status === "live" && q.data.route === route ? q.data : null;
   const bad = parseQuoteAmount(input.replace(/,/g, "").trim()) === null;
@@ -79,6 +81,7 @@ function OtherChains() {
         ["At least", cell(live && (live.minOut ? `${live.minOut} USDT` : "—"))],
         ["Takes about", cell(live && `${live.seconds} seconds`)],
         ["Route", "NEAR Intents"],
+        r.chain === "Solana" ? ["If it can’t finish", sol ? `Goes back to ${shortSol(sol.address)}` : <Link key="l" href="/app/profile#wallets">Link your Solana wallet</Link>] : null,
       ]} />
       {!bad && (q.isError || q.data?.status === "unavailable") && <Msg kind="err">{q.data?.status === "unavailable" ? q.data.error : "The quote service isn’t answering."} We’ll keep trying.</Msg>}
       <button className="btn full" disabled>Deposits open on mainnet</button>

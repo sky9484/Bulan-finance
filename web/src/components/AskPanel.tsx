@@ -14,7 +14,6 @@ import type { Shape } from "@/lib/draw";
 import { sendFill } from "@/lib/fill";
 import { startBasics, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
-import { activeHref } from "@/lib/nav";
 import { coinAsked } from "@/lib/halal";
 import { useFixed, useFloating } from "@/lib/live";
 import { changeMemory, line, memoryNow, newId, saidIn, turnsFor, useMemory, type Line } from "@/lib/memory";
@@ -187,7 +186,7 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
     if (!yes) return;
     if (c.prefs) setPrefs(c.prefs);
     // The guide points at things under this panel, so the panel goes away.
-    if (c.guide) { close(); return c.guide === "all" ? startBasics(activeHref(path), outside) : startGuide([c.guide], activeHref(path), outside); }
+    if (c.guide) { close(); return c.guide === "all" ? startBasics(path, outside) : startGuide([c.guide], path, outside); }
     if (!c.href) return;
     if (c.fill) sendFill(c.href.split("?")[0], c.fill);
     // The panel sits over the form, so it folds away and leaves the form in view.

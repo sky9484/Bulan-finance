@@ -120,7 +120,7 @@ export function parseAbout(body: unknown): About {
   return {
     connected: a.connected === true,
     facts: (Array.isArray(a.facts) ? a.facts : []).map((f) => tidy(f, 200)).filter(Boolean).slice(-30),
-    sums: (Array.isArray(a.sums) ? a.sums : []).flatMap((s): [string, string][] => (Array.isArray(s) && tidy(s[0], 40) && /^[\d,.]{1,24}( [A-Za-z]{2,8})?$/.test(String(s[1])) ? [[tidy(s[0], 40), String(s[1])]] : [])).slice(0, 14),
+    sums: (Array.isArray(a.sums) ? a.sums : []).flatMap((s): [string, string][] => (Array.isArray(s) && tidy(s[0], 40) && /^[\d,.]{1,24}( [A-Za-z]{2,8})?$/.test(String(s[1])) ? [[tidy(s[0], 40), String(s[1])]] : [])).slice(0, 26),
   };
 }
 

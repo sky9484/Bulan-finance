@@ -1,8 +1,9 @@
-import { type Address, createPublicClient, getAddress, type Hash, type Hex, hexToBigInt, isAddressEqual, keccak256, numberToHex, parseTransaction, type PublicClient, recoverTransactionAddress, type TransactionSerializedLegacy } from "viem";
+import { type Address, createPublicClient, getAddress, type Hash, type Hex, hexToBigInt, hexToString, isAddressEqual, keccak256, numberToHex, parseTransaction, type PublicClient, recoverTransactionAddress, type TransactionSerializedLegacy } from "viem";
 import { createConnector } from "wagmi";
 import { DOOR_OPEN } from "./door";
 import { freeFor, sendFree } from "./free";
 import { isKnown, madeBy, type Plain, plainCall, plainTyped, type Typed } from "./plainly";
+import { readText, signedBy } from "./signText";
 
 /**
  * The wallet inside Bulan, opened with Google or an email.
@@ -16,7 +17,7 @@ export const INAPP = "bulan.inapp";
 /** One ordinary transfer or call, with nothing left for the signer to fill in. */
 export type Exact = { chainId: number; nonce: number; gas: bigint; gasPrice: bigint; to?: Address; data: Hex; value: bigint };
 /** What the wallet service gives us once someone is signed in. It signs whatever it's told and shows nothing, so only this file may call it. */
-export type Signer = { address: Address; who: string; signTransaction(tx: Exact): Promise<Hex>; signTyped(d: Typed): Promise<Hex>; backUp(): Promise<void> };
+export type Signer = { address: Address; who: string; signTransaction(tx: Exact): Promise<Hex>; signTyped(d: Typed): Promise<Hex>; signText(text: string): Promise<Hex>; backUp(): Promise<void> };
 export type Keys = { google(): Promise<void>; sendCode(email: string): Promise<void>; enterCode(code: string): Promise<void>; leave(): Promise<void> };
 /** out: ready, nobody signed in. making: signed in, wallet on its way. broken: the wallet service didn't load. */
 export type Door = { wanted: boolean; at: "shut" | "loading" | "out" | "making" | "in" | "broken"; keys: Keys | null; signer: Signer | null; error: string };
@@ -54,7 +55,7 @@ export const wasInside = () => { try { return localStorage.getItem(SLOT) === "1"
 const remember = (on: boolean) => { try { if (on) localStorage.setItem(SLOT, "1"); else localStorage.removeItem(SLOT); } catch { /* private window: they sign in again next time */ } };
 
 /* ---------- the question ---------- */
-export type Ask = Plain & { kind: "send" | "read"; from: Address; fee?: { most: bigint } | { paidBy: string } };
+export type Ask = Plain & { kind: "send" | "read" | "say"; from: Address; /** The whole message, when that's what gets signed. */ text?: string; fee?: { most: bigint } | { paidBy: string } };
 let asking: Ask | null = null, reply: ((yes: boolean) => void) | null = null;
 const askEars = new Set<() => void>();
 export const hearAsk = (f: () => void) => { askEars.add(f); return () => { askEars.delete(f); }; };
@@ -108,6 +109,9 @@ async function send(client: PublicClient, raw: Raw): Promise<Hash> {
   }
 }
 
+/** The text inside a signing request, or null when it isn't text at all. */
+const readable = (x: unknown): string | null => { try { return typeof x === "string" && /^0x([0-9a-f]{2})*$/i.test(x) ? hexToString(x as Hex) : null; } catch { return null; } };
+
 function wallet(client: PublicClient) {
   const request = async ({ method, params }: Request): Promise<unknown> => {
     const p = (params ?? []) as unknown[];
@@ -122,6 +126,16 @@ function wallet(client: PublicClient) {
         if (!words) throw refuse(4200, "This wallet doesn’t sign messages that Bulan can’t explain.");
         await approve({ kind: "read", from: s.address, ...words });
         return s.signTyped(d);
+      }
+      case "personal_sign": {
+        // Only Bulan's own messages. A free text could hide anything, so nothing else is ever signed.
+        const s = await until((d) => d.signer, 20_000), text = readable(p[0]), ours = text === null ? null : readText(text);
+        if (!same(p[1] as string, s.address)) throw refuse(4100, "That isn’t the wallet you’re signed in with.");
+        if (!ours || !same(ours.wallet, s.address)) throw refuse(4200, "This wallet doesn’t sign messages that Bulan can’t explain.");
+        await approve({ kind: "say", from: s.address, action: ours.title, place: "A message to Bulan. Nothing moves.", lines: [], text: ours.lines.join("\n") });
+        const signature = await s.signText(text!);
+        if (!(await signedBy(s.address, text!, signature))) throw new Error("The wallet signed something other than what you approved, so we threw it away.");
+        return signature;
       }
     }
     if (READS.has(method)) return client.request({ method, params: p } as Parameters<typeof client.request>[0]);

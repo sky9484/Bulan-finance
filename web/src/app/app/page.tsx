@@ -6,6 +6,7 @@ import { useReadContract } from "wagmi";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
 import { SealedRows } from "@/components/private/SealedRows";
 import { LiveMoon } from "@/components/LiveMoon";
+import { NextStep } from "@/components/profile/FirstSteps";
 import { RatePeek } from "@/components/RatePeek";
 import { Iso } from "@/components/Marks";
 import { Kv, Mine, Msg, Skel } from "@/components/ui";
@@ -16,9 +17,12 @@ import { deployment, isDeployed } from "@/lib/deployment";
 import { fmtAmount, fmtPct } from "@/lib/format";
 import { useAssets, useVenusRates } from "@/lib/live";
 import { useWho } from "@/lib/look";
+import { pairName } from "@/lib/pool3";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF, SIDES } from "@/lib/products";
+import { coins, SPOT, spotOf } from "@/lib/ranges";
 import { useFunds } from "@/lib/useFunds";
+import { useRangeWorth } from "@/lib/useRanges";
 import { useVault } from "@/lib/useVault";
 import { useVenus } from "@/lib/useVenus";
 import { LOOP_IDS, toUsd, VENUS_ASSETS } from "@/lib/venus";
@@ -42,6 +46,7 @@ export default function PortfolioPage() {
   const f = useFunds();
   const v = useVenus();
   const vault = useVault();
+  const ranges = useRangeWorth();
   const sealedSide = usePrivate();
   const wallet = useReadContract({ address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [address ?? "0x0000000000000000000000000000000000000000"], query: { enabled: isDeployed && !!address, refetchInterval: 20_000 } });
 
@@ -49,13 +54,13 @@ export default function PortfolioPage() {
     const s = f.funds.find((x) => x.key === d.key);
     return { d, s, worth: s?.units !== undefined && s.nav !== undefined ? (s.units * s.nav) / 10n ** 18n : undefined };
   });
-  const known = held.every((h) => h.worth !== undefined) && wallet.data !== undefined && v.ready && vault.position !== undefined;
+  const known = held.every((h) => h.worth !== undefined) && wallet.data !== undefined && v.ready && vault.position !== undefined && (ranges.ready || ranges.isError);
   const inFunds = held.reduce((t, h) => t + (h.worth ?? 0n), 0n);
   const venusCash = VENUS_ASSETS.reduce((t, a) => t + toUsd(v.markets[a].wallet, v.markets[a].price), 0n);
   const cash = (wallet.data ?? 0n) + venusCash;
-  const inDefi = (vault.position ?? 0n) + v.savedUsd;
+  const inDefi = (vault.position ?? 0n) + v.savedUsd + ranges.total;
   const net = inFunds + inDefi + cash - v.debtUsd;
-  const failed = f.isError || v.isError || vault.isError || wallet.isError;
+  const failed = f.isError || v.isError || vault.isError || wallet.isError || ranges.isError;
   const mine = held.filter((h) => (h.s?.units ?? 0n) > 0n);
   const show = (x: bigint) => (known ? <Mine>{usd(x)}</Mine> : failed ? "unavailable" : <Skel />);
 
@@ -77,10 +82,11 @@ export default function PortfolioPage() {
         <section className="panel">
           <h2>What the public sees</h2>
           <p>{sealedSide ? "Only what you haven’t sealed. Plain amounts can be looked up by anyone with your wallet address." : "Today, everything. Anyone with your wallet address can look up each amount on this page."}</p>
-          <Kv rows={[sealedSide ? ["Sealed USDT and units", "That you have some, never how much"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Your wallet and the amount"], ["Vault, savings and loans", "Your wallet and the amount"], ["Your name", "Never on chain"]]} />
+          <Kv rows={[sealedSide ? ["Sealed USDT and units", "That you have some, never how much"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Your wallet and the amount"], ["Vault, savings, pools and loans", "Your wallet and the amount"], ["Your name", "Never on chain"]]} />
           <p className="note">{sealedSide ? <><Link href="/app/sealed">Seal some money</Link> to hide the amount. Venus stays public.</> : "Private orders come next. They cover the amounts for funds. Venus stays public."}</p>
         </section>
       </div>
+      <NextStep />
       <Shortcuts />
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
       <SealedRows />
@@ -94,6 +100,9 @@ export default function PortfolioPage() {
               <tr key={d.key}><th scope="row" className="sidedot tradfi"><Link href={`/app/funds/${d.key}`}>{d.name}</Link></th><td data-l="Type">{SHELF[fundMeta(d.key).shelf]}</td><td data-l="Amount" className="num"><Mine>{fmtAmount(s?.units, 18, 4)} units</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td></tr>
             ))}
             {(vault.position ?? 0n) > 0n && <tr><th scope="row" className="sidedot"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(vault.position)} USDT</Mine></td><td data-l="Value" className="num"><Mine>{usd(vault.position!)}</Mine></td></tr>}
+            {ranges.all.map(({ h, worth }) => (
+              <tr key={String(h.id)}><th scope="row" className="sidedot"><Link href="/app/pools">{pairName(h.pair)} range</Link></th><td data-l="Type">{SPOT[spotOf(h)].tag}</td><td data-l="Amount" className="num"><Mine>{coins(h.a + h.feeA, h.pair.a)} {h.pair.a.sym}, {coins(h.b + h.feeB, h.pair.b)} {h.pair.b.sym}</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td></tr>
+            ))}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].supplied > 0n).map((a) => (
               <tr key={a}><th scope="row" className="sidedot"><Link href="/app/lend">{a} saved on Venus</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].supplied)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].supplied, v.markets[a].price))}</Mine></td></tr>
             ))}
@@ -109,7 +118,7 @@ export default function PortfolioPage() {
             ))}
           </tbody>
         </table>
-        {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && vault.position === 0n && <p>Nothing here yet. <Link href="/app/add">Get free test tokens</Link> to start.</p>}
+        {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && vault.position === 0n && !ranges.all.length && <p>Nothing here yet. <Link href="/app/add">Get free test tokens</Link> to start.</p>}
       </section>
     </div>
   );

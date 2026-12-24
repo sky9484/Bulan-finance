@@ -21,8 +21,8 @@ export type VenusMarket<A = VenusAsset> = {
   price: bigint;
 };
 
-/** The user's whole Venus position, read from Venus in two multicalls. `ready` is false until every figure is real. */
-export function useVenus() {
+/** The user's whole Venus position, read from Venus in two multicalls. `ready` is false until every figure is real. The watcher keeps reading `behind` other tabs. */
+export function useVenus(behind = false) {
   const address = useWho();
   const user = address ?? NOBODY;
   const oracle = useReadContract({ address: COMPTROLLER, abi: comptrollerAbi, functionName: "oracle", query: { staleTime: Infinity } });
@@ -40,7 +40,7 @@ export function useVenus() {
   });
   const q = useReadContracts({
     contracts: [...calls, { address: COMPTROLLER, abi: comptrollerAbi, functionName: "getBorrowingPower", args: [user] } as const],
-    query: { enabled: !!address && !!oracle.data, refetchInterval: 20_000 },
+    query: { enabled: !!address && !!oracle.data, refetchInterval: 20_000, refetchIntervalInBackground: behind },
   });
 
   const rows = q.data;

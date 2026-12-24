@@ -58,15 +58,18 @@ export function closeFlow() {
 }
 
 /* ---------- short notes, and the screen you see while signing in or out ---------- */
-export type Note = { id: number; text: string; kind: "good" | "warn" };
+/** A note with a `go` waits longer, and has a button that opens a page. */
+export type Note = { id: number; text: string; kind: "good" | "warn"; go?: { name: string; href: string; key: string } };
 let notes: Note[] = [], count = 0;
 const noteListeners = new Set<() => void>();
 export const useNotes = () => useSyncExternalStore((f) => { noteListeners.add(f); return () => { noteListeners.delete(f); }; }, () => notes, () => notes);
-export function say(text: string, kind: Note["kind"] = "good") {
+export function dropNote(id: number) { notes = notes.filter((n) => n.id !== id); noteListeners.forEach((f) => f()); }
+export function say(text: string, kind: Note["kind"] = "good", go?: Note["go"]) {
   const id = ++count;
-  notes = [...notes.slice(-2), { id, text, kind }];
+  // News about the same thing takes the place of the older news.
+  notes = [...notes.filter((n) => !go || n.go?.key !== go.key).slice(-2), { id, text, kind, ...(go && { go }) }];
   noteListeners.forEach((f) => f());
-  setTimeout(() => { notes = notes.filter((n) => n.id !== id); noteListeners.forEach((f) => f()); }, 4200);
+  setTimeout(() => dropNote(id), go ? 45_000 : 4200);
 }
 export type Splash = "in" | "out" | null;
 let splash: Splash = null;

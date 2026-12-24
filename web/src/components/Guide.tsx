@@ -9,7 +9,7 @@ import { say } from "@/lib/flow";
 import { back, BASICS, DOOR, follow, LESSONS, type Lesson, lessonBy, lit, next, placeCard, scrollFor, type Tour } from "@/lib/guide";
 import { closeGuide, finished, guideOff, meet, metToday, openGuides, setGuide, setGuideOff, startBasics, startGuide, useDone, useGuide } from "@/lib/guideStore";
 import { look, useLooking } from "@/lib/look";
-import { activeHref, lineOf, SCREENS } from "@/lib/nav";
+import { lineOf, SCREENS } from "@/lib/nav";
 import { getPrefs } from "@/lib/prefs";
 import { useMounted } from "@/lib/useMounted";
 import { useComingBack } from "./door/Door";
@@ -17,6 +17,8 @@ import { Icon } from "./icons";
 import { Iso } from "./Marks";
 import { Drawing } from "./ui";
 
+/** The page someone is on, with no slash at the end. */
+const usePath = () => usePathname().replace(/\/$/, "");
 const artOf = (l: Lesson) => SCREENS.find((s) => s.href === l.href)?.art ?? (l.id === DOOR.id ? "access" : "more");
 /** Is it really on screen? A menu that's hidden on a phone is still in the page. */
 const seen = (sel: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(sel)].find((e) => e.getClientRects().length > 0) ?? null;
@@ -57,7 +59,7 @@ export function Guide() {
 const useOutside = () => { const { status } = useAccount(), looking = useLooking(); return status !== "connected" && !looking; };
 
 function Hello() {
-  const here = activeHref(usePathname()), outside = useOutside(), [never, setNever] = useState(false);
+  const here = usePath(), outside = useOutside(), [never, setNever] = useState(false);
   const leave = () => { if (never) setGuideOff(true); closeGuide(); };
   const box = useWindow(leave);
   return (
@@ -80,7 +82,7 @@ function Hello() {
 }
 
 function List({ ended }: { ended: boolean }) {
-  const here = activeHref(usePathname()), outside = useOutside(), done = useDone(), box = useWindow(closeGuide);
+  const here = usePath(), outside = useOutside(), done = useDone(), box = useWindow(closeGuide);
   const row = (l: Lesson) => (
     <li key={l.id}><button type="button" onClick={() => startGuide([l.id], here, outside && l.id !== "settings" && l.id !== "ask")}>
       <Iso name={artOf(l)} size={42} /><span>{l.name}</span>{done.includes(l.id) && <i className="ticked" role="img" aria-label="Seen">✓</i>}
@@ -101,7 +103,7 @@ function List({ ended }: { ended: boolean }) {
 
 /** One thing lit, the rest dimmed, and a card that says what it is. */
 function Lit({ tour }: { tour: Tour }) {
-  const here = activeHref(usePathname()), router = useRouter(), { status } = useAccount();
+  const here = usePath(), router = useRouter(), { status } = useAccount();
   const lesson = lessonBy(tour.ids[tour.at])!, way = tour.stop < 0, stop = way ? null : lesson.stops[tour.stop], door = lesson.id === DOOR.id;
   const [behind, setBehind] = useState(""), [nudge, setNudge] = useState(0);
   const root = useRef<HTMLDivElement>(null), hole = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null), hand = useRef<HTMLSpanElement>(null), panes = useRef<(HTMLDivElement | null)[]>([]);
@@ -116,7 +118,9 @@ function Lit({ tour }: { tour: Tour }) {
   const onNext = useCallback(() => {
     if (way) return router.push(lesson.href!);
     if (door) look(true);
-    move(next(tour, here, there));
+    const t = next(tour, here, there);
+    if (t?.to) router.push(t.to);
+    move(t);
   }, [way, door, lesson, tour, here, router, move]);
   const before = way || tour.stop > 0 || tour.at > 0 ? back(tour, here, there) : null;
   const onBack = useCallback(() => {
@@ -140,10 +144,10 @@ function Lit({ tour }: { tour: Tour }) {
     let met = false, gone = 0;
     const t = setInterval(() => {
       if (document.querySelector(".scrim, .splash")) return;
-      if (there(stop.at)) { met = true; gone = 0; } else if (met && ++gone > 3) move(next(tour, here, there));
+      if (there(stop.at)) { met = true; gone = 0; } else if (met && ++gone > 3) onNext();
     }, 200);
     return () => clearInterval(t);
-  }, [stop, tour, here, move]);
+  }, [stop, onNext]);
 
   // Follow the thing on screen, whatever scrolls, loads or changes size.
   useEffect(() => {

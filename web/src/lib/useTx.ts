@@ -1,14 +1,18 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, InsufficientFundsError, toEventSelector, type TransactionReceipt } from "viem";
 import { useAccount, useDeployContract, usePublicClient, useSendTransaction, useWriteContract } from "wagmi";
 import { closeFlow, knowStep, moveFlow, PLAIN, startFlow } from "./flow";
+import { ASSETS_ASK, COINS_ASK } from "./live";
 import { askSignIn } from "./look";
 import { useInside } from "./useDoor";
 import { doesWhat } from "./plainly";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
+import { getSafety, movedToday, noteMoved, overLimit } from "./safety";
+import { dollarsOut, needsPrices } from "./spend";
+import { askTwice } from "./twice";
 import { CHAIN } from "./wagmi";
 import { venusMessage } from "./venus";
 import { zamaMessage } from "./zama";
@@ -32,13 +36,13 @@ export type Send = { to: Address; value: bigint };
  * A private step has to be made just before it's signed, so `call` can be a function that gets the last step's receipt.
  * `wait` says what it's doing meanwhile. An empty one says nothing.
  */
-export type Step = { label: string; call: Call | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string };
+export type Step = { label: string; call: Call | Send | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string };
 /** `done` is what to say when it worked. `title` is the whole action in a few words. */
 export type Say = { title?: string; done?: string };
 
 /** One plain line per step for the window that opens before your wallet does. */
 export const stepNote = (s: Step) => {
-  const does = typeof s.call === "function" ? "" : s.call.functionName;
+  const does = "functionName" in s.call ? s.call.functionName : "";
   return s.note ?? (does === "approve" ? "Permission for this exact amount. No money moves yet." : does === "enterMarkets" ? "Permission only. No money moves." : PLAIN);
 };
 
@@ -70,7 +74,7 @@ const FRIENDLY: Record<string, string> = {
   TokenSwapCallFailed: "Venus’s test swap couldn’t fill this. Try a smaller amount or another coin. Nothing changed.",
   "Price slippage check": "The pool’s price moved while you were confirming. Check the new amounts and try again.",
   STF: "PancakeSwap couldn’t take the coins. Check what’s in your wallet and try again.",
-  "Transaction too old": "That took longer than 20 minutes, so the pool refused it. Try again.",
+  "Transaction too old": "The pool refused this as too old. Check that this device’s clock is right, then try again.",
   UseRequestRedeem: "Fund units can't be sent to the fund contract. Use Withdraw instead.",
 };
 
@@ -108,6 +112,13 @@ export function venusRefusal(result: unknown): string {
   return "";
 }
 
+/** What a request takes out of the wallet, in dollars. It only asks for prices when it needs one. */
+async function weigh(qc: QueryClient, me: Address, call: unknown): Promise<number | null> {
+  if (!needsPrices(me, call)) return dollarsOut(me, call, () => undefined);
+  const all = await Promise.all([ASSETS_ASK, COINS_ASK].map((q) => qc.fetchQuery({ ...q, staleTime: 120_000 } as never).then((r) => (r as { quotes: { ticker: string; price?: number | null }[] }).quotes, () => [])));
+  return dollarsOut(me, call, (sym) => all.flat().find((q) => q.ticker === sym)?.price ?? undefined);
+}
+
 /** Try the call without sending it, so a doomed transaction never reaches the wallet or costs a fee. */
 export function useTx() {
   const { address } = useAccount(), inside = useInside();
@@ -126,7 +137,19 @@ export function useTx() {
       if (!address) { askSignIn(); return null; }
       busy.current = true;
       const title = words.title ?? steps[steps.length - 1].label;
-      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" ? undefined : doesWhat(address, s.call) })) }, getPrefs().review && !(inside && steps.length === 1));
+      // Their own limits. Going past one takes a second yes from the wallet, once for the whole action.
+      const rules = getSafety(address), limited = rules.perMove > 0 || rules.perDay > 0, before = limited ? movedToday(address) : 0;
+      let past = false, moved = 0;
+      const within = async (usd: number | null) => {
+        const why = past || !limited ? null : overLimit(rules, usd === null ? null : moved + usd, before);
+        if (why) past = await askTwice({ title: "This goes past your own limit", text: why, yes: "Let this one through", no: "Stop here", kind: "safety", lines: [`Let this one go past my limit: ${title}.`] });
+        return !why || past;
+      };
+      if (limited) {
+        const known = await Promise.all(steps.map((s) => (typeof s.call === "function" ? 0 : weigh(qc, address, s.call))));
+        if (!(await within(known.some((x) => x === null) ? null : known.reduce<number>((t, x) => t + x!, 0)))) { busy.current = false; return null; }
+      }
+      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" ? undefined : doesWhat(address, s.call) })) }, getPrefs().review);
       if (!yes) { busy.current = false; return null; }
       let last: TransactionReceipt | null = null;
       // MetaMask can hold a request after a reload, so we keep a note of it. The wallet inside Bulan can't, and always asks anyway.
@@ -150,6 +173,8 @@ export function useTx() {
             call = await s.call(last);
             knowStep(i, doesWhat(address, call, sent + i));
           } else call = s.call;
+          const takes = limited ? await weigh(qc, address, call) : 0;
+          if (!(await within(takes))) throw new Refused("You stopped it at your own limit. Nothing more was sent.");
           moveFlow({ phase: "checking", at: i, hash: undefined });
           const dryRun = async () => {
             if ("bytecode" in call) { await client.estimateGas({ account: address, data: encodeDeployData(call) }); return; }
@@ -177,6 +202,7 @@ export function useTx() {
           if (address) clearRequest(address, note);
           if (last.status !== "success") throw new Refused("This transaction failed on BNB Chain and only cost the network fee. Check your balance before you try again.");
           if (s.venus && last.logs.some((l) => l.topics[0] === VENUS_FAILURE)) throw new Refused(venusMessage(1n));
+          if (takes) { moved += takes; noteMoved(address, takes); }
         }
         setState({ status: "success", hash: last?.transactionHash });
         moveFlow({ phase: "success", hash: last?.transactionHash });

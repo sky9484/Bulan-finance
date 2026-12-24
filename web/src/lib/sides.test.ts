@@ -18,7 +18,7 @@ describe("two sides of the moon", () => {
     expect(NAV.flatMap((g) => g.items)).toHaveLength(12);
     expect(lineOf("/app/loop")!.label).toBe("Strategies");
     expect(lineOf("/app/certificates")!.label).toBe("Private");
-    expect(SCREENS.filter((s) => !lineOf(s.href)).map((s) => s.href)).toEqual(["/app/settings", "/app/manager"]);
+    expect(SCREENS.filter((s) => !lineOf(s.href)).map((s) => s.href)).toEqual(["/app/profile", "/app/settings", "/app/manager"]);
   });
   it("explains TradFi in plain words", () => expect(JSON.stringify(know("what is tradfi"))).toMatch(/funds, bonds and banks/));
 });

@@ -3,8 +3,9 @@ import { erc20Abi, mockUsdtAbi, registryAbi, routerAbi, SHARE_DECIMALS, vaultAbi
 import { deployment } from "./deployment";
 import { shortAddr } from "./format";
 import { ACL, aclAbi, deskAbi, memoryAbi, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi } from "./sealed";
-import { FEE, MANAGER, managerAbi, rangeOf, ROUTER3, router3Abi, shownPrice, T0, T1, unpair } from "./pool3";
+import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
 import { fmtPrice, isEvery } from "./range";
+import { HELPER, helperAbi } from "./ranges";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
 import { COMPTROLLER, comptrollerAbi, LOOP_COINS, LOOP_IDS, testTokenAbi, VENUS, VENUS_ASSETS, VENUS_DECIMALS, vTokenAbi } from "./venus";
@@ -60,11 +61,23 @@ export function knowSide(side: PrivateSide | null) {
   put(ACL, "Zama’s access list", aclAbi);
 }
 knowSide(PUBLISHED);
+/** The helper that can move a price range. It's ours, but it has no owner and no way to send coins to anyone but you. */
+export const knowHelper = (a: Address | null) => { if (a) put(a, "Range helper", helperAbi as Abi); };
+knowHelper(HELPER);
+/** A coin someone pasted. It gets a name here so amounts can be read, but never a clean bill of health. */
+export const knowCoin = (a: Address) => { const c = coin3At(a); if (c && !c.known) put(a, `${c.sym}, a pasted coin`, tokenAbi, { sym: c.sym, decimals: c.decimals }); };
 /** PancakeSwap makes a new contract for each pool, so the pool screen tells us which ones it found. */
 export const knowPool = (a: Address, name: string) => put(a, name, tokenAbi, { sym: "pool shares", decimals: 18 });
 
 export const isKnown = (a: string) => book.has(low(a));
 export const nameOf = (a: string) => book.get(low(a))?.name ?? shortAddr(a);
+
+/** Every plain coin on the list, and every contract on it that can take one. For the page that shows what may still act for you. */
+const PULLS = /^(subscribe|deposit|mint|swapExactTokensForTokens|multicall|exactInputSingle|wrap|enterLeverageFromBorrow)$/;
+const pulls = (e: Entry) => e.abi.some((f) => f.type === "function" && PULLS.test(f.name));
+export const spendersListed = (): Address[] => [...book].filter(([, e]) => pulls(e)).map(([a]) => a as Address);
+export const coinsListed = (): Address[] => [...book].filter(([, e]) => e.coin && e.abi.some((f) => f.type === "function" && f.name === "allowance") && !/^(Sealed|Venus [A-Z]+$)/.test(e.name)).map(([a]) => a as Address);
+export const amountOf = (coin: Address, n: bigint) => (n >= 2n ** 200n ? `any amount of ${coinAt(coin)?.sym ?? "this coin"}` : exact(n, coinAt(coin)));
 
 /** The Publish page joins two contracts right after making them, before either has a name here. */
 const setupAbi = parseAbi(["function setExitDesk(address desk)"]) as Abi;
@@ -90,51 +103,81 @@ export const WORDS: Record<string, string> = {
   swapExactTokensForTokens: "Swap", swapExactETHForTokens: "Swap", swapExactTokensForETH: "Swap", addLiquidity: "Add to a pool", addLiquidityETH: "Add to a pool", removeLiquidity: "Take out of a pool", removeLiquidityETH: "Take out of a pool",
   updateDelegate: "Let a contract act for you", enterLeverageFromBorrow: "Open a loop", enterSingleAssetLeverage: "Open a loop", exitLeverage: "Close your loop", exitSingleAssetLeverage: "Close your loop",
   wrap: "Seal money", unwrap: "Unseal money", finalizeUnwrap: "Finish unsealing", confidentialTransfer: "Send a sealed amount", confidentialTransferAndCall: "Send a sealed order", issueCertificate: "Make a certificate",
+  setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range",
   delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect units", quit: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
 };
 const SEALED = "Sealed. Nobody can read it, not even this window";
 type Say = { lines: [string, string][]; goes?: Address; warn?: string; /** When the request is a bundle, what the bundle does. */ action?: string };
 const ODD = "We can’t tell what all of this does. Decline unless you’re sure.";
+/** The coin at an address, for a pool. One that somebody pasted keeps its address beside its name, because anyone can copy a name. */
+const poolCoin = (a: string): (Coin & { odd: boolean }) | undefined => { const c = coin3At(a); return c && { sym: c.known ? (isBnb(c) ? "test BNB" : c.sym) : `${c.sym} (${shortAddr(c.address)})`, decimals: c.decimals, odd: !c.known }; };
+const ODD_COIN = "One of these coins isn’t on Bulan’s list. Anyone can copy a coin’s name, so check its address.";
 /**
- * PancakeSwap bundles several small calls into one. Only the three bundles this app makes are put into words. Anything else in
- * there, a call that's out of place, or a call we don't know, and the whole thing gets a warning instead.
+ * PancakeSwap bundles several small calls into one. Only the bundles this app makes are put into words. Anything else in there,
+ * a call that's out of place, or a coin we know nothing about, and the whole thing gets a warning instead.
  */
 function bundle(datas: readonly Hex[], value: bigint): Say {
-  const odd: Say = { action: "Several things at once", lines: [["How many", String(datas.length)]], warn: ODD }, bnb: Coin = { sym: "test BNB", decimals: 18 }, usdt: Coin = { sym: "USDT", decimals: 18 };
+  const odd: Say = { action: "Several things at once", lines: [["How many", String(datas.length)]], warn: ODD };
   let calls: { functionName: string; args?: readonly unknown[] }[];
   try { calls = datas.map((data) => decodeFunctionData({ abi: managerAbi, data })); } catch { return odd; }
   const names = calls.map((c) => c.functionName).join(" "), of = <T,>(fn: string) => calls.find((c) => c.functionName === fn)?.args as T | undefined;
-  const ours = (a: string, b: string, fee: number) => low(a) === low(T0) && low(b) === low(T1) && fee === FEE;
   if (/^(createAndInitializePoolIfNecessary )?mint( refundETH)?$/.test(names)) {
     const [m] = of<readonly [{ token0: Address; token1: Address; fee: number; tickLower: number; tickUpper: number; amount0Desired: bigint; amount1Desired: bigint; recipient: Address }]>("mint")!, open = of<readonly [Address, Address, number, bigint]>("createAndInitializePoolIfNecessary");
-    if (!ours(m.token0, m.token1, m.fee) || (open && !ours(open[0], open[1], open[2])) || (value > 0n && !names.endsWith("refundETH"))) return odd;
-    const put = unpair([m.amount0Desired, m.amount1Desired]), r = rangeOf(m.tickLower, m.tickUpper);
+    const x = coin3At(m.token0), y = coin3At(m.token1);
+    if (!x || !y || BigInt(m.token0) >= BigInt(m.token1) || !stepOf(m.fee) || (open && (low(open[0]) !== low(m.token0) || low(open[1]) !== low(m.token1) || open[2] !== m.fee)) || (value > 0n && !names.endsWith("refundETH"))) return odd;
+    const p = pairOf(x, y, m.fee), put = unpack(p, [m.amount0Desired, m.amount1Desired]), r = rangeOf(p, m.tickLower, m.tickUpper), ca = poolCoin(p.a.address)!, cb = poolCoin(p.b.address)!;
     return {
       action: "Add to a pool", goes: m.recipient,
       lines: [
-        ["You put in up to", [put.bnb > 0n && exact(put.bnb, bnb), put.usdt > 0n && exact(put.usdt, usdt)].filter(Boolean).join(" and ")],
-        ["Earns while one BNB costs", isEvery(r) ? "Any price" : `${fmtPrice(r.lo)} to ${fmtPrice(r.hi)} USDT`],
-        ...(open ? [["Opens the pool at", `${fmtPrice(shownPrice(open[3]))} USDT for one BNB`] as [string, string]] : []),
+        ["You put in up to", [put.a > 0n && exact(put.a, ca), put.b > 0n && exact(put.b, cb)].filter(Boolean).join(" and ")],
+        [`Earns while one ${p.a.sym} costs`, isEvery(r) ? "Any price" : `${fmtPrice(r.lo)} to ${fmtPrice(r.hi)} ${p.b.sym}`],
+        ["Fee on each trade", feeName(m.fee)],
+        ...(open ? [["Opens the pool at", `${fmtPrice(shownPrice(p, open[3]))} ${p.b.sym} for one ${p.a.sym}`] as [string, string]] : []),
       ],
-      warn: put.bnb !== value ? "The BNB it sends isn’t the amount it says." : undefined,
+      warn: bnbIn(p, put) !== value ? "The BNB it sends isn’t the amount it says." : ca.odd || cb.odd ? ODD_COIN : undefined,
     };
   }
-  const out = names === "decreaseLiquidity collect unwrapWETH9 sweepToken burn";
-  if (out || names === "collect unwrapWETH9 sweepToken") {
-    const [least, a] = of<readonly [bigint, Address]>("unwrapWETH9")!, [token, leastUsdt, b] = of<readonly [Address, bigint, Address]>("sweepToken")!, [c] = of<readonly [{ tokenId: bigint; recipient: Address }]>("collect")!;
+  const out = /^decreaseLiquidity collect( unwrapWETH9 sweepToken)? burn$/.test(names);
+  if (out || /^collect( unwrapWETH9 sweepToken)?$/.test(names)) {
+    const wrapped = of<readonly [bigint, Address]>("unwrapWETH9"), swept = of<readonly [Address, bigint, Address]>("sweepToken"), [c] = of<readonly [{ tokenId: bigint; recipient: Address }]>("collect")!;
     const same = !out || (of<readonly [{ tokenId: bigint }]>("decreaseLiquidity")![0].tokenId === c.tokenId && of<readonly [bigint]>("burn")![0] === c.tokenId);
-    if (low(a) !== low(b) || low(token) !== low(deployment.stable) || c.recipient !== zeroAddress || !same || value > 0n) return odd;
-    return { action: out ? "Take everything out of a pool" : "Collect your fees", goes: a, lines: [["Position", `Number ${c.tokenId}`], out ? ["You get at least", `${exact(least, bnb)} and ${exact(leastUsdt, usdt)}, plus your fees`] : ["You get", "All the fees it has earned so far"]] };
+    if (!same || value > 0n) return odd;
+    const head: [string, string] = ["Position", `Number ${c.tokenId}`], action = out ? "Take everything out of a pool" : "Collect your fees";
+    if (!wrapped || !swept) return c.recipient === zeroAddress ? odd : { action, goes: c.recipient, lines: [head, ["You get", out ? "Both coins, and your fees" : "All the fees it has earned so far"]] };
+    const coin = poolCoin(swept[0]);
+    if (low(wrapped[1]) !== low(swept[2]) || !coin || c.recipient !== zeroAddress) return odd;
+    return { action, goes: wrapped[1], lines: [head, out ? ["You get at least", `${exact(wrapped[0], { sym: "test BNB", decimals: 18 })} and ${exact(swept[1], coin)}, plus your fees`] : ["You get", "All the fees it has earned so far"]], warn: coin.odd ? ODD_COIN : undefined };
   }
   return odd;
 }
+type Trade = { tokenIn: Address; tokenOut: Address; fee: number; recipient: Address; amountIn: bigint; amountOutMinimum: bigint };
+const traded = (t: Trade, goes: Address): Say => { const x = poolCoin(t.tokenIn), y = poolCoin(t.tokenOut); return { action: "Trade through a pool", lines: [["You give", exact(t.amountIn, x)], ["You get at least", exact(t.amountOutMinimum, y)]], goes, warn: !x || !y || x.odd || y.odd ? ODD_COIN : undefined }; };
+/** A trade that ends in plain BNB is two small calls: swap, then unwrap. Nothing else is put into words. */
+function routerBundle(datas: readonly Hex[]): Say {
+  try {
+    const [one, two, more] = datas.map((data) => decodeFunctionData({ abi: router3Abi, data }));
+    if (!more && one.functionName === "exactInputSingle" && two?.functionName === "unwrapWETH9") {
+      const t = one.args[0] as Trade, [least, to] = two.args as readonly [bigint, Address];
+      if (t.recipient === zeroAddress && least === t.amountOutMinimum && coin3At(t.tokenOut) && isBnb(coin3At(t.tokenOut)!)) return traded(t, to);
+    }
+  } catch { /* something else */ }
+  return { action: "Several things at once", lines: [["How many", String(datas.length)]], warn: ODD };
+}
+/** What the helper may do with a position, in the words of its own limits. */
+const helperSays = (fn: string, a: readonly unknown[]): Say => {
+  const id: [string, string] = ["Position", `Number ${a[0]}`];
+  if (fn === "watch") return { lines: [id, ["It may", "Move the range when the price leaves it"], ["Until", day(BigInt(a[1] as number))], ["At most once in", `${Math.round((a[2] as number) / 3600)} hours`], ["One move may cost up to", `${(a[3] as number) / 100}%`]] };
+  if (fn === "moveMine") return { lines: [id, ["What happens", "Out, half swapped, and back in around today’s price"], ["It may cost up to", `${(a[1] as number) / 100}%`]] };
+  return { lines: [id] };
+};
 /** What each action's own figures mean. `goes` is where the money or units end up, when the request can choose. */
 function figures(fn: string, a: readonly unknown[], to: Address, value: bigint): Say {
   const n = (i: number) => a[i] as bigint, at = (i: number) => a[i] as Address, usdt: Coin = { sym: "USDT", decimals: 18 }, units: Coin = { sym: "units", decimals: 18 }, bnb: Coin = { sym: "test BNB", decimals: 18 };
   const mine = coinAt(to), under = VENUS_ASSETS.find((x) => low(VENUS[x].vToken) === low(to)), save: Coin = { sym: under ?? "", decimals: VENUS_DECIMALS };
   const path = (i: number) => { const p = a[i] as Address[]; return [coinAt(p[0]), coinAt(p[p.length - 1])] as const; };
   switch (fn) {
-    case "approve": return { lines: [["Contract", who(at(0))], ["Up to", n(1) === maxUint256 ? "No limit" : exact(n(1), mine)]], warn: n(1) === maxUint256 ? "There’s no limit on this one. Bulan always asks for an exact amount." : book.has(low(at(0))) ? undefined : "This would let a contract that isn’t on Bulan’s list take your coins." };
+    case "approve": if (low(to) === low(MANAGER)) return { action: "Let a contract move one position", lines: [["Contract", who(at(0))], ["Position", `Number ${n(1)}`]], warn: nameOf(at(0)) === "Range helper" ? undefined : "This would let a contract that isn’t on Bulan’s list take this position." };
+      return { lines: [["Contract", who(at(0))], ["Up to", n(1) === maxUint256 ? "No limit" : exact(n(1), mine)]], warn: n(1) === maxUint256 ? "There’s no limit on this one. Bulan always asks for an exact amount." : book.has(low(at(0))) ? undefined : "This would let a contract that isn’t on Bulan’s list take your coins." };
     case "transfer": return { lines: [["Amount", exact(n(1), mine)]], goes: at(0) };
     case "allocateTo": return { lines: [["Amount", exact(n(1), mine)]], goes: at(0) };
     case "subscribe": return { lines: [["You pay", exact(n(0), usdt)], ["You get at least", exact(n(1), units)]] };
@@ -152,11 +195,13 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "addLiquidityETH": return { lines: [["You put in up to", `${exact(n(1), coinAt(at(0)))} and ${exact(value, bnb)}`]], goes: at(4), warn: listed(coinAt(at(0))) };
     case "removeLiquidity": return { lines: [["You get at least", `${exact(n(3), coinAt(at(0)))} and ${exact(n(4), coinAt(at(1)))}`]], goes: at(5), warn: listed(coinAt(at(0)), coinAt(at(1))) };
     case "removeLiquidityETH": return { lines: [["You get at least", `${exact(n(2), coinAt(at(0)))} and ${exact(n(3), bnb)}`]], goes: at(4), warn: listed(coinAt(at(0))) };
-    case "multicall": return bundle(a[0] as readonly Hex[], value);
-    case "exactInputSingle": {
-      const t = a[0] as { tokenIn: Address; tokenOut: Address; recipient: Address; amountIn: bigint; amountOutMinimum: bigint }, x = coinAt(t.tokenIn), y = coinAt(t.tokenOut);
-      return { action: "Trade through a pool", lines: [["You give", exact(t.amountIn, x)], ["You get at least", exact(t.amountOutMinimum, y)]], goes: t.recipient, warn: listed(x, y) };
+    case "multicall": return low(to) === low(ROUTER3) ? routerBundle(a[0] as readonly Hex[]) : bundle(a[0] as readonly Hex[], value);
+    case "setApprovalForAll": {
+      const ours = nameOf(at(0)) === "Range helper";
+      return { action: a[1] ? undefined : "Take back a permission", lines: [["Contract", who(at(0))], ["It may", a[1] ? "Move the positions you put under its watch" : "Do nothing with your positions any more"]], warn: a[1] && !ours ? "This would let a contract that isn’t on Bulan’s list take all your pool positions." : undefined };
     }
+    case "watch": case "stop": case "move": case "moveMine": return helperSays(fn, a);
+    case "exactInputSingle": { const t = a[0] as Trade; return traded(t, t.recipient); }
     case "updateDelegate": return { action: a[1] ? undefined : "Take back a permission", lines: [["Contract", who(at(0))], ["It may", a[1] ? "Borrow, repay and take out for you on Venus" : "Do nothing for you any more"]], warn: a[1] && low(at(0)) !== low(ONE_CLICK) ? "This would let a contract that isn’t on Bulan’s list borrow in your name." : undefined };
     case "enterLeverageFromBorrow": { const c = loopSide(at(0)), l = loopSide(at(1)); return { lines: [["You put in", exact(n(2), l)], ["Venus lends you", exact(n(3), l)], ["It buys and saves at least", exact(n(4), c)]], warn: listed(c, l) }; }
     case "enterSingleAssetLeverage": { const c = loopSide(at(0)); return { lines: [["You put in", exact(n(1), c)], ["Venus lends you", exact(n(2), c)], ["It saves", exact(n(1) + n(2), c)]], warn: listed(c) }; }
@@ -196,7 +241,7 @@ export function plainCall(tx: { from: Address; to?: Address | null; data?: Hex; 
     action: f.action ?? WORDS[read.functionName] ?? read.functionName,
     place: nameOf(tx.to),
     lines: [...(known ? [] : [["Contract", tx.to] as [string, string]]), ...f.lines, ...(away ? [["Goes to", f.goes!] as [string, string]] : []), ...(inside ? [] : sends)],
-    warn: stranger ?? (away ? "This goes to another wallet, not to yours." : undefined) ?? f.warn,
+    warn: stranger ?? (away ? "This goes to another wallet, not to yours." : undefined) ?? f.warn ?? (coin3At(tx.to)?.known === false ? ODD_COIN : undefined),
   };
 }
 

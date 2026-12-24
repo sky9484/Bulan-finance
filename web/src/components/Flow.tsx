@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { answerFlow, closeFlow, PLAIN, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
+import { answerFlow, closeFlow, dropNote, PLAIN, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
 import { explorer } from "@/lib/deployment";
 import { answerAsk, isAsking } from "@/lib/inapp";
 import { useAsk, useInside } from "@/lib/useDoor";
@@ -106,7 +106,16 @@ export function Notes() {
   const notes = useNotes();
   const mounted = useMounted();
   if (!mounted) return null;
-  return createPortal(<div className="notes" role="status" aria-live="polite">{notes.map((n) => <p key={n.id} className={n.kind}><Icon name={n.kind === "good" ? "Seal" : "Warning"} />{n.text}</p>)}</div>, document.body);
+  return createPortal(
+    <div className="notes" role="status" aria-live="polite">
+      {notes.map((n) => (n.go ? (
+        <div key={n.id} className="news" data-kind={n.kind}>
+          <Mark size={34} /><p>{n.text}</p>
+          <button type="button" className="iconbtn" aria-label="Close" onClick={() => dropNote(n.id)}><Icon name="Close" /></button>
+          <Link className="btn sm" href={n.go.href} onClick={() => dropNote(n.id)}>{n.go.name}</Link>
+        </div>
+      ) : <p key={n.id} className={n.kind}><Icon name={n.kind === "good" ? "Seal" : "Warning"} />{n.text}</p>))}
+    </div>, document.body);
 }
 
 /** Covers the change between signed in and signed out, until your balances are in or 3.5 seconds pass. */

@@ -1,18 +1,20 @@
-import { SCREENS } from "./nav";
+import { activeHref, SCREENS } from "./nav";
 
 /** One thing to look at. `at` finds it on the page. `maybe` is for things not everyone has, like an open position. */
-export type Stop = { at: string; title: string; text: string; maybe?: boolean };
+export type Stop = { at: string; title: string; text: string; maybe?: boolean; /** The page it's on, when that isn't the lesson's own. */ page?: string };
 /** A lesson belongs to one screen. The assistant and sign-in ones can be anywhere, so they have no address. */
 export type Lesson = { id: string; href?: string; name: string; basic?: boolean; stops: Stop[] };
 
 const G = (x: string) => `[data-guide="${x}"]`;
-const on = (href: string, basic: boolean, ...stops: [at: string, title: string, text: string, maybe?: true][]): Lesson => ({
+const on = (href: string, basic: boolean, ...stops: [at: string, title: string, text: string, maybe?: boolean, page?: string][]): Lesson => ({
   id: href === "/app" ? "portfolio" : href.split("/").at(-1)!, href, basic, name: SCREENS.find((s) => s.href === href)!.label,
-  stops: stops.map(([at, title, text, maybe]) => ({ at, title, text, ...(maybe && { maybe }) })),
+  stops: stops.map(([at, title, text, maybe, page]) => ({ at, title, text, ...(maybe && { maybe }), ...(page && { page }) })),
 });
 
 /** Only for a wallet with no test USDT in it. */
 const FREE = [G("free-usdt"), "First, some test USDT", "It’s free. Press this and approve, and we carry on from there.", true] as [string, string, string, true];
+/** The pools lesson starts on the list, and carries on where the form is. */
+const PAIR = "/app/pools/bnb-usdt";
 
 export const DOOR: Lesson = { id: "door", name: "Your account", stops: [{ at: `${G("door")}|${G("door-top")}`, title: "First, open your account", text: "Use Google, an email or MetaMask. The wallet is yours either way. You can also look around first." }] };
 
@@ -30,7 +32,8 @@ export const LESSONS: Lesson[] = [
   on("/app/activity", true,
     [G("history"), "Every move you make", "What you bought, put in and took out. Each line links to the public record."]),
   on("/app/tools", true,
-    [G("calc"), "Try an amount", "Type one and see what a year of saving could earn at today’s rate."]),
+    [G("calc"), "Try an amount", "Type one and see what a year of saving could earn at today’s rate."],
+    [G("alerts"), "Let us keep an eye on it", "Bulan speaks up when a price range or a loan needs you. Choose what it tells you about."]),
   on("/app/vault", true,
     [G("vault-way"), "Put in, or take out", "Choose one here. It starts on Put in."],
     FREE,
@@ -38,12 +41,12 @@ export const LESSONS: Lesson[] = [
     [G("vault-go"), "Then press this", "First you see each step in plain words. Nothing moves until you approve."],
     [G("vault-mine"), "Then watch it here", "This is your money in the vault. To get it back, choose Take out. It goes straight to your wallet."]),
   on("/app/pools", true,
-    [G("pool-try"), "Start with this one", "BNB and USDT, with free test coins. The list below it shows real pools on mainnet."],
-    [`.rng`, "Choose your prices", "Drag either handle. You earn a fee on trades while the price is between them."],
-    FREE,
-    [`.field:has(#lp-bnb), .field:has(#lp-usdt)`, "Type one amount", "We work out the other, so both coins go in together."],
-    [G("pool-go"), "Then press this", "Your place in the pool goes to your own wallet. Collect fees or take it all out from this page."],
-    [G("pool-mine"), "Your positions", "Each one says if it’s earning. Take it all out whenever you like.", true]),
+    [G("pool-try"), "One line for each pair", "The best comes first. This one works with free test coins, so press it."],
+    [`.rng`, "Choose your prices", "Drag either handle. You earn a fee on trades while the price is between them.", false, PAIR],
+    [...FREE, PAIR],
+    [G("pool-amount"), "Type one amount", "We work out the other, so both coins go in together.", false, PAIR],
+    [G("pool-go"), "Then press this", "Your place in the pool goes to your own wallet. Collect fees or take it all out from this page.", false, PAIR],
+    [G("pool-mine"), "Your ranges", "Each one says if it’s earning. Move it or take it all out whenever you like.", true, PAIR]),
   on("/app/yield", false,
     [G("yield-ways"), "Lock a rate, or let it float", "Fixed stays the same until a date. Floating changes every day."],
     [`.yieldgrid > .panel`, "What dollars earn today", "Real rates from many apps. Press a line to see what it would pay you."]),
@@ -72,9 +75,12 @@ export const LESSONS: Lesson[] = [
   { id: "ask", name: "The assistant", stops: [
     { at: G("ask"), title: "Ask anything", text: "It answers in plain words and can fill in a form for you. You still approve every move." },
     { at: G("search"), title: "Or find it fast", text: "Type a screen, a fund, a stock or a question." }] },
+  on("/app/profile", false,
+    [G("wallets"), "Two wallets, one profile", "Your BNB wallet does the work. Link a Solana one and both share this page."],
+    [G("steps"), "Fill your moon", "Eight small things to try. Each one lights a part of the moon."]),
   on("/app/settings", false,
-    [G("look"), "Make it yours", "Dark mode, a smaller menu, less movement. All of it stays on this device."],
-    [G("safety"), "Stay safe", "Keep “Check before you sign” on. It shows each step in plain words first."]),
+    [G("safety"), "How safe are you?", "One press turns on limits, a lock and an address book. The moon fills as you add more."],
+    [G("set-tabs"), "Everything else", "Alerts, privacy, dark mode and a smaller menu. All of it stays on this device."]),
 ];
 export const BASICS = LESSONS.filter((l) => l.basic).map((l) => l.id);
 export const lessonBy = (id: string): Lesson | undefined => (id === DOOR.id ? DOOR : LESSONS.find((l) => l.id === id));
@@ -83,28 +89,36 @@ export const lessonAt = (href: string) => LESSONS.find((l) => l.href === href);
 
 /** Where someone is in the guide. A stop of -1 means they're still on the way to the screen. `to` is a page we're opening for them. */
 export type Tour = { ids: string[]; at: number; stop: number; to?: string };
-const arrive = (ids: string[], at: number, here: string): Tour => { const href = lessonBy(ids[at])!.href; return { ids, at, stop: !href || href === here ? 0 : -1 }; };
-export const begin = (ids: string[], here: string): Tour => arrive(ids, 0, here);
+const pageOf = (l: Lesson, stop: number) => l.stops[stop].page ?? l.href;
+/** The first thing this lesson has to show on this page. */
+const firstOn = (l: Lesson, path: string) => Math.max(0, l.stops.findIndex((_, i) => pageOf(l, i) === path));
+const arrive = (ids: string[], at: number, path: string): Tour => { const l = lessonBy(ids[at])!; return { ids, at, stop: !l.href ? 0 : l.href === activeHref(path) ? firstOn(l, path) : -1 }; };
+/** A lesson can spread over two pages. This opens the other one when the next thing is there. */
+const go = (t: Tour, path: string): Tour => { const l = lessonBy(t.ids[t.at])!, page = pageOf(l, t.stop); return page && page !== path && l.stops.some((s) => s.page) ? { ...t, to: page } : t; };
+export const begin = (ids: string[], path: string): Tour => arrive(ids, 0, path);
 /** `there` says whether something is on the page right now. */
-export function next(t: Tour, here: string, there: (at: string) => boolean): Tour | null {
+export function next(t: Tour, path: string, there: (at: string) => boolean): Tour | null {
   const { stops } = lessonBy(t.ids[t.at])!;
-  for (let i = t.stop + 1; i < stops.length; i++) if (!stops[i].maybe || there(stops[i].at)) return { ids: t.ids, at: t.at, stop: i };
-  return t.at + 1 < t.ids.length ? arrive(t.ids, t.at + 1, here) : null;
+  for (let i = t.stop + 1; i < stops.length; i++) if (!stops[i].maybe || there(stops[i].at)) return go({ ids: t.ids, at: t.at, stop: i }, path);
+  return t.at + 1 < t.ids.length ? arrive(t.ids, t.at + 1, path) : null;
 }
-export function back(t: Tour, here: string, there: (at: string) => boolean): Tour | null {
+export function back(t: Tour, path: string, there: (at: string) => boolean): Tour | null {
   const { stops } = lessonBy(t.ids[t.at])!;
-  for (let i = t.stop - 1; i >= 0; i--) if (!stops[i].maybe || there(stops[i].at)) return { ids: t.ids, at: t.at, stop: i };
+  for (let i = t.stop - 1; i >= 0; i--) if (!stops[i].maybe || there(stops[i].at)) return go({ ids: t.ids, at: t.at, stop: i }, path);
   if (t.at === 0) return null;
-  const before = lessonBy(t.ids[t.at - 1])!, last = before.stops.findLastIndex((s) => !s.maybe);
-  return { ids: t.ids, at: t.at - 1, stop: last, ...(before.href && before.href !== here && { to: before.href }) };
+  const before = lessonBy(t.ids[t.at - 1])!, last = before.stops.findLastIndex((s) => !s.maybe), page = pageOf(before, last);
+  return { ids: t.ids, at: t.at - 1, stop: last, ...(page && page !== path && { to: page }) };
 }
 /** Pressing the real thing changes the page. This keeps the guide in step with wherever they are now. */
-export function follow(t: Tour, here: string): Tour {
-  const { href } = lessonBy(t.ids[t.at])!;
-  if (t.to) return t.to === here ? { ids: t.ids, at: t.at, stop: t.stop } : t;
-  if (!href) return t;
-  if (t.stop < 0) return href === here ? { ...t, stop: 0 } : t;
-  return href === here ? t : { ...t, stop: -1 };
+export function follow(t: Tour, path: string): Tour {
+  const l = lessonBy(t.ids[t.at])!, here = l.href === activeHref(path);
+  if (t.to) return t.to === path ? { ids: t.ids, at: t.at, stop: t.stop } : t;
+  if (!l.href) return t;
+  if (t.stop < 0) return here ? { ...t, stop: firstOn(l, path) } : t;
+  if (!here) return { ...t, stop: -1 };
+  // They pressed on to the lesson's other page, so the guide does too.
+  const spread = l.stops.some((s) => s.page) && pageOf(l, t.stop) !== path && l.stops.some((_, i) => pageOf(l, i) === path);
+  return spread ? { ...t, stop: firstOn(l, path) } : t;
 }
 /** What was saved, or null if it no longer makes sense. */
 export function cleanTour(x: unknown): Tour | null {

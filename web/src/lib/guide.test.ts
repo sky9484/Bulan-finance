@@ -10,6 +10,7 @@ const walk = (ids: string[], there: (at: string) => boolean) => {
   let here = "/app", t: Tour | null = begin(ids, here);
   const seen: string[] = [];
   for (let i = 0; t && i < 200; i++) {
+    if (t.to) { here = t.to; t = follow(t, here); }
     if (t.stop < 0) { here = lessonBy(t.ids[t.at])!.href!; t = follow(t, here); continue; }
     seen.push(`${t.ids[t.at]}:${t.stop}`);
     t = next(t, here, there);
@@ -58,6 +59,19 @@ describe("walking through it", () => {
     expect(follow(t, "/app/add").stop).toBe(0);
     expect(follow({ ...t, stop: 2 }, "/app/swap").stop).toBe(-1);
     expect(follow({ ...t, stop: 2 }, "/app/add").stop).toBe(2);
+  });
+  it("carries one lesson over two pages, and back", () => {
+    const list = "/app/pools", pair = "/app/pools/bnb-usdt", t: Tour = begin(["pools"], list);
+    expect(t.stop).toBe(0);
+    expect(next(t, list, no)).toEqual({ ids: ["pools"], at: 0, stop: 1, to: pair });
+    // They press the row themselves instead of Next.
+    expect(follow(t, pair)).toEqual({ ids: ["pools"], at: 0, stop: 1 });
+    expect(follow({ ...t, stop: 3 }, pair).stop).toBe(3);
+    // Another pair has nothing to show, so the guide waits where it was.
+    expect(follow(t, "/app/pools/eth-bnb")).toBe(t);
+    expect(back({ ...t, stop: 1 }, pair, no)).toEqual({ ids: ["pools"], at: 0, stop: 0, to: list });
+    // Someone who asks for the guide on the pair's own page starts there.
+    expect(begin(["pools"], pair).stop).toBe(1);
   });
   it("goes back across screens without getting lost on the way", () => {
     const t: Tour = { ids: BASICS, at: 1, stop: 0 };

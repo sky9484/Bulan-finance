@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type Address, createWalletClient, custom, encodeFunctionData, getContractAddress, type Hex, maxUint256, numberToHex, parseAbi, parseTransaction, type TransactionSerializedLegacy, UserRejectedRequestError, verifyTypedData } from "viem";
+import { type Address, createWalletClient, custom, encodeFunctionData, getContractAddress, type Hex, maxUint256, numberToHex, parseAbi, parseTransaction, stringToHex, type TransactionSerializedLegacy, UserRejectedRequestError, verifyMessage, verifyTypedData } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi } from "./abi";
 import { deployment } from "./deployment";
 import { answerAsk, type Exact, getAsk, getDoor, inApp, isAsking, setDoor, type Signer } from "./inapp";
 import { doesWhat, knowPool, knowSide, madeBy, nameOf, plainCall, plainTyped, type Typed, WORDS } from "./plainly";
 import { ACL, aclAbi, deskAbi, memoryAbi, sealedAbi } from "./sealed";
+import { textFor } from "./signText";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
 import { COMPTROLLER, comptrollerAbi, LOOP_COINS, testTokenAbi, VENUS, vTokenAbi } from "./venus";
@@ -119,7 +120,7 @@ describe("the wallet inside Bulan", () => {
   const answers: Record<string, () => unknown> = { eth_estimateGas: () => numberToHex(100_000), eth_gasPrice: () => numberToHex(10n ** 8n), eth_getBalance: () => numberToHex(funds), eth_getTransactionCount: () => numberToHex(7), eth_chainId: () => "0x61", eth_getCode: () => "0x" };
   const transport = () => ({ config: { key: "t", name: "t", type: "t", retryCount: 0 }, request: async ({ method, params }: { method: string; params?: unknown[] }) => { if (method === "eth_sendRawTransaction") { sent.push(params![0] as string); return `0x${"ab".repeat(32)}`; } if (!answers[method]) throw new Error(method); return answers[method](); } });
   const connector = inApp()({ chains: [chain], transports: { 97: transport }, emitter: { emit: vi.fn() } } as never);
-  const signer = (change: (t: Exact) => Exact = (t) => t, by = me): Signer => ({ address: me.address, who: "", backUp: async () => {}, signTyped: (d) => by.signTypedData(d as never), signTransaction: (t) => { signs.push(t); return by.signTransaction({ type: "legacy", ...change(t) }); } });
+  const signer = (change: (t: Exact) => Exact = (t) => t, by = me): Signer => ({ address: me.address, who: "", backUp: async () => {}, signTyped: (d) => by.signTypedData(d as never), signText: (message) => by.signMessage({ message }), signTransaction: (t) => { signs.push(t); return by.signTransaction({ type: "legacy", ...change(t) }); } });
   const ask = async (method: string, params: unknown[]) => ((await connector.getProvider()) as { request(a: unknown): Promise<unknown> }).request({ method, params });
   const buy = { from: me.address, to: deployment.stable, data: approveFund() };
   const asked = async () => { await vi.waitFor(() => expect(isAsking()).toBe(true)); };
@@ -193,8 +194,22 @@ describe("the wallet inside Bulan", () => {
     await expect(ask("eth_sendTransaction", [{ ...buy, from: other.address }])).rejects.toMatchObject({ code: 4100 });
     await expect(ask("eth_sendTransaction", [{ ...buy, chainId: "0x38" }])).rejects.toMatchObject({ code: 4901 });
     await expect(ask("eth_signTypedData_v4", [me.address, JSON.stringify(permit({ primaryType: "Permit" }))])).rejects.toMatchObject({ code: 4200 });
+    const said = (text: string) => ask("personal_sign", [stringToHex(text), me.address]);
+    for (const bad of ["Sign in to Evil", textFor("out", other.address, ["Sign out."]), textFor("out", me.address, ["Sign out."]) + "\nAnd send it all"]) await expect(said(bad)).rejects.toMatchObject({ code: 4200 });
+    await expect(ask("personal_sign", [stringToHex(textFor("out", me.address, ["Sign out."])), other.address])).rejects.toMatchObject({ code: 4100 });
     for (const m of ["personal_sign", "eth_sign", "eth_signTransaction", "wallet_sendCalls", "wallet_addEthereumChain"]) await expect(ask(m, ["0x00", me.address])).rejects.toMatchObject({ code: 4200 });
     expect(isAsking()).toBe(false);
+  });
+  it("signs Bulan’s own messages, after showing every word", async () => {
+    const w = createWalletClient({ account: me.address, chain, transport: custom((await connector.getProvider()) as never) }), text = textFor("terms", me.address, ["I agree to this.", "1. One thing."]);
+    const going = w.signMessage({ message: text }); await asked(); const a = getAsk()!;
+    expect([a.kind, a.action, a.text, a.fee]).toEqual(["say", "Agree to the terms", "I agree to this.\n1. One thing.", undefined]);
+    answerAsk(true);
+    expect(await verifyMessage({ address: me.address, message: text, signature: await going })).toBe(true);
+    // A signature over any other text is thrown away.
+    setDoor({ signer: { ...signer(), signText: () => me.signMessage({ message: "something else" }) } });
+    const odd = w.signMessage({ message: text }); await asked(); answerAsk(true);
+    await expect(odd).rejects.toThrow(/threw it away/);
   });
   it("works the way the rest of the app calls a wallet", async () => {
     const w = createWalletClient({ account: me.address, chain, transport: custom((await connector.getProvider()) as never) }), d = permit();

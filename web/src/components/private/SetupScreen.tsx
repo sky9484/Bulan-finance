@@ -11,6 +11,7 @@ import { useMounted } from "@/lib/useMounted";
 import { useTx, type Step } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
 import { CopyButton } from "../CopyButton";
+import { HelperSetup } from "./HelperSetup";
 import { Icon } from "../icons";
 import { TxNote } from "../TxNote";
 import { Kv, Msg } from "../ui";
@@ -101,6 +102,7 @@ export function SetupScreen() {
           ) : <ol className="does"><li><b>Sign each transaction</b><p>If you stop halfway, come back and press the button again. It carries on from where you were.</p></li><li><b>Try it here first</b><p>Sealed money and certificates open in this browser after the first one. Private orders open as each fund is done.</p></li><li><b>Copy the addresses</b><p>One small change to the code turns them on for everyone.</p></li></ol>}
         </section>
       </div>
+      <HelperSetup />
     </div>
   );
 }

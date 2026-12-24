@@ -23,7 +23,8 @@ export const BSC_TESTNET_RPCS = [
 const LOCAL = !!process.env.NEXT_PUBLIC_LOCAL_STACK;
 export const CHAIN = LOCAL ? hardhat : bscTestnet;
 
-export const wagmiConfig = createConfig({
+/** The server makes a new one for every page it draws, so nothing about one visitor can ever be left over for the next. */
+export const makeConfig = () => createConfig({
   chains: [CHAIN],
   multiInjectedProviderDiscovery: true,
   connectors: [inApp()],
@@ -31,4 +32,6 @@ export const wagmiConfig = createConfig({
   storage: createStorage({ storage: cookieStorage }),
   transports: { [bscTestnet.id]: fallback(BSC_TESTNET_RPCS.map((u) => http(u))), [hardhat.id]: http("http://127.0.0.1:8545") },
 });
+/** The browser needs only one. On the server this is never used to draw a page. */
+export const wagmiConfig = makeConfig();
 

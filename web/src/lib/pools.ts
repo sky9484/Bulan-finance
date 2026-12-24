@@ -29,6 +29,8 @@ const COINS: Record<string, { sym: string; usd?: true }> = {
   "0x2170ed0880ac9a755fd29b2688956bd959f933f8": { sym: "ETH" },
   "0x570a5d26f7765ecb712c0924e4de545b89fd43df": { sym: "SOL" },
 };
+/** Every coin name we know, once. */
+export const SYMBOLS = [...new Set(Object.values(COINS).map((c) => c.sym))];
 const SHAPE: Record<string, PoolShape> = { infinityBin: "bins", infinityCl: "range", v3: "range", stable: "stable", infinityStable: "stable" };
 export const SHAPE_NAME: Record<PoolShape, string> = { bins: "Price bins", range: "Price range", stable: "Stable pool" };
 /** Bin pools on BNB are small, so they show from a lower amount and carry a "Thin" label. */

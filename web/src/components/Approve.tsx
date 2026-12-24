@@ -30,6 +30,7 @@ export function AskBody({ ask }: { ask: Ask }) {
     <>
       <div className="askbox">
         <p className="askwhat"><b>{ask.action}</b><small>{ask.place}</small></p>
+        {ask.text && <p className="asktext">{ask.text}</p>}
         <Kv rows={[...ask.lines, [fees, fee], ["Your wallet", shortAddr(ask.from)]]} />
       </div>
       {ask.warn && <Msg kind="warn" icon={<Icon name="Warning" />}>{ask.warn}</Msg>}

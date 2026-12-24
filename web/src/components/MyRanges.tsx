@@ -1,0 +1,82 @@
+"use client";
+import { useAccount, usePublicClient } from "wagmi";
+import { handMove, helpedMove, startWatching, tryTrade } from "@/lib/moveRange";
+import { isBnb, MANAGER, managerAbi, moveCost, type Pair, pairName, type Side, shownPrice, takeFees, takeOut, trade } from "@/lib/pool3";
+import { usePrefs } from "@/lib/prefs";
+import { fmtPrice, type Range } from "@/lib/range";
+import { between, helperAbi, held, SPOT, spotOf, symOf, toEdge, WHY_NOT } from "@/lib/ranges";
+import { atLeast, FEE_ROOM, inTwentyMinutes } from "@/lib/swap";
+import { type MyRange, useHelper, useMyRanges } from "@/lib/usePool3";
+import { type Call, type Step, useTx } from "@/lib/useTx";
+import { CHAIN } from "@/lib/wagmi";
+import { CoinPair } from "./CoinDot";
+import { Icon } from "./icons";
+import { TxNote } from "./TxNote";
+import { Kv, Mine, StatusTag } from "./ui";
+
+const TRADE = 10n ** 16n;
+/** What a move by hand would cost now. Their own coins are out of the pool by then, so they don't count. */
+const costOf = (h: MyRange) => moveCost(h.pair, h.now, h.liquidityAll - (h.inRange ? h.liquidity : 0n), { a: h.a + h.feeA, b: h.b + h.feeB });
+/** From here on, a move is worth thinking about. */
+const DEAR = 0.01;
+const same = (x: Pair, y: Pair) => x.a.address === y.a.address && x.b.address === y.b.address;
+const dayOf = (s: number) => new Date(s * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/** What this wallet has in price ranges: whether each one earns, what it holds, and every way to move it or take it out. */
+export function MyRanges({ only }: { only?: Pair }) {
+  const { address } = useAccount(), { slip, rangeCost } = usePrefs(), s = useMyRanges(), helper = useHelper(), tx = useTx(), client = usePublicClient({ chainId: CHAIN.id });
+  const all = (s.data?.all ?? []).filter((h) => !only || same(h.pair, only)), allowed = !!s.data?.allowed;
+  if (!address || !all.length) return null;
+  const run = async (steps: Step[], title: string, done: string) => { await tx.runAll(steps, { title, done }); await s.refetch(); };
+  const bundle = (args: () => `0x${string}`[]): Step["call"] => async () => ({ address: MANAGER, abi: managerAbi, functionName: "multicall", args: [args()] }) as unknown as Call;
+  const move = (h: MyRange) => run(
+    helper ? helpedMove(helper, h.id, allowed, rangeCost) : handMove({ client: client as never, me: address, h, pool: h.pool, slip: Math.max(slip, 100), soon: inTwentyMinutes, cost: costOf(h) }),
+    `Move your ${pairName(h.pair)} range`, "Done. It’s around today’s price again, and it earns.");
+  const watch = (h: MyRange) => (h.rule
+    ? run([{ label: "Stop moving it for me", call: { address: helper!, abi: helperAbi, functionName: "stop", args: [h.id] } as unknown as Call }], "Stop moving it for me", "Done. From now on you move it yourself.")
+    : run(startWatching(helper!, h.id, allowed, rangeCost), "Keep it in range for me", "Done. If the price leaves your range, Bulan’s helper may move it for you."));
+  /** Somebody has to trade before a fee arrives, and on testnet nobody does. */
+  const test = (h: MyRange) => {
+    const from: Side = isBnb(h.pair.a) ? "a" : "b";
+    return run([{ label: "Make a test trade", wait: "", call: async () => { const until = inTwentyMinutes(); return trade(h.pair, from, address, TRADE, atLeast(await tryTrade(client as never, h.pair, from, address, TRADE, until), slip), until) as unknown as Call; } }], "Make a test trade", "Done. Look at the fees again.");
+  };
+  const tryable = all.find((h) => h.inRange && (isBnb(h.pair.a) || isBnb(h.pair.b)));
+  return (
+    <section className="panel gap s" data-guide="pool-mine">
+      <div className="sh"><h2>{only ? "Yours in this pool" : "Your ranges"}</h2><StatusTag s="Testnet" /></div>
+      <ul className={`posits${only ? "" : " wide"}`}>
+        {all.map((h) => {
+          const spot = spotOf(h), price = shownPrice(h.pair, h.now), fees = h.feeA > 0n || h.feeB > 0n, gap = toEdge(h, price), cost = spot === "in" ? 0 : costOf(h), { a, b } = h.pair;
+          return (
+            <li key={String(h.id)} data-spot={spot}>
+              <div className="posthead"><CoinPair a={a.sym} b={b.sym} /><div><b>{pairName(h.pair)}</b><small className="num">{between(h.range, b.sym)}</small></div><span className={`tag spot ${spot}`}>{SPOT[spot].tag}</span></div>
+              <Where r={h.range} now={price} unit={b.sym} />
+              {spot !== "in" && <p className="spotline">{SPOT[spot].line}{spot === "edge" && gap < 100 ? ` It’s ${gap.toFixed(gap < 1 ? 2 : 1)}% away.` : ""}</p>}
+              {h.waits && <p className="spotline"><b>{h.waits.cost !== undefined ? "The helper is waiting." : "The helper will move it."}</b> {h.waits.cost !== undefined ? `A move would cost about ${h.waits.cost.toFixed(1)}% now, and your limit is ${h.rule!.maxLoss / 100}%. That happens when a pool has little money in it.` : WHY_NOT[h.waits.why]}</p>}
+              {!h.waits && cost >= DEAR && <p className="spotline"><b>Think before you move it.</b> This pool has little money in it, so a move costs about {(cost * 100).toFixed(1)}%. Taking it all out costs only the network fee.</p>}
+              <Kv rows={[
+                ["In it now", <Mine key="i">{held(h.pair, h.a, h.b)}</Mine>],
+                ["Fees to collect", <Mine key="f">{fees ? held(h.pair, h.feeA, h.feeB) : "None yet"}</Mine>],
+                ["Who moves it", h.rule ? `Bulan’s helper, until ${dayOf(h.rule.until)}` : "You"],
+              ]} />
+              <div className="posbtns">
+                {spot !== "in" && <button className="btn sm" disabled={tx.busy} onClick={() => move(h)}><Icon name="Undo" />Move it to today’s price</button>}
+                <button className={spot === "in" ? "btn sm" : "btn line sm"} disabled={tx.busy} onClick={() => run([{ label: "Take it all out", wait: "", call: bundle(() => takeOut({ me: address, h, now: h.now, slip: slip / 100, until: inTwentyMinutes() })) }], `Take everything out of ${pairName(h.pair)}`, "It’s all back in your wallet, fees included.")}>Take it all out</button>
+                <button className="btn line sm" disabled={!fees || tx.busy} onClick={() => run([{ label: "Collect your fees", wait: "", call: bundle(() => takeFees(address, h)) }], "Collect your fees", "The fees are in your wallet.")}>Collect fees</button>
+                {helper && <button className="btn line sm" disabled={tx.busy} onClick={() => watch(h)}>{h.rule ? "Stop moving it for me" : "Move it for me"}</button>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <TxNote state={tx.state} />
+      {tryable && <div className="postrade"><p><b>Nobody trades here on their own.</b> Sell 0.01 {symOf(isBnb(tryable.pair.a) ? tryable.pair.a : tryable.pair.b)} through the {pairName(tryable.pair)} pool and watch a fee arrive.</p><button className="btn line sm" disabled={tx.busy || (s.data?.bnb ?? 0n) < TRADE + FEE_ROOM} onClick={() => test(tryable)}><Icon name="Swap" />Make a test trade</button></div>}
+    </section>
+  );
+}
+
+/** Where today's price is, compared with a range. The last tenth at each end is a different colour: that's when Bulan speaks up. */
+function Where({ r, now, unit }: { r: Range; now: number; unit: string }) {
+  const lo = r.lo <= 0 ? now / 3 : r.lo, hi = r.hi === Infinity ? now * 3 : r.hi, wide = (hi - lo) * 2, from = (lo + hi) / 2 - wide / 2, at = Math.min(97, Math.max(3, ((now - from) / wide) * 100));
+  return <div className="poswhere" role="img" aria-label={`Today’s price is ${fmtPrice(now)} ${unit}, ${now >= r.lo && now <= r.hi ? "inside" : "outside"} this range.`}><i /><b style={{ left: `${at}%` }} data-end={at < 14 ? "lo" : at > 86 ? "hi" : undefined}><span>Now {fmtPrice(now)}</span></b></div>;
+}

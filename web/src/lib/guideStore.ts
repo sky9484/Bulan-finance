@@ -31,8 +31,8 @@ export function setGuide(s: Showing) {
 export const closeGuide = () => setGuide(NONE);
 export const openGuides = (ended = false) => setGuide({ show: "list", tour: null, ended });
 /** Someone with no wallet starts at sign-in, unless they've already chosen to look around. */
-export const startGuide = (ids: string[], here: string, outside: boolean) => setGuide({ show: "tour", tour: begin(outside ? [DOOR.id, ...ids] : ids, here) });
-export const startBasics = (here: string, outside: boolean) => startGuide(BASICS, here, outside);
+export const startGuide = (ids: string[], path: string, outside: boolean) => setGuide({ show: "tour", tour: begin(outside ? [DOOR.id, ...ids] : ids, path) });
+export const startBasics = (path: string, outside: boolean) => startGuide(BASICS, path, outside);
 export function finished(id: string) {
   read();
   if (id === DOOR.id || done.includes(id)) return;

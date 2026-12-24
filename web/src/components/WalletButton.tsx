@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useAccount, useConnect, useDisconnect } from "wagmi";
+import { useAccount, useConnect } from "wagmi";
 import { say } from "@/lib/flow";
 import { DOOR_OPEN } from "@/lib/door";
 import { useDoor, useInside } from "@/lib/useDoor";
@@ -9,10 +10,14 @@ import { METAMASK_RDNS } from "@/lib/wagmi";
 import { explorer } from "@/lib/deployment";
 import { shortAddr } from "@/lib/format";
 import { look, onAskSignIn } from "@/lib/look";
+import { lockNow } from "@/lib/lock";
+import { useProfile } from "@/lib/profile";
+import { shortSol } from "@/lib/solana";
 import { useMounted } from "@/lib/useMounted";
 import { BackUp } from "./door/BackUp";
 import { useComingBack } from "./door/Door";
 import { SignIn } from "./door/SignIn";
+import { useSignOut } from "./Twice";
 import { Icon } from "./icons";
 import { Msg } from "./ui";
 
@@ -20,8 +25,8 @@ import { Msg } from "./ui";
 export function WalletButton({ big = false, main = false }: { big?: boolean; /** The one in the top bar. It opens when any other part of the app asks someone to sign in. */ main?: boolean }) {
   const { address, isConnected } = useAccount(), inside = useInside();
   const { connectors, connect, isPending, error, reset, variables } = useConnect();
-  const { disconnect } = useDisconnect();
-  const { signer } = useDoor(), back = useComingBack();
+  const signOut = useSignOut();
+  const { signer } = useDoor(), back = useComingBack(), { name, sol } = useProfile();
   const [open, setOpen] = useState(false), [coding, setCoding] = useState(false);
   const mounted = useMounted();
   const dialog = useRef<HTMLDivElement>(null);
@@ -54,17 +59,19 @@ export function WalletButton({ big = false, main = false }: { big?: boolean; /**
         <div className="scrim" onClick={() => { if (!coding) setOpen(false); }}>
           <div className="dialog sm" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="w-title" onClick={(e) => e.stopPropagation()}>
             <div className="dhead">
-              <h2 id="w-title">{connected ? "Your wallet" : coding ? "Check your email" : "Sign in"}</h2>
+              <h2 id="w-title">{connected ? name || "Your wallet" : coding ? "Check your email" : "Sign in"}</h2>
               <button className="iconbtn" aria-label="Close" onClick={() => setOpen(false)}><Icon name="Close" /></button>
             </div>
             {connected ? (
               <>
                 {inside && signer?.who && <p>Signed in as <b>{signer.who}</b></p>}
                 <p className="mono">{address.slice(0, 21)}<wbr />{address.slice(21)}</p>
+                {sol && <p>Linked with <b>{shortSol(sol.address)}</b> on Solana</p>}
                 <button className="btn line full" onClick={() => navigator.clipboard.writeText(address).then(() => say("Address copied"), () => say("Couldn’t copy. Select the address instead", "warn"))}><Icon name="Copy" />Copy address</button>
+                <Link className="btn line full" href="/app/profile" onClick={done}><Icon name="People" />My profile</Link>
                 <a className="btn line full" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">See it on BscScan</a>
                 {inside && <BackUp />}
-                <button className="btn line full" onClick={() => { disconnect(); setOpen(false); }}>Sign out</button>
+                <div className="twobtn"><button className="btn line" onClick={() => { done(); lockNow(address); }}><Icon name="Lock" />Lock now</button><button className="btn line" onClick={() => { done(); void signOut(); }}><Icon name="Out" />Sign out</button></div>
                 <p className="note">{inside ? "Sign in the same way next time and this same wallet opens again." : "Signing out only closes your wallet here."} Your money stays where it is.</p>
               </>
             ) : (
