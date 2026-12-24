@@ -44,6 +44,7 @@ describe("Buying in private", () => {
       const got = await f.mine("units", p), fair = (usd([100, 250, 650][i]) * 9975n * 10n ** 14n) / (10254n * 10n ** 14n);
       assert.ok(got <= fair && fair - got <= 2n, `${got} against ${fair}`);
       out += got;
+      assert.equal(await buy.read.isIn([1n, at(p)]), false);
       await buy.write.claim([1n, at(p)]).catch(() => {}); // a second claim gives nothing
       assert.equal(await f.mine("units", p), got);
     }

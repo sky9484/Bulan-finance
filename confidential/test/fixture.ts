@@ -7,7 +7,21 @@ export const usd = (n: string | number) => parseUnits(String(n), 6);
 export const NAV = parseEther("1.0254");
 
 export async function setup({ window = 600, patience = DAY, minOrders = 3, nav = NAV, selfCertify = true, feeBps = 25 } = {}) {
-  const { fhevm, viem, networkHelpers: time } = await network.create();
+  const { fhevm: kit, viem, networkHelpers: time } = await network.create();
+  // Reading needs a permission that starts "now" by this computer's clock, and the test chain's clock only moves with its blocks.
+  // So the chain is kept a minute ahead before anything is read. Without this, a slow computer fails tests that are fine.
+  const ahead = async () => {
+    const want = Math.floor(Date.now() / 1000) + 60;
+    if ((await time.time.latest()) < want - 30) await time.time.increaseTo(want);
+  };
+  const helpers = new Proxy(kit.helpers, {
+    get: (on, name) => {
+      const does = Reflect.get(on, name) as unknown;
+      if (typeof does !== "function") return does;
+      return String(name).startsWith("decrypt") ? async (...a: unknown[]) => { await ahead(); return does.apply(on, a); } : does.bind(on);
+    },
+  }) as typeof kit.helpers;
+  const fhevm = { helpers, computeTransactionHCU: kit.computeTransactionHCU.bind(kit) };
   const all = await viem.getWalletClients();
   const [admin, manager, trustee, fees, registrar, ann, ben, cho, dan, eve] = all;
   const reads = await viem.getPublicClient();

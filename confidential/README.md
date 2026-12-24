@@ -1,0 +1,51 @@
+# Private contracts, built with Zama
+
+Encrypted balances, private fund orders, yes-or-no certificates, and the key to the assistant's memory, on BNB Smart Chain testnet. [What stays encrypted, and who can open it](../docs/PRIVACY.md) explains the promises. This page is for building, testing and publishing.
+
+| Contract | What it does |
+|---|---|
+| `SealedUSDT` | Test USDT with encrypted balances and transfers (ERC-7984), backed one for one. Issues certificates |
+| `SealedUnits` | The same for the units of one fund. Only approved wallets can receive them. The fund's registrar can read balances |
+| `PrivateDesk` | The rules every batch follows: a time window, at least 3 real orders, and a way back when something fails |
+| `BuyDesk` | Many sealed USDT orders in, one ordinary fund order, sealed units out |
+| `ExitDesk` | Many sealed withdrawals in, one payment from the trustee, sealed USDT out |
+| `Certificates` | "Do I hold at least this much?", compared while encrypted, and answered to one reader |
+| `MemoryBook` | Where each wallet's encrypted assistant file is, and the key that opens it |
+
+They work with the fund contracts in `../contracts` as those are today. Nothing there had to change.
+
+## Test
+
+You need Node 22 or newer.
+
+```bash
+cd contracts && npm ci --legacy-peer-deps    # the fund contracts these tests run against
+cd ../confidential && npm ci
+npm test                                     # 30 passing, on a local chain with Zama's test stack
+```
+
+After changing a contract, run `npm run build`. It also refreshes `web/src/config/private-contracts.json`, which the Publish page uses.
+
+## Publish on BNB testnet
+
+Both ways need a wallet with a little test BNB from https://www.bnbchain.org/en/testnet-faucet. All three funds take 14 transactions and about 34 million gas.
+
+**From MetaMask, with no key in any file.** Run the web app on your own computer, open `http://localhost:3000/app/setup` and press **Publish**. If you stop halfway, press it again later and it carries on. The page then shows the addresses to put in `web/src/config/private.bscTestnet.json`. It only works on your own computer.
+
+**From a terminal.** Set `DEPLOYER_PRIVATE_KEY` in your own shell, never in a file here, then:
+
+```bash
+npm run deploy       # writes web/src/config/private.bscTestnet.json
+```
+
+The publishing wallet becomes each fund's **registrar**, so it can read sealed fund units. Set `REGISTRAR` to name another wallet.
+
+Build the web app again afterwards. Every private screen, the landing page and the assistant switch from "Coming next" to "Testnet" by themselves.
+
+## Good to know
+
+- **Buying in private needs a fresh fund price**, no older than 7 days, and at least three different wallets.
+- **Nothing here can be upgraded, and the desks have no owner.** To change a rule, publish new contracts.
+- **Encrypted transfers don't fail when you send too much.** They move an encrypted zero, so the chain can't tell anyone that you were short. The app checks first.
+- **One reading permission covers ten contracts at most.** Three funds use all ten, so `MemoryBook` has its own.
+- `@openzeppelin/confidential-contracts` is pinned to 0.5.3. Read its changelog before moving it.

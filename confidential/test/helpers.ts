@@ -11,12 +11,13 @@ export async function refused(call: Promise<unknown>, why: string | RegExp) {
   }
   assert.fail(`this should have been refused: ${why}`);
 }
-/** Fails unless the person is not allowed to open this. */
+/** Fails unless the person is turned away because it isn't theirs to open. Any other error is a broken test, not a pass. */
 export async function sealedFrom(open: () => Promise<unknown>) {
   let seen: unknown;
   try {
     seen = await open();
-  } catch {
+  } catch (e) {
+    assert.match(String((e as Error)?.message ?? e), /is not (authorized to decrypt|allowed for public decryption)/);
     return;
   }
   assert.fail(`someone opened a value they must not see: ${seen}`);

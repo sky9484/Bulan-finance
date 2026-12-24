@@ -5,8 +5,11 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "build": "hardhat build",
-    "test": "hardhat test"
+    "build": "hardhat build && node scripts/export.mjs",
+    "test": "hardhat test",
+    "deploy": "hardhat run scripts/deploy.ts",
+    "node": "hardhat node",
+    "local": "hardhat run scripts/local.ts --network localhost"
   },
   "dependencies": {
     "@fhevm/solidity": "^0.14.9",

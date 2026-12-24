@@ -75,7 +75,8 @@ abstract contract PrivateDesk is ZamaBscConfig, BatcherConfidential {
         return (batchState(batchId), info, info.firstOrderAt == 0 ? 0 : info.firstOrderAt + window);
     }
 
-    /// @notice Is `account`'s order in this batch? Everyone can see who took part. Nobody can see how much.
+    /// @notice Does `account` still have an order here? True until they collect it or take it back.
+    /// @dev    Everyone can see who took part. Nobody can see how much.
     function isIn(uint256 batchId, address account) external view returns (bool) {
         return _isIn[batchId][account];
     }
@@ -138,6 +139,11 @@ abstract contract PrivateDesk is ZamaBscConfig, BatcherConfidential {
         count = FHE.isInitialized(count) ? FHE.add(count, one) : one;
         FHE.allowThis(count);
         _realOrders[batchId] = count;
+    }
+
+    function _claim(uint256 batchId, address account) internal override returns (euint64) {
+        _isIn[batchId][account] = false;
+        return super._claim(batchId, account);
     }
 
     function _quit(uint256 batchId, address account) internal override returns (euint64 sent) {
