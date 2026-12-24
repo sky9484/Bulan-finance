@@ -148,7 +148,7 @@ export function useTx() {
           if (typeof s.call === "function") {
             if (s.wait !== "") moveFlow({ phase: "sealing", at: i, hash: undefined, message: s.wait });
             call = await s.call(last);
-            knowStep(i, doesWhat(address, call));
+            knowStep(i, doesWhat(address, call, sent + i));
           } else call = s.call;
           moveFlow({ phase: "checking", at: i, hash: undefined });
           const dryRun = async () => {

@@ -4,7 +4,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi } from "./abi";
 import { deployment } from "./deployment";
 import { answerAsk, type Exact, getAsk, getDoor, inApp, isAsking, setDoor, type Signer } from "./inapp";
-import { knowPool, knowSide, madeBy, nameOf, plainCall, plainTyped, type Typed, WORDS } from "./plainly";
+import { doesWhat, knowPool, knowSide, madeBy, nameOf, plainCall, plainTyped, type Typed, WORDS } from "./plainly";
 import { ACL, aclAbi, deskAbi, memoryAbi, sealedAbi } from "./sealed";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
@@ -22,7 +22,7 @@ const fund = deployment.funds[0], usdt = 10n ** 18n;
 const approveFund = (n = 100n * usdt, who: Address = fund.router) => encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [who, n] });
 
 /** The third and fourth contracts this wallet ever published, and the call that joins them. */
-const made = (n: number) => getContractAddress({ from: me.address, nonce: BigInt(n) }), join = (desk: Address) => encodeFunctionData({ abi: parseAbi(["function setExitDesk(address desk)"]), args: [desk] });
+const made = (n: number) => getContractAddress({ from: me.address, nonce: BigInt(n) }), setup = parseAbi(["function setExitDesk(address desk)"]), join = (desk: Address) => encodeFunctionData({ abi: setup, args: [desk] });
 
 describe("saying what a request does, from the request alone", () => {
   const say = (to: Address, data: Hex, value = 0n) => plainCall({ from: me.address, to, data, value });
@@ -87,6 +87,12 @@ describe("saying what a request does, from the request alone", () => {
     expect(joined(made(2), other.address, 5).warn).toMatch(/isn’t one you published/);
     expect(joined(other.address, made(3), 5)).toMatchObject({ action: "Something we can’t read", warn: expect.stringMatching(/isn’t on Bulan’s list/) });
     expect(joined(made(9), made(3), 5).action).toBe("Something we can’t read");
+  });
+  it("says so in the window before MetaMask too", () => {
+    const call = { address: made(2), abi: setup, functionName: "setExitDesk", args: [made(3)] };
+    expect(doesWhat(me.address, call, 5)).toMatchObject({ action: "Join two of your contracts", warn: undefined, known: false });
+    expect(doesWhat(me.address, { ...call, address: other.address }, 5)?.warn).toMatch(/isn’t on Bulan’s list/);
+    expect(doesWhat(me.address, call)?.warn).toMatch(/isn’t on Bulan’s list/);
   });
   it("keeps the first name it learned for a contract", () => {
     knowPool(deployment.stable, "Something else"); expect(nameOf(deployment.stable)).toBe("Test USDT");
