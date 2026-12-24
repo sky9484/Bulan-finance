@@ -34,7 +34,7 @@ export function StocksScreen() {
   const go = (query: string) => router.push(`/app/stocks${query}`, { scroll: false });
   return (
     <div className="gap">
-      <div className="ways" role="group" aria-label="Stocks">
+      <div className="ways" role="group" aria-label="Stocks" data-guide="stock-ways">
         <button type="button" aria-pressed={tab === "stocks"} onClick={() => go("")}>Stocks</button>
         <button type="button" aria-pressed={tab === "halal"} onClick={() => go("?tab=halal")}>Halal check</button>
       </div>
@@ -68,7 +68,7 @@ function Stocks({ open, onOpen }: { open: string | null; onOpen: (t: string | nu
     </>
   );
   return (
-    <section className="panel">
+    <section className="panel" data-guide="stock-list">
       <div className="sh"><h2>Pick a stock to open its chart</h2><span>{atlas.dataUpdatedAt ? `Read ${ago(atlas.dataUpdatedAt / 1000)}` : "Reading BNB Chain…"}</span></div>
       <table className="stack markets stocks">
         <thead><tr><th>Stock</th><th>On chain</th><th>Last trade</th><th>{source}</th><th>Today</th><th>Price check</th></tr></thead>

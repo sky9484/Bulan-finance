@@ -1,8 +1,8 @@
 import { parseFixed, type FixedResult } from "../fixed";
 import { parseFloating, type FloatingResult } from "../floating";
 import { keep } from "../keep";
-import { ownYields, parseMultiply, type MultiplyResult } from "../multiply";
-import { parsePools, type PoolsResult } from "../pools";
+import { inOrder, ownYields, parseMultiply, priced, swapLoss, unitsFor, type MultiplyResult, type Pair } from "../multiply";
+import { parseDepth, parsePools, type DepthResult, type PoolsResult } from "../pools";
 
 /** All lists are kept for ten minutes and shared by the pages and the assistant, so we stay well inside each source's free limit. */
 export const PENDLE = "https://api-v2.pendle.finance/core";
@@ -39,14 +39,60 @@ export const pancakePools = keep(async (): Promise<PoolsResult> => {
   return { status: "live", fetchedAt: new Date().toISOString(), pools };
 }, 600_000, 60_000);
 
+/** The list comes a thousand at a time. Half a list would put everyone's money in the wrong place, so it's all of it or nothing. */
+async function everyTick(url: string) {
+  const rows: unknown[] = [];
+  for (let after = "", i = 0; i < 12; i++) {
+    const page = (await getJson(url + (after && `?after=${encodeURIComponent(after)}`), 12_000)) as { rows?: unknown[]; hasNextPage?: boolean; endCursor?: string };
+    rows.push(...(page.rows ?? []));
+    if (!page.hasNextPage) return { rows };
+    if (!page.endCursor) break;
+    after = page.endCursor;
+  }
+  throw new Error("the list of price steps didn't end");
+}
+/** Where everyone's money sits in one pool. Only pools from the list above can be asked for, so nobody can use this to reach other addresses. */
+const maps = new Map<string, () => Promise<DepthResult>>();
+export async function poolDepth(id: string): Promise<DepthResult | null> {
+  const pool = (await pancakePools()).pools.find((p) => p.id === id);
+  if (!pool) return null;
+  if (!pool.map) return { status: "live", id, steps: [] };
+  let ask = maps.get(id);
+  if (!ask) {
+    const { kind } = pool.map;
+    ask = keep(async () => {
+      const now = (await pancakePools()).pools.find((p) => p.id === id) ?? pool;
+      return { status: "live" as const, id, steps: parseDepth(await everyTick(`https://explorer.pancakeswap.com/api/cached/pools/ticks/${kind}/bsc/${id}`), now) };
+    }, 600_000, 60_000);
+    maps.set(id, ask);
+  }
+  return ask();
+}
+
 const LISTA = "https://api.lista.org/api/moolah/borrow/markets?page=1&pageSize=100&chain=bsc&sort=liquidity&order=desc";
+/** Venus's own one-click contract on mainnet. It only stands in as the place a quote would be paid to. Nothing is ever sent. */
+const ONE_CLICK = "0x03F079E809185a669Ca188676D0ADb09cbAd6dC1";
+/** What it costs to turn $1,000 of each loan into the saved coin, from the swap service Venus's own app uses. Four at a time, and a missing answer stays missing. */
+async function withSwaps(pairs: Pair[], venus: unknown): Promise<Pair[]> {
+  const ways = [...new Set(pairs.map((p) => `${p.borrow}>${p.save}`))], lost = new Map<string, number | null>(), stop = Date.now() + 9_000;
+  const ask = async (way: string) => {
+    const [give, get] = way.split(">").map((s) => priced(venus, s));
+    if (!give || !get || Date.now() > stop) return;
+    const amount = unitsFor(give, 1000);
+    const q = new URLSearchParams({ chainId: "56", tokenInAddress: give.address, tokenOutAddress: get.address, slippagePercentage: "0.01", recipientAddress: ONE_CLICK, refundAddress: ONE_CLICK, deadlineTimestampSecs: String(Math.floor(Date.now() / 1000) + 1200), type: "exact-in", shouldTransferToReceiver: "true", exactAmountInMantissa: String(amount) });
+    lost.set(way, swapLoss(await getJson(`https://api.venus.io/find-swap?${q}`, 6_000).catch(() => null), amount, give, get));
+  };
+  await Promise.all([0, 1, 2, 3].map(async () => { for (let w = ways.shift(); w; w = ways.shift()) await ask(w); }));
+  return inOrder(pairs.map((p) => ({ ...p, swap: lost.get(`${p.borrow}>${p.save}`) ?? null })));
+}
 export const multiplyPairs = keep(async (): Promise<MultiplyResult> => {
-  const [venus, lista, l] = await Promise.all([
+  const [venus, lista, l, groups] = await Promise.all([
     getJson("https://api.venus.io/markets/core-pool?chainId=56&limit=100", 15_000).catch(() => null),
     getJson(LISTA, 15_000).catch(() => null),
     llama(),
+    getJson("https://api.venus.io/pools?chainId=56", 15_000).catch(() => null),
   ]);
-  const pairs = parseMultiply(venus, lista, l.own);
+  const pairs = parseMultiply(venus, lista, l.own, groups);
   if (!pairs.length) throw new Error("no pairs");
-  return { status: "live", fetchedAt: new Date().toISOString(), pairs, missing: [...(venus ? [] : ["Venus" as const]), ...(lista ? [] : ["Lista" as const])] };
+  return { status: "live", fetchedAt: new Date().toISOString(), pairs: await withSwaps(pairs, venus), missing: [...(venus ? [] : ["Venus" as const]), ...(lista ? [] : ["Lista" as const])] };
 }, 600_000, 60_000);

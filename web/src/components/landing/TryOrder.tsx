@@ -18,7 +18,8 @@ const cents = (t: string) => {
 };
 const fmt = (c: number) => `${Math.floor(c / 100).toLocaleString("en-US")}.${String(c % 100).padStart(2, "0")}`;
 
-export function TryOrder() {
+/** `onSealed` hears when an order is sealed, and when it is changed again. */
+export function TryOrder({ onSealed }: { onSealed?: (yes: boolean) => void }) {
   const [id, setId] = useState<string>("vault");
   const [amount, setAmount] = useState("1000");
   const [state, setState] = useState<"open" | "sealing" | "sealed">("open");
@@ -26,8 +27,8 @@ export function TryOrder() {
   const [side, setSide] = useState<"you" | "public">("you");
   const p = PICKS.find((x) => x.id === id)!;
   const c = cents(amount), ok = c >= 10_000;
-  const edit = (f: () => void) => { f(); setState("open"); };
-  const done = () => { setState("sealed"); setSide("public"); };
+  const edit = (f: () => void) => { f(); setState("open"); onSealed?.(false); };
+  const done = () => { setState("sealed"); setSide("public"); onSealed?.(true); };
   const seal = () => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
     setState("sealing");

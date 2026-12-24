@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { FromTo } from "@/components/FromTo";
 import { LiveMarkets } from "@/components/LiveMarkets";
 import { Iso } from "@/components/Marks";
 import { TxNote } from "@/components/TxNote";
@@ -12,7 +14,7 @@ import { fmtPct, parseAmount } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
 import { useTx, type Step } from "@/lib/useTx";
 import { useVenus } from "@/lib/useVenus";
-import { COMPTROLLER, comptrollerAbi, fromUsd, limitUsed, ONE, toUsd, VENUS, VENUS_ASSETS, VENUS_DECIMALS, type VenusAsset } from "@/lib/venus";
+import { COMPTROLLER, comptrollerAbi, fromUsd, limitUsed, LOOP_IDS, ONE, toUsd, VENUS, VENUS_ASSETS, VENUS_DECIMALS, type VenusAsset } from "@/lib/venus";
 
 /** We stop at 90% of Venus's limit. Past 100%, Venus can sell savings to repay the loan. */
 const CAP = 90n;
@@ -36,6 +38,7 @@ export function LendScreen() {
   const tx = useTx();
   const m = v.markets[asset];
   const loan = act === "borrow" || act === "repay";
+  const coins = LOOP_IDS.reduce((t, c) => { const worth = toUsd(v.coins[c].supplied, v.coins[c].price); return worth > 10n ** 16n ? t + worth : t; }, 0n);
 
   // Savings that back a loan can only leave as far as the limit allows.
   const free = !m.entered || v.debtUsd === 0n || m.factor === 0n ? m.supplied : fromUsd((v.availableUsd * ONE) / m.factor, m.price);
@@ -99,7 +102,7 @@ export function LendScreen() {
             </div>
             <p className="tags"><StatusTag s="Testnet" /><Tag>Conventional</Tag><Tag>On Venus, in public</Tag></p>
           </div></div>
-          <section className="panel">
+          <section className="panel" data-guide="lend-rates">
             <h2>Rates and what’s yours</h2>
             <table className="stack">
               <thead><tr><th>Coin</th><th>Saving pays</th><th>Borrowing costs</th><th>Saved</th><th>You owe</th></tr></thead>
@@ -113,12 +116,13 @@ export function LendScreen() {
                 </tr>
               ))}</tbody>
             </table>
+            {v.ready && coins > 0n && <p className="note">Saved also counts {usd(coins)} of {LOOP_IDS.filter((c) => v.coins[c].supplied > 0n).join(" and ")} from <Link href="/app/loop?side=conv">Multiply</Link>. It backs the same loans.</p>}
             <PriceNote markets={VENUS_ASSETS.map((a) => v.markets[a])} />
             <p className="note">Rates are variable, and are Venus’s real ones on BNB Chain mainnet. Testnet markets are full of free test tokens, so your test savings earn close to nothing.</p>
           </section>
           <InterestNote />
         </div>
-        <section className="panel gap s stay" data-form>
+        <section className="panel gap s stay" data-form data-guide="lend-form">
           <h2>{WORDS[act].title}</h2>
           <Choice label="What to do" value={act} onChange={(x) => change(() => { setAct(x); if (x === "repay" && v.markets[asset].debt === 0n) setAsset(VENUS_ASSETS.find((a) => v.markets[a].debt > 0n) ?? asset); })} options={ACTS} />
           <Choice label="Coin" value={asset} onChange={(x) => change(() => setAsset(x))} options={ASSET_OPTIONS} />
@@ -134,6 +138,7 @@ export function LendScreen() {
                 loan && ["Limit used after", after === null ? "—" : after > 100 ? "More than all of it" : `${Math.max(0, after).toFixed(1)}%`],
                 !loan && ["Take it out", "Any time, while Venus has cash"],
               ]} />
+              <FromTo to="lend" name="Venus" back={act === "out" || act === "borrow"} />
               {problem && <Msg kind="err">{problem}</Msg>}
               <button className="btn full" disabled={!v.ready || !amount || !!problem || tx.busy} onClick={go}><Icon name={loan ? "Borrow" : "Save"} />{tx.busy ? "Working…" : WORDS[act].button}</button>
             </>

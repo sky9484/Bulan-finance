@@ -7,7 +7,8 @@ import { answerAsk, type Exact, getAsk, getDoor, inApp, isAsking, setDoor, type 
 import { knowPool, knowSide, madeBy, nameOf, plainCall, plainTyped, type Typed, WORDS } from "./plainly";
 import { ACL, aclAbi, deskAbi, memoryAbi, sealedAbi } from "./sealed";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
-import { comptrollerAbi, testTokenAbi, VENUS, vTokenAbi } from "./venus";
+import { ONE_CLICK, oneClickAbi } from "./leverage";
+import { COMPTROLLER, comptrollerAbi, LOOP_COINS, testTokenAbi, VENUS, vTokenAbi } from "./venus";
 
 /** Someone who pays the network fee, or nobody. */
 const payer = vi.hoisted(() => ({ name: null as string | null, changesMind: false, got: [] as string[] }));
@@ -60,8 +61,23 @@ describe("saying what a request does, from the request alone", () => {
     expect(swap(me.address, other.address)).toMatch(/One of these coins/);
     expect(swap(other.address, other.address)).toMatch(/another wallet/);
   });
+  it("reads a loop: what goes in, what is lent, what is bought and what comes back", () => {
+    const loop = (functionName: string, args: unknown[]) => say(ONE_CLICK, encodeFunctionData({ abi: oneClickAbi, functionName, args } as never)), U = 10n ** 6n, btc = LOOP_COINS.BTC.vToken, usdc = VENUS.USDC.vToken;
+    expect(loop("enterLeverageFromBorrow", [btc, usdc, 100n * U, 150n * U, 11n * 10n ** 13n, "0x1234"])).toEqual({ action: "Open a loop", place: "Venus one-click", lines: [["You put in", "100 USDC"], ["Venus lends you", "150 USDC"], ["It buys and saves at least", "0.00011 BTC"]], warn: undefined });
+    expect(loop("exitLeverage", [btc, 10n ** 14n, usdc, 150n * U, 200n * U, "0x1234"]).lines).toEqual([["It sells", "0.0001 BTC"], ["For at least", "200 USDC"], ["It repays up to", "150 USDC"], ["What’s left", "Comes to your wallet"]]);
+    expect(loop("enterSingleAssetLeverage", [usdc, 100n * U, 50n * U]).lines).toEqual([["You put in", "100 USDC"], ["Venus lends you", "50 USDC"], ["It saves", "150 USDC"]]);
+    expect(loop("exitSingleAssetLeverage", [usdc, 50n * U]).warn).toBeUndefined();
+    expect(loop("enterLeverageFromBorrow", [other.address, usdc, U, U, 1n, "0x"]).warn).toMatch(/One of these coins/);
+  });
+  it("warns when a permission to borrow in your name goes to anyone but Venus's own contract", () => {
+    const may = (who: Address, yes: boolean) => say(COMPTROLLER, encodeFunctionData({ abi: comptrollerAbi, functionName: "updateDelegate", args: [who, yes] }));
+    expect(may(ONE_CLICK, true)).toMatchObject({ action: "Let a contract act for you", warn: undefined });
+    expect(may(ONE_CLICK, true).lines[0]).toEqual(["Contract", "Venus one-click"]);
+    expect(may(other.address, true).warn).toMatch(/borrow in your name/); expect(may(other.address, true).lines[0]).toEqual(["Contract", other.address]);
+    expect(may(other.address, false)).toMatchObject({ action: "Take back a permission", warn: undefined });
+  });
   it("has words for everything our contracts can do", () => {
-    const all = [erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi, aclAbi, deskAbi, memoryAbi, sealedAbi, pancakeAbi, comptrollerAbi, testTokenAbi, vTokenAbi].flatMap((abi) => [...abi] as { type: string; name?: string; stateMutability?: string }[]);
+    const all = [erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi, aclAbi, deskAbi, memoryAbi, sealedAbi, pancakeAbi, comptrollerAbi, oneClickAbi, testTokenAbi, vTokenAbi].flatMap((abi) => [...abi] as { type: string; name?: string; stateMutability?: string }[]);
     const acts = all.filter((x) => x.type === "function" && !["view", "pure"].includes(x.stateMutability!)).map((x) => x.name!);
     expect(acts.length).toBeGreaterThan(30); expect(acts.filter((n) => !WORDS[n])).toEqual([]);
   });

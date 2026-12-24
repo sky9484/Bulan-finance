@@ -8,6 +8,7 @@ import { useDoor, useInside } from "@/lib/useDoor";
 import { METAMASK_RDNS } from "@/lib/wagmi";
 import { explorer } from "@/lib/deployment";
 import { shortAddr } from "@/lib/format";
+import { look, onAskSignIn } from "@/lib/look";
 import { useMounted } from "@/lib/useMounted";
 import { BackUp } from "./door/BackUp";
 import { useComingBack } from "./door/Door";
@@ -16,7 +17,7 @@ import { Icon } from "./icons";
 import { Msg } from "./ui";
 
 /** One button for both ways in: Google or an email, or your own MetaMask. Signed in, it shows your wallet. */
-export function WalletButton({ big = false }: { big?: boolean }) {
+export function WalletButton({ big = false, main = false }: { big?: boolean; /** The one in the top bar. It opens when any other part of the app asks someone to sign in. */ main?: boolean }) {
   const { address, isConnected } = useAccount(), inside = useInside();
   const { connectors, connect, isPending, error, reset, variables } = useConnect();
   const { disconnect } = useDisconnect();
@@ -28,6 +29,8 @@ export function WalletButton({ big = false }: { big?: boolean }) {
   const metamask = connectors.find((c) => c.id === METAMASK_RDNS);
   const connected = mounted && isConnected && address, theirs = (variables?.connector as { id?: string } | undefined)?.id === METAMASK_RDNS;
   const done = useCallback(() => setOpen(false), []);
+  useEffect(() => (main ? onAskSignIn(() => { reset(); setOpen(true); }) : undefined), [main, reset]);
+  useEffect(() => { if (main && isConnected) look(false); }, [main, isConnected]);
 
   useEffect(() => {
     if (!open) return;
@@ -44,7 +47,7 @@ export function WalletButton({ big = false }: { big?: boolean }) {
 
   return (
     <>
-      <button ref={opener} className={connected ? "wal" : `btn${big ? " full" : " sm"}${back ? " line" : ""}`} disabled={back && !connected} onClick={() => { reset(); setOpen(true); }}>
+      <button ref={opener} data-guide={main ? "door-top" : undefined} className={connected ? "wal" : `btn${big ? " full" : " sm"}${back ? " line" : ""}`} disabled={back && !connected} onClick={() => { reset(); setOpen(true); }}>
         <Icon name="Wallet" />{connected ? shortAddr(address) : back ? "Opening…" : "Sign in"}
       </button>
       {open && mounted && createPortal(

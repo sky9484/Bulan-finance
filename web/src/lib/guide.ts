@@ -1,0 +1,148 @@
+import { SCREENS } from "./nav";
+
+/** One thing to look at. `at` finds it on the page. `maybe` is for things not everyone has, like an open position. */
+export type Stop = { at: string; title: string; text: string; maybe?: boolean };
+/** A lesson belongs to one screen. The assistant and sign-in ones can be anywhere, so they have no address. */
+export type Lesson = { id: string; href?: string; name: string; basic?: boolean; stops: Stop[] };
+
+const G = (x: string) => `[data-guide="${x}"]`;
+const on = (href: string, basic: boolean, ...stops: [at: string, title: string, text: string, maybe?: true][]): Lesson => ({
+  id: href === "/app" ? "portfolio" : href.split("/").at(-1)!, href, basic, name: SCREENS.find((s) => s.href === href)!.label,
+  stops: stops.map(([at, title, text, maybe]) => ({ at, title, text, ...(maybe && { maybe }) })),
+});
+
+export const DOOR: Lesson = { id: "door", name: "Your account", stops: [{ at: `${G("door")}|${G("door-top")}`, title: "First, open your account", text: "Use Google, an email or MetaMask. The wallet is yours either way. You can also look around first." }] };
+
+/** The first six are the tour. The rest wait until someone asks. */
+export const LESSONS: Lesson[] = [
+  on("/app", true,
+    [G("total"), "Your total", "Everything you own, less what you owe, in dollars."],
+    [G("quick"), "Shortcuts", "What people do most. One press and you’re there."],
+    [G("held"), "What you hold", "Each line is one thing you own. Press its name to open it."]),
+  on("/app/add", true,
+    [G("address"), "This is your address", "Send BNB testnet coins here from anywhere. Copy it, never type it."],
+    [G("get"), "Free test coins", "Press a button, then approve. Start with tUSDT. It buys funds and fills the vault."],
+    [G("chains"), "Coming from another chain?", "See what your Solana or Ethereum coins would become. Real deposits open on mainnet."],
+    [G("send"), "Sending money out", "What you hold is always in your own wallet. Send it to an exchange or a friend from here."]),
+  on("/app/activity", true,
+    [G("history"), "Every move you make", "What you bought, put in and took out. Each line links to the public record."]),
+  on("/app/tools", true,
+    [G("calc"), "Try an amount", "Type one and see what a year of saving could earn at today’s rate."]),
+  on("/app/vault", true,
+    [G("vault-way"), "Put in, or take out", "Choose one here. It starts on Put in."],
+    [`.field:has(#vault-amt)`, "Type how much", "Max fills in all you have."],
+    [G("vault-go"), "Then press this", "First you see each step in plain words. Nothing moves until you approve."],
+    [G("vault-mine"), "Then watch it here", "This is your money in the vault. To get it back, choose Take out. It goes straight to your wallet."]),
+  on("/app/pools", true,
+    [G("pool-try"), "Start with this one", "BNB and USDT, with free test coins. The list below it shows real pools on mainnet."],
+    [`.rng`, "Choose your prices", "Drag either handle. You earn a fee on trades while the price is between them."],
+    [`.field:has(#lp-bnb), .field:has(#lp-usdt)`, "Type one amount", "We work out the other, so both coins go in together."],
+    [G("pool-go"), "Then press this", "Your place in the pool goes to your own wallet. Collect fees or take it all out from this page."],
+    [G("pool-mine"), "Your positions", "Each one says if it’s earning. Take it all out whenever you like.", true]),
+  on("/app/yield", false,
+    [G("yield-ways"), "Lock a rate, or let it float", "Fixed stays the same until a date. Floating changes every day."],
+    [`.yieldgrid > .panel`, "What dollars earn today", "Real rates from many apps. Press a line to see what it would pay you."]),
+  on("/app/lend", false,
+    [G("lend-rates"), "What each coin pays", "Save and you earn the first rate. Borrow and you pay the second."],
+    [G("lend-form"), "Save before you borrow", "What you save backs your loan. Stay well under the limit, or Venus can sell it."]),
+  on("/app/loop", false,
+    [G("loop-try"), "One click, for real", "BTC, SOL or BNB, with free test coins. The list below it shows real rates on mainnet."],
+    [`.field:has(#times), .field:has(#pairx)`, "How many times your money", "More times means bigger gains and bigger losses."],
+    [`.field:has(#ifmove)`, "See it before you do it", "Slide the price. In the red part, the lender has already sold your coin.", true],
+    [G("loop-mine"), "Your loop", "It shows the price where Venus sells. Close it from here in one press.", true]),
+  on("/app/swap", false,
+    [G("swap-form"), "Change one coin for another", "Pick two coins and type an amount. You see the least you can get before you approve."]),
+  on("/app/markets", false,
+    [G("funds"), "Each certificate is a fund", "Press one to see its price, its rules and how to buy units."],
+    [G("fits"), "Not sure which?", "This table puts them side by side: what you earn from, and how fast you can leave."]),
+  on("/app/stocks", false,
+    [G("stock-list"), "Pick a stock", "Its chart opens. You can draw on it, and your lines stay on this device.", true],
+    [G("stock-ways"), "Halal check", "The second tab shows each coin’s official Shariah status, with the meeting and date."]),
+  on("/app/sealed", false,
+    [`main .cert, main .panel`, "Money only you can count", "Seal USDT or fund units, and nobody else can read the amount. Who you send to, and when, still shows."]),
+  on("/app/certificates", false,
+    [`main .cert, main .panel`, "Prove it without showing it", "Pick a person and a figure. They learn yes or no, never your balance."]),
+  on("/app/access", false,
+    [`main .cert, main .panel`, "Let one person read", "Your accountant, say, until a date you choose. They can read, never move anything."]),
+  { id: "ask", name: "The assistant", stops: [
+    { at: G("ask"), title: "Ask anything", text: "It answers in plain words and can fill in a form for you. You still approve every move." },
+    { at: G("search"), title: "Or find it fast", text: "Type a screen, a fund, a stock or a question." }] },
+  on("/app/settings", false,
+    [G("look"), "Make it yours", "Dark mode, a smaller menu, less movement. All of it stays on this device."],
+    [G("safety"), "Stay safe", "Keep “Check before you sign” on. It shows each step in plain words first."]),
+];
+export const BASICS = LESSONS.filter((l) => l.basic).map((l) => l.id);
+export const lessonBy = (id: string): Lesson | undefined => (id === DOOR.id ? DOOR : LESSONS.find((l) => l.id === id));
+/** The lesson for the screen you're on, if it has one. */
+export const lessonAt = (href: string) => LESSONS.find((l) => l.href === href);
+
+/** Where someone is in the guide. A stop of -1 means they're still on the way to the screen. `to` is a page we're opening for them. */
+export type Tour = { ids: string[]; at: number; stop: number; to?: string };
+const arrive = (ids: string[], at: number, here: string): Tour => { const href = lessonBy(ids[at])!.href; return { ids, at, stop: !href || href === here ? 0 : -1 }; };
+export const begin = (ids: string[], here: string): Tour => arrive(ids, 0, here);
+/** `there` says whether something is on the page right now. */
+export function next(t: Tour, here: string, there: (at: string) => boolean): Tour | null {
+  const { stops } = lessonBy(t.ids[t.at])!;
+  for (let i = t.stop + 1; i < stops.length; i++) if (!stops[i].maybe || there(stops[i].at)) return { ids: t.ids, at: t.at, stop: i };
+  return t.at + 1 < t.ids.length ? arrive(t.ids, t.at + 1, here) : null;
+}
+export function back(t: Tour, here: string, there: (at: string) => boolean): Tour | null {
+  const { stops } = lessonBy(t.ids[t.at])!;
+  for (let i = t.stop - 1; i >= 0; i--) if (!stops[i].maybe || there(stops[i].at)) return { ids: t.ids, at: t.at, stop: i };
+  if (t.at === 0) return null;
+  const before = lessonBy(t.ids[t.at - 1])!, last = before.stops.findLastIndex((s) => !s.maybe);
+  return { ids: t.ids, at: t.at - 1, stop: last, ...(before.href && before.href !== here && { to: before.href }) };
+}
+/** Pressing the real thing changes the page. This keeps the guide in step with wherever they are now. */
+export function follow(t: Tour, here: string): Tour {
+  const { href } = lessonBy(t.ids[t.at])!;
+  if (t.to) return t.to === here ? { ids: t.ids, at: t.at, stop: t.stop } : t;
+  if (!href) return t;
+  if (t.stop < 0) return href === here ? { ...t, stop: 0 } : t;
+  return href === here ? t : { ...t, stop: -1 };
+}
+/** What was saved, or null if it no longer makes sense. */
+export function cleanTour(x: unknown): Tour | null {
+  const t = x as Tour | null;
+  if (!t || !Array.isArray(t.ids) || !t.ids.length || !t.ids.every((i) => lessonBy(i))) return null;
+  const l = lessonBy(t.ids[t.at]);
+  return l && Number.isInteger(t.stop) && t.stop >= -1 && t.stop < l.stops.length ? { ids: t.ids, at: t.at, stop: t.stop, ...(typeof t.to === "string" && { to: t.to }) } : null;
+}
+
+export type Box = { left: number; top: number; width: number; height: number };
+export type Spot = { left: number; top: number; side: "right" | "left" | "below" | "above" | "over"; /** How far along that side the little arrow sits. */ tip: number };
+const GAP = 18, EDGE = 12, HEAD = 76;
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+/** The window. `head` is where the bar along the top ends, because it covers whatever scrolls under it. On a phone that bar is two rows high. */
+export type View = { width: number; height: number; head?: number };
+/** Puts the card beside what it's talking about, never on top of it if there's any room. */
+export function placeCard(hole: Box | null, card: { width: number; height: number }, view: View): Spot {
+  const narrow = view.width < 700, maxLeft = Math.max(EDGE, view.width - card.width - EDGE), maxTop = Math.max(EDGE, view.height - card.height - EDGE);
+  if (!hole) return { left: clamp((view.width - card.width) / 2, EDGE, maxLeft), top: narrow ? maxTop : clamp((view.height - card.height) / 2, EDGE, maxTop), side: "over", tip: 0 };
+  const right = hole.left + hole.width, bottom = hole.top + hole.height, midX = hole.left + hole.width / 2, midY = hole.top + hole.height / 2;
+  const fits = { right: right + GAP + card.width <= view.width - EDGE, left: hole.left - GAP - card.width >= EDGE, below: bottom + GAP + card.height <= view.height - EDGE, above: hole.top - GAP - card.height >= EDGE };
+  // On a phone the card is a sheet: at the bottom, or above whatever is lit down there.
+  if (narrow) {
+    const left = clamp((view.width - card.width) / 2, EDGE, maxLeft), tip = clamp(midX - left, 28, card.width - 28);
+    if (fits.below) return { left, top: maxTop, side: "below", tip };
+    if (fits.above) return { left, top: hole.top - GAP - card.height, side: "above", tip };
+    return { left, top: maxTop, side: "over", tip };
+  }
+  const top = clamp(midY - card.height / 2, Math.max(HEAD, view.head ?? 0), maxTop), left = clamp(midX - card.width / 2, EDGE, maxLeft);
+  if (fits.right) return { left: right + GAP, top, side: "right", tip: clamp(midY - top, 28, card.height - 28) };
+  if (fits.left) return { left: hole.left - GAP - card.width, top, side: "left", tip: clamp(midY - top, 28, card.height - 28) };
+  if (fits.below) return { left, top: bottom + GAP, side: "below", tip: clamp(midX - left, 28, card.width - 28) };
+  if (fits.above) return { left, top: hole.top - GAP - card.height, side: "above", tip: clamp(midX - left, 28, card.width - 28) };
+  return { left: maxLeft, top: maxTop, side: "over", tip: 0 };
+}
+/** The part of a thing you can see, with a little air around it. Null when it's off the screen. */
+export function lit(r: Box, view: View, air = 8): Box | null {
+  const left = Math.max(5, r.left - air), top = Math.max((view.head ?? 0) + 5, r.top - air), right = Math.min(view.width - 5, r.left + r.width + air), bottom = Math.min(view.height - 5, r.top + r.height + air);
+  return right - left > 12 && bottom - top > 12 ? { left, top, width: right - left, height: bottom - top } : null;
+}
+/** How far to scroll so that the thing and the card both fit. A wide thing goes to the top, because the card has to go under it. */
+export function scrollFor(r: Box, card: { width: number; height: number }, view: View): number {
+  const narrow = view.width < 700, top = (view.head ?? HEAD) + 14, room = view.height - top - (narrow ? card.height + 40 : 24), need = card.width + GAP + EDGE;
+  const beside = !narrow && (r.left > need || view.width - r.left - r.width > need);
+  return r.top - (beside && r.height < room ? top + (room - r.height) / 2 : top);
+}

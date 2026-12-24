@@ -1,10 +1,12 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Art } from "@/lib/art";
 
 /** Inlines one of our own drawings. The markup comes only from lib/art.ts, never from data. */
-export const Drawing = ({ svg, className = "", style }: { svg: string; className?: string; style?: CSSProperties }) => (
-  <span className={`art ${className}`} style={style} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: svg }} />
-);
+/** React writes the markup again whenever it gets a new object, which would restart a drawing's motion. So the object is kept. */
+export function Drawing({ svg, className = "", style }: { svg: string; className?: string; style?: CSSProperties }) {
+  const html = useMemo(() => ({ __html: svg }), [svg]);
+  return <span className={`art ${className}`} style={style} suppressHydrationWarning dangerouslySetInnerHTML={html} />;
+}
 /** The moon in the corner of the dark cards. */
 export const Moonlight = () => <Drawing className="block moonlight" svg={Art.glow()} />;
 

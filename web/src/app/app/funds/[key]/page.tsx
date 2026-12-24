@@ -10,6 +10,7 @@ import { FaucetButton } from "@/components/FaucetButton";
 import { Questions } from "@/components/Questions";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
+import { FromTo } from "@/components/FromTo";
 import { Iso } from "@/components/Marks";
 import { Figure } from "@/components/private/parts";
 import { PrivateOrder } from "@/components/private/PrivateOrder";
@@ -25,6 +26,7 @@ import { FUND_INFO } from "@/lib/explain";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF } from "@/lib/products";
 import { toPlain, toSealed } from "@/lib/sealed";
+import { useWho } from "@/lib/look";
 import { useFunds } from "@/lib/useFunds";
 import { useSealed } from "@/lib/useSealed";
 import { useTx, type Step } from "@/lib/useTx";
@@ -36,7 +38,7 @@ const plain18 = (v: bigint) => fmtAmount(v, 18, 18).replace(/,/g, "").replace(/\
 export default function FundPage() {
   const { key } = useParams<{ key: string }>();
   const fund = fundByKey(key);
-  const { address } = useAccount();
+  const { address } = useAccount(), reader = useWho();
   const client = usePublicClient({ chainId: CHAIN.id });
   const qc = useQueryClient();
   const { funds, isError, refetch } = useFunds();
@@ -50,13 +52,13 @@ export default function FundPage() {
 
   const reads = useReadContracts({
     contracts: [
-      { address: deployment.registry, abi: registryAbi, functionName: "isEligible", args: [address ?? ZERO] },
+      { address: deployment.registry, abi: registryAbi, functionName: "isEligible", args: [reader ?? ZERO] },
       { address: deployment.registry, abi: registryAbi, functionName: "selfCertifyEnabled" },
-      { address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [address ?? ZERO] },
-      { address: deployment.stable, abi: erc20Abi, functionName: "allowance", args: [address ?? ZERO, fund?.router ?? ZERO] },
+      { address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [reader ?? ZERO] },
+      { address: deployment.stable, abi: erc20Abi, functionName: "allowance", args: [reader ?? ZERO, fund?.router ?? ZERO] },
       { address: fund?.share ?? ZERO, abi: erc20Abi, functionName: "totalSupply" },
     ],
-    query: { enabled: isDeployed && !!fund && !!address, refetchInterval: 20_000 },
+    query: { enabled: isDeployed && !!fund && !!reader, refetchInterval: 20_000 },
   });
   const [eligible, selfCert, wallet, allowance, supply] = (reads.data ?? []).map((r) => r.result) as [boolean?, boolean?, bigint?, bigint?, bigint?];
 
@@ -146,7 +148,6 @@ export default function FundPage() {
                   ["At least", units ? fmtAmount(withSlippage(units), 18, 4) : "—"],
                   ["Unit price", price ? fmtAmount(price, 18, 4) : "—"],
                   [`Fee${s?.feeBps !== undefined ? `, ${(s.feeBps / 100).toFixed(2)}%` : ""}`, fee !== undefined ? `${fmtAmount(fee, 18, 4)} USDT` : "—"],
-                  ["Goes to", "The fund’s trustee"],
                 ]} />
               ) : (
                 <Kv rows={[
@@ -155,6 +156,7 @@ export default function FundPage() {
                   ["Until then", "Your units are locked. You can cancel"],
                 ]} />
               )}
+              <FromTo to={meta.emblem} name="The trustee" back={mode === "out"} />
               {problem && <Msg kind="err">{problem}</Msg>}
               {mode === "buy"
                 ? <button className="btn full" disabled={!amount || !!problem || !units || tx.busy} onClick={buy}>{tx.busy ? "Working…" : "Buy units"}</button>

@@ -1,7 +1,10 @@
+import { memo } from "react";
 import { Art, type IsoName } from "@/lib/art";
 
 /** Isometric icons: one drawing per product and screen, used small in the menu and large on cards. */
-export const Iso = ({ name, size = 48 }: { name: IsoName; size?: number }) => <span className="iso" aria-hidden="true" style={{ width: size, height: size }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: Art.iso[name]() }} />;
+export const Iso = memo(function Iso({ name, size = 48 }: { name: IsoName; size?: number }) {
+  return <span className="iso" aria-hidden="true" style={{ width: size, height: size }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: Art.iso[name]() }} />;
+});
 
 /**
  * Logos of the technology we use, exactly as their owners publish them: no recolouring, stretching or effects.

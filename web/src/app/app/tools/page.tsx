@@ -13,7 +13,7 @@ export default function ToolsPage() {
   return (
     <div className="gap">
       <div className="g2">
-        <section className="panel gap s">
+        <section className="panel gap s" data-guide="calc">
           <h2>Savings calculator</h2>
           <AmountField id="calc" label="Amount" unit="USD" value={input} onChange={setInput} />
           <Kv rows={VENUS_ASSETS.map((a): [string, React.ReactNode] => [`${a} at ${rates.data ? fmtPct(rates.data[a].supply) : "today’s rate"}`, rates.data ? year(rates.data[a].supply) : rates.isError ? "unavailable" : <Skel key={a} />])} />

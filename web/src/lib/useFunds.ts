@@ -1,7 +1,8 @@
 "use client";
-import { useAccount, useReadContracts } from "wagmi";
+import { useReadContracts } from "wagmi";
 import { deployment, isDeployed } from "./deployment";
 import { erc20Abi, oracleAbi, routerAbi } from "./abi";
+import { useWho } from "./look";
 
 export type FundState = {
   key: string;
@@ -15,7 +16,7 @@ export type FundState = {
 
 /** One multicall for every fund's NAV, NAV age, fee and the user's units. */
 export function useFunds() {
-  const { address } = useAccount();
+  const address = useWho();
   const calls = deployment.funds.flatMap((f) => [
     { address: f.oracle, abi: oracleAbi, functionName: "nav" } as const,
     { address: f.oracle, abi: oracleAbi, functionName: "asOf" } as const,

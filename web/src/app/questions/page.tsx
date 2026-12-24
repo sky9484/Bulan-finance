@@ -18,7 +18,7 @@ const JOBS: [IconName, string, string][] = [
   ["Tools", SHORT, "Writes the software. Holds nothing."],
 ];
 const GROUPS: [string, string[]][] = [
-  ["Start here", ["real-money", "today", "everyone", "why", "wallets", "signin", "chains", "name"]],
+  ["Start here", ["real-money", "today", "path", "everyone", "why", "wallets", "signin", "chains", "name"]],
   ["Funds and vault", ["funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
   ["Rates", ["fixed", "rates"]],
   ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "assistant", "memory", "risk"]],

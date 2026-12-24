@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parsePools, position } from "./pools";
+import { parseDepth, parsePools, type Pool } from "./pools";
+import { liquidityAt, moneyBetween, priceAt } from "./range";
 
 const USDT = "0x55d398326f99059fF775485246999027B3197955", USDC = "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", WBNB = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", SLIS = "0xB0b84D294e0C75A6abe60171b70edEb2EFd14A1B", LIS = "0x0782b6d8c4551B9760e74c0545a9bCD90bdc41E5";
 const id = (n: number) => `0x${String(n).padStart(40, "0")}`;
@@ -9,7 +10,7 @@ describe("PancakeSwap pools", () => {
   it("reads a pool and turns its fee and rate into percent", () => {
     const [p] = parsePools([{ rows: [row(1, USDT, USDC)] }]);
     expect(p.fees).toBeCloseTo(0.23754, 10);
-    expect({ ...p, fees: 0 }).toEqual({ id: id(1), name: "USDT/USDC", a: "USDT", b: "USDC", shape: "range", same: true, tier: 0.05, fees: 0, volume: 702230, money: 35607035.6, url: `https://pancakeswap.finance/liquidity/pool/bsc/${id(1)}` });
+    expect({ ...p, fees: 0 }).toEqual({ id: id(1), name: "USDT/USDC", a: "USDT", b: "USDC", shape: "range", same: true, tier: 0.05, fees: 0, volume: 702230, money: 35607035.6, url: `https://pancakeswap.finance/liquidity/pool/bsc/${id(1)}`, price: null, usd: 1, map: null });
   });
   it("names the coin that moves first, and knows which pairs share a value", () => {
     const p = parsePools([{ rows: [row(1, USDT, WBNB), row(2, WBNB, SLIS), row(3, SLIS, USDT)] }]);
@@ -30,30 +31,30 @@ describe("PancakeSwap pools", () => {
   });
 });
 
-describe("a position in a pool", () => {
-  it("starts worth what you put in", () => {
-    for (const r of [0.1, 5, 50]) {
-      const p = position(1000, r, 0);
-      expect(p.worth).toBeCloseTo(1000, 8);
-      expect(p.held).toBeCloseTo(1000, 8);
-      expect(p.inRange).toBe(true);
-    }
+describe("prices and price steps", () => {
+  const coin = (x: string) => ({ id: x, symbol: "?", decimals: 18 }), o = { token0: coin(USDT), token1: coin(WBNB), token0Price: "453.88", token1Price: "0.0022032", tvlToken0: "2641203", tvlToken1: "11142.87", tvlUSD: "7698637" };
+  const [bnb] = parsePools([{ rows: [row(1, USDT, WBNB, o)] }]);
+  it("prices the first coin in the second, whichever way round PancakeSwap keeps them", () => {
+    expect(bnb).toMatchObject({ name: "BNB/USDT", price: 453.88, usd: 1, map: { kind: "v3", turned: true, power: 18, shift: 0 } });
+    const [slis] = parsePools([{ rows: [row(2, WBNB, SLIS, { token0: coin(WBNB), token1: coin(SLIS), token0Price: "1.05", token1Price: "0.95238", tvlToken0: "1000", tvlToken1: "2000", tvlUSD: "1410000" })] }]);
+    expect(slis).toMatchObject({ name: "slisBNB/BNB", price: 1.05 });
+    expect(slis.usd).toBeCloseTo(1_410_000 / (1000 + 2000 * 1.05), 6);
   });
-  it("never beats holding the two coins, before fees", () => {
-    for (const r of [5, 20, 50]) for (const m of [-60, -20, -5, 5, 20, 60]) expect(position(1000, r, m).worth).toBeLessThan(position(1000, r, m).held);
+  it("says nothing about a price it wasn't given", () => {
+    expect(parsePools([{ rows: [row(1, USDT, WBNB, { token0Price: "0" })] }])[0]).toMatchObject({ price: null, map: null });
   });
-  it("matches the known result for a very wide range", () => {
-    // Full range: 2√p / (1 + p). For a price that doubles, that's 5.72% behind holding.
-    const p = position(1000, 1e14, 100);
-    expect(p.worth / p.held).toBeCloseTo((2 * Math.SQRT2) / 3, 4);
+  it("turns PancakeSwap's steps round, so they rise with the price on screen", () => {
+    // One token1 is a BNB, so a higher tick is a lower BNB price.
+    const t = Math.round(Math.log(1 / 453.88) / Math.log(1.0001)), body = { rows: [{ tickIdx: t + 1000, liquidityNet: "-4000000000000000000" }, { tickIdx: t - 1000, liquidityNet: "4000000000000000000" }, { tickIdx: t - 3000, liquidityNet: "0" }] };
+    const s = parseDepth(body, bnb);
+    expect(s.map((x) => x.p)).toEqual([...s.map((x) => x.p)].sort((a, b) => a - b));
+    expect(liquidityAt(s, 453.88)).toBe(4);
+    expect(s[0].p).toBeCloseTo(1 / priceAt(t + 1000), 4);
+    expect(liquidityAt(s, 453.88 * 1.2)).toBe(0);
+    expect(moneyBetween(s, 0, 1e9, 453.88)).toBeGreaterThan(0);
   });
-  it("ends up all in the weaker coin outside the range", () => {
-    const down = position(1000, 5, -20), up = position(1000, 5, 20);
-    expect([down.inRange, down.left, up.inRange, up.left]).toEqual([false, "a", false, "b"]);
-    expect(position(1000, 5, 60).worth).toBeCloseTo(up.worth, 8); // all dollars now, so a higher price adds nothing
-    expect(position(1000, 5, -60).worth).toBeCloseTo(down.worth / 2, 6); // all the falling coin, so it halves with it
-  });
-  it("loses more in a tighter range", () => {
-    expect(position(1000, 5, -20).worth).toBeLessThan(position(1000, 20, -20).worth);
+  it("gives nothing for a broken or empty list, and for pools without steps", () => {
+    for (const bad of [null, {}, { rows: [] }, { rows: [{ tickIdx: 9e9, liquidityNet: "1" }] }, { rows: [{ tickIdx: "x", liquidityNet: "1" }] }]) expect(parseDepth(bad, bnb)).toEqual([]);
+    expect(parseDepth({ rows: [{ tickIdx: 0, liquidityNet: "1" }] }, { ...bnb, map: null } as Pool)).toEqual([]);
   });
 });

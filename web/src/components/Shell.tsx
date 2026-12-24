@@ -2,10 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
-import { useAccountEffect } from "wagmi";
+import { useAccount, useAccountEffect } from "wagmi";
 import { BRAND, SHORT } from "@/lib/brand";
 import { isDeployed } from "@/lib/deployment";
 import { say, setSplash } from "@/lib/flow";
+import { lessonAt } from "@/lib/guide";
+import { openGuides, startGuide } from "@/lib/guideStore";
+import { useLooking } from "@/lib/look";
 import { knowSide } from "@/lib/plainly";
 import { activeHref, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
@@ -15,6 +18,7 @@ import { Ask, AskButton } from "./Ask";
 import { DisclaimerGate } from "./DisclaimerGate";
 import { Door } from "./door/Door";
 import { FlowWindow, Notes, SplashScreen } from "./Flow";
+import { Guide } from "./Guide";
 import { Icon } from "./icons";
 import { Mark, Wordmark } from "./Logo";
 import { Iso } from "./Marks";
@@ -35,6 +39,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const small = usePrefs().menu === "small";
   const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), status = statusNow(screen, sealedSide);
+  const lesson = lessonAt(here), { status: wallet } = useAccount(), looking = useLooking();
   const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
   // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
   useEffect(() => knowSide(sealedSide), [sealedSide]);
@@ -58,7 +63,10 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </div>
         ))}
-        <Link href="/" className="homelink" title="Front page"><Icon name="Back" /><span className="itxt">Front page</span></Link>
+        <div className="sidefoot">
+          <Link href="/" className="homelink" title="Front page"><Icon name="Back" /><span className="itxt">Front page</span></Link>
+          <button type="button" className="homelink it" title="Guides" onClick={() => openGuides()}><Icon name="Cursor" /><span className="itxt">Guides</span></button>
+        </div>
       </nav>
       <div className="page">
         <header className="top">
@@ -66,12 +74,12 @@ export function Shell({ children }: { children: ReactNode }) {
           <h1>{screen.label}</h1>
           <Search />
           <AskButton />
-          <WalletButton />
+          <WalletButton main />
           <ThemeButton />
           <Link href={SETTINGS.href} className="topic" aria-label="Settings" title="Settings" aria-current={here === SETTINGS.href ? "page" : undefined}><Icon name="Settings" /></Link>
         </header>
         <main className="mainp">
-          <div className="intro"><p>{screen.what}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
+          <div className="intro"><p>{screen.what}{lesson && <> <button type="button" className="textbtn showme" onClick={() => startGuide([lesson.id], here, wallet !== "connected" && !looking && here !== SETTINGS.href)}>Show me how</button></>}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
           {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
           <NetworkGuard />
           {here === SETTINGS.href ? children : <WalletGate screen={screen}>{children}</WalletGate>}
@@ -89,7 +97,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Door />
       <Notes />
       <SplashScreen />
-      <DisclaimerGate />
+      <DisclaimerGate><Guide /></DisclaimerGate>
     </div>
   );
 }

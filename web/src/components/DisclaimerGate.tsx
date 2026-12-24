@@ -1,24 +1,24 @@
 "use client";
 import { SHORT } from "@/lib/brand";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 
 const KEY = "bulan.disclaimer.v1";
 
-/** First-visit gate, versioned so a change in wording asks everyone again. */
-export function DisclaimerGate() {
-  const [open, setOpen] = useState(false);
+/** First-visit gate, versioned so a change in wording asks everyone again. What's inside it waits until then. */
+export function DisclaimerGate({ children }: { children?: ReactNode }) {
+  const [open, setOpen] = useState<boolean | null>(null);
   const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(KEY) !== "accepted") setOpen(true);
+      setOpen(localStorage.getItem(KEY) !== "accepted");
     } catch {
       setOpen(true);
     }
   }, []);
 
-  if (!open) return null;
+  if (!open) return open === null ? null : <>{children}</>;
 
   const accept = () => {
     try {

@@ -251,29 +251,30 @@ export const Art = (() => {
     return wrap('-205 -205 410 410', 'Isometric sealing block. An order goes in at the top and its amount is covered.', o, 'sealer');
   }
 
-  // The press: sealed orders go in, one total shows, certificates come out
-  function press(total = '42,000') {
-    let o = shadow(-14, -14, -14, 700, 236, 0, .3) + slab(-20, -20, -14, 690, 226, 14, C.paper) + slab(-6, -6, 0, 662, 198, 8, C.rose);
-    // intake tower
-    o += slab(14, 18, 8, 116, 150, 92, C.sage) + `<g transform="${m.left(14, 168, 100)}">${T(58, 42, 'Sealed', 29, { serif: 1, w: 600, a: 'middle' })}${T(58, 68, 'orders in', 20, { w: 600, a: 'middle' })}</g>`;
-    o += slab(26, 30, 100, 92, 126, 5, C.paper);
-    for (let i = 0; i < 3; i++) o += envelope(30, 34, 109 + i * 20, i === 2 ? C.ox : C.paper);
-    o += `<g class="float">` + envelope(26, 30, 212) + `</g>`;
-    // belt
-    o += slab(130, 42, 8, 500, 102, 30, C.mint);
-    for (let i = 0; i < 20; i++) o += `<path d="M${s(P(142 + i * 25, 144, 38))}V${(P(142 + i * 25, 144, 38)[1] + 30).toFixed(1)}" ${line} stroke-opacity=".5"/>`;
+  // The press: sealed orders go in, one total shows, certificates come out.
+  // Each named group is one piece, so the page can put them together one by one. `more` pieces only show while it runs.
+  function press() {
+    const g = (name: string, inner: string) => `<g class="${name}">${inner}</g>`;
+    /** What's on the belt may only be seen between two places along it: never through the tower or the press. */
+    const seen = (id: string, from: number, to: number) => `<clipPath id="${id}"><path d="M${[[from, 40, 44], [from, 146, 44], [from, 146, 36], [to, 146, 36], [to, 146, 44], [to, 40, 44]].map(([x, y, z]) => s(P(x, y, z))).join('L')}Z"/></clipPath>`;
+    let tower = slab(14, 18, 8, 116, 150, 92, C.sage) + `<g transform="${m.left(14, 168, 100)}">${T(58, 42, 'Sealed', 29, { serif: 1, w: 600, a: 'middle' })}${T(58, 68, 'orders in', 20, { w: 600, a: 'middle' })}</g>` + slab(26, 30, 100, 92, 126, 5, C.paper);
+    for (let i = 0; i < 3; i++) tower += envelope(30, 34, 109 + i * 20, i === 2 ? C.ox : C.paper);
+    tower += `<g class="float">` + envelope(26, 30, 212) + `</g>`;
+    let belt = slab(130, 42, 8, 500, 102, 30, C.mint);
+    for (let i = 0; i < 20; i++) belt += `<path d="M${s(P(142 + i * 25, 144, 38))}V${(P(142 + i * 25, 144, 38)[1] + 30).toFixed(1)}" ${line} stroke-opacity=".5"/>`;
     const small = (x: number, inner: (w: number, h: number) => string, c?: Faces) => cert(x, 54, 38, 58, 78, 5, inner, c);
-    o += small(146, (w, h) => bar(14, h / 2 - 8, 48, 16)) + small(216, (w, h) => bar(14, h / 2 - 8, 48, 16, '#fff'), C.ox);
-    // press body with the public total on its face
-    o += slab(286, 14, 8, 26, 158, 146, C.ox) + slab(420, 14, 8, 26, 158, 146, C.ox) + slab(312, 14, 74, 108, 158, 80, C.ox) + slab(278, 6, 154, 176, 174, 14, C.rose);
-    o += `<g transform="${m.left(286, 172, 154)}"><rect x="10" y="10" width="140" height="64" fill="#fff" stroke="${INK}" vector-effect="non-scaling-stroke"/>${T(80, 31, 'Today’s total', 18, { a: 'middle', w: 600 })}${T(80, 64, total || 'Waiting', 33, { a: 'middle', serif: 1, w: 600 })}</g>`;
-    o += cyl(366, 93, 168, 20, 44, C.paper, 6) + cyl(366, 93, 212, 58, 14, C.moon, 12) + `<g transform="${m.flat(366, 93, 226)}"><circle r="43" fill="none" ${line}/>${full(30, line)}</g>`;
-    // certificates out
-    const out = (x: number) => small(x, (w, h) => `<g transform="translate(${w / 2} ${h / 2})">${full(19, line)}</g>`);
-    o += out(470) + out(548);
-    o += slab(640, 34, -14, 118, 156, 12, C.teal);
-    for (let i = 0; i < 4; i++) o += cert(646, 40, 2 + i * 9, 106, 144, 6, (w, h) => frame(w, h, 6) + (i === 3 ? T(17, 40, 'Yours', 23, { serif: 1, w: 600 }) + bar(17, 56, 46, 18) + `<g transform="translate(${w - 40} ${h / 2 + 2})">${stamp(30)}</g>` : ''));
-    return wrap('-200 -250 880 760', `Isometric printing press. Sealed orders with hidden amounts go in on the left. The press shows only the total for the day${total ? `, ${total}` : ', which is still waiting'}. Fund certificates come out on the right.`, o, 'press-art');
+    const sealed = (x: number, dark: boolean) => small(x, (w, h) => bar(14, h / 2 - 8, 48, 16, dark ? '#fff' : undefined), dark ? C.ox : undefined);
+    const paid = (x: number) => small(x, (w, h) => `<g transform="translate(${w / 2} ${h / 2})">${full(19, line)}</g>`);
+    const frameOf = slab(286, 14, 8, 26, 158, 146, C.ox) + slab(420, 14, 8, 26, 158, 146, C.ox) + slab(312, 14, 74, 108, 158, 80, C.ox) + slab(278, 6, 154, 176, 174, 14, C.rose)
+      + `<g transform="${m.left(286, 172, 154)}"><rect x="10" y="10" width="140" height="64" fill="#fff" stroke="${INK}" vector-effect="non-scaling-stroke"/>${T(80, 31, 'Today’s total', 18, { a: 'middle', w: 600 })}<g class="pp-total">${T(80, 64, '42,000', 33, { a: 'middle', serif: 1, w: 600 })}</g></g>` + cyl(366, 93, 168, 20, 44, C.paper, 6);
+    let pile = slab(640, 34, -14, 118, 156, 12, C.teal);
+    for (let i = 0; i < 4; i++) pile += cert(646, 40, 2 + i * 9, 106, 144, 6, (w, h) => frame(w, h, 6) + (i === 3 ? T(17, 40, 'Yours', 23, { serif: 1, w: 600 }) + bar(17, 56, 46, 18) + `<g transform="translate(${w - 40} ${h / 2 + 2})">${stamp(30)}</g>` : ''));
+    const o = g('pp-floor', shadow(-14, -14, -14, 700, 236, 0, .3) + slab(-20, -20, -14, 690, 226, 14, C.paper) + slab(-6, -6, 0, 662, 198, 8, C.rose))
+      + g('pp-in', tower) + g('pp-belt', belt)
+      + seen('press-in', 130, 300) + `<g clip-path="url(#press-in)">${g('pp-go', g('more', sealed(6, false) + sealed(76, true)) + sealed(146, false) + sealed(216, true))}</g>`
+      + g('pp-body', frameOf) + g('pp-coin', cyl(366, 93, 212, 58, 14, C.moon, 12) + `<g transform="${m.flat(366, 93, 226)}"><circle r="43" fill="none" ${line}/>${full(30, line)}</g>`)
+      + seen('press-out', 446, 660) + `<g clip-path="url(#press-out)">${g('pp-out', g('more', paid(392)) + paid(470) + paid(548))}</g>` + g('pp-pile', pile);
+    return wrap('-200 -250 880 760', 'Isometric printing press. Sealed orders with hidden amounts go in on the left. The press shows only the total for the day. Fund certificates come out on the right.', o, 'press-art');
   }
   // The certificate you could hold first
   function first(name: string, kind: string) {

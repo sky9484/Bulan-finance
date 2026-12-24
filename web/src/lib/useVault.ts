@@ -1,14 +1,15 @@
 "use client";
-import { useAccount, useReadContracts } from "wagmi";
+import { useReadContracts } from "wagmi";
 import { erc20Abi, SHARE_DECIMALS, vaultAbi } from "./abi";
 import { deployment, isDeployed } from "./deployment";
+import { useWho } from "./look";
 
 export { SHARE_DECIMALS };
 const ONE_SHARE = 10n ** 24n;
 
 /** The public test vault: what's in it, what's yours and when interest was last recorded. */
 export function useVault() {
-  const { address } = useAccount();
+  const address = useWho();
   const user = address ?? "0x0000000000000000000000000000000000000000";
   const vault = { address: deployment.vault, abi: vaultAbi } as const;
   const stable = { address: deployment.stable, abi: erc20Abi } as const;

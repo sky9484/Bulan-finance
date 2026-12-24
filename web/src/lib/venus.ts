@@ -21,6 +21,15 @@ export const VENUS: Record<VenusAsset, { vToken: Address; underlying: Address; m
   },
 };
 export const VENUS_ASSETS = Object.keys(VENUS) as VenusAsset[];
+/** Coins whose price moves. You get them on the Multiply page, with a loan. Checked on chain 24 Dec 2026. All have 18 decimals. */
+export type LoopCoin = "BTC" | "SOL" | "BNB";
+// Public contract addresses, not secrets. The scanner sees "token" next to a long code.
+export const LOOP_COINS: Record<LoopCoin, { vToken: Address; underlying: Address }> = {
+  BTC: { vToken: "0xb6e9322C49FD75a367Fcb17B0Fcd62C5070EbCBe", underlying: "0xA808e341e8e723DC6BA0Bb5204Bafc2330d7B8e4" }, // gitleaks:allow
+  SOL: { vToken: "0xbd9EB061444665Df7282Ec0888b72D60aC41Eb8C", underlying: "0xC337Dd0390FdFD0Ee5D2b682E425986EDD7b59da" }, // gitleaks:allow
+  BNB: { vToken: "0xd9E77847ec815E56ae2B9E69596C69b6972b0B1C", underlying: "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd" }, // gitleaks:allow
+};
+export const LOOP_IDS = Object.keys(LOOP_COINS) as LoopCoin[];
 /** Venus's test USDC and USDT have 6 decimals. */
 export const VENUS_DECIMALS = 6;
 export const ONE = 10n ** 18n;
@@ -46,6 +55,8 @@ export const comptrollerAbi = parseAbi([
   "function markets(address vToken) view returns (bool, uint256, bool, uint256, uint256, uint96, bool)",
   "function getBorrowingPower(address account) view returns (uint256 code, uint256 liquidity, uint256 shortfall)",
   "function oracle() view returns (address)",
+  "function updateDelegate(address delegate, bool approved)",
+  "function approvedDelegates(address owner, address delegate) view returns (bool)",
 ]);
 export const venusOracleAbi = parseAbi(["function getUnderlyingPrice(address vToken) view returns (uint256)"]);
 /** Venus's test tokens let anyone mint. They have no value. */
@@ -79,43 +90,3 @@ export function limitUsed(debtUsd: bigint, limitUsd: bigint): number | null {
 
 /** What a loop earns on your own money: savings grow `times`, and the loan is the rest. */
 export const loopApy = (times: number, supplyApy: number, borrowApy: number) => times * supplyApy - (times - 1) * borrowApy;
-
-const MAX_STEPS = 6;
-
-/**
- * Amounts to borrow and save again until the loan has grown by `target`. Each round frees less than the one
- * before, because only `factor` of new savings can back a loan. Uses 99% of the room so interest that builds
- * up between two signatures cannot make a step fail. `null` when the target is out of reach.
- */
-export function loopPlan(available: bigint, target: bigint, factor: bigint): bigint[] | null {
-  const steps: bigint[] = [];
-  let room = available, left = target;
-  while (left > 0n) {
-    if (steps.length === MAX_STEPS) return null;
-    const max = (room * 99n) / 100n;
-    const x = left < max ? left : max;
-    if (x <= 0n) return null;
-    steps.push(x);
-    left -= x;
-    room -= (x * (ONE - factor)) / ONE;
-  }
-  return steps;
-}
-
-/** Amounts to take out and repay until the loan is gone. Every step frees more room than it uses. */
-export function unwindPlan(supplied: bigint, debt: bigint, available: bigint, factor: bigint): bigint[] | null {
-  const steps: bigint[] = [];
-  let room = available, left = debt, savings = supplied;
-  while (left > 0n) {
-    if (steps.length === MAX_STEPS) return null;
-    let x = factor === 0n ? savings : (((room * ONE) / factor) * 99n) / 100n;
-    if (x > left) x = left;
-    if (x > savings) x = savings;
-    if (x <= 0n) return null;
-    steps.push(x);
-    left -= x;
-    savings -= x;
-    room += (x * (ONE - factor)) / ONE;
-  }
-  return steps;
-}

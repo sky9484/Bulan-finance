@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakEven, dropToSale, maxTimes, parseMultiply } from "./multiply";
+import { breakEven, dropToSale, hardToBuy, inOrder, maxTimes, parseMultiply, priced, swapLoss, unitsFor, type Pair } from "./multiply";
 
 const v = (underlyingSymbol: string, supplyApy: string, borrowApy: string, cf: number, o: object = {}) => ({ underlyingSymbol, supplyApy, borrowApy, collateralFactorMantissa: String(cf * 1e18), liquidityCents: "5000000000", isListed: true, isBorrowable: true, canBeCollateral: true, ...o });
 const VENUS = { result: [v("sUSDe", "0", "0", 0.75, { isBorrowable: false }), v("USDT", "2.22", "4.08", 0.8), v("U", "1.73", "3.51", 0.75), v("BNB", "0.01", "0.18", 0.8), v("slisBNB", "0", "0", 0.72, { isBorrowable: false })] };
@@ -39,5 +39,49 @@ describe("Multiply pairs", () => {
     // Three times: 3 saved, 2 owed. At a 75% limit the savings can fall to 2 / 0.75 = 2.667, which is 11.1%.
     expect(dropToSale(3, 0.75)).toBeCloseTo(11.11, 2);
     expect(dropToSale(1, 0.75)).toBe(100);
+  });
+});
+
+describe("coins that move, better limits and the cost of going in", () => {
+  const A = (n: number) => `0x${String(n).padStart(40, "0")}`;
+  const V = { result: [
+    v("USDC", "2.84", "4.62", 0.825), v("USDT", "2.21", "4.07", 0.8),
+    v("ETH", "0.67", "1.59", 0.8, { address: A(1), tokenPriceCents: "153071.69", underlyingAddress: A(11), underlyingDecimal: 18, liquidationIncentiveMantissa: "1100000000000000000" }),
+    v("SOL", "0.09", "2.83", 0.65, { tokenPriceCents: "5914", liquidationThresholdMantissa: "720000000000000000" }),
+    v("BNB", "0.01", "0.18", 0.8, { address: A(3), tokenPriceCents: "45291" }), v("WBNB", "0", "0.15", 0.8, { address: A(4), tokenPriceCents: "45291" }),
+    v("slisBNB", "0", "0", 0.72, { address: A(5), isBorrowable: false, liquidationThresholdMantissa: "800000000000000000" }),
+  ] };
+  const G = { result: [{ eModeGroups: [{ label: "BNB", isActive: true, eModeSettings: [
+    { marketAddress: A(5), canBeCollateral: true, isBorrowable: false, collateralFactorMantissa: "900000000000000000", liquidationThresholdMantissa: "930000000000000000", liquidationIncentiveMantissa: "1040000000000000000" },
+    { marketAddress: A(4), canBeCollateral: false, isBorrowable: true, collateralFactorMantissa: "0", liquidationThresholdMantissa: "0" }] }] }] };
+  const all = parseMultiply(V, null, LLAMA, G), at = (id: string) => all.find((p) => p.id === id)!;
+  it("lists them against both dollars, at two times, with what they cost to hold", () => {
+    expect(all.filter((p) => p.kind === "moves").map((p) => p.id).sort()).toEqual(["venus-bnb-usdc", "venus-bnb-usdt", "venus-eth-usdc", "venus-eth-usdt", "venus-sol-usdc", "venus-sol-usdt"]);
+    expect(at("venus-eth-usdc")).toMatchObject({ limit: 0.8, sale: 0.8, extra: 10, times: 3.5 });
+    expect(at("venus-eth-usdc").price).toBeCloseTo(1530.7169, 8);
+    expect(at("venus-eth-usdc").result).toBeCloseTo(2 * 0.67 - 4.62, 8);
+    // SOL: you can borrow 65%, but it's only sold at 72%.
+    expect(at("venus-sol-usdt")).toMatchObject({ limit: 0.65, sale: 0.72, times: 2.4 });
+  });
+  it("uses Venus's group for coins of the same kind, and borrows the BNB a loop can use", () => {
+    expect(at("venus-slisbnb-bnb")).toMatchObject({ limit: 0.9, sale: 0.93, extra: 4, group: "BNB", times: 5, costs: 0.15 });
+    const off = parseMultiply(V, null, LLAMA, { result: [{ eModeGroups: [{ ...G.result[0].eModeGroups[0], isActive: false }] }] }).find((p) => p.id === "venus-slisbnb-bnb")!;
+    expect(off).toMatchObject({ limit: 0.72, sale: 0.8, times: 2.8 });
+    expect(off.group).toBeUndefined();
+  });
+  it("measures a swap by value, and refuses an answer to a different question", () => {
+    const usd = { address: A(8), decimals: 18, usd: 1 }, eth = priced(V, "ETH")!, sold = unitsFor(usd, 1000), quote = (out: string, amountIn = String(sold)) => ({ quotes: [{ amountIn, amountOut: out }] });
+    expect(sold).toBe(1000n * 10n ** 18n);
+    expect(swapLoss(quote(String(BigInt(Math.round((1000 / 1530.7169) * 1e9)) * 10n ** 9n)), sold, usd, eth)).toBeCloseTo(0, 5);
+    expect(swapLoss(quote(String(BigInt(Math.round((726 / 1530.7169) * 1e9)) * 10n ** 9n)), sold, usd, eth)).toBeCloseTo(27.4, 5);
+    expect(swapLoss(quote("1", "5"), sold, usd, eth)).toBeNull();
+    expect(swapLoss(null, sold, usd, eth)).toBeNull();
+    expect(priced(V, "SOL")).toBeNull(); // no address in the answer
+  });
+  it("puts a pair that loses you money going in last, however high its rate", () => {
+    const p = (id: string, result: number, swap: number | null) => ({ id, result, swap }) as Pair;
+    expect(inOrder([p("trap", 9.8, 27.4), p("unknown", 5, null), p("low", 1, 0), p("good", 3, 0.1)]).map((x) => x.id)).toEqual(["good", "low", "unknown", "trap"]);
+    expect(hardToBuy(p("a", 1, 2.1))).toBe(true);
+    expect(hardToBuy(p("a", 1, null))).toBe(false);
   });
 });

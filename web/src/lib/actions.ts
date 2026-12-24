@@ -2,9 +2,12 @@ import { isAddress } from "viem";
 import type { IsoName } from "./art";
 import { deployment } from "./deployment";
 import type { Fill } from "./fill";
+import { PLAYS } from "./leverage";
+import { LESSONS } from "./guide";
 import { SCREENS } from "./nav";
 import type { Prefs } from "./prefs";
 import { fundMeta, SHELF } from "./products";
+import { type Sendable, SENDABLE, SENDABLES } from "./sendOut";
 import { STOCKS } from "./stocks";
 import { COIN_IDS } from "./swap";
 
@@ -27,6 +30,8 @@ export type Card = {
   prefs?: Partial<Prefs>;
   fact?: string;
   forget?: true;
+  /** A lesson of the guide to walk through, or "all" for the whole tour. */
+  guide?: string;
 };
 export type Prepared = Card | { problem: string };
 /** `said` is everything the person typed in this chat. A wallet address must come from there, never from the AI. */
@@ -123,8 +128,21 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
     }
     case "multiply": {
       const amount = readAmount(a.amount, 6), times = [1.5, 2, 2.5, 3].find((t) => t === Number(a.times)) ?? 2;
+      const coin = oneOf(a.coin, PLAYS) ?? "USDC";
       if (!amount) return ASK_AMOUNT;
-      return { title: "Practise a loop", art: "loop", rows: [["Your money", `${show(amount)} USDC`], ["Total savings", `${times} times that`]], note: "A loop borrows to save more. It can earn less than plain saving, or lose money.", yes: "Fill it in", href: "/app/loop?side=conv", fill: { amount, times } };
+      return { title: coin === "USDC" ? "Practise a loop" : `Buy ${coin} with a loan`, art: "loop", rows: [["Your money", `${show(amount)} USDC`], [coin === "USDC" ? "Total savings" : `Total ${coin}`, `${times} times that`], ["Where", "Venus, on BNB testnet"]], note: coin === "USDC" ? "A loop borrows to save more. It can earn less than plain saving, or lose money." : `You gain only if ${coin} rises. If it falls too far, Venus sells it to repay the loan.`, yes: "Fill it in", href: "/app/loop?side=conv", fill: { amount, times, coin } };
+    }
+    case "send_out": {
+      const coin = oneOf(a.coin, SENDABLES) as Sendable | null, amount = coin && readAmount(a.amount, SENDABLE[coin].decimals), to = person();
+      if (!coin) return { problem: `Which coin: ${SENDABLES.join(", ")}?` };
+      if (!amount) return ASK_AMOUNT;
+      if (!to) return NO_PERSON;
+      return { title: `Send ${coin} out`, art: "add", rows: [["Amount", `${show(amount)} ${coin}`], ["To", short(to)], ["Who can see it", "Everyone. It’s a public payment"]], note: "It can’t be undone, so check the address.", yes: "Fill it in", href: "/app/add", fill: { coin, amount, who: to } };
+    }
+    case "show_around": {
+      const s = SCREENS.find((x) => x.label === a.screen), l = s && LESSONS.find((x) => x.href === s.href);
+      return l ? { title: `Show me ${s.label}`, art: s.art, rows: [["You’ll see", "What it’s for, and where to press"], ["Steps", String(l.stops.length)]], yes: "Show me", guide: l.id }
+        : { title: "Show me around", art: "more", rows: [["You’ll see", "Six screens, and where to press"], ["Takes", "About two minutes"]], yes: "Show me", guide: "all" };
     }
     case "sealed_money": {
       const move = oneOf(a.move, ["seal", "send", "unseal"] as const), amount = readAmount(a.amount, 6);

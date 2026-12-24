@@ -19,7 +19,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
     title: "Your money",
     items: [
       item("/app", "Portfolio", "Portfolio", "portfolio", "Everything you own, less what you owe, in one place."),
-      item("/app/add", "Add money", "Add", "add", "Fund your wallet: your address, free test tokens and other chains."),
+      item("/app/add", "Add money", "Add", "add", "Fill your wallet with coins, or send them out of it."),
       item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof."),
       item("/app/tools", "Tools", "Tools", "tools", "See what savings could earn in a year, and set alerts later."),
     ],
@@ -32,7 +32,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
       item("/app/vault", "Stablecoin Vault", "Vault", "vault", "Put USDT in and hold one share that grows with interest."),
       item("/app/yield", "Yield", "Yield", "yield", "Compare what stablecoins pay today. Lock a rate, or let it float.", "Live rates"),
       item("/app/lend", "Lend and borrow", "Save", "lend", "Lend your coins for interest, and borrow against them without selling."),
-      item("/app/loop", "Multiply", "Loop", "loop", "Save a coin that earns, borrow a cheaper one, and save again."),
+      item("/app/loop", "Multiply", "Loop", "loop", "Use a loan to save more, or to buy a coin you think will rise."),
       item("/app/pools", "Pools", "Pools", "pools", "Put two coins in a pool and earn a fee on every trade.", "Live rates"),
       item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap."),
     ],

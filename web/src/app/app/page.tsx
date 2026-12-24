@@ -2,7 +2,7 @@
 import { SHORT } from "@/lib/brand";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAccount, useReadContract } from "wagmi";
+import { useReadContract } from "wagmi";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
 import { SealedRows } from "@/components/private/SealedRows";
 import { Phase } from "@/components/Phase";
@@ -14,17 +14,18 @@ import { erc20Abi } from "@/lib/abi";
 import type { IsoName } from "@/lib/art";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { fmtAmount } from "@/lib/format";
+import { useWho } from "@/lib/look";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF, SIDES } from "@/lib/products";
 import { useFunds } from "@/lib/useFunds";
 import { useVault } from "@/lib/useVault";
 import { useVenus } from "@/lib/useVenus";
-import { toUsd, VENUS_ASSETS } from "@/lib/venus";
+import { LOOP_IDS, toUsd, VENUS_ASSETS } from "@/lib/venus";
 
 const ACTIONS: [string, string, IsoName][] = [["/app/add", "Add money", "add"], ["/app/markets", "Buy a fund", "funds"], ["/app/lend", "Lend and borrow", "lend"], ["/app/swap", "Swap", "swap"]];
 
 export default function PortfolioPage() {
-  const { address } = useAccount();
+  const address = useWho();
   const qc = useQueryClient();
   const f = useFunds();
   const v = useVenus();
@@ -50,7 +51,7 @@ export default function PortfolioPage() {
     <div className="gap">
       {failed && <Msg kind="err">Some balances couldn’t be read from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2">
-        <div className="cert pcert"><div className="in">
+        <div className="cert pcert" data-guide="total"><div className="in">
           {known && inDefi + inFunds > 0n ? <span className="moonphase"><Phase defi={inDefi} tradfi={inFunds} /></span> : <Moonlight />}
           <div><p>Your total</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
           <dl className="rowx">
@@ -68,11 +69,11 @@ export default function PortfolioPage() {
           <p className="note">{sealedSide ? <><Link href="/app/sealed">Seal some money</Link> to hide the amount. Venus stays public.</> : "Private orders come next. They cover the amounts for funds. Venus stays public."}</p>
         </section>
       </div>
-      <nav className="act" aria-label="Quick actions">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Iso name={i} size={58} />{t}</Link>)}</nav>
+      <nav className="act" aria-label="Quick actions" data-guide="quick">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Iso name={i} size={58} />{t}</Link>)}</nav>
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
       <SealedRows />
       <RatePeek />
-      <section className="panel">
+      <section className="panel" data-guide="held">
         <h2>What you hold</h2>
         <table className="stack">
           <thead><tr><th>Holding</th><th>Type</th><th>Amount</th><th>Value</th></tr></thead>
@@ -83,6 +84,9 @@ export default function PortfolioPage() {
             {(vault.position ?? 0n) > 0n && <tr><th scope="row" className="sidedot"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(vault.position)} USDT</Mine></td><td data-l="Value" className="num"><Mine>{usd(vault.position!)}</Mine></td></tr>}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].supplied > 0n).map((a) => (
               <tr key={a}><th scope="row" className="sidedot"><Link href="/app/lend">{a} saved on Venus</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].supplied)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].supplied, v.markets[a].price))}</Mine></td></tr>
+            ))}
+            {v.ready && LOOP_IDS.map((c) => ({ c, worth: toUsd(v.coins[c].supplied, v.coins[c].price) })).filter((x) => x.worth > 10n ** 16n).map(({ c, worth }) => (
+              <tr key={c}><th scope="row" className="sidedot"><Link href="/app/loop?side=conv">{c} from Multiply</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(v.coins[c].supplied, 18, c === "BTC" ? 8 : 4)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(worth)}</Mine></td></tr>
             ))}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].debt > 0n).map((a) => (
               <tr key={`${a}-debt`}><th scope="row" className="sidedot"><Link href="/app/lend?do=borrow">{a} you owe</Link></th><td data-l="Type">Loan</td><td data-l="Amount" className="num"><Mine>−{units(v.markets[a].debt)}</Mine></td><td data-l="Value" className="num"><Mine>−{usd(toUsd(v.markets[a].debt, v.markets[a].price))}</Mine></td></tr>

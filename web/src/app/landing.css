@@ -117,13 +117,31 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .head{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}
 :where(.landing) .head p{font-size:17px;max-width:27em;color:var(--soft)}
 :where(.landing) .flip{display:none}
-:where(.landing) .rail{margin-bottom:16px}
-:where(.landing) .rail ol{display:flex;gap:8px}
-:where(.landing) .rail a{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 15px 5px 6px;border:1.5px solid currentColor;border-radius:30px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+:where(.landing) .rail{display:flex;gap:8px;transition:color .35s .3s}
+:where(.landing) .rail button{display:flex;background:none;color:inherit;align-items:center;gap:9px;min-height:44px;padding:5px 15px 5px 6px;border:1.5px solid currentColor;border-radius:30px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
 :where(.landing) .rail i{display:grid;place-items:center;width:29px;height:29px;border-radius:30px;border:1.5px solid currentColor;font-style:normal;font-weight:700}
-:where(.landing) .rail a:hover{text-decoration:underline;text-underline-offset:4px}
-:where(.landing) .rail [aria-current]{background:var(--y0);color:var(--ink);border-color:var(--ink)}
-:where(.landing) .rail [aria-current] i{background:var(--ink);color:#fff}
+:where(.landing) .rail button:hover{text-decoration:underline;text-underline-offset:4px}
+:where(.landing) .rail [aria-selected=true]{background:var(--y0);color:var(--ink);border-color:var(--ink)}
+:where(.landing) .rail [aria-selected=true] i{background:var(--ink);color:#fff}
+
+/* three steps, one section. The jade container pops up on step 2, and on step 3 it grows until it is the background. */
+:where(.landing) .trio{position:relative;isolation:isolate;overflow:clip}
+:where(.landing) .trio>.spot{position:absolute;top:0;height:1px;width:1px}
+:where(.landing) .trio>.wrap{position:relative;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:16px 24px}
+:where(.landing) .trio .legs{grid-column:1/-1;display:grid;position:relative}
+:where(.landing) .trio .leg{grid-area:1/1;min-width:0;align-self:center}
+:where(.landing) .trio .leg:not([data-on]){opacity:0;pointer-events:none}
+:where(.landing) .trio .leg[data-out]{opacity:1}
+:where(.landing) .jade{position:absolute;inset:0;z-index:-1;opacity:0}
+:where(.landing) [data-step="3"]>.jade{opacity:1}
+:where(.landing) [data-step="3"] :is(.rail,.railnext){color:#fff}
+:where(.landing) [data-step="3"] :focus-visible{outline-color:#fff}
+:where(.landing) [data-step="3"] .slab :focus-visible{outline-color:var(--acc)}
+:where(.landing) .railnext{justify-self:end;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:5px 4px;background:none;border:0;color:inherit;font-weight:600;font-size:16px;transition:color .35s .3s}
+:where(.landing) .railnext:hover{text-decoration:underline;text-underline-offset:4px}
+:where(.landing) .railnext .ph{transform:scaleX(-1);transition:translate .2s}
+:where(.landing) .railnext:hover .ph{translate:4px 0}
+:where(.landing) .railnext.ready{padding-inline:14px;border-radius:30px;background:var(--y0);box-shadow:0 0 0 1.5px var(--ink)}
 :where(.landing) .slab{background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:var(--rad);box-shadow:-1px 1px 0 var(--side),-2px 2px 0 var(--side),-3px 3px 0 var(--side),-4px 4px 0 var(--side),-5px 5px 0 var(--side),-6px 6px 0 var(--side),-7px 7px 0 var(--side),-8px 8px 0 var(--ink);padding:clamp(16px,1.6vw,22px)}
 :where(.landing) .slab.sealcard{background:var(--l0);--side:var(--l2)}
 :where(.landing) .sealcard .kv>div{border-color:var(--l1)}
@@ -154,7 +172,8 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .route li p{font-size:15px;color:var(--soft);line-height:1.35}
 
 /* 2. seal your order */
-:where(.landing) .board{background:linear-gradient(160deg,#1b5746,#0f3a30 55%) #1b5746;border:1.5px solid var(--ink);border-radius:26px;padding:clamp(18px,2vw,28px) clamp(18px,2vw,28px) clamp(24px,2.4vw,34px) clamp(24px,2.4vw,34px);box-shadow:-1px 1px 0 var(--o0),-2px 2px 0 var(--o0),-4px 4px 0 var(--o0),-6px 6px 0 var(--o0),-8px 8px 0 var(--o0),-10px 10px 0 var(--ink)}
+:where(.landing) .board{position:relative;isolation:isolate;padding:clamp(18px,2vw,28px) clamp(18px,2vw,28px) clamp(24px,2.4vw,34px) clamp(24px,2.4vw,34px)}
+:where(.landing) .board::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(160deg,#1b5746,#0f3a30 55%) #1b5746;border:1.5px solid var(--ink);border-radius:26px;box-shadow:-1px 1px 0 var(--o0),-2px 2px 0 var(--o0),-4px 4px 0 var(--o0),-6px 6px 0 var(--o0),-8px 8px 0 var(--o0),-10px 10px 0 var(--ink)}
 :where(.landing) .bgrid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.8fr) minmax(0,1fr);gap:0 30px;align-items:center}
 :where(.landing) .mine h3{margin-bottom:12px}
 :where(.landing) .mine .field{margin-top:14px}
@@ -183,6 +202,22 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .pressrow{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:36px;align-items:center}
 :where(.landing) .presstxt .lead{margin:12px 0 18px;max-width:31em}
 :where(.landing) .press-art{width:calc(100% + var(--edge));max-width:none;height:auto;max-height:calc(100svh - 270px);margin-right:calc(-1*var(--edge));overflow:visible}
+:where(.landing) .press-art .more{opacity:0}
+:where(.landing) .press-art .float{animation:none}
+@keyframes l-in{from{opacity:0;transform:var(--from)}}
+@keyframes l-go{35%,50%{transform:translate(60.6px,35px)}85%,to{transform:translate(121.2px,70px)}}
+@keyframes l-out{70%,to{transform:translate(67.5px,39px)}}
+@keyframes l-stamp{0%,68%,96%,to{transform:none}80%{transform:translateY(24px)}}
+:where(.landing) .play .more{opacity:1}
+:where(.landing) .play :is(.pp-floor,.pp-in,.pp-belt,.pp-body,.pp-pile){animation:l-in .58s cubic-bezier(.3,1.4,.5,1) backwards}
+:where(.landing) .play .pp-floor{--from:translateY(54px);animation-delay:.42s}
+:where(.landing) .play .pp-in{--from:translateY(-90px);animation-delay:.58s}
+:where(.landing) .play .pp-belt{--from:translate(-69px,-40px);animation-delay:.7s}
+:where(.landing) .play .pp-body{--from:translateY(-120px);animation-delay:.8s}
+:where(.landing) .play .pp-pile{--from:translate(69px,40px);animation-delay:.94s}
+:where(.landing) .play .pp-coin{--from:translateY(-150px);animation:l-in .6s 1s cubic-bezier(.3,1.4,.5,1) backwards,l-stamp 1.05s 1.7s 4}
+:where(.landing) .play .pp-go{--from:none;animation:l-in .3s 1.3s backwards,l-go 2.1s 1.7s 2 cubic-bezier(.4,0,.3,1)}
+:where(.landing) .play .pp-out{--from:none;animation:l-in .3s 1.3s backwards,l-out 1.05s 1.7s 4 cubic-bezier(.4,0,.3,1)}
 :where(.landing) .total{display:grid;gap:10px}
 :where(.landing) .total .sh{margin:0;align-items:center}
 :where(.landing) .total .sh b{font-size:18px}
@@ -335,18 +370,16 @@ html:has(.landing){scroll-padding-top:0}
 @media(min-width:1081px) and (max-height:830px){
 .landing{--bar:88px}
 .landing .band>.wrap,:where(.landing) .end .wrap{zoom:.92}
-.landing #try>.wrap{zoom:.87}
+.landing .trio [data-n="2"]{zoom:.945}
 .landing .whytable :is(th,td){padding-block:20px}
 .landing .band{padding-bottom:28px}}
 @media(min-width:1081px) and (max-height:750px){
 .landing .band>.wrap,:where(.landing) .end .wrap{zoom:.84}
-.landing #try>.wrap{zoom:.79}
 :where(.landing) .hero h1{margin:12px 0 12px}
 :where(.landing) .cta{margin-top:20px}}
 @media(min-width:1081px) and (max-height:690px){
 .landing{--bar:84px}
-.landing :is(#any-chain,#how)>.wrap{zoom:.79}
-.landing #try>.wrap{zoom:.74}
+.landing #steps>.wrap{zoom:.79}
 .landing #sides>.wrap{zoom:.79}
 .landing .band{padding-bottom:20px}}
 
@@ -361,6 +394,8 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .hero .pic{margin:0 -3vw}
 :where(.landing) .hero-art{max-height:none}
 .landing .band{padding-bottom:64px}
+:where(.landing) .trio .leg:not([data-on],[data-out]){display:none}
+:where(.landing) .trio .leg[data-out]:not([data-on]){position:absolute;inset:0 0 auto}
 :where(.landing) .net{grid-template-columns:minmax(0,1fr)}
 :where(.landing) .net ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 :where(.landing) .vault-art{max-width:460px;margin:0 auto}
@@ -370,6 +405,10 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .hub::before{display:none}
 :where(.landing) .pressrow,:where(.landing) .proveboard{grid-template-columns:minmax(0,1fr)}
 :where(.landing) .press-art{max-height:460px}
+:where(.landing) .presstxt{display:contents}
+:where(.landing) .pressrow figure{order:1}
+:where(.landing) .pressrow .total{order:2}
+:where(.landing) .presstxt .lead{margin:-20px 0 0}
 :where(.landing) .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
 :where(.landing) .moon2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 64px auto}
 :where(.landing) .half.half{grid-column:1;padding:20px}
@@ -425,10 +464,13 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .three a{flex-direction:row;align-items:center}
 :where(.landing) .head{margin-bottom:16px}
 :where(.landing) .head p{font-size:16px}
-:where(.landing) .rail ol{gap:7px}
-:where(.landing) .rail a{padding:5px;min-width:44px;justify-content:center}
-:where(.landing) .rail [aria-current]{padding-right:14px}
-:where(.landing) .rail a:not([aria-current]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:where(.landing) .trio>.wrap{grid-template-columns:minmax(0,1fr)}
+:where(.landing) .railnext{order:3;justify-self:stretch;justify-content:center;min-height:50px;padding-inline:14px;border-radius:12px;box-shadow:0 0 0 1.5px currentColor}
+:where(.landing) .railnext.ready{border-radius:12px;color:var(--ink)}
+:where(.landing) .rail{gap:7px}
+:where(.landing) .rail button{padding:5px;min-width:44px;justify-content:center}
+:where(.landing) .rail [aria-selected=true]{padding-right:14px}
+:where(.landing) .rail button:not([aria-selected=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :where(.landing) .rail i{width:31px;height:31px}
 :where(.landing) .net{gap:10px}
 :where(.landing) .net h3{margin-bottom:6px}
@@ -441,7 +483,8 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .flip .seg{display:flex;flex-wrap:nowrap;gap:0;padding:4px;border:1.5px solid var(--ink);border-radius:13px;background:#fff}
 :where(.landing) .flip .seg button{flex:1;border:0;padding:6px 8px;color:var(--ink)}
 :where(.landing) .flip .seg [aria-pressed=true]{background:var(--ink);color:#fff}
-:where(.landing) .board{border-radius:20px;padding:14px 12px 18px 16px}
+:where(.landing) .board{padding:14px 12px 18px 16px}
+:where(.landing) .board::before{border-radius:20px}
 :where(.landing) .board .flip{margin-bottom:14px}
 :where(.landing) .bgrid{grid-template-columns:minmax(0,1fr);gap:14px}
 :where(.landing) [data-side=you] .theirs,:where(.landing) [data-side=public] .mine{display:none}
@@ -456,7 +499,7 @@ html:has(.landing){scroll-padding-top:0}
 .landing .stop svg:not(.ph){max-height:150px}
 :where(.landing) .press-art{max-height:200px}
 :where(.landing) .pressrow{gap:12px}
-:where(.landing) .pressrow figure{order:1}
+:where(.landing) .presstxt .lead{margin:-2px 0 0}
 :where(.landing) .steps{grid-template-columns:minmax(0,1fr);gap:0;margin-top:12px}
 :where(.landing) .steps li{padding-block:9px;align-items:baseline}
 :where(.landing) .steps .d{font-size:24px;flex:0 0 22px}

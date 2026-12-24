@@ -12,11 +12,13 @@ import { useDebounced } from "@/lib/useDebounced";
 import { useInside } from "@/lib/useDoor";
 import { useSwap } from "@/lib/useSwap";
 import { useVenus } from "@/lib/useVenus";
+import { askSignIn } from "@/lib/look";
 import { CopyButton } from "./CopyButton";
 import { FaucetButton } from "./FaucetButton";
 import { Icon } from "./icons";
 import type { IsoName } from "@/lib/art";
 import { Iso } from "./Marks";
+import { SendOut } from "./SendOut";
 import { AmountField, Kv, Mine, Msg, Skel, StatusTag } from "./ui";
 import { TestTokenButton, units } from "./venusParts";
 
@@ -37,9 +39,10 @@ export function AddScreen() {
         <section className="panel gap s">
           <div className="sh"><h2>Your wallet</h2><StatusTag s="Testnet" /></div>
           <p>This is your account here. Send BNB testnet coins to it from anywhere.</p>
-          <div className="addr"><code>{address}</code><CopyButton text={address ?? ""} said="Address copied" /><a className="btn line sm" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">BscScan</a></div>
-          <Msg icon={<Icon name="Wallet" />}>{inside ? <>This wallet opens when you sign in. What’s in it is what you can use here, and a backup lets you use it anywhere else.</> : <>There’s no second wallet to fill inside {SHORT}. What’s in MetaMask is what you can use, so there’s nothing to move in or out.</>}</Msg>
-          <ul className="held">
+          {address ? <div className="addr" data-guide="address"><code>{address}</code><CopyButton text={address} said="Address copied" /><a className="btn line sm" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">BscScan</a></div>
+            : <div className="addr" data-guide="address"><p>Your address shows here once you sign in.</p><button type="button" className="btn sm" onClick={askSignIn}><Icon name="Wallet" />Sign in</button></div>}
+          <Msg icon={<Icon name="Wallet" />}>{!address ? <>Your own wallet is your account here. {SHORT} never holds your money.</> : inside ? <>This wallet opens when you sign in. What’s in it is what you can use here, and a backup lets you use it anywhere else.</> : <>There’s no second wallet to fill inside {SHORT}. What’s in MetaMask is what you can use here.</>}</Msg>
+          <ul className="held" data-guide="get">
             {rows.map(([art, name, what, amount, get]) => (
               <li key={name}><Iso name={art} size={40} /><div><b>{name}</b><small>{what}</small></div><span className="amt">{amount === null ? <Skel /> : <Mine>{amount}</Mine>}</span><div className="get">{get}</div></li>
             ))}
@@ -49,6 +52,7 @@ export function AddScreen() {
         </section>
         <OtherChains />
       </div>
+      <SendOut held={{ tBNB: held?.tBNB, tUSDT: held?.tUSDT, USDC: held?.USDC, USDT: v.ready ? v.markets.USDT.wallet : undefined }} onDone={fresh} />
     </div>
   );
 }
@@ -64,7 +68,7 @@ function OtherChains() {
   const wait = q.isFetching && !live;
   const cell = (x?: string | null) => (bad ? "—" : wait ? <Skel /> : x ?? "unavailable");
   return (
-    <section className="panel gap s">
+    <section className="panel gap s" data-guide="chains">
       <div className="sh"><h2>From another chain</h2><StatusTag s="Live quotes" /></div>
       <div className="field"><span id="from-label">You have</span>
         <div className="chips" role="group" aria-labelledby="from-label">{ROUTES.map((x) => <button key={x.id} aria-pressed={x.id === route} onClick={() => setRoute(x.id)}>{x.symbol} on {x.chain}</button>)}</div>

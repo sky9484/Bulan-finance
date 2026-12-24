@@ -296,7 +296,7 @@ export function YieldScreen() {
         <>
           <RatePeek onPick={(id) => router.push(`/app/yield?m=${id}`, { scroll: false })} />
           <div>
-            <div className="ways" role="group" aria-label="Ways to earn">{TABS.map(([t, label]) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{label}{t === "limit" && <small>Next</small>}</button>)}</div>
+            <div className="ways" role="group" aria-label="Ways to earn" data-guide="yield-ways">{TABS.map(([t, label]) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{label}{t === "limit" && <small>Next</small>}</button>)}</div>
             <p className="wayline">{WHAT[tab]}</p>
           </div>
           {tab === "floating" ? <Floating /> : tab === "loop" ? <Loops /> : tab === "limit" ? <Limits /> : <Markets key={tab} tab={tab} wanted={tab === "fixed" ? wanted : null} />}

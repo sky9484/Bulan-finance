@@ -12,6 +12,9 @@ import { intervalWord } from "@/lib/candles";
 import { sendMarks, useOpenChart } from "@/lib/chartnow";
 import type { Shape } from "@/lib/draw";
 import { sendFill } from "@/lib/fill";
+import { startBasics, startGuide } from "@/lib/guideStore";
+import { useLooking } from "@/lib/look";
+import { activeHref } from "@/lib/nav";
 import { coinAsked } from "@/lib/halal";
 import { useFixed, useFloating } from "@/lib/live";
 import { changeMemory, line, memoryNow, newId, saidIn, turnsFor, useMemory, type Line } from "@/lib/memory";
@@ -58,7 +61,7 @@ function Rich({ text }: { text: string }) {
 function ActCard({ l, ctx, answer }: { l: Line; ctx: Ctx; answer: (l: Line, c: Card, yes: boolean) => void }) {
   const c = prepare(l.act!, ctx), asked = l.state === "asked";
   if (!isCard(c)) return <div className="turn assistant"><p>{c.problem}</p></div>;
-  const after = l.state === "no" ? "You said no. Nothing changed." : c.fill ? "Filled in. Check the form and press its button." : c.prefs ? "Changed." : c.fact ? "I’ll remember it." : c.forget ? "Deleted." : "Opened.";
+  const after = l.state === "no" ? "You said no. Nothing changed." : c.fill ? "Filled in. Check the form and press its button." : c.prefs ? "Changed." : c.fact ? "I’ll remember it." : c.forget ? "Deleted." : c.guide ? "Shown." : "Opened.";
   return (
     <section className="askcard" data-state={l.state} aria-label={c.title}>
       <div className="askcardtop"><Iso name={c.art} size={44} /><h3>{c.title}</h3></div>
@@ -73,7 +76,7 @@ function ActCard({ l, ctx, answer }: { l: Line; ctx: Ctx; answer: (l: Line, c: C
 
 /** The assistant. It answers, and it prepares steps for you to approve. */
 export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void }) {
-  const path = usePathname(), router = useRouter(), { address } = useAccount(), owner = address ?? "guest";
+  const path = usePathname(), router = useRouter(), { address } = useAccount(), owner = address ?? "guest", outside = !useLooking() && !address;
   const memory = useMemory(owner), { readChart, seeWallet } = usePrefs(), seen = useOpenChart(), chart = readChart ? seen : null, money = useSums();
   const ctx: Ctx = { said: saidIn(memory), sealedOn: !!usePrivate() };
   const [view, setView] = useState<"chat" | "notes">("chat"), [folded, setFolded] = useState<string | null>(null);
@@ -183,6 +186,8 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
     }));
     if (!yes) return;
     if (c.prefs) setPrefs(c.prefs);
+    // The guide points at things under this panel, so the panel goes away.
+    if (c.guide) { close(); return c.guide === "all" ? startBasics(activeHref(path), outside) : startGuide([c.guide], activeHref(path), outside); }
     if (!c.href) return;
     if (c.fill) sendFill(c.href.split("?")[0], c.fill);
     // The panel sits over the form, so it folds away and leaves the form in view.

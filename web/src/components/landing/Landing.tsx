@@ -1,15 +1,12 @@
 import Link from "next/link";
-import { AnyChain } from "./AnyChain";
 import { FirstCertificate } from "./FirstCertificate";
 import { Foot } from "./Foot";
 import { HeroArt } from "./HeroArt";
 import { InsideApp } from "./InsideApp";
 import { LandingNav } from "./LandingNav";
-import { OneTotal } from "./OneTotal";
 import { Prove } from "./Prove";
 import { Settle } from "./Settle";
-import { StepRail } from "./StepRail";
-import { TryOrder } from "./TryOrder";
+import { ThreeSteps } from "./ThreeSteps";
 import { TwoSides } from "./TwoSides";
 import { Why } from "./Why";
 import { Icon, type IconName } from "../icons";
@@ -22,13 +19,6 @@ const THREE: [IconName, string, string, string][] = [
   ["Wallet", "Your own wallet", "We never hold your money.", "/questions#jobs"],
   ["Lock", "Sealed amounts", LIVE ? "Encrypted with Zama." : "Coming next, with Zama.", "#try"],
   ["Bank", "Licensed managers", "Every real fund needs one.", "/questions#jobs"],
-];
-const STEPS = [
-  ["Seal", "In your browser"],
-  ["Wait", "Until enough people are in"],
-  ["Open the total", "Never a single order"],
-  ["Pay once", "To the fund’s trustee"],
-  ["Get your units", "Still sealed"],
 ];
 
 export function Landing() {
@@ -56,26 +46,7 @@ export function Landing() {
       <main>
         <section className="band leaf" id="sides"><div className="wrap"><TwoSides /></div></section>
 
-        <section className="band white" id="any-chain"><div className="wrap">
-          <StepRail at={1} />
-          <div className="head"><h2>Any chain in. One treasury.</h2><p>Pick a coin and where it goes. The quotes and rates are live. Deposits open on mainnet.</p></div>
-          <AnyChain />
-        </div></section>
-
-        <section className="band white" id="try"><div className="wrap">
-          <StepRail at={2} />
-          <div className="head"><h2>Try a private order</h2><p>You see the amount. The public doesn’t.</p></div>
-          <TryOrder />
-        </div></section>
-
-        <section className="band dark deep" id="how"><div className="wrap">
-          <OneTotal>
-            <StepRail at={3} />
-            <h2>Many sealed orders. One public total.</h2>
-            <p className="lead">A payment shows its size, so sealed orders are added up and paid together.{LIVE ? "" : " Coming next on testnet."}</p>
-          </OneTotal>
-          <ol className="steps">{STEPS.map(([a, b], i) => <li key={a}><span className="d">{i + 1}</span><div><b>{a}</b><p>{b}</p></div></li>)}</ol>
-        </div></section>
+        <ThreeSteps />
 
         <section className="band leaf" id="inside"><div className="wrap">
           <div className="head"><h2>Inside the app</h2><p>Sample balances. Each screen says if it works today.</p></div>

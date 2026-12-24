@@ -1,5 +1,7 @@
 import { FUNDS, KINDS } from "../actions";
+import { PLAYS } from "../leverage";
 import { SCREENS } from "../nav";
+import { SENDABLES } from "../sendOut";
 import { STOCKS } from "../stocks";
 import { COIN_IDS } from "../swap";
 
@@ -18,11 +20,13 @@ export const TOOLS = [
   tool("vault", "Prepare putting test USDT in the Stablecoin Vault, or taking it out.", { move: pick("in or out", ["in", "out"]), amount: AMOUNT }),
   tool("lend_or_borrow", "Prepare a move on Venus: save a coin to earn interest, take savings out, borrow against savings, or repay a loan.", { move: pick("Which one.", ["save", "take_out", "borrow", "repay"]), coin: pick("Which coin.", ["USDC", "USDT"]), amount: AMOUNT }),
   tool("swap", "Prepare changing one coin for another on PancakeSwap.", { from: pick("The coin they pay with.", COIN_IDS), to: pick("The coin they get.", COIN_IDS), amount: AMOUNT }),
-  tool("multiply", "Prepare a USDC loop on Venus: save, borrow and save again.", { amount: AMOUNT, times: pick("Total savings as a multiple of their money.", [1.5, 2, 2.5, 3], "number") }),
+  tool("multiply", "Prepare a loop on Venus with test USDC: borrow more USDC, buy a coin with all of it, and save that. With USDC as the coin, nothing is bought and no price can move.", { amount: AMOUNT, times: pick("Total size as a multiple of their money.", [1.5, 2, 2.5, 3], "number"), coin: pick("The coin to buy. Use USDC if they didn't name one.", [...PLAYS]) }, ["amount", "times"]),
+  tool("send_out", "Prepare sending a coin from their own wallet to another wallet. It's an ordinary public payment. For a hidden amount, use sealed_money.", { coin: pick("The coin.", SENDABLES), amount: AMOUNT, person: PERSON }),
   tool("sealed_money", "Prepare sealing test USDT or fund units so only they can read the amount, sending sealed money, or unsealing it.", { move: pick("Which one.", ["seal", "send", "unseal"]), kind: KIND, amount: AMOUNT, person: PERSON }, ["move", "kind", "amount"]),
   tool("make_certificate", "Prepare a certificate that proves they hold at least a figure without showing how much they hold.", { kind: KIND, at_least: AMOUNT, person: PERSON }),
   tool("give_access", "Prepare letting one wallet read their sealed balance until a date. It can't move anything.", { kind: KIND, person: PERSON, days: pick("For how many days.", ["7", "30", "90", "365"]) }),
   tool("open_screen", "Offer to open a screen of the app.", { screen: pick("Which screen.", SCREENS.map((s) => s.label)) }),
+  tool("show_around", "Offer a short walk-through that points at the right buttons. Use it when they're new, or ask where to press or how to use a screen. Leave the screen out for the whole tour.", { screen: pick("The screen to show.", SCREENS.filter((s) => s.href !== "/app/manager").map((s) => s.label)) }, []),
   tool("open_stock", "Offer to open one stock's chart.", { ticker: pick("Which stock.", STOCKS.map((s) => s.ticker)) }),
   tool("change_settings", "Offer to change how the app looks or behaves on this device. Send only what they asked to change.", {
     theme: pick("Colours.", ["light", "dark", "system"]), menu: pick("open shows names, small shows icons only.", ["open", "small"]), cover_balances: flag("Hide amounts on screen."), less_movement: flag("Turn animations off."),

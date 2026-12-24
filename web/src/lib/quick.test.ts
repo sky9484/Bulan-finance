@@ -35,8 +35,22 @@ describe("requests in plain words", () => {
     ["swap 0.02 bnb to busd", ["swap", { from: "tBNB", to: "BUSD", amount: "0.02" }]],
     ["tukar 10 usdt ke usdc", ["swap", { from: "tUSDT", to: "USDC", amount: "10" }]],
     ["loop 100 at 2.5x", ["multiply", { amount: "100", times: 2.5 }]],
+    ["multiply 50 usdc on bitcoin 2x", ["multiply", { amount: "50", coin: "BTC", times: 2 }]],
+    ["loop 20 into sol", ["multiply", { amount: "20", coin: "SOL" }]],
     ["seal 300 usdt", ["sealed_money", { move: "seal", kind: "usdt", amount: "300" }]],
     ["send 25 sealed usdt to " + A, ["sealed_money", { move: "send", kind: "usdt", amount: "25", person: A }]],
+    ["send 5 usdc to " + A, ["send_out", { coin: "USDC", amount: "5", person: A }]],
+    ["please transfer 0.02 bnb to " + A, ["send_out", { coin: "tBNB", amount: "0.02", person: A }]],
+    ["hantar 10 kepada " + A, ["send_out", { coin: "tUSDT", amount: "10", person: A }]],
+    ["send 3 private usdt to " + A, ["sealed_money", { move: "send", kind: "usdt", amount: "3", person: A }]],
+    ["save 2k usdc", ["lend_or_borrow", { move: "save", coin: "USDC", amount: "2000" }]],
+    ["simpan 3 ribu usdc", ["lend_or_borrow", { move: "save", coin: "USDC", amount: "3000" }]],
+    ["show me around", ["show_around", {}]],
+    ["I'm new here", ["show_around", {}]],
+    ["give me a tour", ["show_around", {}]],
+    ["show me how pools work", ["show_around", { screen: "Pools" }]],
+    ["show me where to swap", ["show_around", { screen: "Swap" }]],
+    ["show me pools", ["open_screen", { screen: "Pools" }]],
     ["prove I hold 1000 to " + A, ["make_certificate", { kind: "usdt", at_least: "1000", person: A }]],
     ["let " + A + " read my balance for a week", ["give_access", { kind: "usdt", person: A, days: "7" }]],
     ["dark mode", ["change_settings", { theme: "dark" }]],
@@ -48,6 +62,11 @@ describe("requests in plain words", () => {
     ["remember that I prefer low risk", ["remember", { fact: "I prefer low risk" }]],
     ["nak simpan 200 usdt", ["lend_or_borrow", { move: "save", coin: "USDT", amount: "200" }]],
   ])("%s", (q, want) => expect(got(q)).toEqual(want));
+  it("reads '10 kepada' and '5 ke' as ten and five, never as thousands", () => {
+    expect(hear("tukar 5 ke usdc")).toMatchObject({ need: { args: { amount: "5" } } });
+    expect(hear(`hantar 10 kepada ${A}`)).toMatchObject({ act: { args: { amount: "10" } } });
+    expect(hear("save 10 k usdc")).toMatchObject({ act: { args: { amount: "10000" } } });
+  });
   it("asks for what's missing, then fills it in", () => {
     const h = hear("put money in the vault")!;
     expect(h).toMatchObject({ ask: expect.stringContaining("How much") });
@@ -108,6 +127,19 @@ describe("cards", () => {
     const send = (person: string) => prepare({ name: "sealed_money", args: { move: "send", kind: "usdt", amount: "3", person } }, ctx(said));
     for (const p of ["wallet 2", "[wallet 2]", "Wallet 2"]) { const c = send(p); expect(isCard(c) && c.fill?.who).toBe(B); }
     for (const p of ["wallet 3", "wallet 0", "0x000000000000000000000000000000000000dEaD", "my friend", ""]) expect(isCard(send(p))).toBe(false);
+  });
+  it("fills in a payment, but only to an address they typed, and says it can't be undone", () => {
+    const pay = (args: Record<string, unknown>, said = `pay ${A}`) => prepare({ name: "send_out", args: { coin: "USDC", amount: "5.1234567", person: A, ...args } }, { said, sealedOn: false });
+    expect(pay({})).toMatchObject({ href: "/app/add", fill: { coin: "USDC", amount: "5.123456", who: A }, note: expect.stringContaining("can’t be undone") });
+    expect(pay({}, "pay my landlord")).toMatchObject({ problem: expect.stringContaining("full wallet address") });
+    expect(pay({ amount: "" })).toMatchObject({ problem: expect.stringContaining("How much") });
+    expect(pay({ coin: "DOGE" })).toMatchObject({ problem: expect.stringContaining("Which coin") });
+  });
+  it("offers the guide for one screen, or the whole tour", () => {
+    const show = (screen?: string) => prepare({ name: "show_around", args: { screen } }, ctx());
+    expect(show("Pools")).toMatchObject({ guide: "pools", title: "Show me Pools" });
+    for (const s of [undefined, "Manager desk", "Nowhere"]) expect(show(s)).toMatchObject({ guide: "all" });
+    for (const s of SCREENS.filter((x) => x.href !== "/app/manager")) expect(isCard(show(s.label)) && (show(s.label) as { guide?: string }).guide, s.label).not.toBe("all");
   });
   it("spots a secret phrase or a private key, and not a normal question", () => {
     for (const q of ["legal winner thank year wave sausage worth useful legal winner thank yellow", "1. legal 2. winner 3. thank 4. year 5. wave 6. sausage 7. worth 8. useful 9. legal 10. winner 11. thank 12. yellow", "my key is " + "ab".repeat(32), "0x" + "1f".repeat(32)]) expect(looksSecret(q)).toBe(true);

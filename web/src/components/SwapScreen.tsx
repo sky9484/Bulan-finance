@@ -56,7 +56,7 @@ export function SwapScreen() {
   return (
     <div className="gap">
       <div className="g2 swapgrid">
-        <section className="panel gap s swapbox" data-form>
+        <section className="panel gap s swapbox" data-form data-guide="swap-form">
           <CoinField id="swap-in" label="You pay" coin={from} onCoin={(c) => pick("from", c)}>
             <AmountField id="swap-in" label="You pay" unit={from} value={input} onChange={setInput} onMax={() => setInput(plain(most, from))} hint={<>In your wallet: <Mine>{s.data ? show(held, from) : <Skel w={50} />}</Mine> {from}</>} />
           </CoinField>

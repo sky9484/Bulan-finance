@@ -41,11 +41,15 @@ On top of the same encrypted balances:
 | Who holds the money | Payments go straight from the investor to the trustee. The router's own balance is always zero (tested). |
 | Private orders, sealed USDT, certificates, access | **Built and tested with Zama, waiting to be published.** Publishing takes one wallet and 14 free test transactions, see [confidential/](confidential/README.md). Until then the app marks them "Coming next" and shows samples. |
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
-| Lend, borrow, practice loop | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
+| Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
+| Multiply (loops) | **Works on testnet** for BTC, SOL, BNB and USDC: borrow, buy and save in one transaction, through Venus's own one-click contract. Swap prices are signed by Venus's quote service, which is open but undocumented, so **we ask Venus before mainnet**. ETH is paused on Venus's testnet. |
+| Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. |
+| Money out | **Works on testnet.** A coin goes from the user's own wallet to any address. There is no Bulan account in the middle, in or out. |
+| New to Bulan? | A guide that points at the real buttons, one screen at a time, and a way to look around without signing in. |
 | Swap | **Works on testnet** with PancakeSwap's own contracts. We add no fee. Test prices drift far from real ones. |
 | Stocks | Live prices and charts you can draw on. The on-chain price from the Atlas oracle is the price of record. A gap above 2% pauses the order preview. **Buying is off** until a licensed tokenizer signs. |
 | Halal check | A coin's status is only ever the ruling of the Shariah Advisory Council, Securities Commission Malaysia, with its meeting and date (checked 24 Dec 2026). **We give no ruling of our own**, and the AI is never asked for one. |
-| Yield, Multiply, Pools | Live **mainnet** numbers for comparing, after costs. **Buying, one-click Multiply and adding to mainnet pools aren't built**, and the buttons say so. |
+| Yield, and every mainnet pair and pool | Live **mainnet** numbers for comparing, after costs. **Nothing on mainnet can be bought or opened here**, and the buttons say so. |
 | Money from other chains | Real NEAR Intents **quotes** only. NEAR Intents has no testnet, so no deposit address is ever made. |
 | Bitcoin ETF, Shariah side of Multiply | **Planned.** Each needs an agreement with a licensed manager. |
 | Manager desk, limit orders | **Coming next.** |

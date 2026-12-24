@@ -2,6 +2,7 @@
 import { useAccount } from "wagmi";
 import { erc20Abi } from "@/lib/abi";
 import { fmtAmount } from "@/lib/format";
+import { askSignIn } from "@/lib/look";
 import { useTx, type Step } from "@/lib/useTx";
 import { testTokenAbi, VENUS, VENUS_DECIMALS, vTokenAbi, type VenusAsset } from "@/lib/venus";
 import type { VenusMarket } from "@/lib/useVenus";
@@ -41,8 +42,8 @@ export function TestTokenButton({ asset, onDone }: { asset: VenusAsset; onDone?:
   const amount = 1_000n * 10n ** BigInt(VENUS_DECIMALS);
   return (
     <div className="gap s">
-      <button className="btn line full" disabled={!address || tx.busy} onClick={async () => {
-        if (!address) return;
+      <button className="btn line full" disabled={tx.busy} onClick={async () => {
+        if (!address) return askSignIn();
         if (await tx.run({ address: VENUS[asset].underlying, abi: testTokenAbi, functionName: "allocateTo", args: [address, amount] }, `Get 1,000 test ${asset}`, { done: `1,000 test ${asset} is in your wallet.` })) onDone?.();
       }}><Icon name="Drop" />Get 1,000 test {asset}</button>
       <TxNote state={tx.state} success={`1,000 test ${asset} is in your wallet.`} />

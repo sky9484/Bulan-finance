@@ -18,6 +18,10 @@ describe("what the app knows by itself", () => {
     ["macam mana nak keluarkan duit", "withdraw"], ["apa app ni", "app"], ["selamat ke guna app ni", "safe"], ["siapa buat app ni", "makers"], ["yuran berapa", "fees"], ["siapa boleh nampak baki saya", "privacy"],
   ])("%s", (q, want) => expect(id(q)).toBe(want));
   it("answers its own questions with their own answers", () => { for (const f of FAQ) expect([f.q, know(f.q)?.text]).toEqual([f.q, f.a]); });
+  it("says where the money goes, and how to send it out", () => {
+    for (const q of ["where does my money go when I withdraw?", "where do my funds go", "is there a middle account", "duit saya pergi mana"]) expect(know(q)?.text, q).toMatch(/no Bulan account in the middle|Tiada akaun Bulan/);
+    for (const q of ["how do I send money to an exchange?", "how can I send usdt to a friend", "how do I withdraw to my wallet on Binance"]) expect(know(q), q).toMatchObject({ text: expect.stringContaining("can’t be undone"), links: [{ href: "/app/add" }] });
+  });
   it("says it doesn't know, instead of answering something else", () => {
     for (const q of ["asdfgh", "what's the weather in Tawau", "who won the match last night", "write me a poem", "how tall is mount kinabalu", "what should I cook tonight with chicken"]) { expect([q, id(q)]).toEqual([q, null]); expect(quickAnswer(q, {}).text).toContain("don’t have an answer"); }
     expect(quickAnswer("siapa menang bola semalam", {}).text).toMatch(/^Saya belum ada jawapan/);

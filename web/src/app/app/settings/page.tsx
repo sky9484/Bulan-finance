@@ -7,6 +7,7 @@ import { Iso } from "@/components/Marks";
 import { Choice, Kv } from "@/components/ui";
 import { WalletButton } from "@/components/WalletButton";
 import { say } from "@/lib/flow";
+import { openGuides, setGuideOff, useGuideOff } from "@/lib/guideStore";
 import { shortAddr } from "@/lib/format";
 import { DEFAULTS, setPrefs, usePrefs } from "@/lib/prefs";
 import { dropSaved } from "@/lib/memory";
@@ -26,7 +27,7 @@ export default function SettingsPage() {
   const { address, isConnected } = useAccount();
   const { disconnect } = useDisconnect();
   const mounted = useMounted(), sealed = usePrivate(), zama = useZama(), inside = useInside(), { signer } = useDoor();
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(false), guideOff = useGuideOff();
   const shut = () => zama.shut().then(() => say("Closed. You’ll sign once to open them again"), () => say("Couldn’t clear it. Try again in a moment", "warn"));
   const clearDrawings = () => {
     Object.keys(localStorage).filter((k) => k.startsWith(DRAWINGS)).forEach((k) => localStorage.removeItem(k));
@@ -35,14 +36,17 @@ export default function SettingsPage() {
   return (
     <div className="gap">
       <div className="g2 even">
-        <section className="panel">
+        <section className="panel" data-guide="look">
           <div className="sethead"><Iso name="settings" size={48} /><h2>Look</h2></div>
           <Row title="Colours" text="Light, dark, or whatever this device uses."><Choice label="Colours" value={p.theme} onChange={(theme) => setPrefs({ theme })} options={[["light", "Light"], ["dark", "Dark"], ["system", "Same as device"]] as const} /></Row>
           <Row title="Menu" text="Click the moon at the top of the menu to change this any time."><Choice label="Menu" value={p.menu} onChange={(menu) => setPrefs({ menu })} options={[["open", "Icons and names"], ["small", "Icons only"]] as const} /></Row>
           <Row title="Show first" text="On pages that have both sides."><Choice label="Show first" value={p.side} onChange={(side) => setPrefs({ side })} options={[["all", "Everything"], ["conv", "Conventional"], ["shariah", "Shariah"]] as const} /></Row>
           <Switch title="Less movement" text="Turns off animations." on={p.calm} set={(calm) => setPrefs({ calm })} />
+          <div className="sethead"><Iso name="more" size={48} /><h2>Guides</h2></div>
+          <Row title="Show me around" text="A two-minute tour, or one screen at a time."><button type="button" className="btn line sm" onClick={() => openGuides()}>Open the guides</button></Row>
+          <Switch title="Offer the tour when I open the app" text="Asks if you’re new here." on={!guideOff} set={(on) => setGuideOff(!on)} />
         </section>
-        <section className="panel">
+        <section className="panel" data-guide="safety">
           <div className="sethead"><Iso name="vault" size={48} /><h2>Safety</h2></div>
           <Switch title="Check before you sign" text={inside ? "See all the steps first. Your wallet asks before each one either way." : "See each step in plain words before MetaMask opens."} on={p.review} set={(review) => setPrefs({ review })} />
           <Row title="Swap price limit" text="If the price slips past this, the swap doesn’t happen."><Choice label="Swap price limit" value={String(p.slip) as "50" | "100" | "300"} onChange={(x) => setPrefs({ slip: Number(x) })} options={[["50", "0.5%"], ["100", "1%"], ["300", "3%"]] as const} /></Row>

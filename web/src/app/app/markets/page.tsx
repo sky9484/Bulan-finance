@@ -35,7 +35,7 @@ export default function MarketsPage() {
       {(["conv", "shariah"] as const).filter((x) => show === "all" || show === x).map((shelf) => (
         <section key={shelf}>
           <h2 className="h28">{SHELF[shelf]}</h2>
-          <div className="g3 fit">
+          <div className="g3 fit" data-guide="funds">
             {shelf === "conv" && (
               <Link className="cert fund" href="/app/vault"><div className="in">
                 <Iso name="vault" size={92} />
@@ -68,7 +68,7 @@ export default function MarketsPage() {
         </section>
       ))}
       <p className="note">A fund sits under Shariah only when its licensed manager and Shariah adviser say so. {SHORT} doesn’t decide. On testnet the funds and their prices are demos.</p>
-      <section className="panel"><h2>Which one fits?</h2><Compare /></section>
+      <section className="panel" data-guide="fits"><h2>Which one fits?</h2><Compare /></section>
       {show !== "shariah" && (
         <section className="panel">
           <h2>Lend and borrow in public</h2>

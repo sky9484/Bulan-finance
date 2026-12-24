@@ -1,8 +1,9 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { zeroAddress, type Address } from "viem";
-import { useAccount, usePublicClient } from "wagmi";
+import { usePublicClient } from "wagmi";
 import { erc20Abi } from "./abi";
+import { useWho } from "./look";
 import { knowPool } from "./plainly";
 import { COIN_IDS, COINS, FACTORY, factoryAbi, PAIRS, poolAbi, ROUTER, type CoinId, type Pool } from "./swap";
 import { CHAIN } from "./wagmi";
@@ -10,7 +11,7 @@ import { CHAIN } from "./wagmi";
 export type SwapState = { pools: Pool[]; held: Record<CoinId, bigint>; allowed: Record<CoinId, bigint> };
 /** The listed pools, what you hold, and what PancakeSwap may already move for you. All read together, so the numbers match. */
 export function useSwap() {
-  const { address } = useAccount(), client = usePublicClient({ chainId: CHAIN.id });
+  const address = useWho(), client = usePublicClient({ chainId: CHAIN.id });
   return useQuery({
     queryKey: ["swap", address],
     enabled: !!client,

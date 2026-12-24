@@ -6,7 +6,7 @@ import { fmtAmount } from "./format";
 import { useFunds } from "./useFunds";
 import { useVault } from "./useVault";
 import { useVenus } from "./useVenus";
-import { VENUS_ASSETS, VENUS_DECIMALS } from "./venus";
+import { LOOP_IDS, VENUS_ASSETS, VENUS_DECIMALS } from "./venus";
 import { CHAIN } from "./wagmi";
 
 /**
@@ -26,6 +26,7 @@ export function useSums(): { of: string | null; ready: boolean; whole: boolean; 
     vault.position ? ["In the Stablecoin Vault", `${fmtAmount(vault.position)} USDT`] : vault.position === undefined ? ["In the Stablecoin Vault", "couldn’t be read just now"] : null,
     ...units.map((u): [string, string] | null => (u.units ? [u.name, `${fmtAmount(u.units)} units`] : null)),
     v.ready ? null : ["Savings and loans on Venus", "couldn’t be read just now"],
+    ...LOOP_IDS.map((c): [string, string] | null => (v.ready && v.coins[c].supplied > 10n ** 13n ? [`${c} on Venus, bought with a loan`, `${fmtAmount(v.coins[c].supplied, 18, 8)} ${c}`] : null)),
     ...VENUS_ASSETS.flatMap((a): ([string, string] | null)[] => { const m = v.markets[a], d = VENUS_DECIMALS; return [m.wallet ? [`${a} for Venus, ready to use`, `${fmtAmount(m.wallet, d)} ${a}`] : null, m.supplied ? [`${a} saved on Venus`, `${fmtAmount(m.supplied, d)} ${a}`] : null, m.debt ? [`${a} owed to Venus`, `${fmtAmount(m.debt, d)} ${a}`] : null]; }),
   ];
   return { of: address, ready, whole: v.ready, sums: ready ? sums.filter((x): x is [string, string] => !!x) : [] };

@@ -75,7 +75,7 @@ export function Search() {
 
   return (
     <>
-      <button ref={opener} type="button" className="searchbtn" onClick={() => setOpen(true)}><Icon name="Search" /><span>Search or ask</span><kbd>Ctrl K</kbd></button>
+      <button ref={opener} type="button" className="searchbtn" data-guide="search" onClick={() => setOpen(true)}><Icon name="Search" /><span>Search or ask</span><kbd>Ctrl K</kbd></button>
       {open && createPortal(
         <div className="scrim" onClick={() => close()}>
           <div className="dialog finder" role="dialog" aria-modal="true" aria-label="Search" onClick={(e) => e.stopPropagation()} onKeyDown={move}>

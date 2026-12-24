@@ -12,7 +12,7 @@
 
 There is no path from the AI to your wallet that skips steps 2, 4 and 5, and the assistant has no way to press Approve. In the code, the AI's request and our own built-in brain go through the same checks in [`actions.ts`](../web/src/lib/actions.ts).
 
-**It can get ready:** buying and withdrawing fund units, the vault, saving, taking out, borrowing and repaying, swaps, the practice loop, sealing, sending and unsealing, certificates, giving access, opening a screen or a stock chart, drawing marks on a chart you have open, changing your settings, and keeping or deleting a note about you. The same yes or no applies to all of them.
+**It can get ready:** buying and withdrawing fund units, the vault, saving, taking out, borrowing and repaying, swaps, a Multiply loop, sending a coin to an address you typed, sealing, sending and unsealing, certificates, giving access, opening a screen or a stock chart, walking you through a screen, drawing marks on a chart you have open, changing your settings, and keeping or deleting a note about you. The same yes or no applies to all of them.
 
 ## What leaves your browser
 

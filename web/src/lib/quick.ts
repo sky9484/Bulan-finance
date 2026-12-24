@@ -51,7 +51,7 @@ export type Heard = { act: Act } | { ask: string; need: Act; missing: string };
 const ADDRESS = /0x[0-9a-f]{40}/i;
 /** The first number that isn't part of an address. "1.5k" is 1500. The digits are moved as text, so none are lost. */
 function numberIn(q: string): string | undefined {
-  const m = /(?:^|[^\w.])(\d[\d,]*(?:\.\d+)?)\s?(k|thousand|ribu)?(?![\w]*x\b)/i.exec(q.replace(/0x[0-9a-f]+/gi, " "));
+  const m = /(?:^|[^\w.])(\d[\d,]*(?:\.\d+)?)(?:\s?(k|thousand|ribu)\b)?(?![\w]*x\b)/i.exec(q.replace(/0x[0-9a-f]+/gi, " "));
   if (!m) return undefined;
   const s = m[1].replace(/,/g, "");
   if (!m[2]) return s;
@@ -103,12 +103,14 @@ export function hear(q: string): Heard | null {
   if (tells(s, "(give|grant|beri|let) .*(access|read|akses)")) return act("give_access", { kind, person: who, days: has(s, "week", "minggu") ? "7" : has(s, "3 months?", "three months?") ? "90" : has(s, "year", "tahun") ? "365" : "30" });
   if (tells(s, "unseal|un-seal")) return needs("sealed_money", money({ move: "unseal", kind }));
   if (tells(s, "seal|make .*private|sembunyikan")) return needs("sealed_money", money({ move: "seal", kind }));
+  if (tells(s, "send|transfer|hantar|pay") && who && !fund && !has(s, "sealed", "private(ly)?")) { const c = coins.find((x) => x !== "BUSD") ?? "tUSDT"; return needs("send_out", money({ coin: c, person: who }), "amount", `How much ${c}?`); }
   if (tells(s, "send|transfer|hantar") && (who || has(s, "sealed", "private(ly)?"))) return needs("sealed_money", money({ move: "send", kind, person: who }));
   // loans before savings: "pay back what I borrowed"
   const coin = coins.includes("USDC") ? "USDC" : coins.includes("tUSDT") ? "USDT" : undefined;
   if (tells(s, "repay|pay back|pay off|bayar( balik)?")) return needs("lend_or_borrow", money({ move: "repay", coin: coin ?? "USDT" }), "amount", "How much do you want to repay?");
   if (tells(s, "borrow|pinjam|take (out )?a loan")) return needs("lend_or_borrow", money({ move: "borrow", coin: coin ?? "USDT" }), "amount", "How much do you want to borrow?");
-  if (tells(s, "multiply|loop|leverage|gandakan")) return needs("multiply", { ...money({}), ...(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q) && { times: Number(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q)![1]) }) }, "amount", "With how much of your own USDC?");
+  const looped = has(s, "btc", "bitcoin") ? "BTC" : has(s, "sol", "solana") ? "SOL" : has(s, "bnb", "tbnb") ? "BNB" : null;
+  if (tells(s, "multiply|loop|leverage|gandakan")) return needs("multiply", { ...money({}), ...(looped && { coin: looped }), ...(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q) && { times: Number(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q)![1]) }) }, "amount", "With how much of your own USDC?");
   // coins
   if (tells(s, "swap|convert|tukar(kan)?") && !coins.length && s.split(" ").length < 7) return ask("From which coin to which? For example: 0.1 tBNB to BUSD.", "swap", money({}), "pair");
   if (tells(s, "swap|convert|exchange|trade|tukar(kan)?|change") && coins.length) return coins.length > 1 ? needs("swap", money({ from: coins[0], to: coins[1] }), "amount", `How much ${coins[0]}?`) : ask("Swap it for which coin? I can use tBNB, BUSD, tUSDT and USDC.", "swap", money({ from: coins[0] }), "to");
@@ -126,6 +128,9 @@ export function hear(q: string): Heard | null {
     const move = tells(s, "deposit|invest|labur(kan)?|masukkan (duit|wang)") ? "in" : "out";
     return ask(move === "in" ? "Where should it go: the vault, a fund or savings?" : "From where: the vault, a fund or savings?", "where", money({ move }), "where");
   }
+  // the guide
+  if (/^(?:(?:hi|hello|hey),? )?(?:i'?m|i am|saya) (?:new|baru)(?: here| to (?:this|bulan|crypto)| di sini)?$/.test(s) || tells(s, "(show|walk|guide|bawa) (me|saya) (around|through( it| the app| this)?|the app|keliling)|(give me |take |start |open )?(a|the) (tour|guides?)|teach me how to use (this|it|the app|bulan)")) return act("show_around", {});
+  if (tells(s, "(show|teach) me (how|where)|guide me|tunjuk(kan)? (cara|macam ?mana)|ajar")) { const screen = screenIn(s); if (screen) return act("show_around", { screen }); }
   // open something
   if (tells(s, "open|go to|goto|show( me)?|take me to|bring up|buka|pergi( ke)?|tunjuk(kan)?")) {
     const stock = stockIn(s), screen = screenIn(s);

@@ -5,7 +5,7 @@ import { ASK_EVENT, openAsk, type AskDetail } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
 import { Icon } from "./icons";
 
-export const AskButton = () => <button type="button" className="askbtn" aria-label={`Ask ${SHORT}`} onClick={() => openAsk()}><Icon name="Ask" /><span>Ask {SHORT}</span></button>;
+export const AskButton = () => <button type="button" className="askbtn" data-guide="ask" aria-label={`Ask ${SHORT}`} onClick={() => openAsk()}><Icon name="Ask" /><span>Ask {SHORT}</span></button>;
 
 /** The panel loads the first time it's opened, so it costs nothing until then. */
 const Panel = dynamic(() => import("./AskPanel").then((m) => m.AskPanel), { ssr: false });
