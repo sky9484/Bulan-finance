@@ -39,7 +39,7 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 
 ## Not tested
 
-- **These screens on the real testnet with real MetaMask.** All money moved on the private copies.
+- **Most of these screens on the real testnet with real MetaMask.** Opening a Multiply loop, a swap and adding to a pool did go through there on 24 Dec, from the owner's own wallet. The rest moved money only on the private copies.
 - **The private contracts on the real testnet, the real Privy service and real AI answers.** Same reasons as in the reports below.
 - Safari, Firefox and a real phone.
 
