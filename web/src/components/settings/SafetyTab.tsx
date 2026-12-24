@@ -37,7 +37,7 @@ export function SafetyTab() {
         <MoonFill done={on} of={list.length} size={104} label={`${on} of ${list.length} protections are on`} />
         <div className="gap s">
           <div><h2>{on} of {list.length} protections on</h2><p>Turning one on works at once. Turning one off needs a yes from your wallet.</p></div>
-          <ul className="safelist">{list.map(([name, x]) => <li key={name} data-on={(mounted && x) || undefined}><Icon name={mounted && x ? "Seal" : "Cursor"} />{name}</li>)}</ul>
+          <ul className="safelist">{list.map(([name, x]) => <li key={name} data-on={(mounted && x) || undefined}><Icon name={mounted && x ? "Seal" : "Empty"} />{name}<span className="sr">{mounted && x ? ", on" : ", off"}</span></li>)}</ul>
         </div>
         <div className="safebtns">
           <button type="button" className="btn" disabled={mounted && strong} onClick={() => (address ? void all() : askSignIn())}><Icon name="Shield" />{mounted && strong ? "Strong safety is on" : "Turn on strong safety"}</button>

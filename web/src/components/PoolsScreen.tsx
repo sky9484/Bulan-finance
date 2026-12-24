@@ -37,7 +37,7 @@ export function PoolsScreen() {
               {(all ? rows : rows.slice(0, FEW)).map((r) => (
                 <tr key={r.slug} onClick={(e) => { if (!(e.target as Element).closest("a")) router.push(`/app/pools/${r.slug}`); }}>
                   <th scope="row"><Link className="rowpick" href={`/app/pools/${r.slug}`} data-guide={r.slug === "bnb-usdt" ? "pool-try" : undefined}><CoinPair a={r.a} b={r.b} /><span><b>{r.name}</b><small>{r.pools.length === 1 ? "1 pool" : `${r.pools.length} pools`}{twinOf(r.a, r.b) && <em>Try it free</em>}</small></span></Link></th>
-                  <td data-l="Best fees, a year" className="num"><b><Flash value={r.fees}>{fmtPct(r.fees)}</Flash></b></td>
+                  <td data-l="Fees, a year" className="num"><b><Flash value={r.fees}>{fmtPct(r.fees)}</Flash></b></td>
                   <td data-l="Traded in a day" className="num">{fmtUsdCompact(r.volume)}</td>
                   <td data-l="Money in it" className="num">{fmtUsdCompact(r.money)}{r.best.money < DEEP && <small className="thin">Thin</small>}</td>
                 </tr>

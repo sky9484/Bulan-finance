@@ -26,6 +26,7 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
 import { PiggyBankIcon } from "@phosphor-icons/react/dist/ssr/PiggyBank";
 import { PlusCircleIcon } from "@phosphor-icons/react/dist/ssr/PlusCircle";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck";
+import { CircleIcon } from "@phosphor-icons/react/dist/ssr/Circle";
 import { SquaresFourIcon } from "@phosphor-icons/react/dist/ssr/SquaresFour";
 import { StorefrontIcon } from "@phosphor-icons/react/dist/ssr/Storefront";
 import { SwapIcon } from "@phosphor-icons/react/dist/ssr/Swap";
@@ -87,6 +88,8 @@ const ICONS = {
   Wallet: WalletIcon,
   Close: XIcon,
   Seal: SealCheckIcon,
+  /** Not on yet, or not done yet. */
+  Empty: CircleIcon,
   Info: InfoIcon,
   Warning: WarningIcon,
   Lock: LockKeyIcon,
