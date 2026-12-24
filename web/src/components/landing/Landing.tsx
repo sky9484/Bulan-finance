@@ -6,11 +6,11 @@ import { HeroArt } from "./HeroArt";
 import { InsideApp } from "./InsideApp";
 import { LandingNav } from "./LandingNav";
 import { OneTotal } from "./OneTotal";
-import { Products } from "./Products";
 import { Prove } from "./Prove";
 import { Settle } from "./Settle";
 import { StepRail } from "./StepRail";
 import { TryOrder } from "./TryOrder";
+import { TwoSides } from "./TwoSides";
 import { Why } from "./Why";
 import { Icon, type IconName } from "../icons";
 import { Tech } from "../Marks";
@@ -41,7 +41,7 @@ export function Landing() {
           <div className="say">
             <Tag>BNB testnet</Tag>
             <h1>Earn in private.</h1>
-            <p className="lead">Licensed funds and DeFi in one wallet. Open to everyone, with a Shariah side if you want it.</p>
+            <p className="lead">DeFi on one side. Funds and bonds on the other. One wallet for both, and Shariah if you want it.</p>
             <div className="cta"><Link className="btn" href="/app">Open the app</Link><a className="btn line" href="#try">Try a private order</a></div>
           </div>
           <HeroArt />
@@ -54,6 +54,8 @@ export function Landing() {
       </section>
 
       <main>
+        <section className="band leaf" id="sides"><div className="wrap"><TwoSides /></div></section>
+
         <section className="band white" id="any-chain"><div className="wrap">
           <StepRail at={1} />
           <div className="head"><h2>Any chain in. One treasury.</h2><p>Pick a coin and where it goes. The quotes and rates are live. Deposits open on mainnet.</p></div>
@@ -84,8 +86,6 @@ export function Landing() {
           <div className="head"><h2>Inside the Stablecoin Vault</h2><p>Follow your money in and out.</p></div>
           <div className="slab"><VaultTour /></div>
         </div></section>
-
-        <section className="band dark deep" id="products"><div className="wrap"><Products /></div></section>
 
         <section className="band white" id="prove"><div className="wrap"><Prove /></div></section>
 

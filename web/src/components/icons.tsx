@@ -7,6 +7,8 @@ import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { CertificateIcon } from "@phosphor-icons/react/dist/ssr/Certificate";
 import { ChartLineUpIcon } from "@phosphor-icons/react/dist/ssr/ChartLineUp";
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock";
+import { CodeIcon } from "@phosphor-icons/react/dist/ssr/Code";
+import { UsersThreeIcon } from "@phosphor-icons/react/dist/ssr/UsersThree";
 import { DotsThreeIcon } from "@phosphor-icons/react/dist/ssr/DotsThree";
 import { DropIcon } from "@phosphor-icons/react/dist/ssr/Drop";
 import { EyeIcon } from "@phosphor-icons/react/dist/ssr/Eye";
@@ -87,6 +89,8 @@ const ICONS = {
   Merge: ArrowsMergeIcon,
   Drop: DropIcon,
   Clock: ClockIcon,
+  Code: CodeIcon,
+  People: UsersThreeIcon,
   Caret: CaretDownIcon,
   Menu: ListIcon,
   Sun: SunIcon,

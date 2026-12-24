@@ -44,8 +44,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <nav className="side" aria-label="App">
         <button type="button" className="brand" aria-expanded={!small} aria-label={`${BRAND} menu`} title={small ? "Open the menu" : "Shrink the menu"} onClick={() => setPrefs({ menu: small ? "open" : "small" })}><Wordmark /></button>
         {NAV.map((g) => (
-          <div key={g.title} role="group" aria-label={g.title}>
-            <h2 className="navhead" aria-hidden="true">{g.title}</h2>
+          <div key={g.title} role="group" aria-label={g.title} data-side={g.side}>
+            <h2 className="navhead" aria-hidden="true">{g.title}{g.note && <small>{g.note}</small>}</h2>
             {g.items.map((n) => (
               <Link key={n.href} href={n.href} title={small ? n.label : n.what} aria-current={n.href === here ? "page" : undefined}>
                 <Iso name={n.art} size={32} /><span className="itxt">{n.label}</span>{statusNow(n, sealedSide) === "Coming next" && <small>Next</small>}

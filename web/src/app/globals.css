@@ -2,11 +2,13 @@
    green   the ground, the frame and Shariah
    apricot main buttons and conventional
    sage    sealed: only you can read it
-   moon    the logo, coins and earning
+   moon    coins and earning
+   sand    the logo, and the traditional side of the moon
    ink/deep: text and night bands. page/rose/pale: grounds. acc: links and focus.
-   o*, t*, l*, y*, m*, r*, p*: the three visible faces of each isometric block (top, left, right). */
+   o*, t*, l*, y*, s*, m*, r*, p*: the three visible faces of each isometric block (top, left, right). */
 :root {
   color-scheme: light;
+  --mark:#0f3a30;
   --serif: var(--font-serif), Georgia, serif;
   --sans: var(--font-sans), system-ui, sans-serif;
   --paper: #fff;
@@ -59,13 +61,16 @@
   --l0:#d5e8dc;
   --l1:#a8cbb8;
   --l2:#6f9f89;
+  --s0:#ecd8b5;
+  --s1:#cdb081;
+  --s2:#a68855;
   --y0:#ffdf94;
   --y1:#eebc63;
   --y2:#b98434;
 }
 /* Dark mode is for the app. The landing page stays light, so this is only ever set inside /app. */
 html[data-theme=dark]{
-  color-scheme:dark;
+  color-scheme:dark; --mark:#ecd8b5;
   --ink:#e9f3ed; --deep:#0b2019; --page:#0a1411; --rose:#1c2f28; --line:#2a4138; --soft:#a5bcb2; --pale:#1a2c26; --paper:#13231d; --mint:#33271b;
   --acc:#73d6b1; --dt:#dcebe3; --dt2:#a9c8bb;
   --solid:#13231d; --ctl:rgba(255,255,255,.075); --ctl2:rgba(255,255,255,.045); --well:rgba(0,0,0,.3); --on:#27443a;
@@ -152,7 +157,18 @@ details p{padding:0 40px 20px 0;max-width:62ch}
 /* app: layout */
 .app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
 .side .brand{padding:0 10px;font-size:18px}
-.navhead{display:block;margin:0 0 4px;padding:0 10px;font:500 14px/1.4 var(--sans);letter-spacing:0;color:#c6dcd2}
+.navhead{display:flex;align-items:center;gap:2px;margin:0 0 4px;padding:0 10px;font:500 14px/1.4 var(--sans);letter-spacing:0;color:#c6dcd2}
+.navhead small{margin-left:auto;font-size:13px}
+/* the two halves of the moon: green for DeFi, sand for TradFi */
+.side [data-side] .navhead{color:#fff;font-weight:600}
+:is(.side,.screens) [data-side] :is(.navhead,h3)::before,.sidedot::before{content:'';flex:none;display:inline-block;width:12px;height:12px;margin-right:7px;border-radius:50%;background:linear-gradient(90deg,var(--half,#5aa98e) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--half,#5aa98e)}
+:is(.side,.screens) [data-side=tradfi] :is(.navhead,h3)::before,.sidedot.tradfi::before{--half:var(--s1);background:linear-gradient(90deg,transparent 50%,var(--half) 50%)}
+.screens [data-side] h3::before{margin-right:8px}
+/* your two sides as a moon phase, on the portfolio card */
+.pcert .in>.moonphase.moonphase{position:absolute;right:26px;top:22px;width:150px}
+.moonphase svg{width:100%;height:auto;filter:drop-shadow(0 0 30px rgba(236,216,181,.38))}
+html[data-hide] .moonphase .cut{display:none}
+@media(max-width:620px){.pcert .in>.moonphase.moonphase{width:92px;right:16px;top:16px}}
 .side a,.side .it{color:inherit;display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 10px;text-decoration:none;font-weight:600;border-radius:10px}
 .side a:hover{background:rgba(255,255,255,.1)}
 .side [aria-current=page],.side .it.on{background:#fff;color:var(--ink)}
@@ -224,7 +240,8 @@ thead td{border-bottom:1px solid var(--ink)}
 .wordmark{display:grid;line-height:1.2;white-space:nowrap;flex:none}
 .wordmark b{font:600 23px/1.1 var(--serif);font-optical-sizing:none;font-variation-settings:'opsz' 13}
 .side .wordmark b{font-size:20px}
-.moonmark{flex:none;display:block}
+.moonmark{flex:none;display:block;color:var(--mark)}
+.side,.splash{--mark:#ecd8b5}
 .wordmark small{font-size:13px;font-weight:500;opacity:.8}
 .side small{margin-left:auto;font-size:13px;font-weight:500;color:var(--dt2)}
 .side .wordmark small{margin-left:0}

@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><script dangerouslySetInnerHTML={{ __html: BOOT }} /></head>
       <body>
         {/* The engraved shading used by every drawing */}
-        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><path d="M0 2H4" stroke="var(--sh)" strokeWidth=".6" strokeOpacity=".28" /></pattern></defs></svg>
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><path d="M0 2H4" stroke="var(--sh)" strokeWidth=".6" strokeOpacity=".28" /></pattern><radialGradient id="moonlight"><stop offset=".6" stopColor="#ecd8b5" stopOpacity=".42" /><stop offset="1" stopColor="#ecd8b5" stopOpacity="0" /></radialGradient><radialGradient id="moonshade"><stop offset=".55" stopColor="#04140f" stopOpacity=".5" /><stop offset="1" stopColor="#04140f" stopOpacity="0" /></radialGradient></defs></svg>
         <Providers initialState={initialState}>{children}</Providers>
       </body>
     </html>

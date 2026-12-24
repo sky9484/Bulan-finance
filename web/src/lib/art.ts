@@ -14,8 +14,9 @@ export const Art = (() => {
   const s = (p: number[]) => p.map(v => v.toFixed(1)).join(' ');
   const pts = (a: number[][]) => a.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
   const INK = 'var(--ink)', ON2 = 'var(--on2)';
-  const C: Record<"paper" | "rose" | "ox" | "teal" | "mint" | "sage" | "moon", Faces> = {
+  const C: Record<"paper" | "cream" | "rose" | "ox" | "teal" | "mint" | "sage" | "moon", Faces> = {
     paper: ['#ffffff', 'var(--p1)', 'var(--p2)'],
+    cream: ['var(--s0)', 'var(--s1)', 'var(--s2)'], // the logo's own colour: the traditional side of the moon
     rose: ['var(--r0)', 'var(--r1)', 'var(--r2)'],
     ox: ['var(--o0)', 'var(--o1)', 'var(--o2)'],
     teal: ['var(--t0)', 'var(--t1)', 'var(--t2)'],
@@ -79,43 +80,85 @@ export const Art = (() => {
   const crescentStar = (cx: number, cy: number, w: number, fill = '#fc0') => `<path fill="${fill}" transform="translate(${cx} ${cy}) scale(${(w / 4080).toFixed(5)}) translate(-3360 -1920)" d="${CRESCENT_STAR}"/>`;
   // Small pictures for lists: one clear idea each, readable at 40 px
 
-  // The Bulan moon is full, and a calm woman's face looks out of it, like the portrait on a banknote. She's our own drawing
-  // and isn't a figure from any religion. This small version is for the logo, and app/icon.svg and public/brand/face.svg are
-  // the same shapes. public/brand/moon.svg is the large one. Moon radius: 50.
-  const FACE = '<path fill="#0f3a30" d="M0 -39C-22.7 -39.8 -34 -26 -34 -6.6C-34 11.2 -37 19 -41.5 27.9A50 50 0 0 0 41.5 27.9C37 19 34 11.2 34 -6.6C34 -26 22.7 -39.8 0 -39Z"/><path fill="#1f6552" d="M-8.9 22V37C-10.5 43.6 -15 45 -19 46.25A50 50 0 0 0 19 46.25C15 45 10.5 43.6 8.9 37V22Z"/><path fill="#164c3d" d="M0 22H8.9V37C10.5 43.6 15 45 19 46.25A50 50 0 0 1 0 50Z"/><path fill="#1f6552" d="M0 -29.3C13 -29.3 21.1 -19.5 21.1 -5.8C21.1 12.9 9.7 29.9 0 29.9C-9.7 29.9 -21.1 12.9 -21.1 -5.8C-21.1 -19.5 -13 -29.3 0 -29.3Z"/><path fill="#2f836b" d="M0 -29.3C-13 -29.3 -21.1 -19.5 -21.1 -5.8C-21.1 12.9 -9.7 29.9 0 29.9Z"/><path fill="none" stroke="#f3c874" stroke-width="4" d="M-23.1 -11.4C-19.4 -23.6 -9.7 -30.1 0 -30.1C9.7 -30.1 19.4 -23.6 23.1 -11.4"/><path fill="#f3c874" d="M3.2 0C6.2 -5.8 13.4 -6.3 17.5 -1.4C13.8 3.1 6.8 3.6 3.2 0ZM-3.2 0C-6.2 -5.8 -13.4 -6.3 -17.5 -1.4C-13.8 3.1 -6.8 3.6 -3.2 0ZM-9.7 33.1C-4 36.8 4 36.8 9.7 33.1V37.5C4 41.2 -4 41.2 -9.7 37.5Z"/><path fill="none" stroke="#0a2a22" stroke-width="2.1" stroke-linecap="round" d="M2.9 .1C6.5 4 13.8 3.6 17.8 -1.4M-2.9 .1C-6.5 4 -13.8 3.6 -17.8 -1.4"/><g fill="#f3c874"><circle cx="25.1" cy="16.1" r="4.9"/><circle cx="-25.1" cy="16.1" r="4.9"/></g><path fill="#dc8e50" d="M-7 19C-3.7 16.1 -1.6 16.1 0 17.2C1.6 16.1 3.7 16.1 7 19C3.6 23.9 -3.6 23.9 -7 19Z"/>';
-  const full = (r: number, edge = '') => `<circle r="${n(r)}" fill="var(--y0)"/><image href="/brand/face.svg" x="${n(-r)}" y="${n(-r)}" width="${n(r * 2)}" height="${n(r * 2)}"/><circle r="${n(r)}" fill="none" ${edge}/>`;
-  // Too small for a face: a plain coin with a rim
+  // The Bulan logo, traced from the owner's own drawing: a full moon crossed by two rivers. Its radius is 50 around 0,0.
+  // app/icon.svg and public/brand/bulan.svg are the same shape. It's one flat colour: sand on green, or green on light.
+  const LOGO = 'M-49.98 1.49H-22.71C-15.97 1.49 -13.8 -3.17 -8.8 -8.12C-4.16 -12.71 .95 -15.78 8.38 -15.78H47.44A50 50 0 0 0 -49.98 1.49ZM-49.02 9.86H-11.65C-6.59 9.86 -4.04 7.27 -1.46 3.69C1.68 -.66 5.41 -6.08 13.21 -6.08H49.63A50 50 0 0 1 48.91 10.39H6.9C2.37 10.39 -.79 11.91 -3.54 14.64C-5.34 16.42 -7.23 17.3 -10.18 17.3H-46.91A50 50 0 0 1 -49.02 9.86ZM-39.96 30.05H-20.83C-16.34 30.05 -13.76 28.09 -11.29 25.01C-8.64 21.69 -5.88 20.22 -1.13 20.22H45.73A50 50 0 0 1 -39.96 30.05Z';
+  const logo = (r: number, fill = 'var(--s0)') => `<path d="${LOGO}" transform="scale(${n(r / 50)})" fill="${fill}"/>`;
+  // The logo on a green plate with a gold ring, for doors, coins and stamps
+  const full = (r: number, edge = '') => `<circle r="${n(r)}" fill="var(--y1)" ${edge}/><circle r="${n(r * .87)}" fill="var(--o2)" ${edge}/>${logo(r * .66)}`;
+  // Too small for the logo: a plain coin with a rim
   const plain = (r: number) => `<circle r="${n(r)}" fill="var(--y0)" ${line}/><circle r="${n(r * .6)}" fill="none" stroke="var(--y2)" stroke-width="1.6"/>`;
-  // The stamp on a certificate: the moon inside a fine engraved ring
+  // The stamp on a certificate: the logo inside a fine engraved ring
   const stamp = (R: number) => seal(R, 26, .06, 3, INK, .8, .75) + full(R * .72, line);
-  // The logo and the tab icon: the moon as a thick coin
-  const moon = (size = 32) => `<svg width="${size}" height="${size}" viewBox="-61 -53 114 114" aria-hidden="true"><path fill="var(--t1, #dc8e50)" d="M-35.4 -35.4L-43.4 -27.4A50 50 0 0 0 27.4 43.4L35.4 35.4Z"/><circle r="50" fill="var(--y0, #ffdf94)"/>${FACE}</svg>`;
-  // The large moon with its light and its wreath of rice. The file leaves room for the light, so the moon is two thirds of its width.
-  const lady = (x: number, y: number, r: number) => `<image href="/brand/moon.svg" x="${n(x - r * 1.5)}" y="${n(y - r * 1.5)}" width="${n(r * 3)}" height="${n(r * 3)}"/>`;
+  // The logo by itself. It takes the colour of the text around it.
+  const moon = (size = 32) => `<svg width="${size}" height="${size}" viewBox="-50 -50 100 100" aria-hidden="true"><path d="${LOGO}" fill="currentColor"/></svg>`;
+  // The moon rising: the logo with its light around it
+  const rise = (x: number, y: number, r: number) => `<g transform="translate(${n(x)} ${n(y)})"><circle r="${n(r * 1.5)}" fill="url(#moonlight)"/>${logo(r)}</g>`;
+  // Straight out of a wall that faces left, or one that faces right
+  const outL = (i: number) => `translate(${n(-i)} ${n(i)})`, outR = (i: number) => `translate(${n(i)} ${n(i)})`;
+  // A shape with thickness on a wall: its outline first, then its side, then its face
+  const relief = (shape: (extra: string) => string, out: (i: number) => string, from: number, to: number, side: string, face: string) => {
+    const at = (i: number, extra: string) => `<g transform="${out(i)}">${shape(extra)}</g>`; let o = at(from, `fill="${side}" ${line}`);
+    for (let i = from; i < to; i += 1.5) o += at(i, `fill="${side}" stroke="${INK}" stroke-width="1.6"`);
+    for (let i = from; i < to; i += 1.5) o += at(i, `fill="${side}"`);
+    return o + at(to, `fill="${face}" ${line}`);
+  };
+  const box = (x: number, y: number, w: number, h: number, r = 2) => (extra: string) => `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${r}" ${extra}/>`;
+  const round = (r: number) => (extra: string) => `<circle r="${n(r)}" ${extra}/>`;
+  // A round vault door on a wall that faces left. The logo sits in the middle of it.
+  function door(r: number, t = 9) {
+    const G = C.moon, h = r * .24, bolt = (a: number) => { const q = (a * 45 + 22.5) * Math.PI / 180; return `<circle cx="${n(r * .84 * Math.cos(q))}" cy="${n(r * .84 * Math.sin(q))}" r="${n(r * .08)}" fill="${G[1]}" ${line}/>`; };
+    const hinge = (y: number) => relief(box(-r * 1.2, y - h / 2, r * .6, h), outL, 0, t * .8, G[2], G[1]) + relief(box(-r * 1.3, y - h, h * .9, h * 2, 3), outL, 0, t, G[2], G[0]);
+    return hinge(-r * .46) + hinge(r * .46) + relief(round(r), outL, 0, t, C.cream[2], C.cream[0]) +
+      `<g transform="${outL(t)}">${[0, 1, 2, 3, 4, 5, 6, 7].map(bolt).join('')}<circle r="${n(r * .67)}" fill="var(--o2)" ${line}/>${logo(r * .5)}</g>` +
+      relief(box(r * .52, -h / 2, r * .7, h), outL, t, t + 6, G[2], G[1]) + relief(box(r * 1.08, -h * .8, h, h * 1.6), outL, t, t + 9, G[2], G[0]);
+  }
+  // The DeFi side: a strongbox that runs by itself
+  function strongbox(x: number, y: number, w: number, h: number) {
+    const z = 15, top = z + h;
+    let o = slab(x - 20, y - 20, 0, w + 40, w + 40, z, C.cream, 12, false) + slab(x, y, z, w, w, h, [C.cream[0], C.cream[0], C.sage[2]], 0);
+    o += `<g transform="${m.left(x, y + w, top)}">${box(12, 14, w - 24, h - 24, 4)(`fill="var(--o2)" ${line}`)}<path d="M12 14H${w - 12}V20H18V${h - 10}H12Z" fill="var(--sh)" fill-opacity=".45"/><g transform="translate(${n(w * .53)} ${n(h * .5)})">${door(h * .395)}</g></g>`;
+    o += `<g transform="${m.right(x + w, y + w, top)}">${box(14, 14, w - 28, h - 24, 4)(`fill="var(--l1)" ${line}`)}<path d="M14 14H${w - 14}V20H20V${h - 10}H14Z" fill="var(--sh)" fill-opacity=".25"/>${[.32, .7].map(v => relief(box(6, h * v - 7, 17, 15, 2), outR, 0, 6, C.moon[2], C.moon[1])).join('')}</g>`;
+    return o + slab(x - 9, y - 9, top, w + 18, w + 18, 11, [C.cream[0], C.teal[0], C.teal[1]], 6, false) + `<rect x="9" y="9" width="${w}" height="${w}" rx="3" transform="${m.flat(x - 9, y - 9, top + 11)}" fill="none" ${line} stroke-opacity=".6"/>`;
+  }
+  // The TradFi side: a bank with columns. The certificate it issues floats above its roof.
+  function bank(x: number, y: number, W: number, D: number, H: number) {
+    const F = 18, xs = [16, W / 2, W - 16], ys = [16, 16 + (D - 32) / 3, 16 + (D - 32) * 2 / 3, D - 16];
+    let o = slab(x - 17, y - 17, 0, W + 34, D + 34, 9, C.cream, 0) + slab(x - 7, y - 7, 9, W + 14, D + 14, 9, C.paper, 0);
+    const parts: [number, string][] = [[W / 2 + D / 2 + 1, slab(x + W * .32, y + D * .3, F, W * .36, D * .4, H * .62, C.ox, 0)]];
+    for (const a of xs) for (const b of ys) parts.push([a + b, slab(x + a - 11, y + b - 11, F, 22, 22, 5, C.paper, 0) + cyl(x + a, y + b, F + 5, 8.5, H - 11, C.paper, 5) + slab(x + a - 11, y + b - 11, F + H - 6, 22, 22, 6, C.paper, 0)]);
+    o += parts.sort((p, q) => p[0] - q[0]).map(p => p[1]).join('');
+    return o + slab(x - 8, y - 8, F + H, W + 16, D + 16, 12, C.teal, 0) + slab(x + 3, y + 3, F + H + 12, W - 6, D - 6, 7, C.cream, 0);
+  }
+  // Half a moon: its flat edge follows the river. Turned by 45 it's the right side, and by 225 the left one.
+  const RIVER = 'M-49.91 3H-17C-9.5 3 -4.6 .6 -1.34 -3C1.9 -6.6 5 -9 13 -9H49.18A50 50 0 0 0 -49.91 3Z';
+  function half(turned: number, R: number, h: number, c: Faces, id: string) {
+    const at = (z: number, extra: string) => `<path d="${RIVER}" transform="${m.flat(0, 0, z)} rotate(${turned}) scale(${n(R / 50)})" ${extra}/>`;
+    let o = `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${turned > 90 ? -50 : 50}" y2="${turned > 90 ? 50 : -50}"><stop stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>` + at(-h, `fill="${c[2]}" ${line}`);
+    for (let z = -h; z < 0; z += 2) o += at(z, `fill="url(#${id})"`);
+    return o + at(0, `fill="${c[0]}" ${line}`);
+  }
+  const crater = (x: number, y: number, r: number, c: Faces) => `<g transform="${m.flat(x, y, 0)}"><circle r="${r}" fill="${c[1]}"/><circle cx="${n(r * .12)}" cy="${n(r * .12)}" r="${n(r * .86)}" fill="${c[0]}"/></g>`;
+  const words = (x: number, y: number, t: string, size: number, fill: string, way: 'top' | 'flat') => `<g transform="${m[way](x, y, 0)}">${T(0, 0, t, size, { serif: 1, w: 600, fill })}</g>`;
+  const NIGHT: Faces = ['var(--o0)', 'var(--o1)', 'var(--o2)'];
+  // Light comes up through the river, and Bulan is the coin that joins the two sides.
+  const river = (R: number, h: number) => `<circle r="${R - 4}" transform="${m.flat(0, 0, -h + 1)}" fill="var(--y0)"/><path d="M-48.9 6H-15C-7.5 6 -3.2 3.4 0 0C3.2 -3.4 7.5 -6 15 -6H48.9" transform="${m.flat(0, 0, -h + 1)} rotate(45) scale(${n(R / 50)})" fill="none" stroke="#fff6de" stroke-width="2.6" stroke-opacity=".85"/>`;
+  const keystone = (r: number) => cyl(6, 6, 0, r, 11, C.moon, 0) + `<g transform="${m.flat(6, 6, 11)}"><g transform="rotate(-45)">${full(r * .84, line)}</g></g>`;
+  const paper = (name: string, w: number, h: number) => frame(w, h, 6) + T(18, 34, name, n(w * .079), { serif: 1, w: 600 }) + T(17, 78, 'You hold', 13) + bar(17, 87, 80, 20) + `<g transform="translate(${w - 47} ${h - 48})">${stamp(35)}</g>`;
   function hero() {
-    let o = lady(322, -262, 132); const W = 250, D = 330;
-    o += shadow(-26, -26, 0, W + 92, D + 92, 0, .32);
-    o += slab(-30, -30, 0, W + 60, D + 60, 16, C.rose) + slab(-14, -14, 16, W + 28, D + 28, 16, C.paper);
-    const F = 32, H = 126;
-    const cols: Pt[] = []; for (const x of [28, 125, 222]) for (const y of [28, 119, 211, 302]) cols.push([x, y]);
-    const items: [number, () => string][] = [...cols.map(([x, y]): [number, () => string] => [x + y, () => slab(x - 18, y - 18, F, 36, 36, 7, C.paper) + cyl(x, y, F + 7, 14, H - 16, C.paper, 6) + slab(x - 18, y - 18, F + H - 9, 36, 36, 9, C.paper)]),
-      [125 + 165 + 1, () => slab(83, 103, F, 84, 124, 74, C.ox)]];
-    items.sort((a, b) => a[0] - b[0]).forEach(i => o += i[1]());
-    // roof
-    o += slab(-10, -10, F + H, W + 20, D + 20, 18, C.teal) + slab(6, 6, F + H + 18, W - 12, D - 12, 10, C.mint);
-    o += shadow(14, 14, F + H + 28, W - 28, D - 28, 0, .26);
-    // the certificate, floating
-    o += `<g class="float">` + cert(-8, -8, F + H + 84, W + 16, D + 16, 8, (w, h) =>
-      frame(w, h, 10) + T(32, 62, 'Money Market Fund', 28.5, { serif: 1, w: 600 }) + T(30, 150, 'You hold', 22) + bar(30, 168, 150, 36) +
-      `<g transform="translate(${w - 88} ${h - 88})">${stamp(66)}</g>`) + `</g>`;
-    // chain of blocks in front, running to the door
-    [396, 478, 560].forEach((y, i) => { if (i) o += slab(116, y - 26, 16, 12, 26, 10, C.moon); o += slab(94, y, 0, 56, 56, 44, i % 2 ? C.paper : C.ox) + `<g transform="${m.left(94, y + 56, 44)}">${bar(12, 16, 32, 11, i % 2 ? INK : '#fff')}</g>`; });
-    // coins on the right
-    o += stack(340, 60, 0, 5, 30, C.moon) + stack(404, 78, 0, 2, 30, C.paper) + stack(352, 136, 0, 3, 30, C.teal);
-    // proof card
-    o += shadow(330, 206, 0, 124, 200, 0, .3) + `<g class="float b">` + cert(330, 206, 74, 124, 200, 7, (w, h) =>
-      frame(w, h, 8, ON2) + T(24, 60, 'Yes', 46, { fill: ON2, serif: 1, w: 600 }) + T(24, 94, 'Holds 1,000 or more', 17, { fill: ON2 }), C.teal) + `</g>`;
-    return wrap('-440 -440 945 875', 'Isometric drawing of a small treasury building. Above it shines a full moon with a calm woman’s face, her eyes closed. A fund certificate floats above the roof with the amount covered by a solid bar. A card beside the building says: yes, holds 1,000 or more.', o, 'hero-art');
+    const R = 350, h = 30;
+    let o = `<ellipse cx="0" cy="150" rx="470" ry="236" fill="url(#moonshade)"/>` + river(R, h);
+    // DeFi
+    let a = half(225, R, h, NIGHT, 'wall-a') + crater(-300, 70, 26, NIGHT) + crater(-214, 262, 20, NIGHT) + crater(96, 268, 30, NIGHT) + crater(-30, 330, 12, NIGHT) + strongbox(-218, 22, 152, 130);
+    a += stack(-8, 128, 0, 5, 19, C.moon) + stack(38, 156, 0, 2, 19, C.cream) + stack(-6, 176, 0, 3, 19, C.teal) + words(-116, 292, 'DeFi', 58, 'var(--s0)', 'flat');
+    [232, 300, 368].forEach((y, k) => { if (k) a += slab(-187, y - 30, 11, 10, 32, 8, C.moon, 0); a += slab(-200, y, 0, 38, 38, 32, k % 2 ? C.cream : C.ox, 0) + `<g transform="${m.left(-200, y + 38, 32)}">${bar(8, 11, 22, 9, k % 2 ? 'var(--y1)' : 'var(--s0)')}</g>`; });
+    // TradFi
+    let b = half(45, R, h, C.cream, 'wall-b') + crater(40, -312, 22, C.cream) + crater(256, 8, 24, C.cream) + crater(-84, -258, 34, C.cream) + crater(196, 58, 13, C.cream) + bank(52, -240, 138, 184, 86);
+    b += words(264, -34, 'TradFi', 52, 'var(--ink)', 'top');
+    b += shadow(64, -228, 123, 114, 160, 0, .24) + `<g class="float">` + cert(42, -250, 184, 154, 200, 7, (w, d) => paper('Money Market Fund', w, d)) + '</g>';
+    o += `<g class="side-b">${b}</g><g class="side-a">${a}</g><g class="key">${keystone(40)}</g>`;
+    o += `<g class="float b">` + cert(338, -104, -14, 78, 124, 6, (w, d) => frame(w, d, 5, ON2) + T(15, 38, 'Yes', 30, { fill: ON2, serif: 1, w: 600 }) + T(15, 59, 'Holds 1,000 or more', 10.6, { fill: ON2, w: 600 }), C.teal) + `</g>`;
+    return wrap('-520 -384 1000 700', 'Isometric drawing of a moon in two halves with a river of light between them. On the left half, marked DeFi, stands a round-door vault with coins and a chain of blocks. On the right half, marked TradFi, stands a bank with columns, and a fund certificate floats above it with its amount covered. A coin with the Bulan logo joins the two sides.', o, 'hero-art');
   }
 
   // An order: a covered amount and a stamp
@@ -138,14 +181,13 @@ export const Art = (() => {
   const turn = (a: number, b: number, r0 = 46, r1 = 74) => poly([...arc(0, 0, r1, a, b, 14), at(r1 + 15, b), at((r0 + r1) / 2, b + 30), at(r0 - 15, b), ...arc(0, 0, r0, b, a, 14)]);
   const across = (L: number, dir: 1 | -1) => { const q = Math.SQRT1_2, p = (u: number, v: number): Pt => [(u * dir + v) * q, (-u * dir + v) * q]; return poly([p(-L, -7), p(L - 26, -7), p(L - 26, -19), p(L, 0), p(L - 26, 19), p(L - 26, 7), p(-L, 7)]); };
   const padlock = (x: number, y: number, k: number) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-11 -2v-9a11 11 0 0 1 22 0v9" fill="none" stroke="#fff" stroke-width="6"/><rect x="-18" y="-3" width="36" height="28" rx="4" fill="var(--y0)" ${line}/><circle cy="9" r="4" fill="${INK}"/><path d="M0 9v8" stroke="${INK}" stroke-width="3.5"/></g>`;
-  const wheel = (r: number) => `<circle r="${r}" fill="#fff" ${line}/><circle r="${n(r * .78)}" fill="var(--m0)" ${line}/>${[0, 60, 120].map(a => `<path d="M${n(-r * .6)} 0H${n(r * .6)}" transform="rotate(${a})" stroke="${INK}" stroke-width="${n(r * .13)}" stroke-linecap="round"/>`).join('')}<circle r="${n(r * .2)}" fill="var(--y0)" ${line}/>`;
   const icon = {
     funds: () => wrap(V, '', [0, 1, 2].map(i => cert(-58, -80, -54 + i * 36, 116, 160, 8, (w, h) => frame(w, h, 7, i ? INK : ON2) + (i === 2 ? T(20, 42, 'Fund', 27, { serif: 1, w: 600 }) + bar(20, 62, 50, 18) + `<g transform="translate(${w - 46} ${h / 2 + 4})">${stamp(34)}</g>` : ''), [C.teal, C.sage, C.paper][i])).join('')),
     order: () => wrap(V, '', shadow(-50, -72, -44, 100, 146) + envelope(-46, -64, 12, C.sage) + stack(74, -40, -44, 3, 22, C.moon)),
     save: () => wrap(V, '', slab(-90, -60, -64, 180, 120, 12, C.sage) + stack(-54, -2, -52, 2, 27, C.moon) + stack(2, -2, -52, 5, 27, C.moon) + stack(58, -2, -52, 9, 27, C.moon)),
     borrow: () => wrap(V, '', slab(-92, -62, -62, 184, 124, 12, C.sage) + slab(-74, -42, -50, 82, 84, 74, C.ox) + slab(-78, -46, 24, 90, 92, 10, C.paper) + `<g transform="${m.left(-74, 42, 24)}">${padlock(41, 34, 1.15)}</g>` + stack(58, 18, -50, 4, 25, C.moon)),
     loop: () => wrap('-160 -124 320 239', '', cyl(0, 0, -44, 86, 12, C.sage) + raised(turn(200, 335), 0, 0, -32, 13, C.teal) + coin(0, 0, -32, 25, C.moon, 26) + raised(turn(20, 155), 0, 0, -32, 13, C.ox)),
-    vault: () => wrap(VB, '', slab(-88, -88, -86, 176, 176, 12, C.sage) + slab(-64, -64, -74, 128, 128, 96, C.teal) + `<g transform="${m.left(-64, 64, 22)}"><g transform="translate(64 48)">${wheel(36)}</g></g><g transform="${m.right(64, 64, 22)}">${T(64, 60, 'USDT', 33, { fill: ON2, serif: 1, w: 600, a: 'middle' })}</g>` + stack(-28, 14, 22, 2, 26, C.paper) + stack(26, -18, 22, 5, 26, C.moon)),
+    vault: () => wrap(VB, '', slab(-88, -88, -86, 176, 176, 12, C.sage) + slab(-64, -64, -74, 128, 128, 96, C.teal) + `<g transform="${m.left(-64, 64, 22)}"><g transform="translate(64 48)">${full(36, line)}</g></g><g transform="${m.right(64, 64, 22)}">${T(64, 60, 'USDT', 33, { fill: ON2, serif: 1, w: 600, a: 'middle' })}</g>` + stack(-28, 14, 22, 2, 26, C.paper) + stack(26, -18, 22, 5, 26, C.moon)),
     yield: () => wrap(V, '', shadow(-60, -86, -50, 120, 172) + cert(-60, -86, -6, 120, 172, 9, (w, h) => `<rect width="${w}" height="30" fill="${C.ox[0]}" ${line}/>` + [30, w - 30].map(x => `<circle cx="${x}" cy="15" r="6" fill="#fff" ${line}/>`).join('') + T(22, 96, '%', 72, { w: 700 }) + bar(104, 52, 48, 15) + bar(104, 78, 32, 15, 'var(--t0)')) + stack(96, 34, -50, 3, 24, C.moon)),
     cash: () => wrap(VB, '', slab(-88, -88, -86, 176, 176, 12, C.sage) + slab(-64, -64, -74, 128, 128, 88, C.ox) + `<g transform="${m.left(-64, 64, 14)}">${crescentStar(64, 44, 88)}</g>` + slab(-26, -64, 14, 52, 128, 3, C.sage) + stack(0, 4, 17, 5, 28, C.moon)),
     halal: () => wrap(V, '', shadow(-60, -86, -50, 120, 172) + cert(-60, -86, -6, 120, 172, 9, (w, h) => `<rect width="74" height="${h}" fill="${C.ox[2]}" ${line}/>` + crescentStar(37, h / 2, 66) + bar(90, 26, 62, 13) + bar(90, 53, 44, 13, 'var(--t0)') + bar(90, 80, 56, 13), C.paper) + stack(96, 34, -50, 3, 24, C.moon)),
@@ -168,7 +210,7 @@ export const Art = (() => {
     tools: () => mini(cert(-34, -46, -12, 68, 92, 18, (w) => `<rect x="9" y="8" width="${w - 18}" height="17" rx="2" fill="var(--l1)" ${line}/>` + [0, 1, 2, 3].map(i => [0, 1].map(j => `<rect x="${9 + i * 19.5}" y="${32 + j * 16}" width="14" height="11" rx="2" fill="${i === 3 ? 'var(--t1)' : 'var(--ink)'}"/>`).join('')).join('')), '-72 -69 144 144'),
     funds: () => mini([0, 1, 2].map(i => cert(-32, -44, -26 + i * 18, 64, 88, 7, (w, h) => i === 2 ? frame(w, h, 5) + bar(13, 17, 30, 9) + bar(13, 34, 20, 9, 'var(--t1)') + `<g transform="translate(${w - 25} ${h / 2 + 3})">${plain(15)}</g>` : '', [C.ox, C.teal, C.paper][i])).join(''), '-68 -64 137 137'),
     stocks: () => mini(slab(-46, -26, -34, 92, 52, 7, C.sage) + slab(-38, -13, -27, 20, 26, 22, C.moon) + slab(-10, -13, -27, 20, 26, 44, C.teal) + slab(18, -13, -27, 20, 26, 68, C.ox), '-65 -49 130 130'),
-    vault: () => mini(slab(-36, -36, -40, 72, 72, 62, C.teal) + `<g transform="${m.left(-36, 36, 22)}"><rect x="8" y="8" width="56" height="46" rx="4" fill="#fff" ${line}/><g transform="translate(36 31)">${wheel(18)}</g></g>` + coin(0, 0, 22, 22, C.moon, 9), '-69 -60 139 139'),
+    vault: () => mini(slab(-36, -36, -40, 72, 72, 62, C.teal) + `<g transform="${m.left(-36, 36, 22)}"><rect x="8" y="8" width="56" height="46" rx="4" fill="var(--s0)" ${line}/><g transform="translate(36 31)">${full(20, line)}</g></g>` + coin(0, 0, 22, 22, C.moon, 9), '-69 -60 139 139'),
     yield: () => mini(slab(-36, -36, -36, 72, 72, 66, C.paper) + `<g transform="${m.left(-36, 36, 30)}">${T(36, 52, '%', 54, { w: 800, a: 'middle' })}</g><g transform="${m.right(36, 36, 30)}"><path d="M11 52L28 35l12 9L61 17" fill="none" stroke="var(--t2)" stroke-width="7" stroke-linejoin="round"/></g>` + slab(-36, -36, 30, 72, 72, 5, C.moon), '-74 -73 148 148'),
     lend: () => mini(slab(-50, -32, -30, 100, 64, 8, C.sage) + [0, 1, 2, 3, 4].map(i => coin(-22, 0, -22 + i * 10, 22, C.moon, 9)).join('') + [0, 1].map(i => coin(27, 0, -22 + i * 10, 20, C.teal, 9)).join(''), '-74 -65 147 147'),
     loop: () => mini(cyl(0, 0, -24, 38, 10, C.sage) + `<g transform="translate(0 1) scale(.52)">${raised(turn(200, 335), 0, 0, 28, 14, C.teal)}${coin(0, 0, 28, 26, C.moon, 30)}${raised(turn(20, 155), 0, 0, 28, 14, C.ox)}</g>`, '-72 -76 144 144'),
@@ -183,6 +225,7 @@ export const Art = (() => {
     more: () => mini([[-30, 30, C.moon], [0, 0, C.sage], [30, -30, C.teal]].map(([x, y, c]) => slab((x as number) - 13, (y as number) - 13, -14, 26, 26, 26, c as Faces)).join(''), '-77 -76 154 154'),
     halal: () => mini(slab(-40, -40, -26, 80, 80, 18, C.ox) + `<g transform="${m.top(-40, 40, -8)}">${crescentStar(41, 40, 66)}</g>`, '-72 -55 144 144'),
     // products
+    bank: () => mini(slab(-44, -40, -40, 88, 80, 8, C.cream) + cyl(-32, -27, -32, 6.5, 40, C.paper, 4) + slab(-24, -20, -32, 48, 40, 38, C.ox) + ([[32, -27], [-32, 27], [32, 0], [0, 27], [32, 27]] as Pt[]).map(([x, y]) => cyl(x, y, -32, 6.5, 40, C.paper, 4)).join('') + slab(-44, -40, 8, 88, 80, 10, C.teal) + slab(-33, -29, 18, 66, 58, 7, C.cream), '-76 -64 152 152'),
     money: () => mini(slab(-46, -46, -36, 92, 92, 7, C.sage) + [0, 1, 2].map(i => coin(-20, -20, -29 + i * 10, 19, C.moon, 9)).join('') + [0, 1, 2, 3, 4].map(i => coin(22, -20, -29 + i * 10, 19, C.moon, 9)).join('') + [0, 1].map(i => coin(-20, 22, -29 + i * 10, 19, C.moon, 9)).join('') + [0, 1, 2].map(i => coin(22, 22, -29 + i * 10, 19, C.moon, 9)).join(''), '-82 -58 164 164'),
     bond: () => mini(slab(-44, -44, -38, 88, 88, 7, C.sage) + slab(-37, -37, -31, 74, 74, 5, C.paper) + slab(-20, -20, -26, 40, 40, 36, C.ox) + [[-28, -28], [0, -28], [28, -28], [-28, 0], [28, 0], [-28, 28], [0, 28], [28, 28]].sort((a, b) => a[0] + a[1] - b[0] - b[1]).map(([x, y]) => col(x, y, -26, 36, C.paper)).join('') + slab(-40, -40, 10, 80, 80, 8, C.teal) + slab(-27, -27, 18, 54, 54, 7, C.moon), '-79 -67 157 157'),
     shariah: () => mini(slab(-38, -38, -38, 76, 76, 60, C.ox) + `<g transform="${m.left(-38, 38, 22)}">${crescentStar(39, 30, 58)}</g><g transform="${m.right(38, 38, 22)}"><path d="M12 48L30 32l12 8 20-24" fill="none" stroke="var(--y0)" stroke-width="6" stroke-linejoin="round"/></g>` + slab(-38, -38, 22, 76, 76, 6, C.moon), '-73 -68 147 147'),
@@ -193,7 +236,7 @@ export const Art = (() => {
   function vault() {
     let o = shadow(-150, -150, -96, 300, 300, 0, .3) + slab(-140, -140, -96, 280, 280, 14, C.sage) + slab(-122, -122, -82, 244, 244, 10, C.paper) + slab(-104, -104, -72, 208, 208, 168, C.teal);
     // round door on the left face
-    o += `<g transform="${m.left(-104, 104, 96)}"><rect x="13" y="13" width="182" height="142" rx="8" fill="none" stroke="${ON2}" stroke-opacity=".5" vector-effect="non-scaling-stroke"/><g transform="translate(104 84)">${wheel(60)}</g></g>`;
+    o += `<g transform="${m.left(-104, 104, 96)}"><rect x="13" y="13" width="182" height="142" rx="8" fill="none" stroke="${ON2}" stroke-opacity=".5" vector-effect="non-scaling-stroke"/><g transform="translate(108 80)">${door(54, 10)}</g></g>`;
     o += `<g transform="${m.right(104, 104, 96)}">${T(104, 84, 'Your USDT', 35, { fill: ON2, serif: 1, w: 600, a: 'middle' })}${T(104, 118, 'on BNB', 23, { fill: ON2, w: 600, a: 'middle' })}</g>`;
     o += slab(-50, -8, 96, 100, 16, 3, C.ox) + `<g class="float">${coin(-60, -60, 128, 28, C.moon)}${coin(58, -30, 150, 28, C.sage)}${coin(-6, 44, 124, 28, C.paper)}</g>`;
     return wrap('-262 -232 524 474', 'Isometric strongbox. Coins from other chains drop in at the top. Its side reads: your USDT on BNB.', o, 'vault-art');
@@ -234,17 +277,17 @@ export const Art = (() => {
   }
   // The certificate you could hold first
   function first(name: string, kind: string) {
-    const o = lady(206, -158, 88) + shadow(-118, -168, -96, 236, 336, 0, .34) + `<g class="float">` + cert(-118, -168, 0, 236, 336, 9, (w, h) =>
+    const o = rise(206, -158, 88) + shadow(-118, -168, -96, 236, 336, 0, .34) + `<g class="float">` + cert(-118, -168, 0, 236, 336, 9, (w, h) =>
       frame(w, h, 10) + T(30, 56, name, 25, { serif: 1, w: 600 }) + T(30, 84, kind, 18) + T(30, 146, 'You hold', 20) + bar(30, 160, 140, 34) + `<g transform="translate(${w - 76} ${h - 76})">${stamp(54)}</g>`) + `</g>`;
     return wrap('-330 -275 660 520', `Isometric certificate for the ${name}, held by you, with its amount covered. Beside it, the Bulan moon.`, o, 'first-art');
   }
-  // The hero for a phone: one certificate, the moon, and the answer someone else gets
+  // The hero for a phone: the same two halves with one thing on each, and bigger words
   function pocket() {
-    const o = lady(-134, -118, 72) + shadow(-92, -128, -90, 184, 256, 0, .34) + `<g class="float">` + cert(-92, -128, 0, 184, 256, 8, (w, h) =>
-      frame(w, h, 8) + T(23, 46, 'Money Market Fund', 20, { serif: 1, w: 600 }) + T(22, 100, 'You hold', 17) + bar(22, 112, 104, 30) + `<g transform="translate(${w - 60} ${h - 62})">${stamp(43)}</g>`) + `</g>` +
-      stack(-120, 92, -90, 3, 20, C.moon) + stack(-74, 126, -90, 2, 20, C.paper) +
-      `<g class="float b">` + cert(84, 36, -46, 84, 130, 6, (w, h) => frame(w, h, 6, ON2) + T(15, 42, 'Yes', 33, { fill: ON2, serif: 1, w: 600 }) + T(15, 65, 'Holds 1,000+', 14.5, { fill: ON2, w: 600 }), C.teal) + `</g>`;
-    return wrap('-240 -215 480 385', 'Isometric fund certificate with its amount covered. Beside it shines a full moon with a calm woman’s face, her eyes closed. A small card beside it says: yes, holds 1,000 or more.', o, 'pocket-art');
+    const R = 300, h = 28;
+    let a = half(225, R, h, NIGHT, 'wall-c') + crater(-250, 60, 22, NIGHT) + crater(70, 236, 26, NIGHT) + strongbox(-192, 14, 146, 126) + stack(12, 104, 0, 4, 19, C.moon) + words(-124, 250, 'DeFi', 62, 'var(--s0)', 'flat');
+    let b = half(45, R, h, C.cream, 'wall-d') + crater(-70, -216, 28, C.cream) + crater(166, 76, 17, C.cream) + bank(32, -216, 124, 158, 84);
+    b += words(226, 20, 'TradFi', 54, 'var(--ink)', 'top') + `<g class="float">` + cert(18, -232, 178, 146, 188, 7, (w, d) => paper('Money Market Fund', w, d)) + '</g>';
+    return wrap('-390 -352 780 590', 'A moon in two halves with a river of light between them. On the half marked DeFi stands a vault. On the half marked TradFi stands a bank with a fund certificate above it, its amount covered. A coin with the Bulan logo joins the two.', `<ellipse cx="0" cy="130" rx="390" ry="200" fill="url(#moonshade)"/>` + river(R, h) + `<g class="side-b">${b}</g><g class="side-a">${a}</g><g class="key">${keystone(38)}</g>`, 'pocket-art');
   }
   function foot() {
     let o = ''; const all: [number, number, number][] = [];
@@ -252,9 +295,11 @@ export const Art = (() => {
     all.sort((a, b) => a[0] + a[1] - b[0] - b[1]).forEach(([x, y, t]) => { o += cert(x, y, t * 14, 108, 150, 7, (w, h) => frame(w, h, 7, t === 1 ? '#fff' : INK) + `<g transform="translate(${w / 2} ${h / 2})">${full(32, line)}</g>`, [C.paper, C.ox, C.sage, C.rose][t]); });
     return wrap('120 40 900 420', '', o, 'foot-art');
   }
-  // The moon with its light, for the corner of a card
-  const glow = () => wrap('-150 -150 300 300', '', lady(0, 0, 100));
+  // The rising moon, for the corner of a card
+  const glow = () => wrap('-150 -150 300 300', '', rise(0, 0, 100));
+  /** The coin that joins the two sides, seen from the front */
+  const medal = () => `<svg viewBox="-52 -52 104 104" aria-hidden="true">${full(50, line)}</svg>`;
   const badge = () => `<svg viewBox="-52 -52 104 104" aria-hidden="true">${stamp(50)}</svg>`;
-  return { badge, glow, hero, pocket, iso, press, sealer, step, icon, vault, first, foot, moon };
+  return { badge, medal, glow, hero, pocket, iso, press, sealer, step, icon, vault, first, foot, moon };
 })();
 export type IsoName = keyof typeof Art.iso;

@@ -1,4 +1,13 @@
 /** How each product is shelved and drawn. A fund sits under Shariah only on its manager's and Shariah adviser's word. */
+import type { IsoName } from "./art";
+
+/** Bulan has two sides, like the moon: open markets run by code, and funds run by licensed managers. Both live on BNB. */
+export type Side = "defi" | "tradfi";
+export const SIDES: Record<Side, { name: string; what: string; art: IsoName }> = {
+  defi: { name: "DeFi", what: "Open markets, straight from your wallet.", art: "vault" },
+  tradfi: { name: "TradFi", what: "Traditional finance, held in the same wallet.", art: "bank" },
+};
+
 export type Shelf = "shariah" | "conv";
 export const SHELF: Record<Shelf, string> = { shariah: "Shariah", conv: "Conventional" };
 

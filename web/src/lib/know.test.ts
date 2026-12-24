@@ -8,7 +8,7 @@ const id = (q: string) => know(q)?.id ?? null;
 describe("what the app knows by itself", () => {
   it.each([
     ["connect my wallet", "connect"], ["how do i sign in", "connect"], ["log out", "signout"], ["can i sign in with google", "social"], ["what's my address", "address"],
-    ["how do i get test bnb", "tokens"], ["where can I get free tokens?", "tokens"], ["what are the fees", "fees"], ["is there a commission?", "fees"], ["is my money safe", "safe"], ["is this a scam?", "safe"],
+    ["what are the two sides?", "sides"], ["whats the difference between defi and tradfi", "sides"], ["apa beza defi dengan tradfi", "sides"], ["how do i get test bnb", "tokens"], ["where can I get free tokens?", "tokens"], ["what are the fees", "fees"], ["is there a commission?", "fees"], ["is my money safe", "safe"], ["is this a scam?", "safe"],
     ["who can see my balance", "privacy"], ["can other people see what I buy?", "privacy"], ["where is my chat saved", "chat"], ["can you delete my notes?", "chat"], ["what ai are you using", "which-ai"], ["who made you", "makers"],
     ["can you trade for me", "for-me"], ["give me financial advice", "advice"], ["should i buy the shariah fund", "advice"], ["should I use the vault or save?", "vault-or-save"], ["what's the difference between funds and vault", "fund-or-vault"],
     ["buy apple stock", "stocks"], ["can I buy stocks here?", "stocks"], ["price of bitcoin", "price"], ["how much is tesla", "price"], ["how do i withdraw", "withdraw"], ["how can i take my money out?", "withdraw"], ["how do I add money", "add"],

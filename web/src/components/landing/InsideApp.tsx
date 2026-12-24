@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { NAV } from "@/lib/nav";
+import { SIDES } from "@/lib/products";
 import { Art } from "@/lib/art";
 import { LIVE } from "@/lib/sealed";
 import { Icon } from "../icons";
@@ -33,7 +34,7 @@ const SCREENS: Screen[] = [
     <>
       <div className="g2">
         <div className="cert pcert"><div className="in"><Moonlight /><div><p>Your total</p><p className="big d"><Bar w={280} /></p></div>
-          <dl className="rowx"><div><dt>Funds and vault</dt><dd><Bar w={104} /></dd></div><div><dt>Saved</dt><dd className="num">$4,000.00</dd></div><div><dt>Owed</dt><dd className="num">$1,000.00</dd></div></dl><span className="btn"><Icon name="Eye" />Sign to reveal</span></div></div>
+          <dl className="rowx"><div><dt className="sidedot">{SIDES.defi.name}</dt><dd><Bar w={92} /></dd></div><div><dt className="sidedot tradfi">{SIDES.tradfi.name}</dt><dd><Bar w={92} /></dd></div><div><dt>Owed</dt><dd className="num">$1,000.00</dd></div></dl><span className="btn"><Icon name="Eye" />Sign to reveal</span></div></div>
         <div className="panel"><h2>What the public sees</h2><Kv rows={[["You’re in", "2 funds and the vault"], ["Your amounts there", <Bar key="a" w={84} />], ["Saved on Venus", "$4,000.00"], ["Owed on Venus", "$1,000.00"]]} /></div>
       </div>
       <div className="panel"><h2>What you hold</h2><Table head={["Holding", "Type", "Amount", "Seen by the public"]} rows={[["Money Market Fund", "Conventional", <Bar key="1" />, "That you hold it"], ["Shariah Income Fund", "Shariah", <Bar key="2" />, "That you hold it"], ["USDC saved on Venus", "Conventional", "4,000.00", "Everything"]]} /></div>
@@ -69,7 +70,7 @@ export function InsideApp() {
       <div className="stage" id="stage" role="tabpanel" aria-labelledby={`tab-${s.id}`}>
         <div className="screen" inert aria-hidden="true">
           <div className="app">
-            <div className="side"><span className="brand"><Wordmark size={34} /></span>{NAV.map((g) => <div key={g.title || "top"}>{g.title && <span className="navhead">{g.title}</span>}{g.items.map((n) => <span key={n.href} className={`it${n.href === s.nav ? " on" : ""}`}><Icon name={n.icon} />{n.label}</span>)}</div>)}</div>
+            <div className="side"><span className="brand"><Wordmark size={34} /></span>{NAV.map((g) => <div key={g.title} data-side={g.side}><span className="navhead">{g.title}</span>{g.items.map((n) => <span key={n.href} className={`it${n.href === s.nav ? " on" : ""}`}><Icon name={n.icon} />{n.label}</span>)}</div>)}</div>
             <div className="page"><div className="top"><span className="d">{s.tab}</span><span className="searchbtn"><Icon name="Search" />Search or ask</span><span className="wal"><Icon name="Wallet" />0x7a31…c9e4</span></div><div className="mainp gap"><div className="intro"><p>{s.text}</p><span className="tags"><Tag>Sample</Tag></span></div>{s.view()}</div></div>
           </div>
         </div>

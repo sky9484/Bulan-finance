@@ -5,11 +5,12 @@ import { LIVE } from "./sealed";
 export const UPDATED = { iso: "2026-12-24", text: "24 December 2026" };
 
 export const OVERVIEW =
-  `${BRAND} is a wallet app on BNB that brings licensed funds and DeFi together, for everyone. You can pick conventional products, Shariah ones or both. It runs on testnet today, with tokens that have no value. Fund units, vault shares and savings receipts stay in your own wallet.`;
+  `${BRAND} is a wallet app on BNB with two sides: open DeFi markets, and licensed funds and bonds. You can pick conventional products, Shariah ones or both. It runs on testnet today, with tokens that have no value. Fund units, vault shares and savings receipts stay in your own wallet.`;
 
 export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "real-money", q: `Is ${BRAND} live with real money?`, a: `No. ${BRAND} runs on BNB testnet, and its test tokens have no value. The Move Labs team posts the fund prices, so you can try every step. The lending rates, stock prices and cross-chain quotes come from real markets.` },
   { id: "today", q: `What works in ${BRAND} today?`, a: "You can buy and withdraw fund units, use the Stablecoin Vault, and save, borrow and practise a loop on Venus. You can also swap coins on PancakeSwap. " + (LIVE ? "Private orders, sealed USDT, certificates and access for an auditor work too, encrypted with Zama." : "Private orders, certificates and auditor access come next.") },
+  { id: "sides", q: `What are the two sides of ${BRAND}?`, a: "DeFi and TradFi, like two sides of the moon. DeFi is open markets run by code: the vault, lending, pools and swaps. TradFi is traditional finance on a blockchain: funds and bonds run by licensed managers, for approved investors. One wallet holds both, and each product is marked conventional or Shariah." },
   { id: "custody", q: `Does ${SHORT} hold my money?`, a: "No. Fund units, vault shares and savings receipts stay in your own wallet. Money for a fund goes straight to its trustee. Money in the vault sits in the vault’s contract, and only your shares can take your part out." },
   { id: "vault", q: "How does the Stablecoin Vault work?", a: "You put test USDT in and get vault shares in your wallet. When interest is added, each share is worth more. You can give the shares back at any time for USDT at that day’s share price. The vault charges no fee." },
   { id: "vault-yield", q: "Where does the vault’s interest come from?", a: "On testnet, a script run by our team pays in test USDT at the rate Venus pays for USDT. If the script stops, the vault earns nothing. The next version will lend the vault’s USDT on Venus and earn the real rate." },

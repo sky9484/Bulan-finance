@@ -2,6 +2,7 @@ import type { IconName } from "@/components/icons";
 import type { Status } from "@/components/ui";
 import type { IsoName } from "./art";
 import { deployment } from "./deployment";
+import { SIDES, type Side } from "./products";
 import type { PrivateSide } from "./sealed";
 
 /** `what` is the one line that explains a screen. It shows at the top of the page, in search and before you connect. */
@@ -12,38 +13,37 @@ const secret = (...a: Parameters<typeof item>): NavItem => ({ ...item(...a), sta
 /** Screens that need the encrypted contracts turn on by themselves once those are there. */
 export const statusNow = (n: NavItem, side: PrivateSide | null): Status => (n.sealed && side ? "Testnet" : n.status);
 
-/** Grouped by what you came to do: see it, invest it, earn on it, move it, keep it private. */
-export const NAV: { title: string; items: NavItem[] }[] = [
+/** Your own money first, then the two sides of the moon, then what covers both. */
+export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; note?: string; items: NavItem[] }[] = [
   {
     title: "Your money",
     items: [
       item("/app", "Portfolio", "Portfolio", "portfolio", "Everything you own, less what you owe, in one place."),
+      item("/app/add", "Add money", "Add", "add", "Fund your wallet: your address, free test tokens and other chains."),
       item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof."),
       item("/app/tools", "Tools", "Tools", "tools", "See what savings could earn in a year, and set alerts later."),
     ],
   },
   {
-    title: "Invest",
-    items: [
-      item("/app/markets", "Funds and bonds", "Markets", "funds", "Buy units of a fund. You earn when the unit price rises."),
-      item("/app/stocks", "Stocks", "Stocks", "stocks", "Open a chart, draw on it, and check a coin’s official Shariah status.", "Live prices"),
-    ],
-  },
-  {
-    title: "Earn",
+    title: SIDES.defi.name,
+    side: "defi",
+    note: "Open markets",
     items: [
       item("/app/vault", "Stablecoin Vault", "Vault", "vault", "Put USDT in and hold one share that grows with interest."),
       item("/app/yield", "Yield", "Yield", "yield", "Compare what stablecoins pay today. Lock a rate, or let it float.", "Live rates"),
       item("/app/lend", "Lend and borrow", "Save", "lend", "Lend your coins for interest, and borrow against them without selling."),
       item("/app/loop", "Multiply", "Loop", "loop", "Save a coin that earns, borrow a cheaper one, and save again."),
       item("/app/pools", "Pools", "Pools", "pools", "Put two coins in a pool and earn a fee on every trade.", "Live rates"),
+      item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap."),
     ],
   },
   {
-    title: "Move money",
+    title: SIDES.tradfi.name,
+    side: "tradfi",
+    note: "Licensed funds",
     items: [
-      item("/app/add", "Add money", "Add", "add", "Fund your wallet: your address, free test tokens and other chains."),
-      item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap."),
+      item("/app/markets", "Funds and bonds", "Markets", "funds", "Buy units of a fund. You earn when the unit price rises."),
+      item("/app/stocks", "Stocks", "Stocks", "stocks", "Open a chart, draw on it, and check a coin’s official Shariah status.", "Live prices"),
     ],
   },
   {

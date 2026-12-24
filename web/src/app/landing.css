@@ -27,6 +27,7 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .lnav>.in{pointer-events:auto;display:flex;align-items:center;gap:8px 18px;height:64px;margin-top:4px;padding:0;color:#fff;border:1.5px solid transparent;border-radius:18px}
 :where(.landing) .lnav[data-bar=true]>.in{margin-top:14px;padding:0 10px 0 18px;background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:-1px 1px 0 var(--r1),-2px 2px 0 var(--r1),-3px 3px 0 var(--r1),-4px 4px 0 var(--ink),0 16px 34px rgba(7,29,23,.2);animation:l-pop .42s cubic-bezier(.34,1.45,.64,1)}
 :where(.landing) .lnav[data-bar=false]>.in{animation:l-settle .25s ease-out}
+:where(.landing) .lnav[data-bar=false],:where(.landing) .deep{--mark:var(--s0)}
 @keyframes l-pop{from{transform:translateY(-26px) scale(.96);opacity:0}}
 @keyframes l-settle{from{transform:translateY(8px);opacity:.3}}
 :where(.landing) .lnav[data-bar=false] :focus-visible{outline-color:#fff}
@@ -39,20 +40,23 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .drop>[aria-expanded=true] .ph{transform:rotate(180deg)}
 :where(.landing) .lnav .btn,:where(.landing) .lnav .brand{white-space:nowrap}
 :where(.landing) .menubtn{display:none;place-items:center;width:46px;height:46px;border:0;border-radius:12px;background:none;color:inherit}
-:where(.landing) .dropmenu{position:absolute;top:calc(100% + 16px);left:-170px;width:700px;padding:12px;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:18px;box-shadow:-1px 1px 0 var(--r1),-2px 2px 0 var(--r1),-3px 3px 0 var(--r1),-4px 4px 0 var(--r1),-5px 5px 0 var(--ink),0 22px 44px rgba(7,29,23,.24);animation:l-unfold .2s ease-out}
-:where(.landing) .dropmenu[hidden]{display:none}
+:where(.landing) .dropmenu{position:absolute;top:calc(100% + 16px);left:-170px;width:720px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:14px;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:18px;box-shadow:-1px 1px 0 var(--r1),-2px 2px 0 var(--r1),-3px 3px 0 var(--r1),-4px 4px 0 var(--r1),-5px 5px 0 var(--ink),0 22px 44px rgba(7,29,23,.24);animation:l-unfold .2s ease-out}
+:where(.landing) .dropmenu.dropmenu[hidden]{display:none}
 :where(.landing) .lnav .dropmenu :focus-visible{outline-color:var(--acc)}
 @keyframes l-unfold{from{transform:translateY(-8px);opacity:0}}
-:where(.landing) .dropmenu ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+:where(.landing) :is(.dropmenu,.navsheet) h3{display:flex;align-items:center;gap:9px;padding:4px 10px;font:600 19px/1.3 var(--serif)}
+:where(.landing) :is(.dropmenu,.navsheet) h3::before{content:'';width:14px;height:14px;border:1.5px solid var(--ink);border-radius:50%;background:linear-gradient(90deg,var(--o0) 50%,var(--s0) 50%)}
+:where(.landing) :is(.dropmenu,.navsheet) .defi h3::before{background:var(--o0)}
+:where(.landing) :is(.dropmenu,.navsheet) .tradfi h3::before{background:var(--s0)}
+:where(.landing) .dropmenu .both{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+:where(.landing) .dropmenu .both ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+:where(.landing) .navsheet .both{margin-top:6px}
 :where(.landing) :is(.dropmenu,.navsheet) li a{display:flex;align-items:center;gap:12px;min-height:66px;padding:9px 10px;border-radius:12px;text-decoration:none}
 :where(.landing) :is(.dropmenu,.navsheet) li a:hover{background:var(--pale)}
 :where(.landing) :is(.dropmenu,.navsheet) li a>span:nth-child(2){flex:1}
 :where(.landing) :is(.dropmenu,.navsheet) :is(b,small){display:block;line-height:1.3}
 :where(.landing) :is(.dropmenu,.navsheet) small{font-size:14px;color:var(--soft)}
 :where(.landing) :is(.dropmenu,.navsheet) .tag{font-size:13px;padding:3px 7px}
-:where(.landing) :is(.dropmenu,.navsheet) .ic{width:44px;height:44px}
-:where(.landing) :is(.dropmenu,.navsheet) li:nth-child(3) .ic{background:var(--y0)}
-:where(.landing) :is(.dropmenu,.navsheet) li:is(:nth-child(5),:nth-child(6)) .ic{background:var(--l0)}
 :where(.landing) .navsheet{position:fixed;inset:auto 0 0;width:100%;max-width:100%;max-height:92svh;margin:0;padding:0;border:1.5px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;background:#fff;color:var(--ink);overflow-y:auto}
 :where(.landing) .navsheet[open]{animation:l-rise .32s cubic-bezier(.2,.9,.3,1)}
 :where(.landing) .navsheet::backdrop{background:rgba(7,29,23,.6)}
@@ -78,7 +82,8 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .float.b{animation-delay:-3s}
 
 /* hero */
-:where(.landing) .hero{position:relative;overflow:hidden}
+:where(.landing) .hero{position:relative;overflow:hidden;isolation:isolate}
+:where(.landing) .hero::before{content:'';position:absolute;inset:0;z-index:-1;background:url(/brand/quiet-moon.webp) 58% 22%/cover no-repeat;opacity:.5;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(90deg,transparent 8%,#000 46%),linear-gradient(#000 40%,transparent 92%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 8%,#000 46%),linear-gradient(#000 40%,transparent 92%);mask-composite:intersect;pointer-events:none}
 :where(.landing) .hero .wrap{max-width:1880px;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,.78fr) minmax(0,1.22fr);align-items:center;gap:0 12px;min-height:100svh;padding-block:76px 20px}
 :where(.landing) .hero h1{font-size:clamp(46px,5.6vw,96px);line-height:1;margin:18px 0 20px;white-space:nowrap}
 :where(.landing) .hero .lead{font-size:20px;max-width:24em}
@@ -86,6 +91,15 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .hero .pic{position:relative;margin-right:calc(var(--edge)*-.6)}
 :where(.landing) .hero-art{width:100%;height:auto;max-height:calc(100svh - 262px);overflow:visible}
 :where(.landing) .narrow{display:none}
+/* the two halves slide together once, and the coin joins them */
+@keyframes l-west{from{transform:translateX(-54px);opacity:0}}
+@keyframes l-east{from{transform:translateX(54px);opacity:0}}
+@keyframes l-key{from{transform:translateY(-70px);opacity:0}}
+:where(.landing) .side-a{animation:l-west 1s cubic-bezier(.2,.85,.25,1)}
+:where(.landing) .side-b{animation:l-east 1s cubic-bezier(.2,.85,.25,1)}
+:where(.landing) .key{animation:l-key .55s .7s cubic-bezier(.3,1.4,.6,1) backwards}
+:where(.landing) :is(.side-a,.side-b){transition:transform .4s cubic-bezier(.2,.85,.25,1)}
+:where(.landing) :is(.side-a,.side-b):hover{transform:translateY(-9px)}
 :where(.landing) .still{position:absolute;right:calc(var(--edge)*.6);bottom:0;min-height:44px;background:none;border:0;color:#fff;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 :where(.landing) .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;grid-column:1/-1}
 :where(.landing) .three a{display:flex;gap:14px;align-items:center;height:100%;padding:13px 18px;background:#fff;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:12px;--side:var(--r1);box-shadow:-1px 1px 0 var(--side),-2px 2px 0 var(--side),-3px 3px 0 var(--side),-4px 4px 0 var(--side),-5px 5px 0 var(--side),-6px 6px 0 var(--ink);transition:transform .12s,box-shadow .12s}
@@ -206,26 +220,41 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .stagefoot>div{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
 :where(.landing) .stage :focus-visible{outline-color:#fff}
 
-/* products */
-:where(.landing) .goods{display:flex;flex-wrap:wrap;gap:24px 22px}
-:where(.landing) .good{flex:1 1 calc(20% - 22px);display:flex;flex-direction:column;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:var(--rad);text-align:left;text-decoration:none;overflow:clip;--side:var(--l2);box-shadow:-1px 1px 0 var(--side),-2px 2px 0 var(--side),-3px 3px 0 var(--side),-4px 4px 0 var(--side),-5px 5px 0 var(--side),-6px 6px 0 var(--ink);transition:transform .16s}
-:where(.landing) .good:hover{transform:translate(2px,-3px)}
-:where(.landing) .good:nth-child(-n+3){flex-basis:calc(33.3% - 22px)}
-:where(.landing) .good .pic{position:relative;display:grid;align-items:center;padding:6px 0;border-bottom:1.5px solid var(--ink);background:radial-gradient(circle at 50% 36%,#fdfefb,#dcebe1 78%)}
-:where(.landing) .good .pic svg:not(.ph){width:100%;height:104px}
-:where(.landing) .good:nth-child(-n+3) .pic svg:not(.ph){height:158px}
-:where(.landing) .good h3{font-size:18px}
-:where(.landing) .good:nth-child(-n+3) h3{font-size:21px}
-:where(.landing) .good .tx{display:grid;gap:5px;align-content:start;padding:12px 15px 14px;font-size:15px;line-height:1.4}
-:where(.landing) .good .tags{margin-top:4px;gap:5px}
-:where(.landing) .good .tag{font-size:13px;padding:3px 7px}
-:where(.landing) .good .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-:where(.landing) .good .ic{width:38px;height:38px;background:var(--y0)}
-:where(.landing) .badges{display:flex;gap:7px}
-:where(.landing) .good .tx .rate{position:static;justify-self:start;margin-top:3px}
-:where(.landing) .dark .seg button{color:var(--ink)}
-:where(.landing) .dark .seg [aria-pressed=true]{background:var(--y0);color:var(--ink);border-color:var(--y0)}
-:where(.landing) .rate{position:absolute;left:10px;top:10px;background:var(--y0);border:1.5px solid var(--ink);border-radius:9px;padding:4px 9px;font-size:13.5px;line-height:1.35;box-shadow:-1px 1px 0 var(--y2),-2px 2px 0 var(--ink)}
+/* two sides of the moon: one panel, cut by the same bend as the logo */
+:where(.landing) .moon2{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,7.6vw,132px) minmax(0,1fr);border:1.5px solid var(--ink);border-radius:26px;overflow:clip;background:var(--o0);box-shadow:-1px 1px 0 var(--o1),-2px 2px 0 var(--o1),-4px 4px 0 var(--o1),-6px 6px 0 var(--o1),-8px 8px 0 var(--o1),-9px 9px 0 var(--ink),0 30px 60px -30px rgba(7,29,23,.5)}
+:where(.landing) .half{grid-row:1;display:flex;flex-direction:column;gap:14px;padding:clamp(14px,1.5vw,24px)}
+:where(.landing) .half.defi{grid-column:1;color:#fff;padding-right:4px;border-radius:24px 0 0 24px}
+:where(.landing) .half.tradfi{grid-column:3;margin-left:-1px;background:var(--s0);color:var(--ink);padding-left:4px;border-radius:0 24px 24px 0}
+:where(.landing) .half header{display:flex;align-items:center;gap:14px}
+:where(.landing) .half header .tag{color:var(--ink);margin-left:auto;margin-right:8px;font-size:13px;padding:2px 8px}
+:where(.landing) .half header h3{font-size:clamp(28px,2.5vw,38px);line-height:1}
+:where(.landing) .half header p{margin-top:5px;font-size:16px;color:var(--dt)}
+:where(.landing) .half.tradfi header p{color:var(--on2s)}
+:where(.landing) .half .iso svg{width:100%;height:100%}
+:where(.landing) .wares{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+:where(.landing) .wares li{display:grid}
+:where(.landing) .wares li>*{display:flex;align-items:center;gap:12px;padding:9px 12px;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:13px;text-decoration:none;transition:transform .16s,box-shadow .16s}
+:where(.landing) .wares a:hover{transform:translate(2px,-3px);box-shadow:-1px 1px 0 var(--y1),-2px 2px 0 var(--y1),-3px 3px 0 var(--y1),-4px 4px 0 var(--ink)}
+:where(.landing) .wares div{background:rgba(255,255,255,.72);border-style:dashed}
+:where(.landing) .wares .iso{flex:none;width:clamp(42px,3.5vw,62px)!important;height:clamp(42px,3.5vw,62px)!important}
+:where(.landing) .wares li>*>span:last-child{flex:1}
+:where(.landing) .wares :is(b,small){display:block;line-height:1.3}
+:where(.landing) .wares b{font-size:16.5px}
+:where(.landing) .wares small{margin-top:1px;font-size:14.5px;color:var(--soft)}
+:where(.landing) .wares .tags{margin-top:6px;gap:5px;align-items:center}
+:where(.landing) .wares .ratepill b{display:inline;font-size:inherit}
+:where(.landing) .wares .tag{font-size:13px;padding:2px 7px}
+:where(.landing) .ratepill{background:var(--y0);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:1px 7px;font-size:13px;line-height:1.45;white-space:nowrap}
+:where(.landing) .facts{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;min-height:30px;font-size:15px;font-weight:600}
+:where(.landing) .facts li{display:flex;align-items:center;gap:7px}
+:where(.landing) .facts .ph{width:19px;height:19px}
+:where(.landing) .river{grid-column:2;grid-row:1;position:relative;min-height:100%}
+:where(.landing) .river>svg{position:absolute;inset:0;width:100%;height:calc(100% + 1px);max-width:none}
+:where(.landing) .joiner{display:block;filter:drop-shadow(0 8px 14px rgba(7,29,23,.35));transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+:where(.landing) .river .joiner{position:absolute;left:50%;top:50%;width:clamp(62px,6.4vw,108px);translate:-50% -50%}
+:where(.landing) .moon2:has(.defi a:hover) .joiner{transform:rotate(-24deg)}
+:where(.landing) .moon2:has(.tradfi a:hover) .joiner{transform:rotate(24deg)}
+:where(.landing) .sidepick{display:none}
 
 /* prove */
 :where(.landing) .proveboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:clamp(26px,3.4vw,52px);align-items:center;background:radial-gradient(760px 520px at 14% 0%,#fffaf0,transparent 76%),#fae6b8;border:1.5px solid var(--ink);border-radius:26px;padding:clamp(20px,2.8vw,38px);box-shadow:-1px 1px 0 var(--y1),-2px 2px 0 var(--y1),-4px 4px 0 var(--y1),-6px 6px 0 var(--y1),-8px 8px 0 var(--y1),-10px 10px 0 var(--ink)}
@@ -312,13 +341,13 @@ html:has(.landing){scroll-padding-top:0}
 @media(min-width:1081px) and (max-height:750px){
 .landing .band>.wrap,:where(.landing) .end .wrap{zoom:.84}
 .landing #try>.wrap{zoom:.79}
-.landing #products>.wrap{zoom:.78}
 :where(.landing) .hero h1{margin:12px 0 12px}
 :where(.landing) .cta{margin-top:20px}}
 @media(min-width:1081px) and (max-height:690px){
 .landing{--bar:84px}
 .landing :is(#any-chain,#how)>.wrap{zoom:.79}
-.landing :is(#try,#products)>.wrap{zoom:.74}
+.landing #try>.wrap{zoom:.74}
+.landing #sides>.wrap{zoom:.79}
 .landing .band{padding-bottom:20px}}
 
 @media(max-width:1200px){:where(.landing) .press-art{width:100%;max-width:100%;margin-inline:0}
@@ -342,7 +371,12 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .pressrow,:where(.landing) .proveboard{grid-template-columns:minmax(0,1fr)}
 :where(.landing) .press-art{max-height:460px}
 :where(.landing) .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
-:where(.landing) .goods .good.good{flex-basis:calc(50% - 22px)}
+:where(.landing) .moon2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 64px auto}
+:where(.landing) .half.half{grid-column:1;padding:20px}
+:where(.landing) .half.defi{border-radius:24px 24px 0 0}
+:where(.landing) .half.tradfi{grid-row:3;border-radius:0 0 24px 24px}
+:where(.landing) .river{grid-column:1;grid-row:2;background:linear-gradient(var(--o0) 40%,var(--y0) 40% 60%,var(--s0) 60%)}
+:where(.landing) .river>svg{display:none}
 :where(.landing) .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}
 :where(.landing) .stage .screen{height:560px}
 :where(.landing) .stage .screen::after{left:226px}}
@@ -371,7 +405,7 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .hero-art,:where(.landing) .wide{display:none}
 :where(.landing) .narrow{display:contents}
 :where(.landing) .pocket-art{width:100%;height:auto;max-height:33svh;overflow:visible}
-:where(.landing) .still{right:16px;bottom:6px}
+:where(.landing) .still{right:16px;bottom:-32px}
 :where(.landing) .hero h1{font-size:min(12.1vw,60px);margin:10px 0 8px}
 :where(.landing) .hero .lead{font-size:18px;margin:0 auto;max-width:17em}
 :where(.landing) .cta{margin-top:18px;gap:10px}
@@ -433,11 +467,32 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .stage .pcert .in>.moonlight{width:122px;right:-14px;top:-18px}
 :where(.landing) .stage .pcert .big .bar{max-width:150px}
 :where(.landing) .stagefoot .btn{flex:1}
-:where(.landing) .goods.goods .good.good.good{flex:0 0 82%}
-:where(.landing) .good:nth-child(n) .pic svg:not(.ph){height:150px}
-:where(.landing) .good:nth-child(n) .tx{padding:14px 16px 16px;gap:7px;font-size:16px}
-:where(.landing) .good:nth-child(n) h3{font-size:20px}
-:where(.landing) .good .pic{flex:none}
+/* one half at a time: the two names are the switch, and the coin turns as you flip the moon */
+:where(.landing) .moon2{display:block;border-radius:22px;overflow:clip}
+:where(.landing) .sidepick{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+:where(.landing) .sidepick button{min-height:62px;padding:0 44px 0 18px;border:0;border-bottom:1.5px solid var(--ink);font:600 22px/1 var(--serif);text-align:left;background:var(--o1);color:#cfe3d9}
+:where(.landing) .sidepick .tradfi{padding:0 18px 0 44px;text-align:right;background:var(--s1);color:#33271a}
+:where(.landing) .sidepick [aria-pressed=true]{border-bottom-color:transparent}
+:where(.landing) .sidepick .defi[aria-pressed=true]{background:var(--o0);color:#fff}
+:where(.landing) .sidepick .tradfi[aria-pressed=true]{background:var(--s0);color:var(--ink)}
+:where(.landing) .sidepick .joiner{position:absolute;left:50%;top:50%;width:62px;translate:-50% -50%;pointer-events:none}
+:where(.landing) [data-side=tradfi] .sidepick .joiner{transform:rotate(180deg)}
+:where(.landing) .river{display:none}
+:where(.landing) [data-side=defi]>.tradfi,:where(.landing) [data-side=tradfi]>.defi{display:none}
+:where(.landing) .half.half{padding:14px;gap:12px;border-radius:0}
+:where(.landing) .half header .iso{display:none}
+:where(.landing) .half header h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:where(.landing) .half header p{margin:0;font-size:16px}
+:where(.landing) .half header .tag{display:none}
+/* rows on a phone: picture, words, and what works today on the right */
+:where(.landing) .wares{grid-template-columns:minmax(0,1fr);gap:7px}
+:where(.landing) .wares li>*{padding:7px 10px;min-height:58px}
+:where(.landing) .wares li>*>span:last-child{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px}
+:where(.landing) .wares .iso.iso{width:40px!important;height:40px!important}
+:where(.landing) .wares b{font-size:16px}
+:where(.landing) .wares small{grid-column:1;font-size:14px}
+:where(.landing) .wares .tags{grid-column:2;grid-row:1/3;margin:0;flex-direction:column;align-items:flex-end;gap:3px}
+:where(.landing) .facts{gap:6px 16px;font-size:14.5px}
 :where(.landing) .proveboard{border-radius:20px;padding:18px 14px 20px 18px;gap:12px}
 :where(.landing) .provetxt{display:contents}
 :where(.landing) .proveboard>.provetxt>.tag{justify-self:start}

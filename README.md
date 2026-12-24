@@ -1,8 +1,16 @@
 # Bulan · by Move Labs
 
-**Earn in private.** Licensed funds and DeFi in one wallet, on BNB Smart Chain. *Bulan* means moon in Malay.
+**Earn in private.** DeFi and licensed funds in one wallet, on BNB Smart Chain. *Bulan* means moon in Malay.
 
-It's a bridge between two pairs of worlds: **Web2 finance and Web3**, and **conventional and Shariah**. It's for everyone. People choose the side they want, and the app keeps the two clearly apart.
+Like the moon, it has **two sides**:
+
+| | DeFi | TradFi |
+|---|---|---|
+| What it is | Open markets, run by code | Funds and bonds, run by licensed managers |
+| Who can join | Anyone with a wallet | Approved investors |
+| What's there | Vault, yield, lending, multiply, pools, swap | Money market, government bond and Shariah income funds, stock charts |
+
+One wallet holds both, and both run on BNB. Each product is marked **conventional** or **Shariah**, so people pick what suits them. It's for everyone.
 
 This is the testnet build behind `earn.splashz.xyz`. Its private orders are built with **Zama** for the BNB Privacy Hackathon.
 
@@ -109,14 +117,15 @@ If a source fails, the page says "unavailable". It never shows a guess.
 
 ## Name, logo and colours
 
-The name lives in one file, `web/src/lib/brand.ts`. The logo is a full moon with a woman's face in it, drawn for this project: `web/src/app/icon.svg` for the browser tab, and `web/src/lib/art.ts` everywhere else.
+The name lives in one file, `web/src/lib/brand.ts`. The logo is a full moon crossed by two rivers, traced from the owner's drawing: `web/public/brand/bulan.svg` is the file to share, `web/src/app/icon.svg` is the browser tab, and `web/src/lib/art.ts` draws it everywhere else. It's one flat colour: sand on green, or green on light. The same bend divides DeFi from TradFi on the front page. The painting behind the front page's title is the owner's own.
 
 | Colour | Used for |
 |---|---|
 | Green | The frame of the app, and Shariah products |
 | Apricot | Main buttons, and conventional products |
 | Sage | Anything sealed, so only you can read it |
-| Moon yellow | Earning, certificates and the logo |
+| Moon yellow | Earning and certificates |
+| Sand | The logo, and the TradFi side |
 
 Three old names stay on purpose: the `earn.splashz.xyz` address until a new domain is live, the browser keys that remember a tester's open orders, and the vault token's on-chain name `szUSDT`.
 
