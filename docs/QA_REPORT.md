@@ -1,3 +1,60 @@
+# QA report · Private money live, two wallets, any coin in, safety and a new menu · 25 Dec 2026, morning
+
+Covers everything after the evening report below: the private contracts on the real testnet, the new menu, Pools with ranges that are watched, the terms window, the profile, the safety settings, asking twice, light mode, Phantom beside MetaMask, and quotes for any coin.
+
+Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's real testnet contracts. Private money moved on a local Zama chain. The wallet inside Bulan ran with a pretend wallet service, and Phantom and Solana with pretend wallets that follow their published behaviour.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 535 passing, no errors |
+| Contract tests | `contracts/` and `confidential/` | 40 and 30 passing |
+| Real PancakeSwap contracts | Four tests on the copy: add and take out, start a pool, move a range by hand, let the helper move it | 4 of 4. A move costs about 0.0007 test BNB, publishing the helper 0.0031 |
+| **Zama on the real testnet** | Read from the chain after the owner published them | All five contracts are exactly our build, with our rules, and joined to each other. Zama's own service sealed an amount and the contracts accepted it in a dry run |
+| **The private side** | Publish, seal, send, unseal, order as three people, prove, give access, withdraw as three people. Phone and computer, light and dark | 62 of 62 |
+| Phantom | Sign in, terms, look around, try to send, change wallet. Computer light and dark, phone dark | 18 of 18, three times. It's told no before Phantom opens |
+| On a phone with no wallet in the browser | The sign-in window at a pretend https address | 3 of 3. MetaMask and Phantom each get a link that opens the same page inside their app |
+| Any coin in | Live quotes for USDC, BTC and DOGE into USDT and BNB, the picker, search, too little, too much | Part of the 18 above |
+| Safety settings | Permissions, safety word, limits, saved addresses, look-alikes, waits, the lock, on a computer and a phone, with both kinds of wallet | 30 of 30 |
+| Terms and signing out | Tick, sign, say no, change your mind, a wallet that never answers | 16 of 16 and 17 of 17 |
+| Profile | Link and unlink a Solana wallet, a forged signature, a wrong name | 17 of 17 |
+| Pools with a price range | By hand, then by the helper: nearly out, out, move, earn again, stop, take out | 15 of 15 and 14 of 14 |
+| The helper's server script | `npm run ranges` from an empty helper to a rule that ended | 14 of 14. The new range belongs to the same person, and the runner only pays the network fee |
+| Publishing the helper from the app | The Publish page, one confirmation | 5 of 5 |
+| Funds, vault, lending, swap, Multiply | Every money flow again after the changes | 15, 13, 18, 18 and 29, all passing |
+| The guide | The whole tour on a computer and a phone, one lesson, keyboard only, as a visitor | 30, 33, 16, 8 and 21, all passing |
+| Every page | 36 addresses on a computer, 28 on a 360-pixel phone, every menu line on both | No errors, and nothing wider than the screen |
+| Every link | 35 pages, 46 links, 11 to a spot on a page | None broken |
+| Visitors stay separate | Eight visitors after someone with a wallet, and three broken cookies | Nobody gets someone else's wallet, and no page breaks |
+| Light mode | Every screen looked at, and the main ones on a phone | Numbers and lines are readable |
+
+## Found and fixed during these checks
+
+- **On a phone, a note covered the Continue button.** "Your range is out" sat on top of the signing window. Notes now wait under an open window and come back when it closes.
+- **On a phone, the three private screens were wider than the screen**, so the bottom menu slid out of reach. The new tabs now stack and fit 360 pixels.
+- **The busiest pool had no picture.** BNB/USDT has 20,680 price steps today and the server stopped at 12,000, so the page showed flat bars and the pool’s average instead of your own share. It reads them all now, and joins the far ones so a phone gets 85 KB. On the live list, the money in every part of the picture matched to the dollar.
+- **The lock stayed shut after a reload** for a wallet inside Bulan, because it asked before the wallet was back.
+- **The server kept one wallet state for all visitors.** Nobody saw another person's address, but the first moment of a page could be wrong for the next visitor, and a broken cookie gave an error page. Each visitor has their own state now.
+- **The profile went quiet when Venus didn't answer.** It now shows the next step anyway.
+- **Sending money showed a short address in the last question.** It shows the whole one.
+- **Our own estimate was wrong:** publishing the first private fund costs 0.0136 test BNB, not 0.0014.
+- **The number of coins is read from NEAR Intents' list.** It changes, so no page has it typed in.
+
+## Seen, not explained
+
+- **The test server stood still for about 10 seconds, a few times.** It was recorded twice. Both times it was inside Windows, closing a network connection, with none of our code running. It didn't come back in the next 400 page loads, which ran beside a plain program that only opens and closes connections. We think it's the network filter on this computer, but we haven't proved it. Watch for it on the real server.
+- **The test browser closed by itself three times** while a visitor went through the guide, on a different page each time. It didn't in four more full runs with its log on, and its memory stayed under 100 MB.
+
+## Not tested
+
+- **A real Phantom and a real Solana wallet.** Both were pretend wallets. The links that open a page inside MetaMask’s and Phantom’s apps follow their own guides, but nobody has pressed them on a real phone yet.
+- **Most of these screens with the real MetaMask.** The owner's own wallet published the private contracts on the real testnet on 25 December. Sealing and opening an amount there hasn't been tried yet.
+- **A private order on the real testnet.** It needs a fresh fund price and three wallets.
+- **The range helper on the real testnet.** It isn't published yet.
+- The real Privy service and real AI answers, for the same reasons as below.
+- Safari, Firefox and a real phone.
+
 # QA report · The front page, the signing window and live security checks · 24 Dec 2026, evening
 
 Covers the new front page line and sections, the window you see before every signature, the Security button, window and page, publishing the private contracts one fund at a time, and the guide's new step for an empty wallet. No contract changed.

@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
 import { answerFlow, closeFlow, dropNote, PLAIN, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
 import { explorer } from "@/lib/deployment";
 import { answerAsk, isAsking } from "@/lib/inapp";
-import { useAsk, useInside } from "@/lib/useDoor";
+import { useAsk } from "@/lib/useDoor";
+import { useWallet } from "@/lib/useWallet";
 import { useMounted } from "@/lib/useMounted";
 import { AskBody } from "./Approve";
 import { FlowHead, Knows, type Scene, Slip } from "./FlowHead";
@@ -20,18 +21,18 @@ export const MoonLoader = ({ text }: { text: string }) => (
   <div className="moonload" role="status"><span className="moonring"><Mark size={76} /></span><p>{text}</p></div>
 );
 
-const HEAD = { review: "Check before you sign", sealing: "Getting it ready", checking: "Trying it first", signing: "Confirm in MetaMask", pending: "On its way", success: "Done", error: "That didn’t go through" } as const;
+const HEAD = { review: "Check before you sign", sealing: "Getting it ready", checking: "Trying it first", signing: "Confirm it", pending: "On its way", success: "Done", error: "That didn’t go through" } as const;
 const SCENE: Record<keyof typeof HEAD, Scene> = { review: "review", sealing: "sealing", checking: "review", signing: "signing", pending: "pending", success: "success", error: "error" };
 
 /** What you're about to sign, then what happened. With the wallet inside Bulan, the question itself is asked here too. */
 export function FlowWindow() {
-  const f = useFlow(), ask = useAsk(), inside = useInside();
+  const f = useFlow(), ask = useAsk(), { inside, name } = useWallet();
   const mounted = useMounted();
   const box = useRef<HTMLDivElement>(null);
   const back = useRef<Element | null>(null);
   const open = !!f;
   const [late, setLate] = useState(false);
-  // Leaving the page takes back a question you haven't answered. Anything already with MetaMask carries on.
+  // Leaving the page takes back a question you haven't answered. Anything already with their wallet carries on.
   const path = usePathname();
   const from = useRef(path);
   const asking = f?.phase === "review";
@@ -61,7 +62,7 @@ export function FlowWindow() {
     <div className="scrim" onClick={() => { if (!ask && (f.phase === "review" || over)) closeFlow(); }}>
       <div className={`dialog flowbox ${f.phase}`} ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="flow-title" onClick={(e) => e.stopPropagation()}>
         <FlowHead
-          id="flow-title" scene={ask ? "review" : SCENE[f.phase]} title={ask ? "Approve this?" : inside && f.phase === "signing" ? "Sending it" : HEAD[f.phase]}
+          id="flow-title" scene={ask ? "review" : SCENE[f.phase]} title={ask ? "Approve this?" : f.phase === "signing" ? (inside ? "Sending it" : `Confirm in ${name}`) : HEAD[f.phase]}
           text={ask && !many && ask.action === f.title ? undefined : ask && many ? `Step ${f.at + 1} of ${f.steps.length}. ${f.steps[f.at].label}` : f.phase === "success" ? f.done?.replace(/^Done\. /, "") ?? f.title : f.title}
           close={ask ? "Decline and close" : over || f.phase === "review" ? "Close" : "Hide this window"} onClose={() => (ask ? answerAsk(false) : closeFlow())}
         />
@@ -78,13 +79,13 @@ export function FlowWindow() {
         )}
         {f.phase === "review" && (
           <>
-            <Knows items={inside ? [["Cursor", "You approve each step"], ["Coins", "Its fee is shown first"], ["Lock", "Nothing is signed before that"]] : [["Wallet", many ? `MetaMask opens ${f.steps.length} times` : "MetaMask opens once"], ["Coins", "It shows the network fee, in test BNB"], ["Lock", "Never type your secret phrase"]]} />
+            <Knows items={inside ? [["Cursor", "You approve each step"], ["Coins", "Its fee is shown first"], ["Lock", "Nothing is signed before that"]] : [["Wallet", many ? `${name} opens ${f.steps.length} times` : `${name} opens once`], ["Coins", "It shows the network fee, in test BNB"], ["Lock", "Never type your secret phrase"]]} />
             <div className="twobtn"><button className="btn line" onClick={() => answerFlow(false)}>Cancel</button><button className="btn" onClick={() => answerFlow(true)}>Continue<Icon name="Next" /></button></div>
           </>
         )}
         {f.phase === "sealing" && <Msg icon={<Icon name="Lock" />}>{f.message ?? "Your browser is sealing the amount. It leaves this computer already encrypted. The first time can take a minute."}</Msg>}
         {f.phase === "checking" && <p className="note">We test it against BNB Chain before asking you, so you don’t pay a fee for something that would fail.</p>}
-        {f.phase === "signing" && !ask && <Msg icon={<Icon name="Wallet" />}>{inside ? "Working out the network fee, or sending what you approved." : late ? "Still waiting. If you can’t see MetaMask, click its icon in your browser’s toolbar." : "Check the amount in MetaMask, then press Confirm there."}</Msg>}
+        {f.phase === "signing" && !ask && <Msg icon={<Icon name="Wallet" />}>{inside ? "Working out the network fee, or sending what you approved." : late ? `Still waiting. If you can’t see ${name}, click its icon in your browser’s toolbar.` : `Check the amount in ${name}, then press Confirm there.`}</Msg>}
         {f.phase === "pending" && <Msg icon={<Icon name="Clock" />}>{late ? "This is slower than usual. You can hide this window. It carries on, and shows under Activity." : "BNB Chain is recording it. This takes a few seconds."} {link}</Msg>}
         {f.phase === "error" && <Msg kind="err">{f.message}{many && f.at > 0 ? " The steps before this one did go through." : ""} {link}</Msg>}
         {f.phase === "success" && link && <p>{link}</p>}

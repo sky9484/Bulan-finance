@@ -1,11 +1,11 @@
 /**
- * Any-chain deposits through NEAR Intents (1Click API). Only previews are requested: `dry` is always true, so
- * no deposit address is ever created. NEAR Intents has no testnet, so deposits stay closed until mainnet.
+ * The three routes the front page shows, through NEAR Intents (1Click API). Every other coin is in lib/coinsIn.ts. Only previews are
+ * requested, so no deposit address is ever created. NEAR Intents has no testnet, so deposits stay closed until mainnet.
  */
 export const ROUTES = [
-  { id: "sol-usdc", chain: "Solana", symbol: "USDC", blockchain: "sol", refundTo: "So11111111111111111111111111111111111111112" },
-  { id: "eth-usdc", chain: "Ethereum", symbol: "USDC", blockchain: "eth", refundTo: undefined },
-  { id: "tron-usdt", chain: "Tron", symbol: "USDT", blockchain: "tron", refundTo: "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb" },
+  { id: "sol-usdc", chain: "Solana", symbol: "USDC", blockchain: "sol" },
+  { id: "eth-usdc", chain: "Ethereum", symbol: "USDC", blockchain: "eth" },
+  { id: "tron-usdt", chain: "Tron", symbol: "USDT", blockchain: "tron" },
 ] as const;
 export type RouteId = (typeof ROUTES)[number]["id"];
 export const routeById = (id: string | null) => ROUTES.find((r) => r.id === id);

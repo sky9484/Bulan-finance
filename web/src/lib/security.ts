@@ -62,11 +62,11 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 484, on: "24 December 2026" };
+export const TESTED = { count: 605, on: "25 December 2026" };
 
 /** How it's built. Each line is something the code does, so anyone can look it up. */
 export const PARTS: { art: "wallet" | "cover" | "shield" | "card" | "chain" | "ask"; title: string; points: string[]; next?: boolean }[] = [
-  { art: "wallet", title: "Your wallet decides", points: ["You approve every step in your own wallet.", "Each approval is for the exact amount, never unlimited.", "We try each request first, so you don’t pay for one that would fail."] },
+  { art: "wallet", title: "Your wallet decides", points: ["We show each step in plain words, then your wallet asks again.", "Each approval is for the exact amount, never unlimited.", "You can add your own limits, a lock and a safety word."] },
   { art: "chain", title: "Contracts that can’t change", points: ["There’s no upgrade switch. What’s published stays.", "Nothing in the vault’s code lets us take money out.", "The fund fee is 0.25%, and the code stops it at 1%."] },
   { art: "card", title: "Prices with a guard", points: ["Only the fund manager’s signature is accepted.", "A jump of more than 5% is refused.", "After 7 days without a new price, buying stops by itself."] },
   { art: "cover", title: "Amounts you can seal", next: !LIVE, points: ["Your browser encrypts the amount before it leaves.", "You pick who can read it, and until when.", "Zama splits the key between 13 operators, so none can open it alone."] },

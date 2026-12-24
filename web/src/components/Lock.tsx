@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useAccount } from "wagmi";
+import { useAccount, useReconnect } from "wagmi";
 import { SHORT } from "@/lib/brand";
 import { useFlow } from "@/lib/flow";
 import { lockNow, openNow, quietFor, touched, useLocked } from "@/lib/lock";
 import { useSafety } from "@/lib/safety";
 import { useWalletYes } from "@/lib/twice";
-import { useInside } from "@/lib/useDoor";
+import { useWallet } from "@/lib/useWallet";
+import { useComingBack } from "./door/Door";
 import { Icon } from "./icons";
 import { Mark } from "./Logo";
 import { useSignOut } from "./Twice";
@@ -32,7 +33,8 @@ export function Lock() {
   return address && locked ? <LockScreen minutes={lock} /> : null;
 }
 function LockScreen({ minutes }: { minutes: number }) {
-  const sign = useWalletYes(), signOut = useSignOut(), inside = useInside(), [at, setAt] = useState<"shut" | "asking" | "no">("shut"), box = useRef<HTMLDivElement>(null), wallet = inside ? "your wallet" : "MetaMask";
+  const { status } = useAccount(), { reconnectAsync } = useReconnect(), back = useComingBack();
+  const sign = useWalletYes(), signOut = useSignOut(), { name: wallet } = useWallet(), [at, setAt] = useState<"shut" | "asking" | "no">("shut"), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Nothing behind the cover can be read out or reached with a keyboard.
     const app = document.querySelector<HTMLElement>(".app"), root = document.documentElement;
@@ -42,7 +44,9 @@ function LockScreen({ minutes }: { minutes: number }) {
   }, []);
   const open = async () => {
     setAt("asking");
-    if (await sign("open", [`Open ${SHORT} again on this device.`]).catch(() => null)) openNow(); else setAt("no");
+    // After a reload, the wallet has to come back before it can say yes.
+    const here = status === "connected" || (await reconnectAsync().then((c) => c.length > 0, () => false));
+    if (here && await sign("open", [`Open ${SHORT} again on this device.`]).catch(() => null)) openNow(); else setAt("no");
   };
   return createPortal(
     <div className="lockscreen" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="lock-title">
@@ -50,7 +54,7 @@ function LockScreen({ minutes }: { minutes: number }) {
       <h2 id="lock-title">{SHORT} is locked</h2>
       <p>{minutes ? `It locks after ${minutes} quiet minutes. ` : ""}Your money is where you left it.</p>
       {at === "no" && <Msg kind="err">We didn’t get a yes from {wallet}.</Msg>}
-      <button type="button" className="btn" disabled={at === "asking"} onClick={() => void open()}><Icon name="Lock" />{at === "asking" ? `Say yes in ${wallet}` : `Open it with ${wallet}`}</button>
+      <button type="button" className="btn" disabled={back || at === "asking"} onClick={() => void open()}><Icon name="Lock" />{back ? `Waiting for ${wallet}…` : at === "asking" ? `Say yes in ${wallet}` : `Open it with ${wallet}`}</button>
       <button type="button" className="linkish" onClick={() => void signOut()}>Sign out instead</button>
     </div>, document.body);
 }

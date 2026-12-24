@@ -16,7 +16,7 @@ const FREE = [G("free-usdt"), "First, some test USDT", "It’s free. Press this 
 /** The pools lesson starts on the list, and carries on where the form is. */
 const PAIR = "/app/pools/bnb-usdt";
 
-export const DOOR: Lesson = { id: "door", name: "Your account", stops: [{ at: `${G("door")}|${G("door-top")}`, title: "First, open your account", text: "Use Google, an email or MetaMask. The wallet is yours either way. You can also look around first." }] };
+export const DOOR: Lesson = { id: "door", name: "Your account", stops: [{ at: `${G("door")}|${G("door-top")}`, title: "First, open your account", text: "Use Google, an email, MetaMask or Phantom. The wallet is yours either way. You can also look around first." }] };
 
 /** The first six are the tour. The rest wait until someone asks. */
 export const LESSONS: Lesson[] = [
@@ -27,7 +27,7 @@ export const LESSONS: Lesson[] = [
   on("/app/add", true,
     [G("address"), "This is your address", "Send BNB testnet coins here from anywhere. Copy it, never type it."],
     [G("get"), "Free test coins", "Press a button, then approve. Start with tUSDT. It buys funds and fills the vault."],
-    [G("chains"), "Coming from another chain?", "See what your Solana or Ethereum coins would become. Real deposits open on mainnet."],
+    [G("chains"), "Any coin, from any wallet", "See what your bitcoin, SOL or other coins would become here. Real deposits open on mainnet."],
     [G("send"), "Sending money out", "What you hold is always in your own wallet. Send it to an exchange or a friend from here."]),
   on("/app/activity", true,
     [G("history"), "Every move you make", "What you bought, put in and took out. Each line links to the public record."]),

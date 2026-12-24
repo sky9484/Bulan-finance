@@ -39,10 +39,11 @@ export const pancakePools = keep(async (): Promise<PoolsResult> => {
   return { status: "live", fetchedAt: new Date().toISOString(), pools };
 }, 600_000, 60_000);
 
-/** The list comes a thousand at a time. Half a list would put everyone's money in the wrong place, so it's all of it or nothing. */
+/** The list comes a thousand at a time, and the busiest pool had 21 pages on 25 Dec 2026. Half a list would put everyone's money in the wrong place, so it's all of it or nothing. */
+const MOST_PAGES = 80;
 async function everyTick(url: string) {
   const rows: unknown[] = [];
-  for (let after = "", i = 0; i < 12; i++) {
+  for (let after = "", i = 0; i < MOST_PAGES; i++) {
     const page = (await getJson(url + (after && `?after=${encodeURIComponent(after)}`), 12_000)) as { rows?: unknown[]; hasNextPage?: boolean; endCursor?: string };
     rows.push(...(page.rows ?? []));
     if (!page.hasNextPage) return { rows };

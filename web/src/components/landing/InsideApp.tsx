@@ -11,7 +11,7 @@ import { SampleTag, SHOTS } from "./screens";
 
 const ALL = SHOTS.flatMap((g) => g.items);
 const START: [IsoName, string, string, string][] = [
-  ["wallet", "Sign in", DOOR_OPEN ? "Google, email or MetaMask" : "With MetaMask, no sign-up", "/app"],
+  ["wallet", "Sign in", DOOR_OPEN ? "Google, email or a wallet" : "MetaMask or Phantom", "/app"],
   ["add", "Get free test tokens", "They have no value", "/app/add"],
   ["certificate", "Buy your first units", "Straight to your wallet", "/app/funds/money-market"],
 ];

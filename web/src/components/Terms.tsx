@@ -8,7 +8,8 @@ import { say } from "@/lib/flow";
 import { look } from "@/lib/look";
 import { keepAgreed, STATEMENTS, TERMS_DATE, termsLines, useAgreed } from "@/lib/terms";
 import { useWalletYes } from "@/lib/twice";
-import { useAsk, useInside } from "@/lib/useDoor";
+import { useAsk } from "@/lib/useDoor";
+import { useWallet } from "@/lib/useWallet";
 import { useMounted } from "@/lib/useMounted";
 import { FlowHead } from "./FlowHead";
 import { Icon } from "./icons";
@@ -23,8 +24,8 @@ export function TermsGate({ children }: { children?: ReactNode }) {
 
 function TermsWindow({ me }: { me: Address }) {
   const [ticked, setTicked] = useState<readonly number[]>([]), [at, setAt] = useState<"read" | "wallet" | "no">("read");
-  const sign = useWalletYes(), inside = useInside(), ask = useAsk(), { disconnectAsync } = useDisconnect(), box = useRef<HTMLDivElement>(null);
-  const left = STATEMENTS.length - ticked.length, wallet = inside ? "your wallet" : "MetaMask", busy = at === "wallet";
+  const sign = useWalletYes(), { name: wallet } = useWallet(), ask = useAsk(), { disconnectAsync } = useDisconnect(), box = useRef<HTMLDivElement>(null);
+  const left = STATEMENTS.length - ticked.length, busy = at === "wallet";
   useEffect(() => { box.current?.focus(); }, []);
   const go = async () => {
     setAt("wallet");

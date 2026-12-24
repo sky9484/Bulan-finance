@@ -12,7 +12,7 @@ import { useSealed } from "./useSealed";
 import { useVault } from "./useVault";
 import { useVenus } from "./useVenus";
 
-/** Which of the eight first steps are done, read from BNB Chain and from this device. `ready` is false until we really know. */
+/** Which of the eight first steps are done, read from BNB Chain and from this device. `ready` is false until everything has answered, or said it can’t. */
 export function useFirstSteps() {
   const { address } = useAccount(), agreed = useAgreed(address), { word } = useSafety(), { sol } = useProfile();
   const vault = useVault(), funds = useFunds(), venus = useVenus(), ranges = useMyRanges(), sealed = useSealed();
@@ -20,7 +20,7 @@ export function useFirstSteps() {
   const fund = funds.funds.some((f) => (f.units ?? 0n) > 0n), defi = (vault.position ?? 0n) > 0n || (venus.ready && venus.savedUsd > 0n) || (ranges.data?.all.length ?? 0) > 0;
   const seal = sealed.held.some((h) => !!h.handle && h.handle !== zeroHash), proof = (papers.data ?? []).some((r) => ((r.result as readonly bigint[] | undefined)?.length ?? 0) > 0);
   const done: Done = { terms: !!agreed, word: !!word, link: !!sol, coins: (vault.wallet ?? 0n) > 0n || fund || defi || seal, defi, fund, seal, proof };
-  const ready = !address || (vault.ready && !funds.isLoading && venus.ready && (ranges.data !== undefined || ranges.isError) && !sealed.loading && !papers.isLoading);
+  const ready = !address || ((vault.ready || vault.isError) && !funds.isLoading && (venus.ready || venus.isError) && (ranges.data !== undefined || ranges.isError) && !sealed.loading && !papers.isLoading);
   /** Buying waits while every price is too old. It opens again when a manager posts the next one. */
   const waiting = funds.funds.length > 0 && !funds.isLoading && funds.funds.every((f) => f.stale);
   return { done, count: countDone(done), next: nextStep(done), ready, waiting };

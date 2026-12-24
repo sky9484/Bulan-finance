@@ -3,10 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useAccount, useConnect } from "wagmi";
+import { SHORT } from "@/lib/brand";
 import { say } from "@/lib/flow";
 import { DOOR_OPEN } from "@/lib/door";
 import { useDoor, useInside } from "@/lib/useDoor";
-import { METAMASK_RDNS } from "@/lib/wagmi";
+import { CHAIN } from "@/lib/wagmi";
+import { canSendWith, inItsApp, WALLETS } from "@/lib/wallets";
 import { explorer } from "@/lib/deployment";
 import { shortAddr } from "@/lib/format";
 import { look, onAskSignIn } from "@/lib/look";
@@ -19,9 +21,9 @@ import { useComingBack } from "./door/Door";
 import { SignIn } from "./door/SignIn";
 import { useSignOut } from "./Twice";
 import { Icon } from "./icons";
-import { Msg } from "./ui";
+import { Msg, Tag } from "./ui";
 
-/** One button for both ways in: Google or an email, or your own MetaMask. Signed in, it shows your wallet. */
+/** One button for both ways in: Google or an email, or a wallet of your own. Signed in, it shows your wallet. */
 export function WalletButton({ big = false, main = false }: { big?: boolean; /** The one in the top bar. It opens when any other part of the app asks someone to sign in. */ main?: boolean }) {
   const { address, isConnected } = useAccount(), inside = useInside();
   const { connectors, connect, isPending, error, reset, variables } = useConnect();
@@ -31,8 +33,7 @@ export function WalletButton({ big = false, main = false }: { big?: boolean; /**
   const mounted = useMounted();
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const metamask = connectors.find((c) => c.id === METAMASK_RDNS);
-  const connected = mounted && isConnected && address, theirs = (variables?.connector as { id?: string } | undefined)?.id === METAMASK_RDNS;
+  const connected = mounted && isConnected && address, asked = WALLETS.find((w) => w.id === (variables?.connector as { id?: string } | undefined)?.id);
   const done = useCallback(() => setOpen(false), []);
   useEffect(() => (main ? onAskSignIn(() => { reset(); setOpen(true); }) : undefined), [main, reset]);
   useEffect(() => { if (main && isConnected) look(false); }, [main, isConnected]);
@@ -50,6 +51,26 @@ export function WalletButton({ big = false, main = false }: { big?: boolean; /**
     };
   }, [open]);
 
+  const phone = open && mounted && matchMedia("(hover:none) and (pointer:coarse)").matches;
+  const own = (
+    <>
+      {WALLETS.map((w) => {
+        const c = connectors.find((x) => x.id === w.id), app = phone && !c ? inItsApp(w, location.href) : null, all = canSendWith(w.id, CHAIN.id);
+        return c ? (
+          <button key={w.id} className="walletopt" data-wallet={w.id} disabled={isPending} onClick={() => connect({ connector: c }, { onSuccess: done })}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {c.icon ? <img src={c.icon} alt="" width={32} height={32} /> : <Icon name="Wallet" />}
+            <span><b>{isPending && asked === w ? `Check ${w.name}…` : w.name}</b><small>{all ? "Does everything here, on BNB testnet" : "To look around. It doesn’t have BNB testnet yet"}</small></span>
+          </button>
+        ) : (
+          <a key={w.id} className="walletopt" data-wallet={w.id} href={app ?? w.get} {...(!app && { target: "_blank" })} rel="noreferrer">
+            <Icon name="Wallet" /><span><b>{w.name}</b><small>{!app ? "Not in this browser. Get it, then reload this page" : all ? `Opens ${SHORT} inside its app` : `Opens ${SHORT} inside its app, to look around`}</small></span>
+          </a>
+        );
+      })}
+      {error && asked && <Msg kind="err">{/rejected|denied/i.test(error.message) ? `You declined the request in ${asked.name}.` : error.message.split("\n")[0]}</Msg>}
+    </>
+  );
   return (
     <>
       <button ref={opener} data-guide={main ? "door-top" : undefined} className={connected ? "wal" : `btn${big ? " full" : " sm"}${back ? " line" : ""}`} disabled={back && !connected} onClick={() => { reset(); setOpen(true); }}>
@@ -76,24 +97,10 @@ export function WalletButton({ big = false, main = false }: { big?: boolean; /**
               </>
             ) : (
               <>
-                <SignIn onDone={done} onCode={setCoding} />
-                {!coding && (
-                  <>
-                    <p className="orline"><span>or use your own wallet</span></p>
-                    {metamask ? (
-                      <button className="walletopt" disabled={isPending} onClick={() => connect({ connector: metamask }, { onSuccess: done })}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {metamask.icon ? <img src={metamask.icon} alt="" width={32} height={32} /> : <Icon name="Wallet" />}
-                        <span><b>{isPending && theirs ? "Check MetaMask…" : "MetaMask"}</b><small>No email. It asks to switch to BNB testnet</small></span>
-                      </button>
-                    ) : DOOR_OPEN ? (
-                      <a className="walletopt" href="https://metamask.io/download/" target="_blank" rel="noreferrer"><Icon name="Wallet" /><span><b>MetaMask</b><small>Not in this browser yet. Get it, then reload this page</small></span></a>
-                    ) : (
-                      <Msg kind="warn">We can’t find MetaMask in this browser. <a href="https://metamask.io/download/" target="_blank" rel="noreferrer">Install MetaMask</a>, then reload this page. On a phone, open this site inside the MetaMask app.</Msg>
-                    )}
-                    {error && theirs && <Msg kind="err">{/rejected|denied/i.test(error.message) ? "You declined the request in MetaMask." : error.message.split("\n")[0]}</Msg>}
-                  </>
-                )}
+                {DOOR_OPEN && <SignIn onDone={done} onCode={setCoding} />}
+                {DOOR_OPEN && !coding && <p className="orline"><span>or use your own wallet</span></p>}
+                {!coding && own}
+                {!DOOR_OPEN && <p className="soon"><Tag kind="next">Coming soon</Tag>Google or an email, with nothing to install.</p>}
               </>
             )}
           </div>

@@ -61,7 +61,7 @@ export default function MarketsPage() {
                 <Iso name="shariah" size={92} />
                 <span className="d h25">Shariah Cash Vault</span><span className="note">Needs a licensed manager.</span>
                 <span className="tags"><StatusTag s="Planned" /></span>
-                <p>It would hold units of a Shariah money market fund instead of lending for interest. It opens after a manager and its Shariah adviser agree.</p>
+                <Kv rows={[["It would hold", "Shariah money market units"], ["You’d earn", "Fund profit, not interest"], ["Opens", "Once a manager and its adviser agree"], ["Buying", "Not open"]]} />
               </div></div>
             )}
           </div>

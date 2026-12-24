@@ -60,7 +60,7 @@ export function ThreeSteps() {
         <button type="button" className={`railnext${ready ? " ready" : ""}`} onClick={() => go(next)}>{step === 3 ? "Start again" : `Next: ${STEPS[step].name}`}<Icon name="Back" /></button>
         <div className="legs">
           {panel(1, <>
-            <div className="head"><h2>Any chain in. One treasury.</h2><p>Pick a coin and where it goes. The quotes and rates are live. Deposits open on mainnet.</p></div>
+            <div className="head"><h2>Any coin in. One treasury.</h2><p>Pick a coin and where it goes. The app quotes over 150 more, from any wallet. Deposits open on mainnet.</p></div>
             <AnyChain />
           </>)}
           {panel(2, <>

@@ -84,7 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="page">
         <header className="top">
           <Link href="/" className="phonemark" aria-label={`${BRAND} home`}><Mark size={30} /></Link>
-          <h1>{screen.label}</h1>
+          <h1 data-long={screen.label.length > 15 || undefined}>{screen.label}</h1>
           <Search />
           <AskButton />
           <WalletButton main />

@@ -30,6 +30,6 @@ export function sortPairs(rows: readonly PairRow[], by: SortBy): PairRow[] {
 const TWIN: Record<string, Sym3> = { BNB: "BNB", USDT: "USDT", USDC: "USDC", BTCB: "BTC", SOL: "SOL" };
 export function twinOf(a: string, b: string): Pair | null {
   const x = TWIN[a], y = TWIN[b];
-  // Our first test pool is at 0.25%. The others start where such pairs usually are: 0.01% for two dollars, 0.05% for the rest.
+  // Our own test USDT pairs start at 0.25%. The others start where such pairs usually are: 0.01% for two dollars, 0.05% for the rest.
   return x && y ? pairOf(COINS3[x], COINS3[y], x === "BNB" && y === "USDT" ? 2500 : COINS3[x].like === "usd" && COINS3[y].like === "usd" ? 100 : 500) : null;
 }

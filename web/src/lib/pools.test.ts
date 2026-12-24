@@ -53,6 +53,16 @@ describe("prices and price steps", () => {
     expect(liquidityAt(s, 453.88 * 1.2)).toBe(0);
     expect(moneyBetween(s, 0, 1e9, 453.88)).toBeGreaterThan(0);
   });
+  it("keeps a very busy pool small enough for a phone, without moving anyone's money", () => {
+    // 24,000 steps, one for every 0.01%, each a little different. The coin that moves is token0 here, so nothing is turned round.
+    const pool = { ...bnb, price: 100, map: { kind: "v3", turned: false, power: 18, shift: 0 } } as Pool, mid = Math.round(Math.log(100) / Math.log(1.0001)), size = (i: number) => 1000 + 700 * Math.sin(i / 37) + 200 * ((i * 7919) % 13);
+    const net = Array.from({ length: 24_000 }, (_, i) => ({ tickIdx: mid - 17_000 + i, liquidityNet: BigInt(Math.round((size(i) - (i ? size(i - 1) : 0)) * 1e6)) * 10n ** 12n + "" }));
+    const s = parseDepth({ rows: net }, pool), all = net.map((_, i) => ({ p: priceAt(mid - 17_000 + i), l: i === net.length - 1 ? 0 : size(i) }));
+    expect(s.length).toBeLessThan(6_000);
+    expect(liquidityAt(s, 100)).toBeCloseTo(liquidityAt(all, 100), 2);
+    for (const p of [92, 97.5, 100, 103, 109]) expect(liquidityAt(s, p) / liquidityAt(all, p)).toBeCloseTo(1, 4);
+    for (const [from, to] of [[0, Infinity], [20, 60], [60, 95], [95, 105], [105, 180]]) expect(moneyBetween(s, from, to, 100) / moneyBetween(all, from, to, 100)).toBeCloseTo(1, 3);
+  });
   it("gives nothing for a broken or empty list, and for pools without steps", () => {
     for (const bad of [null, {}, { rows: [] }, { rows: [{ tickIdx: 9e9, liquidityNet: "1" }] }, { rows: [{ tickIdx: "x", liquidityNet: "1" }] }]) expect(parseDepth(bad, bnb)).toEqual([]);
     expect(parseDepth({ rows: [{ tickIdx: 0, liquidityNet: "1" }] }, { ...bnb, map: null } as Pool)).toEqual([]);

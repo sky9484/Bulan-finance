@@ -453,6 +453,7 @@ button.wal:hover{background:var(--on)}
 .doors a{display:flex;align-items:center;gap:10px;min-height:50px;padding:5px 20px 5px 12px;border-radius:15px;font-weight:700;font-size:17px;color:var(--soft);text-decoration:none;transition:background .16s,color .16s}
 .doors a:hover{background:var(--pale);color:var(--ink)}
 .doors [aria-current=page]{background:var(--inv);color:var(--oninv)}
+@media(max-width:699px){.doors{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.doors a{position:relative;flex-direction:column;justify-content:center;gap:2px;min-height:64px;padding:6px 4px;font-size:16px;line-height:1.2;text-align:center}}
 .intro{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:6px 0 20px}
 .intro p{font-size:18px;color:var(--soft);max-width:46em}
 .intro .tags{margin:0}
@@ -1301,6 +1302,7 @@ a.walletopt{color:inherit;text-decoration:none}
 .notes .news .iconbtn{margin:-6px -4px -6px 0;align-self:start}
 .notes .news .btn{grid-column:2;justify-self:start}
 .notes .news[data-kind=warn]{border-color:var(--warnline)}
+body:has(.scrim) .notes .news{display:none}
 /* loading, and signing in and out */
 .moonload{display:grid;place-items:center;align-content:center;gap:22px;min-height:min(56vh,460px);text-align:center;font-weight:600;font-size:18px}
 .moonring{position:relative;display:grid;place-items:center;width:132px;height:132px}
@@ -1425,3 +1427,32 @@ a.walletopt{color:inherit;text-decoration:none}
 /* Nothing lifts where it can't settle. A thing that jumps from under a resting pointer drops, jumps again, and shakes for ever. */
 @media(hover:none),(prefers-reduced-motion:reduce){:is(.btn,.askbtn,.topic,.lift,.act a,a.fund,.side a,.side-a,.side-b,.node,.three a,.wares a):hover{transform:none!important}}
 html[data-calm] :is(.btn,.askbtn,.topic,.lift,.act a,a.fund,.side a,.side-a,.side-b,.node,.three a,.wares a):hover{transform:none!important}
+
+/* Two columns that end near each other. On a small screen the form comes before the reading matter. */
+@media(max-width:1080px){.g2.pairup>.gap:not(.panel){display:contents}.g2.pairup>[data-form],.g2.pairup>.gap:not(.panel):nth-child(2)>*{order:1}.g2.pairup>.gap>.later.later.later{order:2}}
+.wrongs .does li:first-child{border-top:0;padding-top:0}
+
+/* The bar on the portfolio: how what you own is split. */
+.split{display:flex;gap:3px;height:16px;margin-top:auto;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.1)}
+.split i{flex:0 1 0;min-width:0}.split .defi{background:#6cc3a4}.split .tradfi{background:#f0a869}.split .ready{background:#dceae2}
+.pcert .in:has(>.livemoon)>.split~.rowx{margin-top:0}
+.split~.rowx{border-top:0!important;padding-top:0!important}
+.sidedot.ready::before{background:#dceae2}
+@media(max-width:620px){.pcert .in>.split{margin-top:64px}
+  /* Quick cards on a phone: the picture sits in the corner, and the words get the whole width. */
+  .act a{grid-template-columns:minmax(0,1fr);align-items:end;min-height:128px;padding:14px}.act a>.iso{position:absolute;right:6px;top:4px;margin:0;width:64px!important;height:64px!important}.act a>span:not(.iso){padding-top:52px}.act b{font-size:17px}.act small{margin-top:3px;font-size:14.5px}
+  .page>.top h1[data-long]{font-size:18.5px}}
+
+/* Any coin in: the coin you have, and the list to pick it from. */
+.coinpick{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:1px solid var(--field,var(--ink));border-radius:14px;background:var(--ctl2,var(--solid));color:var(--ink);text-align:left}
+.coinpick:hover:not(:disabled){background:var(--pale)}
+.coinpick b,.coinpick small{display:block;line-height:1.25}.coinpick b{font-size:18px}.coinpick small{color:var(--soft);font-size:15px}
+.coinpick em{margin-left:auto;font-style:normal;font-size:15px;color:var(--soft);white-space:nowrap}
+.coinpick+.chips{margin-top:10px}.chips button small{font-weight:400;font-size:14px;color:inherit;opacity:.78}
+.dialog.picker{grid-template-rows:auto auto minmax(0,1fr) auto;height:min(720px,calc(100dvh - 40px));align-content:stretch}
+.coinlist{overflow-y:auto;overscroll-behavior:contain;margin-inline:-8px;padding-inline:8px;border-radius:12px}
+.coinlist h3{position:sticky;top:0;z-index:1;padding:8px 0 6px;font-size:15px;font-weight:600;color:var(--soft);background:var(--solid)}
+.coinlist li button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 10px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left}
+.coinlist li button:hover{background:var(--pale)}.coinlist li [aria-pressed=true]{background:var(--mint)}
+.coinlist li .num{margin-left:auto;color:var(--soft);font-size:15.5px}
+.lookbar .btn{flex:none;white-space:nowrap}

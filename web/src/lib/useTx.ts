@@ -3,18 +3,19 @@ import { useCallback, useRef, useState } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, InsufficientFundsError, toEventSelector, type TransactionReceipt } from "viem";
 import { useAccount, useDeployContract, usePublicClient, useSendTransaction, useWriteContract } from "wagmi";
-import { closeFlow, knowStep, moveFlow, PLAIN, startFlow } from "./flow";
+import { closeFlow, knowStep, moveFlow, PLAIN, say, startFlow } from "./flow";
 import { ASSETS_ASK, COINS_ASK } from "./live";
 import { askSignIn } from "./look";
-import { useInside } from "./useDoor";
 import { doesWhat } from "./plainly";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { getSafety, movedToday, noteMoved, overLimit } from "./safety";
 import { dollarsOut, needsPrices } from "./spend";
 import { askTwice } from "./twice";
+import { useWallet } from "./useWallet";
 import { CHAIN } from "./wagmi";
 import { venusMessage } from "./venus";
+import { cantSend } from "./wallets";
 import { zamaMessage } from "./zama";
 
 export type TxState = {
@@ -23,7 +24,7 @@ export type TxState = {
   message?: string;
   /** Where we are when one action needs several signatures. */
   step?: { at: number; of: number; label: string };
-  /** Set when an earlier request may still be open in MetaMask. Call it once the person says it isn't. */
+  /** Set when an earlier request may still be open in their wallet. Call it once the person says it isn't. */
   release?: () => void;
 };
 export type Call = Parameters<ReturnType<typeof useWriteContract>["writeContractAsync"]>[0];
@@ -80,8 +81,8 @@ const FRIENDLY: Record<string, string> = {
 
 class Refused extends Error {}
 class StillOpen extends Refused {
-  constructor(readonly id: string) {
-    super("MetaMask may still have your last request open. Confirm or decline it there first, so nothing is sent twice.");
+  constructor(readonly id: string, wallet: string) {
+    super(`${wallet} may still have your last request open. Confirm or decline it there first, so nothing is sent twice.`);
   }
 }
 const VENUS_FAILURE = toEventSelector("Failure(uint256,uint256,uint256)");
@@ -121,7 +122,7 @@ async function weigh(qc: QueryClient, me: Address, call: unknown): Promise<numbe
 
 /** Try the call without sending it, so a doomed transaction never reaches the wallet or costs a fee. */
 export function useTx() {
-  const { address } = useAccount(), inside = useInside();
+  const { address } = useAccount(), { inside, name, canSend } = useWallet();
   const { writeContractAsync } = useWriteContract();
   const { deployContractAsync } = useDeployContract();
   const { sendTransactionAsync } = useSendTransaction();
@@ -135,6 +136,7 @@ export function useTx() {
       if (busy.current || steps.length === 0 || !client) return null;
       // Looking around without a wallet: there's nothing to sign with yet.
       if (!address) { askSignIn(); return null; }
+      if (!canSend) { say(cantSend(name), "warn"); return null; }
       busy.current = true;
       const title = words.title ?? steps[steps.length - 1].label;
       // Their own limits. Going past one takes a second yes from the wallet, once for the whole action.
@@ -152,7 +154,7 @@ export function useTx() {
       const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" ? undefined : doesWhat(address, s.call) })) }, getPrefs().review);
       if (!yes) { busy.current = false; return null; }
       let last: TransactionReceipt | null = null;
-      // MetaMask can hold a request after a reload, so we keep a note of it. The wallet inside Bulan can't, and always asks anyway.
+      // A browser wallet can hold a request after a reload, so we keep a note of it. The wallet inside Bulan can't, and always asks anyway.
       const keepNote = !inside;
       let note = "";
       try {
@@ -160,7 +162,7 @@ export function useTx() {
         const sent = address ? await client.getTransactionCount({ address }) : 0;
         const open = address && keepNote ? openRequest(address) : null;
         if (address && open) {
-          if (sent <= open.nonce) throw new StillOpen(open.id);
+          if (sent <= open.nonce) throw new StillOpen(open.id, name);
           clearRequest(address, open.id);
           throw new Refused("Something was sent from this wallet after your last request here. Check your balance first, then press again if you still want this.");
         }
@@ -208,7 +210,7 @@ export function useTx() {
         moveFlow({ phase: "success", hash: last?.transactionHash });
         return last;
       } catch (e) {
-        // Keep the note when MetaMask never answered: its window may still be open.
+        // Keep the note when the wallet never answered: its window may still be open.
         if (address && note && walletAnswered(e)) clearRequest(address, note);
         // Another tab may have moved the money, so read the wallet again before the next try.
         void qc.invalidateQueries();
@@ -220,7 +222,7 @@ export function useTx() {
         busy.current = false;
       }
     },
-    [address, client, deployContractAsync, inside, qc, sendTransactionAsync, writeContractAsync],
+    [address, canSend, client, deployContractAsync, inside, name, qc, sendTransactionAsync, writeContractAsync],
   );
   const run = useCallback((call: Call, label = "", words?: Say) => runAll([{ label, call }], words), [runAll]);
   const reset = useCallback(() => setState({ status: "idle" }), []);

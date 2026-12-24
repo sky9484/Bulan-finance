@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDisconnect } from "wagmi";
 import { answerTwice, askTwice, type Twice, useTwice, useWalletYes } from "@/lib/twice";
-import { useAsk, useInside } from "@/lib/useDoor";
+import { useAsk } from "@/lib/useDoor";
+import { useWallet } from "@/lib/useWallet";
 import { SHORT } from "@/lib/brand";
 import { FlowHead } from "./FlowHead";
 import { Icon } from "./icons";
@@ -18,8 +19,8 @@ export function TwiceWindow() {
   return t ? <Asking key={t.title} t={t} /> : null;
 }
 function Asking({ t }: { t: Twice }) {
-  const [at, setAt] = useState<"ask" | "wallet" | "no">("ask"), [armed, setArmed] = useState(false), [quiet, setQuiet] = useState(false), sign = useWalletYes(), inside = useInside(), ask = useAsk();
-  const box = useRef<HTMLDivElement>(null), round = useRef(0), wallet = inside ? "your wallet" : "MetaMask";
+  const [at, setAt] = useState<"ask" | "wallet" | "no">("ask"), [armed, setArmed] = useState(false), [quiet, setQuiet] = useState(false), sign = useWalletYes(), { name: wallet } = useWallet(), ask = useAsk();
+  const box = useRef<HTMLDivElement>(null), round = useRef(0);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null, key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".top2 .askbox")) answerTwice(false); }, turn = round;
     box.current?.focus();

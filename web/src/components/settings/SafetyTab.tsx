@@ -8,7 +8,7 @@ import { askSignIn } from "@/lib/look";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { cleanWord, HOLDS, LOCKS, movedToday, PER_DAY, PER_MOVE, STRONG } from "@/lib/safety";
 import { openSecurity } from "@/lib/securityStore";
-import { useInside } from "@/lib/useDoor";
+import { useWallet } from "@/lib/useWallet";
 import { useMounted } from "@/lib/useMounted";
 import { usePermissions } from "@/lib/usePermissions";
 import { askWeaker, useRules } from "@/lib/useRules";
@@ -22,7 +22,7 @@ import { Permissions } from "./Permissions";
 const money = (n: number) => (n ? `$${n.toLocaleString("en-US")}` : "No limit"), pick = <T extends readonly number[]>(list: T, name: (n: number) => string) => list.map((n) => [String(n), name(n)] as const);
 
 export function SafetyTab() {
-  const p = usePrefs(), { address } = useAccount(), [rules, change] = useRules(), mounted = useMounted(), inside = useInside(), perms = usePermissions();
+  const p = usePrefs(), { address } = useAccount(), [rules, change] = useRules(), mounted = useMounted(), { inside, name } = useWallet(), perms = usePermissions();
   const [word, setWord] = useState(rules.word), [today, setToday] = useState(0);
   useEffect(() => { setWord(rules.word); }, [rules.word]);
   useEffect(() => { if (address) setToday(movedToday(address)); }, [address, rules]);
@@ -48,7 +48,7 @@ export function SafetyTab() {
       <div className="g2 even">
         <section className="panel">
           <div className="sethead"><Iso name="access" size={48} /><h2>Every time you sign</h2></div>
-          <Switch title="Check before you sign" text={inside ? "Each step in plain words first. Then your wallet asks again." : "Each step in plain words first. Then MetaMask asks again."} on={p.review} set={(x) => void review(x)} />
+          <Switch title="Check before you sign" text={inside ? "Each step in plain words first. Then your wallet asks again." : `Each step in plain words first. Then ${name} asks again.`} on={p.review} set={(x) => void review(x)} />
           <Row title="Your safety word" text={`It shows in every window ${SHORT} asks you to sign in. A copy of this site can’t know it.`}>
             <form className="wordform" onSubmit={(e) => { e.preventDefault(); void saveWord(); }}><div className="inp t"><input aria-label="Your safety word" autoComplete="off" placeholder="Something only you would pick" value={word} onChange={(e) => setWord(cleanWord(e.target.value))} /></div><button type="submit" className="btn line sm" disabled={cleanWord(word).trim() === rules.word}>Save</button></form>
           </Row>

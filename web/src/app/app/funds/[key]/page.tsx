@@ -108,7 +108,7 @@ export default function FundPage() {
   return (
     <div className="gap">
       {isError && <Msg kind="err">Couldn’t read this fund from BNB Chain. We’ll keep trying.</Msg>}
-      <div className="g2">
+      <div className="g2 pairup">
         <div className="gap">
           <div className="cert pcert"><div className="in">
             <Moonlight />
@@ -127,6 +127,18 @@ export default function FundPage() {
             </dl>
           </div></div>
           {hidden ? <div className="gap" ref={setSlot} /> : <OpenWithdrawals fund={fund} onChange={refresh} />}
+          {info && (
+            <section className="panel later">
+              <h2>What this kind of fund does</h2>
+              <Kv rows={[["What it holds", info.holds], ["How it earns", info.earns], ["Can it fall?", info.falls], ["Suits", info.suits]]} />
+              <p className="note">This describes funds of this type. The testnet fund is a demo and holds nothing.</p>
+            </section>
+          )}
+          <section className="panel later">
+            <h2>Who does what</h2>
+            <Kv rows={[["Fund manager", "Runs the fund, checks investors and signs the price"], ["Trustee", "Keeps the fund’s assets and pays withdrawals"], [SHORT, "Writes the software. Never holds your money"]]} />
+            <p className="note">On testnet, one of our own wallets plays the manager and the trustee.</p>
+          </section>
         </div>
         <section className="panel gap s" data-form>
           <h2>{mode === "buy" ? "Buy units" : "Withdraw"}</h2>
@@ -178,20 +190,6 @@ export default function FundPage() {
           ))}
         </div>
       </section>
-      <div className="g2">
-        {info && (
-          <section className="panel">
-            <h2>What this kind of fund does</h2>
-            <Kv rows={[["What it holds", info.holds], ["How it earns", info.earns], ["Can it fall?", info.falls], ["Suits", info.suits]]} />
-            <p className="note">This describes funds of this type. The testnet fund is a demo and holds nothing.</p>
-          </section>
-        )}
-        <section className="panel">
-          <h2>Who does what</h2>
-          <Kv rows={[["Fund manager", "Runs the fund, checks investors and signs the price"], ["Trustee", "Keeps the fund’s assets and pays withdrawals"], [SHORT, "Writes the software. Never holds your money"]]} />
-          <p className="note">On testnet, one of our own wallets plays the manager and the trustee.</p>
-        </section>
-      </div>
       <section className="panel">
         <h2>Check it yourself</h2>
         <Kv rows={([["Orders", fund.router], ["Unit price", fund.oracle], ["Units", fund.share]] as const).map(([l, a]): [string, React.ReactNode] => [`${l} contract`, <a key={a} href={`${explorer}/address/${a}`} target="_blank" rel="noreferrer">{shortAddr(a)}</a>])} />

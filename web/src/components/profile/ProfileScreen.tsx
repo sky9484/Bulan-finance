@@ -10,7 +10,7 @@ import { fmtAmount } from "@/lib/format";
 import { askSignIn } from "@/lib/look";
 import { saveProfile, useProfile } from "@/lib/profile";
 import { STEPS } from "@/lib/steps";
-import { useInside } from "@/lib/useDoor";
+import { useWallet } from "@/lib/useWallet";
 import { useFirstSteps } from "@/lib/useFirstSteps";
 import { useSwap } from "@/lib/useSwap";
 import { CopyButton } from "../CopyButton";
@@ -23,7 +23,7 @@ import { LinkSolana, SolanaLinked } from "./LinkSolana";
 
 /** Who you are here: a name only you see, your two wallets, and the eight things worth trying first. */
 export function ProfileScreen() {
-  const { address } = useAccount(), { name, sol } = useProfile(), inside = useInside(), s = useFirstSteps(), bnb = useSwap().data?.held.tBNB;
+  const { address } = useAccount(), { name, sol } = useProfile(), { inside, name: mine } = useWallet(), s = useFirstSteps(), bnb = useSwap().data?.held.tBNB;
   const [text, setText] = useState(name);
   useEffect(() => { setText(name); }, [name]);
   const save = () => { const n = cleanName(text).trim(); if (!address || n === name) return; saveProfile(address, { name: n }); say(n ? `Hello, ${n}` : "Name removed"); };
@@ -46,7 +46,7 @@ export function ProfileScreen() {
         <p>Your BNB wallet does the work here. Linking a Solana wallet proves both are yours. It moves no money.</p>
         <div className="twins">
           <div className="twin" data-on={!!address || undefined}>
-            <div className="twintop"><LogoPic name="bnb" size={34} /><div><b>BNB</b><small>{!address ? "Not signed in" : inside ? "Made in Bulan" : "MetaMask"}</small></div></div>
+            <div className="twintop"><LogoPic name="bnb" size={34} /><div><b>BNB</b><small>{!address ? "Not signed in" : inside ? "Made in Bulan" : mine}</small></div></div>
             {address ? (
               <>
                 <p className="mono">{address.slice(0, 21)}<wbr />{address.slice(21)}</p>

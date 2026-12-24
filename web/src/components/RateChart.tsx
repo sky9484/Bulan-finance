@@ -4,11 +4,11 @@ import { fmtPct } from "@/lib/format";
 import { useRateHistory } from "@/lib/live";
 import { Msg, Skel } from "./ui";
 
-const H = 220, PAD = { t: 18, r: 58, b: 28, l: 40 };
+const PAD = { t: 18, r: 58, b: 28, l: 40 };
 const day = (d: string, y = false) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });
 
 /** What Venus has really paid for USDT, day by day. */
-export function RateChart() {
+export function RateChart({ h: H = 220 }: { h?: number }) {
   const q = useRateHistory();
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);

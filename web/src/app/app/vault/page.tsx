@@ -62,7 +62,7 @@ export default function VaultPage() {
   return (
     <div className="gap">
       {v.isError && <Msg kind="err">Couldn’t read the vault from BNB Chain. We’ll keep trying.</Msg>}
-      <div className="g2">
+      <div className="g2 pairup">
         <div className="gap">
           <div className="cert pcert" data-guide="vault-mine"><div className="in">
             <Moonlight />
@@ -82,7 +82,9 @@ export default function VaultPage() {
           {v.quiet && (
             <Msg kind="warn" icon={<Icon name="Clock" />}><b>No interest is being added right now.</b> {ran ? `Our script last ran on ${ran}, at ${fmtPct(v.rate)} a year.` : "Our script hasn’t run yet."} You can still put test USDT in and take it out.</Msg>
           )}
+          <section className="panel later"><h2>What Venus has paid for USDT</h2><RateChart h={340} /></section>
         </div>
+        <div className="gap">
         <section className="panel gap s" data-form>
           <h2>{mode === "in" ? "Put USDT in" : "Take USDT out"}</h2>
           <div data-guide="vault-way"><Choice label="Direction" value={mode} onChange={(x) => change(() => setMode(x))} options={[["in", "Put in"], ["out", "Take out"]] as const} /></div>
@@ -98,20 +100,17 @@ export default function VaultPage() {
           {mode === "in" && <p className="note">You approve this exact amount, never an unlimited one.</p>}
           {mode === "in" && v.wallet === 0n && <FaucetButton onDone={() => v.refetch()} />}
         </section>
-      </div>
-
-      <section className="panel"><h2>Follow your money</h2><VaultTour /></section>
-
-      <div className="g2">
-        <section className="panel"><h2>What Venus has paid for USDT</h2><RateChart /></section>
-        <section className="panel gap s">
+        <section className="panel gap s later">
           <h2>What could it earn?</h2>
           <AmountField id="plan" label="Amount" unit="USDT" value={plan} onChange={setPlan} />
           <Choice label="For how long" value={months} onChange={setMonths} options={TIMES} />
           <div className="result"><span>At today’s Venus rate, about</span><b className="d num">{venus === undefined ? (rates.isError ? "unavailable" : <Skel />) : planned ? `${money((planned * venus * Number(months)) / 1200)} USDT` : "—"}</b></div>
-          <p className="note">An estimate for a real vault, if today’s rate never changed. It will change. The test vault’s interest has no value.</p>
+          <p className="note">An estimate, as if today’s rate never changed. It will. Test interest has no value.</p>
         </section>
+        </div>
       </div>
+
+      <section className="panel"><h2>Follow your money</h2><VaultTour /></section>
 
       <div className="g2">
         <section className="panel">

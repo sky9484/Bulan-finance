@@ -15,9 +15,9 @@ One wallet holds both, and both run on BNB. Each product is marked **conventiona
 This is the testnet build behind `earn.splashz.xyz`. Its private orders are built with **Zama** for the BNB Privacy Hackathon.
 
 ```
-contracts/      the funds and the vault      Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     27 tests
+contracts/      the funds, vault and helper  Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     40 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            428 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            535 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -43,7 +43,8 @@ On top of the same encrypted balances:
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
 | Multiply (loops) | **Works on testnet** for BTC, SOL, BNB and USDC: borrow, buy and save in one transaction, through Venus's own one-click contract. Swap prices are signed by Venus's quote service, which is open but undocumented, so **we ask Venus before mainnet**. ETH is paused on Venus's testnet. |
-| Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. |
+| Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. One row per pair, best first after costs. Anyone can paste a coin’s address and open a new pool. |
+| Watching your range | **Works on testnet.** A note says when the price is nearly out of your range, and when it’s out. Moving it by hand works today. A helper contract can do it for you, with a date it ends and the most a move may cost. **It’s written and tested, and waits to be published** from the Publish page: one confirmation, about 0.003 test BNB. |
 | Security page | **Live.** It reads BNB testnet while you look: our 17 contracts still have the code we noted on 25 December 2026, the vault holds what it owes, prices are fresh or buying is paused, Venus and Zama answer. It also lists what isn’t done, starting with **no outside audit yet**. |
 | Money out | **Works on testnet.** A coin goes from the user's own wallet to any address. There is no Bulan account in the middle, in or out. |
 | New to Bulan? | A guide that points at the real buttons, one screen at a time, and a way to look around without signing in. |
@@ -51,12 +52,16 @@ On top of the same encrypted balances:
 | Stocks | Live prices and charts you can draw on. The on-chain price from the Atlas oracle is the price of record. A gap above 2% pauses the order preview. **Buying is off** until a licensed tokenizer signs. |
 | Halal check | A coin's status is only ever the ruling of the Shariah Advisory Council, Securities Commission Malaysia, with its meeting and date (checked 24 Dec 2026). **We give no ruling of our own**, and the AI is never asked for one. |
 | Yield, and every mainnet pair and pool | Live **mainnet** numbers for comparing, after costs. **Nothing on mainnet can be bought or opened here**, and the buttons say so. |
-| Money from other chains | Real NEAR Intents **quotes** only. NEAR Intents has no testnet, so no deposit address is ever made. |
+| Any coin, from any wallet | Live NEAR Intents **quotes** for about 200 coins on 30 chains, into USDT, USDC or BNB. NEAR Intents has no testnet, so deposits open on mainnet and no deposit address is ever made. |
+| Safety settings | **Work today, in your browser:** a safety word, a limit for one payment and for a day, a wait before a new address can receive, saved addresses, a look-alike check, a lock, and a list of the permissions you gave, each with a way to cancel it. |
+| Asking twice | Everything that moves money, signs you out or loosens a limit asks once here and once in your wallet. |
+| Profile | A name, a linked Solana wallet proved by a signature, and eight first steps. No points and no prizes. |
 | Bitcoin ETF, Shariah side of Multiply | **Planned.** Each needs an agreement with a licensed manager. |
 | Manager desk, limit orders | **Coming next.** |
 | Ask Bulan | Chats, answers, and prepares steps that you approve. Without a key it answers by itself. With `AI_API_KEY` set, an AI model answers, Qwen by default. |
 | Activity | Read from contract events on the chain, back to the first day. There's no database. |
 | MetaMask | **Works**, on chain 97. |
+| Phantom | **Signs in, looks around and links.** It works on BNB, but not on BNB’s test network yet, so it can’t send here until mainnet. The app says so before anyone tries. Trust Wallet, WalletConnect and others come later. |
 | Google and email sign-in, with a wallet inside Bulan | **Built and tested with a stand-in, waiting for the owner's Privy App ID.** Until then both say "Coming soon". Every transaction is approved in our own window, in plain words. See [docs/SIGN_IN.md](docs/SIGN_IN.md). |
 
 ## Run it
@@ -97,6 +102,7 @@ cd web          && npm run typecheck && npm test
 | `FUND=money-market NAV=1.0004 npm run post-nav` | Signs and posts one fund's price. **Buying pauses when a price is older than 7 days**, so run it for each fund at least weekly. In PowerShell: `$env:FUND="money-market"; $env:NAV="1.0004"; npm run post-nav` |
 | `npm run keeper` | Copies the live Venus rate and pays the vault an hour of interest. Run it hourly |
 | `ORDER=0x… FUND=money-market npm run settle` | The trustee pays one withdrawal |
+| `npm run ranges` | Moves the price ranges people put under the helper’s watch, once each one is out and the price is calm. `LOOK=1` only looks and needs no key. Run it every few minutes. Set `HELPER` and `KEEPER_PRIVATE_KEY`, a small wallet that only pays network fees |
 
 The deploy key is the contracts' admin, manager and trustee by default. For anything beyond a demo, set `MANAGER_ADDRESS`, `TRUSTEE_ADDRESS` and `FEE_RECIPIENT` to separate wallets.
 
@@ -119,6 +125,8 @@ If a source fails, the page says "unavailable". It never shows a guess.
 | Floating rates and the vault's history | DefiLlama |
 | Multiply | Venus, Lista and DefiLlama. For a test loop, our server asks Venus for a signed swap price. It sends the coins and the amount, never a wallet address |
 | Pools | PancakeSwap |
+| Any coin in | NEAR Intents, previews only |
+| SOL in a linked wallet | Solana’s public node, asked by the browser |
 | Blocks, balances, contracts | `bsc-testnet-rpc.publicnode.com`, then `bsc-testnet.drpc.org` |
 
 **Activity** needs old events, and free servers delete them after a few hours. A block's header still shows when it holds none of our events, so the app skips those and asks a full-history server only about the few doubtful spots. A spot nobody can check is reported on screen, never shown as "nothing happened".

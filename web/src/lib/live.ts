@@ -10,6 +10,7 @@ import type { DepthResult, PoolsResult } from "./pools";
 import { cgSimplePrice, parseAssets, parseStocks, STOCKS, ASSETS, type Quote } from "./stocks";
 import { createPublicClient, fallback as viemFallback, http as viemHttp } from "viem";
 import { bsc } from "viem/chains";
+import type { Arrive, CoinIn, QuoteIn } from "./coinsIn";
 import type { Quote1Click, RouteId } from "./quotes";
 import { candlesUrl, parseCandles, type Candle, type CandlesResult, type Interval } from "./candles";
 import { apyFromBlockRate, VENUS, VENUS_ASSETS, vTokenAbi, type VenusAsset } from "./venus";
@@ -132,6 +133,11 @@ export const useVenusRates = () => useQuery({ queryKey: ["venus-rates"], queryFn
 
 /* ---------- Any-chain quotes: our server asks NEAR Intents for a preview ---------- */
 
+const read = async <T>(url: string): Promise<T> => { const r = await fetch(url, { signal: AbortSignal.timeout(25_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return (await r.json()) as T; };
+/** Every coin someone can come in with. */
+export const useCoinsIn = () => useQuery({ queryKey: ["coins-in"], queryFn: () => read<{ coins: CoinIn[] }>("/api/coins-in"), refetchInterval: 10 * 60_000, staleTime: 5 * 60_000 });
+export const useQuoteIn = (a: { coin: string; to: Arrive; amount: string } | null) =>
+  useQuery({ queryKey: ["quote-in", a], enabled: a !== null, queryFn: () => read<QuoteIn>(`/api/quote-in?${new URLSearchParams(a!)}`), refetchInterval: 60_000, staleTime: 25_000 });
 export const useQuote = (route: RouteId | null, amount: number | null) =>
   useQuery({
     queryKey: ["quote", route, amount],

@@ -3,11 +3,9 @@ import { bscTestnet, hardhat } from "wagmi/chains";
 import { inApp } from "./inapp";
 
 /**
- * Two ways in: MetaMask, and the wallet inside Bulan that Google or an email opens (lib/inapp.ts).
- * EIP-6963 discovery finds every injected wallet; the UI offers only the one announcing rdns "io.metamask",
- * so wallets that spoof window.ethereum.isMetaMask are not offered.
+ * Two ways in: a wallet of your own (lib/wallets.ts), and the wallet inside Bulan that Google or an email opens (lib/inapp.ts).
+ * EIP-6963 discovery finds every injected wallet; the UI offers only the ones on our list, by the name they announce.
  */
-export const METAMASK_RDNS = "io.metamask";
 
 /**
  * Browser-safe BSC testnet RPCs. The official data-seed endpoints (viem's default) reject browser

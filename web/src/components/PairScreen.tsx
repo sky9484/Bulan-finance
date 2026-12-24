@@ -65,7 +65,7 @@ export function PairView({ pools, pair, start, waiting = false }: { pools: Pool[
         )}
         <Link className="btn line sm" href="/app/pools"><Icon name="Back" />All pools</Link>
       </section>
-      <div className="g2 pairgrid">
+      <div className="g2 pairup pairgrid">
         <div className="gap">
           <section className="panel gap s">
             <div className="sh"><h2>Pick your prices</h2>{p && <StatusTag s="Live rates" />}</div>
@@ -91,7 +91,15 @@ export function PairView({ pools, pair, start, waiting = false }: { pools: Pool[
               <Link className="btn line full" href="/app/pools/bnb-usdt">Try BNB/USDT with test coins</Link>
             </section>
           ) : null}
-          <button type="button" className="btn line sm" onClick={() => openAsk({ q: `How would I earn in the ${a}/${b} pool, and what could go wrong?` })}><Icon name="Ask" />Ask about this pool</button>
+          <section className="panel gap s wrongs">
+            <h2>What could go wrong</h2>
+            <ul className="does">
+              <li><b>The price leaves your range</b><p>You earn nothing until it comes back, or you move the range.</p></li>
+              <li><b>One coin runs away</b><p>You end up holding more of the one that did worse.</p></li>
+              <li><b>Trading slows down</b><p>Fees follow the trades. Fewer trades, less for you.</p></li>
+            </ul>
+            <button type="button" className="btn line full" onClick={() => openAsk({ q: `How would I earn in the ${a}/${b} pool, and what could go wrong?` })}><Icon name="Ask" />Ask about this pool</button>
+          </section>
         </div>
       </div>
     </div>
@@ -122,7 +130,7 @@ function WhatIf({ p, now, range, rate, own, saving }: { p: Pool; now: number; ra
 
 function PoolsOfPair({ pools, picked, pick }: { pools: Pool[]; picked: string; pick: (id: string) => void }) {
   return (
-    <section className="panel">
+    <section className="panel later">
       <div className="sh"><h2>{pools.length === 1 ? "One pool for this pair" : `${pools.length} pools for this pair`}</h2></div>
       <table className="stack markets inpair">
         <thead><tr><th>Fee on each trade</th><th>Fees, a year</th><th>Traded in a day</th><th>Money in it</th></tr></thead>
@@ -147,7 +155,7 @@ function Contracts({ p, pair, test, helper }: { p: Pool | null; pair: Pair | nul
     ...(helper && pair ? [["Range helper, testnet", helper, `${explorer}/address/${helper}`] as [string, string, string]] : []),
   ];
   return (
-    <details className="panel contracts">
+    <details className="panel contracts later">
       <summary><span><b>Contracts</b><small>{pair ? `${pairName(pair)} and everything this page can touch` : "Where these figures come from"}</small></span><Icon name="Caret" /></summary>
       <ul>{rows.map(([name, at, href]) => <li key={name}><span>{name}</span>{at ? <span className="addrs">{href ? <a href={href} target="_blank" rel="noreferrer" title={at}>{shortAddr(at)}</a> : <span title={at}>{shortAddr(at)}</span>}<CopyButton text={at} label={`Copy ${name}`} bare /></span> : <span className="note">Not opened yet</span>}</li>)}</ul>
     </details>

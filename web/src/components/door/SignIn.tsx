@@ -71,7 +71,7 @@ export function SignIn({ onDone, onCode }: { onDone: () => void; onCode: (on: bo
   );
   return (
     <div className="gap s">
-      {!DOOR_OPEN && <p className="soon"><Tag kind="next">Coming soon</Tag>For now, use MetaMask below.</p>}
+      {!DOOR_OPEN && <p className="soon"><Tag kind="next">Coming soon</Tag>For now, use a wallet below.</p>}
       <button type="button" className="btn line full brandbtn" disabled={!DOOR_OPEN || busy !== ""} onClick={() => void google()}><Google />{busy === "google" ? "Opening Google…" : "Continue with Google"}</button>
       <form className="field" onSubmit={(e) => void send(e)} noValidate>
         <label htmlFor="w-email">Or use your email</label>

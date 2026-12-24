@@ -40,6 +40,12 @@ function Shortcuts() {
   return <nav className="act" aria-label="Quick actions" data-guide="quick">{all.map(([href, name, art, line]) => <Link key={href} href={href}><span><b>{name}</b><small>{line}</small></span><Iso name={art} size={92} /></Link>)}</nav>;
 }
 
+/** How everything you own is split between the two sides and plain cash. The figures under it say the same in words. */
+function Split({ parts }: { parts: (readonly [string, bigint])[] }) {
+  const all = parts.reduce((t, [, v]) => t + v, 0n);
+  return <div className="split" aria-hidden="true">{all > 0n && parts.filter(([, v]) => v > 0n).map(([k, v]) => <i key={k} className={k} style={{ flexGrow: Math.max(Number((v * 1000n) / all), 12) }} />)}</div>;
+}
+
 export default function PortfolioPage() {
   const address = useWho();
   const qc = useQueryClient();
@@ -71,18 +77,19 @@ export default function PortfolioPage() {
         <div className="cert pcert" data-guide="total"><div className="in">
           <LiveMoon defi={known ? inDefi : 0n} tradfi={known ? inFunds : 0n} known={known} />
           <div><p>Your total</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
+          <Split parts={[["defi", known ? inDefi : 0n], ["tradfi", known ? inFunds : 0n], ["ready", known ? cash : 0n]]} />
           <dl className="rowx">
             <div><dt className="sidedot">{SIDES.defi.name}</dt><dd className="num">{show(inDefi)}</dd></div>
             <div><dt className="sidedot tradfi">{SIDES.tradfi.name}</dt><dd className="num">{show(inFunds)}</dd></div>
+            <div><dt className="sidedot ready">Ready to use</dt><dd className="num">{show(cash)}</dd></div>
             <div><dt>Owed</dt><dd className="num">{show(v.debtUsd)}</dd></div>
-            <div><dt>Ready to use</dt><dd className="num">{show(cash)}</dd></div>
           </dl>
           <p className="note">Test tokens with no real value. Read from BNB Chain, not from a {SHORT} database.</p>
         </div></div>
         <section className="panel">
           <h2>What the public sees</h2>
-          <p>{sealedSide ? "Only what you haven’t sealed. Plain amounts can be looked up by anyone with your wallet address." : "Today, everything. Anyone with your wallet address can look up each amount on this page."}</p>
-          <Kv rows={[sealedSide ? ["Sealed USDT and units", "That you have some, never how much"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Your wallet and the amount"], ["Vault, savings, pools and loans", "Your wallet and the amount"], ["Your name", "Never on chain"]]} />
+          <p>{sealedSide ? "Only what you haven’t sealed. Anyone with your address can look it up." : "Today, everything. Anyone with your wallet address can look up each amount on this page."}</p>
+          <Kv rows={[sealedSide ? ["Sealed money", "That it’s there"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Wallet and amount"], ["Vault, savings, pools, loans", "Wallet and amount"], ["Your name", "Never on chain"]]} />
           <p className="note">{sealedSide ? <><Link href="/app/sealed">Seal some money</Link> to hide the amount. Venus stays public.</> : "Private orders come next. They cover the amounts for funds. Venus stays public."}</p>
         </section>
       </div>

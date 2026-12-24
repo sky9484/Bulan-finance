@@ -78,6 +78,25 @@ export function parsePools(bodies: unknown[]): Pool[] {
   return [...out.values()].sort((m, n) => n.money - m.money);
 }
 
+type Part = { from: number; to: number; l: number };
+/** Near today's price every step counts. Further away than this, steps closer than `APART` are put together. */
+const CLOSE = 1.1, APART = 1.002;
+/** What a stretch of prices holds for each unit of liquidity: the second coin below today's price, the first one above it. */
+const holds = (x: Part, now: number) => (x.to <= now ? Math.sqrt(x.to) - Math.sqrt(x.from) : 1 / Math.sqrt(x.from) - 1 / Math.sqrt(x.to));
+/** The busiest pool has over 20,000 steps, too many to send to a phone. Joined steps hold exactly the money they held apart. */
+function thin(parts: Part[], now: number): Part[] {
+  const far = (x: Part) => x.to < now / CLOSE || x.from > now * CLOSE, out: Part[] = [];
+  for (const x of parts) {
+    const last = out[out.length - 1];
+    if (last && far(last) && far(x) && x.to < last.from * APART) {
+      const was = holds(last, now), more = holds(x, now);
+      last.l = (last.l * was + x.l * more) / (was + more);
+      last.to = x.to;
+    } else out.push({ ...x });
+  }
+  return out;
+}
+
 /**
  * PancakeSwap's list of price steps, turned into how much liquidity is in use from each price up. Prices are `a` in `b`.
  * Only the part the picture can show is kept.
@@ -93,7 +112,7 @@ export function parseDepth(body: unknown, pool: Pool): Step[] {
   const parts = sorted.map((x, i) => { l += x.net; return { from: raw(x.tick), to: i + 1 < sorted.length ? raw(sorted[i + 1].tick) : Infinity, l: Math.max(0, l) / down }; }).filter((x) => x.to > x.from && x.to !== Infinity);
   // Measured the other way round, the steps run backwards.
   const mine = m.turned ? parts.map((x) => ({ from: 1 / x.to, to: 1 / x.from, l: x.l })).reverse() : parts;
-  const [lo, hi] = pool.same ? [0.88, 1.12] : [0.04, 2.05], near = mine.filter((x) => x.to > pool.price! * lo && x.from < pool.price! * hi);
+  const [lo, hi] = pool.same ? [0.88, 1.12] : [0.04, 2.05], near = thin(mine.filter((x) => x.to > pool.price! * lo && x.from < pool.price! * hi), pool.price);
   if (!near.length) return [];
   const short = (n: number, d: number) => Number(n.toPrecision(d));
   return [...near.map((x) => ({ p: short(x.from, 9), l: short(x.l, 7) })), { p: short(near[near.length - 1].to, 9), l: 0 }];

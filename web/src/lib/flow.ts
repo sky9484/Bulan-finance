@@ -69,7 +69,9 @@ export function say(text: string, kind: Note["kind"] = "good", go?: Note["go"]) 
   // News about the same thing takes the place of the older news.
   notes = [...notes.filter((n) => !go || n.go?.key !== go.key).slice(-2), { id, text, kind, ...(go && { go }) }];
   noteListeners.forEach((f) => f());
-  setTimeout(() => dropNote(id), go ? 45_000 : 4200);
+  // News waits under an open window, where it could cover a button, and is still there when the window closes.
+  const over = (): unknown => (go && document.querySelector(".scrim") ? setTimeout(over, 10_000) : dropNote(id));
+  setTimeout(over, go ? 45_000 : 4200);
 }
 export type Splash = "in" | "out" | null;
 let splash: Splash = null;

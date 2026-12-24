@@ -10,7 +10,8 @@ import { openGuides, setGuideOff, useGuideOff } from "@/lib/guideStore";
 import { dropSaved } from "@/lib/memory";
 import { DEFAULTS, setPrefs, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
-import { useDoor, useInside } from "@/lib/useDoor";
+import { useDoor } from "@/lib/useDoor";
+import { useWallet } from "@/lib/useWallet";
 import { useMounted } from "@/lib/useMounted";
 import { useZama } from "@/lib/useSealed";
 import { AlertSwitches } from "../Alerts";
@@ -89,7 +90,7 @@ function LookTab() {
 }
 
 function DeviceTab() {
-  const { address, isConnected } = useAccount(), signOut = useSignOut(), mounted = useMounted(), inside = useInside(), { signer } = useDoor();
+  const { address, isConnected } = useAccount(), signOut = useSignOut(), mounted = useMounted(), { inside, name } = useWallet(), { signer } = useDoor();
   const clearDrawings = () => { Object.keys(localStorage).filter((k) => k.startsWith(DRAWINGS)).forEach((k) => localStorage.removeItem(k)); say("Chart drawings cleared"); };
   return (
     <div className="g2 even">
@@ -97,7 +98,7 @@ function DeviceTab() {
         <div className="sethead"><Iso name="certificate" size={48} /><h2>Your account</h2></div>
         {!mounted ? <p className="note">Looking for your wallet…</p> : isConnected && address ? (
           <>
-            <Kv rows={[["Connected", shortAddr(address)], ["Wallet", inside ? "Made in Bulan" : "MetaMask"], inside && signer?.who ? ["Signed in as", signer.who] : null, ["Network", "BNB Smart Chain testnet"]]} />
+            <Kv rows={[["Connected", shortAddr(address)], ["Wallet", inside ? "Made in Bulan" : name], inside && signer?.who ? ["Signed in as", signer.who] : null, ["Network", "BNB Smart Chain testnet"]]} />
             <Link className="btn line full" href="/app/profile"><Icon name="Wallet" />Open my profile</Link>
             {inside && <BackUp />}
             <button type="button" className="btn line full" onClick={() => void signOut()}><Icon name="Out" />Sign out</button>

@@ -270,7 +270,7 @@ function ShariahSide() {
         <div className="cert fund"><div className="in">
           <Iso name="shariah" size={92} /><span className="d h25">Shariah Cash Vault</span><span className="note">Needs a licensed manager.</span>
           <span className="tags"><StatusTag s="Planned" /></span>
-          <p>One share backed by units of a Shariah money market fund, instead of lending for interest.</p>
+          <Kv rows={[["It would hold", "Shariah money market units"], ["How you’d earn", "Fund profit, not interest"], ["Buying", "Not open"]]} />
         </div></div>
       </div>
       <Msg icon={<Icon name="Info" />}>None of the fixed or floating markets on the conventional side carries a Shariah label, so none is shown here. A product joins this side only when its licensed manager and Shariah adviser say so. {SHORT} doesn’t decide.</Msg>
