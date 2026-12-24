@@ -174,7 +174,13 @@ export const useFloating = (enabled = true) => useQuery({ queryKey: ["floating"]
 export const useCoins = () => useQuery({ queryKey: ["coins"], queryFn: () => loadPrices("/api/coins", COINS.map((c) => c.cg), parseCoins), refetchInterval: 60_000 });
 export const usePools = () => useQuery({ queryKey: ["pools"], queryFn: () => list<PoolsResult>("/api/pools"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const usePoolDepth = (id: string | null) => useQuery({ queryKey: ["pool-depth", id], enabled: id !== null, queryFn: () => list<DepthResult>(`/api/pool-depth?id=${id}`), staleTime: 5 * 60_000 });
-export const useMultiply = () => useQuery({ queryKey: ["multiply"], queryFn: () => list<MultiplyResult>("/api/multiply"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+/** The rates come first. Asking what each swap costs can take several seconds, so that follows in a second answer. */
+export function useMultiply() {
+  const all = useQuery({ queryKey: ["multiply", "swaps"], queryFn: () => list<MultiplyResult>("/api/multiply?swaps=1"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+  const first = useQuery({ queryKey: ["multiply"], enabled: !all.data, queryFn: () => list<MultiplyResult>("/api/multiply"), staleTime: 2 * 60_000 });
+  const data = all.data ?? first.data;
+  return { data, isError: all.isError && first.isError, asking: data?.swaps === "asking" && !all.isError };
+}
 export const useFixedQuote = (id: string | null, amount: number) =>
   useQuery({
     queryKey: ["fixed-quote", id, amount],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakEven, dropToSale, hardToBuy, inOrder, maxTimes, parseMultiply, priced, swapLoss, unitsFor, type Pair } from "./multiply";
+import { breakEven, dropToSale, hardToBuy, inOrder, maxTimes, parseMultiply, priced, swapLoss, unitsFor, withCosts, type Pair } from "./multiply";
 
 const v = (underlyingSymbol: string, supplyApy: string, borrowApy: string, cf: number, o: object = {}) => ({ underlyingSymbol, supplyApy, borrowApy, collateralFactorMantissa: String(cf * 1e18), liquidityCents: "5000000000", isListed: true, isBorrowable: true, canBeCollateral: true, ...o });
 const VENUS = { result: [v("sUSDe", "0", "0", 0.75, { isBorrowable: false }), v("USDT", "2.22", "4.08", 0.8), v("U", "1.73", "3.51", 0.75), v("BNB", "0.01", "0.18", 0.8), v("slisBNB", "0", "0", 0.72, { isBorrowable: false })] };
@@ -83,5 +83,14 @@ describe("coins that move, better limits and the cost of going in", () => {
     expect(inOrder([p("trap", 9.8, 27.4), p("unknown", 5, null), p("low", 1, 0), p("good", 3, 0.1)]).map((x) => x.id)).toEqual(["good", "low", "unknown", "trap"]);
     expect(hardToBuy(p("a", 1, 2.1))).toBe(true);
     expect(hardToBuy(p("a", 1, null))).toBe(false);
+  });
+  it("tells a swap nobody asked about yet from one that couldn’t be checked", () => {
+    const p = (save: string, result: number) => ({ id: save, save, borrow: "USDT", result, swap: null }) as Pair;
+    const pairs = [p("sUSDe", 9.8), p("USDC", 1)];
+    expect(withCosts(pairs, new Map())).toMatchObject({ swaps: "asking", pairs: [{ id: "sUSDe", swap: null }, { id: "USDC", swap: null }] });
+    expect(withCosts(pairs, new Map([["USDT>USDC", 0.01]])).swaps).toBe("asking");
+    // Asked, and one had no answer: that is final, and the bad one goes last.
+    expect(withCosts(pairs, new Map<string, number | null>([["USDT>USDC", null], ["USDT>sUSDe", 27.4]]))).toMatchObject({ swaps: "done", pairs: [{ id: "USDC", swap: null }, { id: "sUSDe", swap: 27.4 }] });
+    expect(pairs[0].swap).toBeNull(); // the list we were given isn’t changed
   });
 });

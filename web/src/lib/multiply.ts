@@ -16,8 +16,8 @@ export type Pair = {
   /** What you lose turning $1,000 of the loan into the saved coin, in percent. Below zero is a gain. `null`: we couldn't check. */
   swap: number | null;
 };
-/** `missing` names a lender that didn't answer, so a short list is never passed off as the whole one. */
-export type MultiplyResult = { status: "live" | "unavailable"; fetchedAt: string; pairs: Pair[]; missing: Pair["where"][] };
+/** `missing` names a lender that didn't answer, so a short list is never passed off as the whole one. `swaps` says whether we're still asking what the swaps cost. */
+export type MultiplyResult = { status: "live" | "unavailable"; fetchedAt: string; pairs: Pair[]; missing: Pair["where"][]; swaps: "asking" | "done" };
 type Kind = Pair["kind"];
 
 /** What people save. `own` is the DefiLlama pool with the yield the coin earns by itself. */
@@ -130,6 +130,11 @@ export function parseMultiply(venus: unknown, lista: unknown, llama: unknown, po
 export const inOrder = (pairs: Pair[]) => { const rank = (p: Pair) => (hardToBuy(p) ? 2 : p.swap === null ? 1 : 0); return [...pairs].sort((a, b) => rank(a) - rank(b) || b.result - a.result); };
 
 /* ---------- what the swap really costs ---------- */
+export const wayOf = (p: Pick<Pair, "save" | "borrow">) => `${p.borrow}>${p.save}`;
+/** Adds the costs we already know. A swap nobody asked about yet isn't the same as one we couldn't check, so `swaps` tells them apart. */
+export function withCosts(pairs: Pair[], known: ReadonlyMap<string, number | null>): Pick<MultiplyResult, "pairs" | "swaps"> {
+  return { pairs: inOrder(pairs.map((p) => ({ ...p, swap: known.get(wayOf(p)) ?? null }))), swaps: pairs.every((p) => known.has(wayOf(p))) ? "done" : "asking" };
+}
 export type Priced = { address: string; decimals: number; usd: number };
 /** Every coin on Venus's list that a pair needs, with its address and price. */
 export function priced(venus: unknown, symbol: string): Priced | null {

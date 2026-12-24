@@ -8,7 +8,7 @@ Pools and loops ran on a private copy of BNB testnet, with PancakeSwap's and Ven
 
 | Check | How | Result |
 |---|---|---|
-| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 402 passing (78 new), no errors |
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 403 passing (79 new), no errors |
 | The three steps on the front page | Nine screen sizes, 360×740 to 1920×1080: fits, overlaps, sideways scroll, button size. Then links, arrow keys, the Next button and frantic clicking | 152 of 152. Each step fits one computer screen from 1280×720 |
 | **The guide, every card** | The whole tour at 1440, 820, 390 and 360 px, light and dark: the right thing is lit, nothing covers it, and pressing the real button moves on | All pass, also by keyboard, and after "Don't show me again" |
 | Every other screen's own walk-through | 11 lessons on a computer and on a phone | 79 of 79 |
@@ -27,6 +27,7 @@ Pools and loops ran on a private copy of BNB testnet, with PancakeSwap's and Ven
 - **On phones, the two-row header covered what the guide pointed at.** My first test missed it too. The guide now measures the real header, and the test fails if anything lit sits under it.
 - **A popular loop would have lost 27% on the way in.** On BNB Chain, $1,000 buys only about $726 of sUSDe, because hardly anyone trades it there. Multiply now shows the real cost of getting in before the yearly rate.
 - **The fund page never finished loading for a visitor without a wallet.**
+- **Multiply showed nothing for almost 7 seconds after a restart**, because it asked for the cost of every swap first. The rates now show within a second, and the swap costs follow. The list that needs those costs for its order and warnings still waits for them. Checked with a late answer and with none, 20 of 20.
 - **A Venus price more than 1% worse than the lender's own is refused**, with the reason. It showed itself when the copy of the chain had been running for an hour and its prices were old.
 
 ## Not tested

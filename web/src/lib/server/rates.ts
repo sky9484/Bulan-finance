@@ -1,7 +1,7 @@
 import { parseFixed, type FixedResult } from "../fixed";
 import { parseFloating, type FloatingResult } from "../floating";
 import { keep } from "../keep";
-import { inOrder, ownYields, parseMultiply, priced, swapLoss, unitsFor, type MultiplyResult, type Pair } from "../multiply";
+import { ownYields, parseMultiply, priced, swapLoss, unitsFor, wayOf, withCosts, type MultiplyResult, type Pair } from "../multiply";
 import { parseDepth, parsePools, type DepthResult, type PoolsResult } from "../pools";
 
 /** All lists are kept for ten minutes and shared by the pages and the assistant, so we stay well inside each source's free limit. */
@@ -73,8 +73,8 @@ const LISTA = "https://api.lista.org/api/moolah/borrow/markets?page=1&pageSize=1
 /** Venus's own one-click contract on mainnet. It only stands in as the place a quote would be paid to. Nothing is ever sent. */
 const ONE_CLICK = "0x03F079E809185a669Ca188676D0ADb09cbAd6dC1";
 /** What it costs to turn $1,000 of each loan into the saved coin, from the swap service Venus's own app uses. Four at a time, and a missing answer stays missing. */
-async function withSwaps(pairs: Pair[], venus: unknown): Promise<Pair[]> {
-  const ways = [...new Set(pairs.map((p) => `${p.borrow}>${p.save}`))], lost = new Map<string, number | null>(), stop = Date.now() + 9_000;
+async function swapCosts(pairs: Pair[], venus: unknown): Promise<Map<string, number | null>> {
+  const ways = [...new Set(pairs.map(wayOf))], lost = new Map<string, number | null>(ways.map((w) => [w, null])), stop = Date.now() + 9_000;
   const ask = async (way: string) => {
     const [give, get] = way.split(">").map((s) => priced(venus, s));
     if (!give || !get || Date.now() > stop) return;
@@ -83,9 +83,9 @@ async function withSwaps(pairs: Pair[], venus: unknown): Promise<Pair[]> {
     lost.set(way, swapLoss(await getJson(`https://api.venus.io/find-swap?${q}`, 6_000).catch(() => null), amount, give, get));
   };
   await Promise.all([0, 1, 2, 3].map(async () => { for (let w = ways.shift(); w; w = ways.shift()) await ask(w); }));
-  return inOrder(pairs.map((p) => ({ ...p, swap: lost.get(`${p.borrow}>${p.save}`) ?? null })));
+  return lost;
 }
-export const multiplyPairs = keep(async (): Promise<MultiplyResult> => {
+const loopRates = keep(async () => {
   const [venus, lista, l, groups] = await Promise.all([
     getJson("https://api.venus.io/markets/core-pool?chainId=56&limit=100", 15_000).catch(() => null),
     getJson(LISTA, 15_000).catch(() => null),
@@ -94,5 +94,13 @@ export const multiplyPairs = keep(async (): Promise<MultiplyResult> => {
   ]);
   const pairs = parseMultiply(venus, lista, l.own, groups);
   if (!pairs.length) throw new Error("no pairs");
-  return { status: "live", fetchedAt: new Date().toISOString(), pairs: await withSwaps(pairs, venus), missing: [...(venus ? [] : ["Venus" as const]), ...(lista ? [] : ["Lista" as const])] };
+  return { venus, pairs, fetchedAt: new Date().toISOString(), missing: [...(venus ? [] : ["Venus" as const]), ...(lista ? [] : ["Lista" as const])] };
 }, 600_000, 60_000);
+let costs: ReadonlyMap<string, number | null> = new Map();
+const loopCosts = keep(async () => { const { pairs, venus } = await loopRates(); return (costs = await swapCosts(pairs, venus)); }, 600_000, 60_000);
+/** The rates come at once, with the swap costs we already know. With `all`, it waits a few seconds until every swap has been asked about. */
+export async function multiplyPairs(all: boolean): Promise<MultiplyResult> {
+  const { fetchedAt, missing, pairs } = await loopRates();
+  if (!all) return { status: "live", fetchedAt, missing, ...withCosts(pairs, costs) };
+  return { status: "live", fetchedAt, missing, ...withCosts(pairs, await loopCosts()), swaps: "done" };
+}

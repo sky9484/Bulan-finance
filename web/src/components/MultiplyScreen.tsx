@@ -23,7 +23,7 @@ type Shown = (typeof KINDS)[number][0];
 const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (n: number) => `${n < 0 ? "−" : ""}${fmtPct(Math.abs(n))}`;
 /** Say what the swap does to your money, in the words that fit. */
-const swapWords = (p: Pair) => (p.swap === null ? "Couldn’t check just now" : p.swap > 0.005 ? `${fmtPct(p.swap)} lost` : "Next to nothing");
+const swapWords = (p: Pair, asking = false) => (p.swap === null ? (asking ? <Skel w={96} /> : "Couldn’t check just now") : p.swap > 0.005 ? `${fmtPct(p.swap)} lost` : "Next to nothing");
 
 const Ways = ({ p, onTry }: { p: Pair; onTry: () => void }) => (
   <>
@@ -33,7 +33,7 @@ const Ways = ({ p, onTry }: { p: Pair; onTry: () => void }) => (
 );
 
 /** Buying a coin whose price moves. It costs money to hold, and only pays if the price rises. */
-function TryMove({ p, onTry }: { p: Pair; onTry: () => void }) {
+function TryMove({ p, asking, onTry }: { p: Pair; asking: boolean; onTry: () => void }) {
   const [times, setTimes] = useState(Math.min(HOLD, p.times));
   const rate = loopApy(times, p.earns, p.costs), drop = dropToSale(times, p.sale);
   return (
@@ -48,7 +48,7 @@ function TryMove({ p, onTry }: { p: Pair; onTry: () => void }) {
         [`${p.where} sells if ${p.save} falls`, `${drop.toFixed(1)}%, to $${inDollars(p.price! * (1 - drop / 100))}`],
         [`Borrowing ${p.borrow} costs`, `${fmtPct(p.costs)} a year`],
         [`Saving ${p.save} earns`, `${fmtPct(p.earns)} a year`],
-        ["Swapping into it, once", swapWords(p)],
+        ["Swapping into it, once", swapWords(p, asking)],
         ["Left to borrow", fmtUsdCompact(p.room)],
       ]} />
       <Msg icon={<Icon name="Info" />}><b>This isn’t income.</b> You gain only if {p.save} rises by more than the loan costs. Nothing closes it for you before {p.where} sells.</Msg>
@@ -91,8 +91,9 @@ function TrySame({ p, onTry }: { p: Pair; onTry: () => void }) {
 }
 
 function Pairs({ shown, setShown, id, setId }: { shown: Shown; setShown: (s: Shown) => void; id: string; setId: (id: string) => void }) {
-  const { data, isError } = useMultiply();
-  const rows = data?.pairs.filter((p) => (p.kind === "moves") === (shown === "moves"));
+  const { data, isError, asking } = useMultiply();
+  // The swap costs decide the order of the second list and its warnings, so it waits for them.
+  const rows = shown === "same" && asking ? undefined : data?.pairs.filter((p) => (p.kind === "moves") === (shown === "moves"));
   const pick = (p: Pair) => ({ className: id === p.id ? "picked" : "", onClick: () => setId(p.id) });
   const name = (p: Pair) => <th scope="row"><button type="button" className="rowpick" aria-pressed={id === p.id}>{p.save}/{p.borrow}<small>{p.where}</small></button></th>;
   if (isError && !data) return <Msg kind="err">Venus and DefiLlama aren’t answering, so there’s nothing to show. We’ll keep trying.</Msg>;
@@ -120,7 +121,7 @@ function Pairs({ shown, setShown, id, setId }: { shown: Shown; setShown: (s: Sho
               <td data-l="Most times" className="num">{p.times.toFixed(1)}×</td>
             </tr>
           ))}
-          {!data && [0, 1, 2, 3, 4].map((i) => <tr key={i}><th scope="row"><Skel w={130} /></th><td colSpan={4} /></tr>)}
+          {!rows && [0, 1, 2, 3, 4].map((i) => <tr key={i}><th scope="row"><Skel w={130} /></th><td colSpan={4} /></tr>)}
         </tbody>
       </table>
       {rows?.length === 0 && <Msg>Nothing here right now.</Msg>}
@@ -153,7 +154,7 @@ const NoLoan = () => (
 );
 
 function Loops() {
-  const { data } = useMultiply(), panel = useRef<HTMLDivElement>(null);
+  const { data, asking } = useMultiply(), panel = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Shown>("moves"), [id, setId] = useState(REAL), [play, setPlay] = useState<PlayForm>({ coin: "BTC", times: 2, text: "" });
   const picked = data?.pairs.find((p) => p.id === id);
   /** On a phone the panel is under the list, so picking something brings you to it. */
@@ -170,7 +171,7 @@ function Loops() {
           <Pairs shown={shown} setShown={setShown} id={id} setId={show} />
         </div>
         <div className="stay" ref={panel}>
-          {!picked ? <OneClick play={play} setPlay={setPlay} /> : picked.kind === "moves" ? <TryMove key={picked.id} p={picked} onTry={() => tryCoin(testCoin(picked))} /> : <TrySame key={picked.id} p={picked} onTry={() => tryCoin(testCoin(picked))} />}
+          {!picked ? <OneClick play={play} setPlay={setPlay} /> : picked.kind === "moves" ? <TryMove key={picked.id} p={picked} asking={asking} onTry={() => tryCoin(testCoin(picked))} /> : <TrySame key={picked.id} p={picked} onTry={() => tryCoin(testCoin(picked))} />}
         </div>
       </div>
       <div className="g2 even">
