@@ -30,7 +30,7 @@ sequenceDiagram
   participant Zama
   participant Fund as Fund router
   You->>You: Encrypt the amount in the browser
-  You->>Desk: Send the sealed order, signed in MetaMask
+  You->>Desk: Send the sealed order, signed in your wallet
   Note over Desk: Open for 5 minutes. Needs 3 wallets.<br/>Orders are added up while sealed.
   Desk->>Zama: Open the total, and only the total
   Zama-->>Desk: The total, with a proof
@@ -57,13 +57,14 @@ Withdrawing works the same way in reverse: sealed units go in, the trustee pays 
 - **Who you are on the chain.** Your wallet address, the time, and which fund you joined are public.
 - **Amounts at the edges.** Sealing and unsealing show the amount once. Seal more than you need, and do it early: 512.30 USDT sealed a minute before an order is easy to match to it.
 - **A crowd that isn't one.** Someone who controls every other order in a batch can subtract their own and learn yours. Each order needs an approved wallet, which on mainnet means a checked person.
+- **How you signed in, from the service that keeps the wallet.** With MetaMask, nobody has your name or email. With Google or an email, [Privy](https://www.privy.io) keeps that wallet, so Privy knows it's yours. It still can't see a sealed amount. More in [SIGN_IN.md](SIGN_IN.md).
 - **Everything outside the Private screens.** Public orders, the vault, savings, loans, swaps and pools show their amounts, and the app says so on each screen.
 
 ## Who we rely on
 
 - **Zama's network** does the encrypted maths and the decryption. The decryption key is split between [13 independent operators](https://www.zama.org/post/zama-protocol-testnet-update-mpc-partners-better-performance-audits-and-new-features), so no single one can open a value.
-- **Your browser** does the encrypting. The first time it downloads about 5 MB from Zama and takes around 15 seconds. After that it takes about 5.
-- **MetaMask** signs. Reading your own amounts needs one free signature, which lasts 30 days in that browser. Settings has a button that throws it away.
+- **Your browser** does the encrypting. The first time it downloads about 5 MB from Zama and takes around 15 seconds in Chrome or Edge, and about 25 in Firefox or Safari. After that it takes about 5.
+- **Your wallet** signs: MetaMask, or the wallet inside Bulan. Reading your own amounts needs one free signature, which lasts 30 days in that browser. Settings has a button that throws it away.
 - **Walrus**, a public storage network, keeps the assistant's private copy. It only ever holds the encrypted file. The key is sealed by Zama in our `MemoryBook` contract. We chose Walrus because a web page can write to it without a server or a second wallet. The contract also stores which network has the file, so BNB Greenfield can be added without moving anyone's data.
 
 ## Before real money

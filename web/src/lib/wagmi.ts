@@ -1,9 +1,11 @@
 import { http, fallback, createConfig, cookieStorage, createStorage } from "wagmi";
 import { bscTestnet, hardhat } from "wagmi/chains";
+import { inApp } from "./inapp";
 
 /**
- * MetaMask-only by design. EIP-6963 discovery finds every injected wallet; the UI offers only
- * the one announcing rdns "io.metamask", so wallets that spoof window.ethereum.isMetaMask are not offered.
+ * Two ways in: MetaMask, and the wallet inside Bulan that Google or an email opens (lib/inapp.ts).
+ * EIP-6963 discovery finds every injected wallet; the UI offers only the one announcing rdns "io.metamask",
+ * so wallets that spoof window.ethereum.isMetaMask are not offered.
  */
 export const METAMASK_RDNS = "io.metamask";
 
@@ -24,7 +26,7 @@ export const CHAIN = LOCAL ? hardhat : bscTestnet;
 export const wagmiConfig = createConfig({
   chains: [CHAIN],
   multiInjectedProviderDiscovery: true,
-  connectors: [],
+  connectors: [inApp()],
   ssr: true,
   storage: createStorage({ storage: cookieStorage }),
   transports: { [bscTestnet.id]: fallback(BSC_TESTNET_RPCS.map((u) => http(u))), [hardhat.id]: http("http://127.0.0.1:8545") },

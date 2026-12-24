@@ -23,9 +23,12 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
    - Subscriptions go investor → trustee.
    - Units and vault shares are minted to the user's wallet.
 3. **Wallet:**
-   - MetaMask only, found via EIP-6963 rdns `io.metamask`.
-   - The button label is exactly **"Connect wallet"**.
-   - `/app/*` is gated until a wallet connects.
+   - Two ways in: MetaMask, found via EIP-6963 rdns `io.metamask`, and a wallet inside Bulan opened with Google or an email (Privy, `docs/SIGN_IN.md`). No other wallets.
+   - The button label is exactly **"Sign in"**, because it covers all three.
+   - Without `NEXT_PUBLIC_PRIVY_APP_ID`, Google and email say "Coming soon". Words about signing in check `DOOR_OPEN` in `web/src/lib/door.ts`, so nothing is promised too early.
+   - `web/src/lib/inapp.ts` is the only file that may ask that wallet to sign, and it always asks the person first. Never add a way around the question, never turn Privy's delegated or server signing on, and never put the App Secret in this repo.
+   - Add every new contract and function to `web/src/lib/plainly.ts`, or the window says "Something we can't read".
+   - `/app/*` is gated until someone signs in.
 4. **Prices:**
    - The **on-chain price is the price of record** (Atlas oracle on BNB Chain mainnet).
    - **Off-chain is a witness only** (CoinMarketCap first, CoinGecko when it doesn't answer).
@@ -48,7 +51,7 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 9. **Secrets:**
    - Never read, print or commit `.env*` values.
    - Never handle private keys. Sebastian deploys with his own key.
-   - The private contracts can also be published from MetaMask at `/app/setup`, on localhost only, so no key is ever in a file.
+   - The private contracts can also be published from your own wallet at `/app/setup`, on localhost only, so no key is ever in a file.
 10. **Brand:** "Bulan", with a small "by Move Labs". Never "Bulan Finance". The name lives in `web/src/lib/brand.ts`. Older files in this folder still say Splashz: use Bulan. The logo is a full moon crossed by two rivers (24 Dec 2026, from the owner's drawing). It's one flat colour, set by `--mark`: sand on green, green on light. Never redraw it, outline it or put a face in it. The painting behind the front page's title shows a woman and the moon: call her "the woman in the moon", never a goddess, because the app is for people of every religion.
     **Two sides of the moon:** everything is either DeFi (open markets run by code, green) or TradFi (funds and bonds run by licensed managers, sand). `web/src/lib/products.ts` holds the names, and the menu, the front page and the portfolio all follow it. Conventional or Shariah is a choice inside a side, never a side of its own.
 11. **Colours:** green is the frame and Shariah, apricot is main buttons and conventional, sage is sealed, moon yellow is earning and certificates, sand is the logo and TradFi. No purple. One design only. Section grounds are white, pale green or deep green with one soft light and fine grain: no lines or grids behind content, and no apricot grounds. **The app is glass** (asked for on 24 Dec 2026): frosted white panels over a still, soft-lit green ground, one dark green card for the main total, a floating side menu and a glass top bar. Text always sits on at least 60% white. The landing page is not glass.
@@ -57,12 +60,12 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 14. **Logos:** we show the technology we build with (BNB, Venus, PancakeSwap, NEAR Intents, and Zama as soon as its contracts are published) under "Built with" or "Coming next", never "partners". Use the owners' files in `web/public/brand/` unaltered. BNB Chain and Zama ask projects to get approval first. Write "BNB", not "BNB Chain", on the landing page. In the app, say which network to pick in full.
 15. **Every app screen** has its title, search, "Ask Bulan" and the wallet button in the top bar, and one plain line saying what it's for. All of that comes from `web/src/lib/nav.ts`: add a screen there and it appears in the menu, search, the connect page and the assistant.
 16. **Yield:** conventional first, Shariah one tap away. Never list a market as Shariah because of its name. Show what someone would get back after fees, and say it plainly when that's less than they put in. Flag rates over 15% and thin markets. "Fixed" means the rate, never the safety.
-17. **Assistant:** it never acts. It shows a card, the person says yes, then presses the page's own button, then our review window, then MetaMask. The AI sits behind an OpenAI-style address (Qwen by default, Kimi by changing `AI_MODEL`, or an open model on our own server), called with plain `fetch` in `web/src/lib/server/model.ts`. Wallet addresses are replaced before anything leaves the browser, and secret phrases are never sent or kept. Balances go to the AI only if the person turns that on. A coin's Shariah status is answered from our own list, never by the AI. It never promises a return or gives personal financial advice. The server keeps no chats.
+17. **Assistant:** it never acts. It shows a card, the person says yes, then presses the page's own button, then our review window, then their wallet: MetaMask's window, or our Approve window for the wallet inside Bulan (one window instead of two when there's a single step). The AI sits behind an OpenAI-style address (Qwen by default, Kimi by changing `AI_MODEL`, or an open model on our own server), called with plain `fetch` in `web/src/lib/server/model.ts`. Wallet addresses are replaced before anything leaves the browser, and secret phrases are never sent or kept. Balances go to the AI only if the person turns that on. A coin's Shariah status is answered from our own list, never by the AI. It never promises a return or gives personal financial advice. The server keeps no chats.
 18. **Halal check:** a status is only ever the ruling of the Shariah Advisory Council, Securities Commission Malaysia, with its meeting and date, in `web/src/lib/halal.ts`. "No ruling" isn't a verdict. Never add a rating of our own or copy one from a rating site. The AI is never asked for a coin's status. A ruling covers the coin, not what someone does with it, so always show both. Compare the list with sc.com.my/digital-assets before every release, and update the "checked" date.
 19. **Multiply and Pools:** take the loan's cost away first, show pairs that lose, and say when plain saving pays more. Know a coin by its contract address, never by its name. Leave a row out rather than guess it.
 20. **Private contracts:** the app is "live" for Zama only when `web/src/config/private.bscTestnet.json` holds real addresses. Until then every private screen says "Coming next" and shows samples. Never write that private orders work before that. Say what stays public too: who took part, the total, and money while it's being sealed or unsealed.
-21. **Headers in `web/next.config.mjs`** let the browser use several processor cores, which makes sealing about twice as fast. They also stop other sites from framing the app. Keep them, and give any new file from another site a CORS header.
-22. **One request at a time:** `useTx` remembers a request the wallet hasn't answered (`web/src/lib/request.ts`), because MetaMask keeps it open when our page reloads. Send every transaction through it.
+21. **Headers in `web/next.config.mjs`** let Chrome and Edge use several processor cores, which makes sealing about twice as fast. They also stop other sites from framing the app. Keep them, and give any new file from another site a CORS header. Don't bring `Cross-Origin-Embedder-Policy` back: it would make Firefox and Safari fast too, but it stops Privy's window from opening.
+22. **One request at a time:** `useTx` remembers a request the wallet hasn't answered (`web/src/lib/request.ts`), because MetaMask keeps it open when our page reloads. The wallet inside Bulan forgets its request on a reload, so nothing is remembered for it. Send every transaction through `useTx` either way.
 
 ## Repo map
 
@@ -81,9 +84,11 @@ web/                      Next.js 15 App Router, React 19, wagmi 2, viem 2, TanS
   src/app/api/*           fixed, fixed-quote (Pendle), floating, yields (DefiLlama), pools (PancakeSwap), multiply (Venus, Lista, DefiLlama), stocks + market + coins (CoinMarketCap, then CoinGecko), candles (Binance), quote (NEAR Intents), receipts (chain events), ask (Qwen or Kimi)
   src/lib/                atlas.ts, live.ts, stocks.ts, yields.ts, wagmi.ts, useTx.ts, useFunds.ts, format.ts, abi.ts,
                           nav.ts (screens), fixed.ts + floating.ts + pools.ts + multiply.ts (rates), halal.ts (official rulings), request.ts (no double sends), server/ (caches and limits),
-                          ask.ts + actions.ts + fill.ts + memory.ts (assistant), sealed.ts + private.ts + zama.ts (private side), flow.ts (review window), art.ts (drawings), brand.ts (the name)
-  src/components/         Shell, Search, Ask, Flow (the window before you sign), one file per screen, private/* (Zama), landing/*
-docs/                     PRIVACY.md, AI_SAFETY.md, QA_REPORT.md, CEO_REVIEW.md, claude-code/ (this pack)
+                          ask.ts + actions.ts + fill.ts + memory.ts (assistant), sealed.ts + private.ts + zama.ts (private side), flow.ts (review window), art.ts (drawings), brand.ts (the name),
+                          door.ts + inapp.ts + plainly.ts + free.ts (sign-in, the wallet inside Bulan, requests in plain words, free fees)
+  src/components/         Shell, Search, Ask, Flow (the window before you sign), Approve (the one that signs), door/* (Google and email), one file per screen, private/* (Zama), landing/*
+  scripts/                free-fees.mjs (only the owner runs it)
+docs/                     PRIVACY.md, SIGN_IN.md, AI_SAFETY.md, QA_REPORT.md, CEO_REVIEW.md, claude-code/ (this pack)
 ```
 
 ## Commands

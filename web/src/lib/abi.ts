@@ -51,6 +51,8 @@ export const routerAbi = parseAbi([
 ]);
 
 
+/** Vault shares carry 6 more decimals than USDT, which blocks a known first-depositor trick. */
+export const SHARE_DECIMALS = 24;
 export const vaultAbi = parseAbi([
   "function deposit(uint256 assets, address receiver) returns (uint256)",
   "function redeem(uint256 shares, address receiver, address owner) returns (uint256)",

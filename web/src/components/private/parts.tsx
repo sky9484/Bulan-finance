@@ -19,7 +19,7 @@ export function PrivateGate({ soon, children }: { soon: ReactNode; children: Rea
   if (side) return <>{children}</>;
   return (
     <div className="gap">
-      {mounted && onThisComputer() && <Msg icon={<Icon name="Key" />}><b>This is built and tested.</b> It needs its contracts published on BNB testnet, from your own MetaMask. <Link href="/app/setup">Publish them</Link></Msg>}
+      {mounted && onThisComputer() && <Msg icon={<Icon name="Key" />}><b>This is built and tested.</b> It needs its contracts published on BNB testnet, from your own wallet. <Link href="/app/setup">Publish them</Link></Msg>}
       {soon}
     </div>
   );
@@ -35,7 +35,7 @@ export function OpenBar({ s, what = "your amounts" }: { s: ReturnType<typeof use
   return (
     <div className="gap s">
       <button type="button" className="btn line full" disabled={s.zama.busy || !s.zama.ready} onClick={() => void s.openAll()}><Icon name="Eye" />{s.zama.busy ? "Opening…" : `Open ${what}`}</button>
-      <p className="note">You sign once in MetaMask. It’s free, moves nothing, and lasts 30 days in this browser.</p>
+      <p className="note">You sign once. It’s free, moves nothing, and lasts 30 days in this browser.</p>
       {s.zama.error && <Msg kind="err">{s.zama.error}</Msg>}
     </div>
   );

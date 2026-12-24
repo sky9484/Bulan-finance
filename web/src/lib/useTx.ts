@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { type Abi, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, toEventSelector, type TransactionReceipt } from "viem";
+import { type Abi, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, InsufficientFundsError, toEventSelector, type TransactionReceipt } from "viem";
 import { useAccount, useDeployContract, usePublicClient, useWriteContract } from "wagmi";
 import { closeFlow, moveFlow, startFlow } from "./flow";
+import { useInside } from "./useDoor";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { CHAIN } from "./wagmi";
@@ -31,7 +32,7 @@ export type Step = { label: string; call: Call | ((last: TransactionReceipt | nu
 /** `done` is what to say when it worked. `title` is the whole action in a few words. */
 export type Say = { title?: string; done?: string };
 
-/** One plain line per step for the window that opens before MetaMask. */
+/** One plain line per step for the window that opens before your wallet does. */
 export const stepNote = (s: Step) => {
   const does = typeof s.call === "function" ? "" : s.call.functionName;
   return s.note ?? (does === "approve" ? "Permission for this exact amount. No money moves yet." : does === "enterMarkets" ? "Permission only. No money moves." : "This is the step that does it.");
@@ -80,8 +81,8 @@ export function explain(e: unknown): string {
       if (/allowance/i.test(why)) return "This page was a moment behind your wallet. We’re reading it again, so press once more.";
       return FRIENDLY[why] ?? `BNB Chain refused this${why ? `: ${why.replace(/\.$/, "")}` : ""}.`;
     }
-    if (/rejected|denied/i.test(e.shortMessage)) return "You declined the request in MetaMask. Nothing was sent.";
-    if (/insufficient funds/i.test(e.shortMessage)) return "You need a little tBNB for network fees. Get some free from the BNB Chain testnet faucet.";
+    if (/rejected|denied/i.test(e.shortMessage)) return "You declined it. Nothing was sent.";
+    if (/insufficient funds/i.test(e.shortMessage) || e.walk((x) => x instanceof InsufficientFundsError)) return "This wallet needs a little test BNB for the network fee. Add money shows how to get some.";
     if (/chain/i.test(e.name) && /match/i.test(e.shortMessage + e.name)) return "Your wallet is on another network. Switch to BNB Chain testnet and try again.";
     return e.shortMessage;
   }
@@ -97,7 +98,7 @@ export function venusRefusal(result: unknown): string {
 
 /** Try the call without sending it, so a doomed transaction never reaches the wallet or costs a fee. */
 export function useTx() {
-  const { address } = useAccount();
+  const { address } = useAccount(), inside = useInside();
   const { writeContractAsync } = useWriteContract();
   const { deployContractAsync } = useDeployContract();
   const client = usePublicClient({ chainId: CHAIN.id });
@@ -110,14 +111,16 @@ export function useTx() {
       if (busy.current || steps.length === 0 || !client) return null;
       busy.current = true;
       const title = words.title ?? steps[steps.length - 1].label;
-      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s) })) }, getPrefs().review);
+      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s) })) }, getPrefs().review && !(inside && steps.length === 1));
       if (!yes) { busy.current = false; return null; }
       let last: TransactionReceipt | null = null;
+      // MetaMask can hold a request after a reload, so we keep a note of it. The wallet inside Bulan can't, and always asks anyway.
+      const keepNote = !inside;
       let note = "";
       try {
         setState({ status: "signing" });
         const sent = address ? await client.getTransactionCount({ address }) : 0;
-        const open = address ? openRequest(address) : null;
+        const open = address && keepNote ? openRequest(address) : null;
         if (address && open) {
           if (sent <= open.nonce) throw new StillOpen(open.id);
           clearRequest(address, open.id);
@@ -148,7 +151,7 @@ export function useTx() {
               await new Promise((r) => setTimeout(r, 1500));
             }
           }
-          if (address) note = noteRequest(address, sent + i);
+          if (address && keepNote) note = noteRequest(address, sent + i);
           moveFlow({ phase: "signing" });
           const hash = "bytecode" in call ? await deployContractAsync({ ...call, chainId: CHAIN.id }) : await writeContractAsync({ ...call, chainId: CHAIN.id } as Call);
           setState({ status: "pending", hash, step });
@@ -174,7 +177,7 @@ export function useTx() {
         busy.current = false;
       }
     },
-    [address, client, deployContractAsync, qc, writeContractAsync],
+    [address, client, deployContractAsync, inside, qc, writeContractAsync],
   );
   const run = useCallback((call: Call, label = "", words?: Say) => runAll([{ label, call }], words), [runAll]);
   const reset = useCallback(() => setState({ status: "idle" }), []);

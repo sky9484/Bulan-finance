@@ -23,7 +23,7 @@ type Half = { chainId: number; by: Address; block: number; money?: Address; memo
 const SLOT = "bulan.setup.v1";
 const read = (by: Address): Half => { try { const h = JSON.parse(localStorage.getItem(SLOT) ?? "null") as Half | null; if (h && h.chainId === deployment.chainId && h.by === by) return h; } catch { /* start again */ } return { chainId: deployment.chainId, by, block: 0, funds: {} }; };
 
-/** For the owner, on their own computer: put the private contracts on testnet from their own MetaMask. We never see a key. */
+/** For the owner, on their own computer: put the private contracts on testnet from their own wallet. We never see a key. */
 export function SetupScreen() {
   const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), mounted = useMounted(), tx = useTx();
   const [half, setHalf] = useState<Half | null>(null), [pick, setPick] = useState(deployment.funds.map((f) => f.key));
@@ -62,7 +62,7 @@ export function SetupScreen() {
     }
     const last = await tx.runAll(steps, { title: "Publish the private contracts", done: "They’re on testnet. Private screens work in this browser now." });
     settle(last);
-    // A step can land after MetaMask is closed, so check the chain before anyone presses again.
+    // A step can land after the wallet is closed, so check the chain before anyone presses again.
     if (!last) await reads?.getBlockNumber().catch(() => null);
   };
   const text = side ? JSON.stringify(side, null, 2) : "";
@@ -71,7 +71,7 @@ export function SetupScreen() {
       {LIVE && <Msg icon={<Icon name="Seal" />}>The private contracts are already in the code. You don’t need this page.</Msg>}
       <div className="g2">
         <section className="panel gap s">
-          <h2>Publish from your own MetaMask</h2>
+          <h2>Publish from your own wallet</h2>
           <p>Each contract is one transaction. You sign them all yourself, and they cost only free test BNB.</p>
           <div className="field"><span id="sfunds">Funds</span><div className="chips" role="group" aria-labelledby="sfunds">{deployment.funds.map((f) => <button key={f.key} type="button" disabled={done(f.key) || tx.busy} aria-pressed={done(f.key) || pick.includes(f.key)} onClick={() => setPick((p) => (p.includes(f.key) ? p.filter((x) => x !== f.key) : [...p, f.key]))}>{f.name}</button>)}</div></div>
           <Kv rows={[["Wallet", shortAddr(address)], ["Transactions left", String(count)], ["People needed per batch", String(RULES.minOrders)], ["A batch stays open", `${RULES.window / 60} minutes`], ["Smallest order", "1 USDT or 1 unit"], ["Keeps each fund’s register", "This wallet, for the demo"]]} />

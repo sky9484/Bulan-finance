@@ -1,4 +1,5 @@
 import { BRAND, SHORT } from "./brand";
+import { DOOR_OPEN } from "./door";
 import { LIVE } from "./sealed";
 
 /** One set of answers for the page and for search engines. Each answer stands on its own and is true today. */
@@ -24,7 +25,9 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "everyone", q: `Who is ${SHORT} for?`, a: "Everyone. Some people want interest, some want Shariah funds, and some want both. Every product says which side it’s on, and you decide what to see first in Settings. You can change your mind at any time." },
   { id: "name", q: `What does ${SHORT} mean?`, a: "Bulan means moon in Malay. In Sabah you’ll also hear vuhan or wulan in Kadazandusun, and kha in Tidung. It’s the same moon wherever you stand, so it suits a wallet that’s open to everyone." },
   { id: "chains", q: "Can I add money from another chain?", a: `Not yet. ${BRAND} already shows live NEAR Intents quotes from Solana, Ethereum and Tron to USDT on BNB. Deposits open on mainnet, because NEAR Intents has no testnet.` },
-  { id: "wallets", q: `Which wallets work with ${BRAND}?`, a: "MetaMask works, on BNB Smart Chain testnet. The app asks MetaMask to switch to that network for you. On a phone, open the site inside the MetaMask app. You also need a little free test BNB for network fees." },
+  { id: "wallets", q: `Which wallets work with ${BRAND}?`, a: DOOR_OPEN ? `MetaMask, or a wallet ${SHORT} opens for you with Google or your email. Both work on BNB testnet, and both ask you before every step. On a phone, use Google or email in any browser, or open the site inside the MetaMask app. Network fees are paid in free test BNB.` : "MetaMask works, on BNB Smart Chain testnet. The app asks MetaMask to switch to that network for you. On a phone, open the site inside the MetaMask app. You also need a little free test BNB for network fees." },
+  // Only while that door is open, so the page never describes something you can't use yet.
+  ...(DOOR_OPEN ? [{ id: "signin", q: "What happens when I sign in with Google or email?", a: `Privy, a wallet service, checks that it’s you and opens a wallet that only your sign-in can use. ${SHORT} never sees its key, and nothing is signed until you press Approve. Privy keeps your email and knows which wallet is yours. With MetaMask there’s no email at all.` }] : []),
   { id: "why", q: "Why use Bulan instead of a fintech app or a Web3 protocol?", a: "Fintech apps are simple, but the company usually holds your money. Web3 protocols leave you in control, but each does one job. Bulan puts funds, vaults and on-chain rates in one place, in your own wallet, and marks each one as conventional or Shariah." },
   { id: "fixed", q: "What is a fixed rate?", a: "You buy a token below its full value today, and it pays full value on a set date. The gap is your return, so you know it on day one. You can still lose money if the asset behind it fails, or if you sell early." },
   { id: "halal", q: "How do I know if a coin is halal?", a: "Open Halal check. It shows the official status from the Shariah Advisory Council of the Securities Commission Malaysia, with the meeting and date. Fifteen coins have a ruling. BNB, USDT and USDC don’t, and that isn’t a yes or a no. We never give our own ruling." },

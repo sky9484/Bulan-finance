@@ -1,10 +1,9 @@
 "use client";
 import { useAccount, useReadContracts } from "wagmi";
-import { erc20Abi, vaultAbi } from "./abi";
+import { erc20Abi, SHARE_DECIMALS, vaultAbi } from "./abi";
 import { deployment, isDeployed } from "./deployment";
 
-/** Vault shares carry 6 more decimals than USDT, which blocks a known first-depositor trick. */
-export const SHARE_DECIMALS = 24;
+export { SHARE_DECIMALS };
 const ONE_SHARE = 10n ** 24n;
 
 /** The public test vault: what's in it, what's yours and when interest was last recorded. */

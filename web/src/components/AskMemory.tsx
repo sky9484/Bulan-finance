@@ -77,7 +77,7 @@ function PrivateCopy({ owner, address }: { owner: string; address?: Address }) {
   if (!book || !address) return (
     <section>
       <h3>A copy for your other devices</h3>
-      <p>{book ? "Connect your wallet to save an encrypted copy that only it can open." : "Next on testnet: an encrypted copy that only your wallet can open. The file sits on Walrus, and Zama seals its key."}</p>
+      <p>{book ? "Sign in to save an encrypted copy that only your wallet can open." : "Next on testnet: an encrypted copy that only your wallet can open. The file sits on Walrus, and Zama seals its key."}</p>
     </section>
   );
   const label = labelFor(CHAIN.id, book, address);

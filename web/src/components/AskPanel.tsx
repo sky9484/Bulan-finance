@@ -98,7 +98,7 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
   };
   /** Reads the wallet on this device. It waits for the numbers, and never shows one wallet's money in another wallet's chat. */
   const mine = async () => {
-    if (!address) return add({ role: "assistant", text: "Connect your wallet first, with the button at the top right. Then I can read it here, on your own device." });
+    if (!address) return add({ role: "assistant", text: "Sign in first, with the button at the top right. Then I can read it here, on your own device." });
     setBusy(true); setLive("");
     const from = Date.now(), now = () => purse.current;
     while (now().of === address && !(now().ready && (now().whole || Date.now() - from > 3000)) && Date.now() - from < 9000) await new Promise((r) => setTimeout(r, 150));
@@ -186,7 +186,7 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
     if (!c.href) return;
     if (c.fill) sendFill(c.href.split("?")[0], c.fill);
     // The panel sits over the form, so it folds away and leaves the form in view.
-    if (c.fill || innerWidth < 1100) setFolded(!c.fill ? c.title.replace("Open ", "") : address ? "The form is filled in. Check it, then press its button." : "Connect your wallet, and I’ll fill in the form.");
+    if (c.fill || innerWidth < 1100) setFolded(!c.fill ? c.title.replace("Open ", "") : address ? "The form is filled in. Check it, then press its button." : "Sign in, and I’ll fill in the form.");
     router.push(c.href);
   };
   const fresh = () => { need.current = null; setUndo(memory.lines); changeMemory(owner, (m) => ({ ...m, lines: [], gone: [...m.gone, ...m.lines.map((l) => l.id)] })); box.current?.focus(); };

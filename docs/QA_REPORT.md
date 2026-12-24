@@ -1,3 +1,58 @@
+# QA report · Google and email sign-in, the wallet inside Bulan, the new logo and the two sides · 24 Dec 2026, late night
+
+Covers signing in with Google or an email, the wallet that gives you, Bulan's own **Approve this?** window, the backup, optional free network fees, the redrawn logo, and the front page's two sides: DeFi and TradFi. No contract changed.
+
+Two pretend services stood in for the real one, because the owner hasn't made the Privy app yet. "Pretend wallet service" means our page with a stand-in for Privy's whole library. "Real library" means Privy's real code in our page, talking to a pretend Privy server.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 324 passing (51 new), no errors |
+| **The real library, start to finish** | Sign in with Google, back to the page you left, one wallet made, one approval, one signature, one transaction on a copy of BNB testnet, sign out | 10 of 10. Email: 6 of 6, including a wrong code, and signing out and in again twice |
+| The wallet's locked window opening early, late or never | Real library, opened 0 to 2,000 ms after the page, and blocked | A wallet about 1.5 seconds after signing in, or as soon as that window opens. Blocked: signed out, with the reason |
+| **Every public money flow with the inside wallet** | Pretend wallet service, copy of BNB testnet: test money, vault, funds, save, borrow, repay, Multiply, swap, pools, reload, sign out | All pass. Each one ran at 1440 or 390 px, in light or dark |
+| **Every private flow with the inside wallet** | Pretend wallet service, local Zama chain: publish, seal, send, unseal, a batch with three people, certificates, access, withdraw, close | 67 of 67 |
+| The same flows with a MetaMask-like wallet | Same chains, new code | Private 61 of 61. Funds, vault, save, Multiply and swap all pass |
+| Declining | Test money, buying a fund, opening sealed amounts | Nothing signed, nothing sent, and the page says so |
+| A signature that differs from what was approved | Unit tests: another receiver, amount, instruction, fee, network, kind of transaction or wallet | Refused, nothing sent |
+| Requests it can't read, permissions with no limit, unknown contracts, other kinds of message | Unit tests | Warned about, or refused |
+| Free network fees | A pretend fee payer that says yes, says no, changes its mind, is down, or sends the payment but loses its answer | 17 of 17. Bulan asks again with the real fee, and never pays twice |
+| Words in the Approve window against the chain | All 11 coins' decimals read from the contracts | All match |
+| The front page | Each section measured at five computer sizes, 1280×720 to 1920×1080, and on two phones. The hero and the two sides also at seven widths in between | Every section fits one computer screen. Nothing overlaps or runs off the side |
+| Buttons on phones | 23 pages at 360 and 390 px | No text past its button |
+
+## Found and fixed during these checks
+
+- **The first sign-in could sit still for 30 seconds.** If we asked for a wallet a moment before Privy's locked window had opened, the library missed the news and waited. It happened in 4 of 6 timings. Every request now waits for that window first.
+- **A free payment could have been paid twice.** If the fee payer sent it but its answer got lost, Bulan would have asked again. It now looks on the chain first, and a second try keeps the same place in line, so only one of the two can count.
+- **A hidden fee could have passed as "free".** A newer kind of transaction keeps its fee in another field, and our comparison didn't look there. It now accepts only the kind it asked for.
+- **Short addresses in the Approve window.** Whoever takes, gets or reads something is now shown in full, because look-alike addresses match the first and last few figures.
+- **Google would have been refused on every page but one.** Privy only returns people to addresses on an exact list, and we were sending the page they happened to be on. Google now always returns to the same page, and Bulan takes them back to where they were.
+- **The Approve window showed vault shares a million times too big**, because they have 24 decimals, not 18. Found by comparing every coin with the chain.
+- **"Something we can't read" while publishing.** The last steps join contracts that were made a minute earlier, so they weren't on any list. The wallet now works out which ones you made yourself.
+- **Text spilled out of buttons on phones**, in Settings (an older flaw) and in the sign-in window.
+- **Buttons shook under the pointer** when animations were off. An older flaw.
+- **"Sign in" blinked in Settings** after a reload, just before your wallet was back.
+
+## Not tested
+
+- **The real Privy service, a real Google account and a real email.** That needs the owner's App ID.
+- **The backup window with a real key.** It opens on Privy's address, so only a real account can show it.
+- **The real fee payer.** The script and the site were checked against a stand-in only.
+- **The private contracts on the real testnet, real AI answers, and real MetaMask on the new screens.** Same reasons as in the report below.
+- Safari, Firefox and a real phone.
+
+## Residual risk
+
+- **We rely on Privy** to keep the key and to sign only when asked. Its description of how the key is split is its own; we haven't checked it.
+- **Whoever gets into your email can get into your wallet**, unless you add a second step. That's on the list before real money.
+- **The new package brings 174 others.** `npm audit` went from 39 warnings to 43. The three critical ones are in test tools, were there before, and never reach the site.
+- **Expect Firefox and Safari to take about 25 seconds to seal the first time**, not 15. The setting that made them faster blocks Privy's backup window. We haven't timed those two browsers.
+- Points from the earlier reports still stand.
+
+---
+
 # QA report · Private orders with Zama, the assistant, swap and charts · 24 Dec 2026, night
 
 Covers the encrypted contracts and their screens, the new assistant and its memory, swap, stock charts, dark mode, settings, the window before you sign, and the new hero. The fund and vault contracts didn't change.

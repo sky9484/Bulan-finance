@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Art } from "@/lib/art";
+import { DOOR_OPEN } from "@/lib/door";
 import { Iso } from "../Marks";
 import { Drawing } from "../ui";
 
@@ -10,7 +11,7 @@ const FIRST = [
   { key: "govt-bond", emblem: "bond", short: "Government bond", name: "Government Bond Fund", kind: "Conventional. Indonesia" },
   { key: "shariah-income", emblem: "shariah", short: "Shariah", name: "Shariah Income Fund", kind: "Shariah. Malaysia" },
 ] as const;
-const STEPS = [["Connect MetaMask", "No sign-up"], ["Get free test tokens", "They have no value"], ["Buy your first units", "Straight to your wallet"]];
+const STEPS = [["Sign in", DOOR_OPEN ? "Google, email or MetaMask" : "With MetaMask, no sign-up"], ["Get free test tokens", "They have no value"], ["Buy your first units", "Straight to your wallet"]];
 
 export function FirstCertificate() {
   const [key, setKey] = useState<(typeof FIRST)[number]["key"]>("money-market");

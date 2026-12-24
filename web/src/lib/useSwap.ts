@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { zeroAddress, type Address } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
 import { erc20Abi } from "./abi";
+import { knowPool } from "./plainly";
 import { COIN_IDS, COINS, FACTORY, factoryAbi, PAIRS, poolAbi, ROUTER, type CoinId, type Pool } from "./swap";
 import { CHAIN } from "./wagmi";
 
@@ -24,6 +25,7 @@ export function useSwap() {
         address ? c.getBalance({ address }) : 0n,
       ]);
       const live = PAIRS.map((p, i) => ({ p, address: found[i] as Address })).filter((x) => x.address !== zeroAddress);
+      live.forEach(({ p: [a, b], address: at }) => knowPool(at, `PancakeSwap pool, ${a} and ${b}`));
       const [t0, res, sup, mine, okLp] = await Promise.all([
         c.multicall({ ...opt, contracts: live.map((x) => ({ address: x.address, abi: poolAbi, functionName: "token0" }) as const) }),
         c.multicall({ ...opt, contracts: live.map((x) => ({ address: x.address, abi: poolAbi, functionName: "getReserves" }) as const) }),

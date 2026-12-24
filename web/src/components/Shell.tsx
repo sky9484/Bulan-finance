@@ -6,11 +6,14 @@ import { useAccountEffect } from "wagmi";
 import { BRAND, SHORT } from "@/lib/brand";
 import { isDeployed } from "@/lib/deployment";
 import { say, setSplash } from "@/lib/flow";
+import { knowSide } from "@/lib/plainly";
 import { activeHref, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
+import { ApproveWindow } from "./Approve";
 import { Ask, AskButton } from "./Ask";
 import { DisclaimerGate } from "./DisclaimerGate";
+import { Door } from "./door/Door";
 import { FlowWindow, Notes, SplashScreen } from "./Flow";
 import { Icon } from "./icons";
 import { Mark, Wordmark } from "./Logo";
@@ -33,10 +36,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const small = usePrefs().menu === "small";
   const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), status = statusNow(screen, sealedSide);
   const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
+  // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
+  useEffect(() => knowSide(sealedSide), [sealedSide]);
   // The landing page has one look, so your theme comes off again when you leave the app.
   useBeforePaint(() => { applyPrefs(); return clearMarks; }, []);
   useAccountEffect({
-    onConnect: ({ isReconnected }) => { if (!isReconnected) { setSplash("in"); say("Wallet connected"); } },
+    onConnect: ({ isReconnected }) => { if (!isReconnected) { setSplash("in"); say("You’re signed in"); } },
     onDisconnect: () => { setSplash("out"); say("Signed out. Your money stays in your wallet"); },
   });
   return (
@@ -80,6 +85,8 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       <Ask />
       <FlowWindow />
+      <ApproveWindow />
+      <Door />
       <Notes />
       <SplashScreen />
       <DisclaimerGate />

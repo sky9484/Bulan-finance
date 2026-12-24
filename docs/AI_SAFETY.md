@@ -7,10 +7,10 @@
 1. You say what you want, for example "put 200 in the vault".
 2. The assistant shows a **card** with the exact amounts. You press **No** or **Fill it in**.
 3. Yes opens the right screen with the form filled in. Nothing has moved yet.
-4. You press the button on that screen, and our own window lists each step in plain words.
-5. MetaMask asks you to sign.
+4. You press the button on that screen, and our own window says what will happen in plain words.
+5. Your wallet asks. MetaMask opens its own window. The wallet inside Bulan opens **Approve this?**, which reads the request itself, not what the page or the assistant said about it.
 
-There is no path from the AI to your wallet that skips steps 2, 4 and 5. In the code, the AI's request and our own built-in brain go through the same checks in [`actions.ts`](../web/src/lib/actions.ts).
+There is no path from the AI to your wallet that skips steps 2, 4 and 5, and the assistant has no way to press Approve. In the code, the AI's request and our own built-in brain go through the same checks in [`actions.ts`](../web/src/lib/actions.ts).
 
 **It can get ready:** buying and withdrawing fund units, the vault, saving, taking out, borrowing and repaying, swaps, the practice loop, sealing, sending and unsealing, certificates, giving access, opening a screen or a stock chart, drawing marks on a chart you have open, changing your settings, and keeping or deleting a note about you. The same yes or no applies to all of them.
 

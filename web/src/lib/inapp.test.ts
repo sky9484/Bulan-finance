@@ -1,0 +1,193 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type Address, createWalletClient, custom, encodeFunctionData, getContractAddress, type Hex, maxUint256, numberToHex, parseAbi, parseTransaction, type TransactionSerializedLegacy, UserRejectedRequestError, verifyTypedData } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi } from "./abi";
+import { deployment } from "./deployment";
+import { answerAsk, type Exact, getAsk, getDoor, inApp, isAsking, setDoor, type Signer } from "./inapp";
+import { knowPool, knowSide, madeBy, nameOf, plainCall, plainTyped, type Typed, WORDS } from "./plainly";
+import { ACL, aclAbi, deskAbi, memoryAbi, sealedAbi } from "./sealed";
+import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
+import { comptrollerAbi, testTokenAbi, VENUS, vTokenAbi } from "./venus";
+
+/** Someone who pays the network fee, or nobody. */
+const payer = vi.hoisted(() => ({ name: null as string | null, changesMind: false, got: [] as string[] }));
+vi.mock("./free", () => ({
+  freeFor: async () => payer.name,
+  sendFree: async (signed: string) => { if (payer.changesMind) throw new Error("no"); payer.got.push(signed); return `0x${"cd".repeat(32)}`; },
+}));
+
+const me = privateKeyToAccount(generatePrivateKey()), other = privateKeyToAccount(generatePrivateKey());
+const fund = deployment.funds[0], usdt = 10n ** 18n;
+const approveFund = (n = 100n * usdt, who: Address = fund.router) => encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [who, n] });
+
+/** The third and fourth contracts this wallet ever published, and the call that joins them. */
+const made = (n: number) => getContractAddress({ from: me.address, nonce: BigInt(n) }), join = (desk: Address) => encodeFunctionData({ abi: parseAbi(["function setExitDesk(address desk)"]), args: [desk] });
+
+describe("saying what a request does, from the request alone", () => {
+  const say = (to: Address, data: Hex, value = 0n) => plainCall({ from: me.address, to, data, value });
+  it("reads a permission, an order and a swap", () => {
+    expect(say(deployment.stable, approveFund())).toEqual({ action: "Let a contract take coins", place: "Test USDT", lines: [["Contract", fund.name], ["Up to", "100 USDT"]], warn: undefined });
+    expect(say(fund.router, encodeFunctionData({ abi: routerAbi, functionName: "subscribe", args: [100n * usdt, 97n * usdt + 1n, `0x${"11".repeat(32)}`] })).lines).toEqual([["You pay", "100 USDT"], ["You get at least", "97.000000… units"]]);
+    const swap = say(ROUTER, encodeFunctionData({ abi: pancakeAbi, functionName: "swapExactETHForTokens", args: [5n * usdt, [COINS.tBNB.address, COINS.tUSDT.address], me.address, 9n] }), usdt / 100n);
+    expect(swap).toMatchObject({ action: "Swap", place: "PancakeSwap", lines: [["You give", "0.01 test BNB"], ["You get at least", "5 USDT"]], warn: undefined });
+  });
+  it("counts each coin in its own units", () => {
+    expect(say(deployment.vault, encodeFunctionData({ abi: vaultAbi, functionName: "redeem", args: [600n * 10n ** 24n, me.address, me.address] })).lines).toEqual([["You give back", "600 vault shares"]]);
+    expect(say(VENUS.USDC.vToken, encodeFunctionData({ abi: vTokenAbi, functionName: "mint", args: [500n * 10n ** 6n] })).lines).toEqual([["You save", "500 USDC"]]);
+    expect(say(VENUS.USDT.vToken, encodeFunctionData({ abi: vTokenAbi, functionName: "redeem", args: [25n * 10n ** 8n] })).lines).toEqual([["You give back", "25 Venus USDT savings"]]);
+  });
+  it("warns about no limit, a stranger, another wallet and unreadable code", () => {
+    expect(say(deployment.stable, approveFund(maxUint256)).warn).toMatch(/no limit/);
+    expect(say(deployment.stable, approveFund(1n, other.address)).warn).toMatch(/isn’t on Bulan’s list/);
+    expect(say(other.address, approveFund()).warn).toMatch(/isn’t on Bulan’s list/);
+    const away = say(deployment.vault, encodeFunctionData({ abi: vaultAbi, functionName: "redeem", args: [usdt, other.address, me.address] }));
+    expect(away.warn).toMatch(/another wallet/); expect(away.lines).toContainEqual(["Goes to", other.address]);
+    expect(say(deployment.stable, "0xdeadbeef")).toMatchObject({ action: "Something we can’t read" });
+    expect(say(other.address, "0x", usdt)).toMatchObject({ action: "Send test BNB", lines: [["Amount", "1 test BNB"], ["To", other.address]] });
+  });
+  it("shows in full who takes, gets or reads something, because a look-alike address matches the ends", () => {
+    knowSide({ money: made(91), funds: {} } as never);
+    const box = `0x${"11".repeat(32)}`, sealed = (functionName: string, args: unknown[]) => say(made(91), encodeFunctionData({ abi: sealedAbi, functionName, args } as never)).lines;
+    expect(sealed("confidentialTransfer", [other.address, box, "0x"])).toContainEqual(["To", other.address]);
+    expect(sealed("issueCertificate", [other.address, box, "0x"])).toContainEqual(["Who may read the answer", other.address]);
+    expect(say(ACL, encodeFunctionData({ abi: aclAbi, functionName: "delegateForUserDecryption", args: [other.address, made(91), 1_800_000_000n] } as never)).lines).toContainEqual(["Who may read", other.address]);
+    expect(say(deployment.stable, approveFund(1n, other.address)).lines).toContainEqual(["Contract", other.address]);
+    expect(say(other.address, approveFund()).lines[0]).toEqual(["Contract", other.address]);
+  });
+  it("warns about a coin that isn’t on the list, but first about money going to someone else", () => {
+    const swap = (to: Address, coin: Address) => say(ROUTER, encodeFunctionData({ abi: pancakeAbi, functionName: "swapExactTokensForTokens", args: [usdt, 1n, [deployment.stable, coin], to, 9n] })).warn;
+    expect(swap(me.address, COINS.BUSD.address)).toBeUndefined();
+    expect(swap(me.address, other.address)).toMatch(/One of these coins/);
+    expect(swap(other.address, other.address)).toMatch(/another wallet/);
+  });
+  it("has words for everything our contracts can do", () => {
+    const all = [erc20Abi, mockUsdtAbi, registryAbi, routerAbi, vaultAbi, aclAbi, deskAbi, memoryAbi, sealedAbi, pancakeAbi, comptrollerAbi, testTokenAbi, vTokenAbi].flatMap((abi) => [...abi] as { type: string; name?: string; stateMutability?: string }[]);
+    const acts = all.filter((x) => x.type === "function" && !["view", "pure"].includes(x.stateMutability!)).map((x) => x.name!);
+    expect(acts.length).toBeGreaterThan(30); expect(acts.filter((n) => !WORDS[n])).toEqual([]);
+  });
+  it("knows the contracts this wallet published itself, and no others", () => {
+    const joined = (to: Address, desk: Address, sent: number) => plainCall({ from: me.address, to, data: join(desk) }, madeBy(me.address, sent));
+    expect(joined(made(2), made(3), 5)).toMatchObject({ action: "Join two of your contracts", warn: undefined });
+    expect(joined(made(2), other.address, 5).warn).toMatch(/isn’t one you published/);
+    expect(joined(other.address, made(3), 5)).toMatchObject({ action: "Something we can’t read", warn: expect.stringMatching(/isn’t on Bulan’s list/) });
+    expect(joined(made(9), made(3), 5).action).toBe("Something we can’t read");
+  });
+  it("keeps the first name it learned for a contract", () => {
+    knowPool(deployment.stable, "Something else"); expect(nameOf(deployment.stable)).toBe("Test USDT");
+    knowPool(other.address, "A pool"); knowPool(other.address, "Another pool"); expect(nameOf(other.address)).toBe("A pool");
+  });
+  it("never claims to know a sealed figure", () => {
+    const d = encodeFunctionData({ abi: sealedAbi, functionName: "confidentialTransfer", args: [other.address, `0x${"22".repeat(32)}`, "0x"] });
+    expect(JSON.stringify(plainCall({ from: me.address, to: other.address, data: d }))).not.toMatch(/2222/);
+  });
+});
+
+const permit = (over: Partial<Typed> = {}): Typed => ({ domain: { name: "Decryption", version: "1", chainId: 97, verifyingContract: other.address } as Typed["domain"], primaryType: "UserDecryptRequestVerification", types: { UserDecryptRequestVerification: [{ name: "publicKey", type: "bytes" }, { name: "contractAddresses", type: "address[]" }, { name: "startTimestamp", type: "uint256" }, { name: "durationDays", type: "uint256" }, { name: "extraData", type: "bytes" }] }, message: { publicKey: "0x00", contractAddresses: [deployment.stable], startTimestamp: "1", durationDays: "30", extraData: "0x00" }, ...over });
+describe("signing a message", () => {
+  it("explains Zama’s permission, and nothing else", () => {
+    expect(plainTyped(permit())).toMatchObject({ action: "Read your own sealed amounts", lines: [["What", "Test USDT"], ["For", "30 days, in this browser only"]] });
+    expect(plainTyped(permit({ primaryType: "Permit" }))).toBeNull();
+    expect(plainTyped(permit({ domain: { name: "Test USDT" } }))).toBeNull();
+  });
+});
+
+describe("the wallet inside Bulan", () => {
+  const sent: string[] = [], chain = { id: 97, name: "t", nativeCurrency: { name: "BNB", symbol: "tBNB", decimals: 18 }, rpcUrls: { default: { http: ["http://x"] } } };
+  let funds = usdt, signs: Exact[] = [];
+  const answers: Record<string, () => unknown> = { eth_estimateGas: () => numberToHex(100_000), eth_gasPrice: () => numberToHex(10n ** 8n), eth_getBalance: () => numberToHex(funds), eth_getTransactionCount: () => numberToHex(7), eth_chainId: () => "0x61", eth_getCode: () => "0x" };
+  const transport = () => ({ config: { key: "t", name: "t", type: "t", retryCount: 0 }, request: async ({ method, params }: { method: string; params?: unknown[] }) => { if (method === "eth_sendRawTransaction") { sent.push(params![0] as string); return `0x${"ab".repeat(32)}`; } if (!answers[method]) throw new Error(method); return answers[method](); } });
+  const connector = inApp()({ chains: [chain], transports: { 97: transport }, emitter: { emit: vi.fn() } } as never);
+  const signer = (change: (t: Exact) => Exact = (t) => t, by = me): Signer => ({ address: me.address, who: "", backUp: async () => {}, signTyped: (d) => by.signTypedData(d as never), signTransaction: (t) => { signs.push(t); return by.signTransaction({ type: "legacy", ...change(t) }); } });
+  const ask = async (method: string, params: unknown[]) => ((await connector.getProvider()) as { request(a: unknown): Promise<unknown> }).request({ method, params });
+  const buy = { from: me.address, to: deployment.stable, data: approveFund() };
+  const asked = async () => { await vi.waitFor(() => expect(isAsking()).toBe(true)); };
+  beforeEach(() => { sent.length = 0; signs = []; funds = usdt; Object.assign(payer, { name: null, changesMind: false, got: [] }); answers.eth_getTransactionCount = () => numberToHex(7); delete answers.eth_getTransactionByHash; setDoor({ wanted: true, at: "in", signer: signer(), error: "" }); });
+
+  it("signs nothing until someone says yes, then sends exactly that", async () => {
+    const going = ask("eth_sendTransaction", [buy]); await asked();
+    expect(signs).toHaveLength(0); expect(sent).toHaveLength(0);
+    answerAsk(true);
+    expect(await going).toMatch(/^0xabab/);
+    const t = parseTransaction(sent[0] as TransactionSerializedLegacy);
+    expect(t).toMatchObject({ chainId: 97, nonce: 7, data: buy.data }); expect(t.to?.toLowerCase()).toBe(deployment.stable.toLowerCase());
+  });
+  it("sends nothing after a no", async () => {
+    const going = ask("eth_sendTransaction", [buy]); await asked(); answerAsk(false);
+    await expect(going).rejects.toMatchObject({ code: 4001 }); expect(signs).toHaveLength(0);
+  });
+  it("asks one thing at a time", async () => {
+    const one = ask("eth_sendTransaction", [buy]); await asked();
+    await expect(ask("eth_sendTransaction", [buy])).rejects.toMatchObject({ code: -32002 });
+    answerAsk(false); await expect(one).rejects.toBeTruthy();
+  });
+  it.each<[string, (t: Exact) => Exact]>([["another receiver", (t) => ({ ...t, to: other.address })], ["another amount", (t) => ({ ...t, value: 1n })], ["other instructions", (t) => ({ ...t, data: approveFund(maxUint256) })], ["a higher fee", (t) => ({ ...t, gasPrice: t.gasPrice * 9n })], ["another network", (t) => ({ ...t, chainId: 56 })]])("throws away a signature for %s", async (_, change) => {
+    setDoor({ signer: signer(change) });
+    const going = ask("eth_sendTransaction", [buy]); await asked(); answerAsk(true);
+    await expect(going).rejects.toThrow(/something other than what you approved/); expect(sent).toHaveLength(0);
+  });
+  it("throws away a signature from another wallet", async () => {
+    setDoor({ signer: signer((t) => t, other) });
+    const going = ask("eth_sendTransaction", [buy]); await asked(); answerAsk(true);
+    await expect(going).rejects.toThrow(/something other/); expect(sent).toHaveLength(0);
+  });
+  it("says who pays the fee, and then signs for no fee at all", async () => {
+    payer.name = "Move Labs"; funds = 0n;
+    const going = ask("eth_sendTransaction", [buy]); await asked();
+    expect(getAsk()?.fee).toEqual({ paidBy: "Move Labs" });
+    answerAsk(true);
+    expect(await going).toMatch(/^0xcdcd/); expect(signs[0].gasPrice).toBe(0n); expect(payer.got).toHaveLength(1); expect(sent).toHaveLength(0);
+  });
+  it("asks again, with the real fee, when the payer changes its mind", async () => {
+    payer.name = "Move Labs"; payer.changesMind = true;
+    const going = ask("eth_sendTransaction", [buy]); await asked(); answerAsk(true);
+    await vi.waitFor(() => expect(getAsk()?.fee).toEqual({ most: 125_000n * 10n ** 8n }));
+    expect(sent).toHaveLength(0); answerAsk(false);
+    await expect(going).rejects.toMatchObject({ code: 4001 }); expect(sent).toHaveLength(0);
+  });
+  it("never pays twice when the payer sent it but its answer got lost", async () => {
+    payer.name = "Move Labs"; payer.changesMind = true;
+    // Already on the chain, so the next number in line is 8.
+    answers.eth_getTransactionByHash = () => ({ hash: `0x${"11".repeat(32)}`, blockHash: `0x${"22".repeat(32)}`, blockNumber: "0x1", transactionIndex: "0x0", from: me.address, to: buy.to, input: buy.data, value: "0x0", nonce: "0x7", gas: "0x1e848", gasPrice: "0x0", type: "0x0", v: "0x0", r: "0x1", s: "0x1" });
+    const going = ask("eth_sendTransaction", [buy]); await asked(); answerAsk(true); answers.eth_getTransactionCount = () => numberToHex(8);
+    expect(await going).toMatch(/^0x[0-9a-f]{64}$/); expect(isAsking()).toBe(false); expect(signs).toHaveLength(1); expect(sent).toHaveLength(0);
+  });
+  it("keeps the same place in line when it asks again, so only one of the two can count", async () => {
+    payer.name = "Move Labs"; payer.changesMind = true;
+    const going = ask("eth_sendTransaction", [buy]); await asked(); answerAsk(true);
+    await vi.waitFor(() => expect(getAsk()?.fee).toHaveProperty("most")); answers.eth_getTransactionCount = () => numberToHex(8); answerAsk(true);
+    await going; expect(signs.map((t) => t.nonce)).toEqual([7, 7]); expect(sent).toHaveLength(1);
+  });
+  it("throws away a signature that hides a fee when it was meant to be free", async () => {
+    payer.name = "Move Labs";
+    setDoor({ signer: { ...signer(), signTransaction: ({ gasPrice: _, ...t }) => me.signTransaction({ ...t, type: "eip1559", maxFeePerGas: 9n * 10n ** 9n, maxPriorityFeePerGas: 10n ** 9n }) } });
+    const going = ask("eth_sendTransaction", [buy]); await asked(); answerAsk(true);
+    await expect(going).rejects.toThrow(/something other than what you approved/); expect(payer.got).toHaveLength(0); expect(sent).toHaveLength(0);
+  });
+  it("stops before asking when there’s no test BNB for the fee", async () => {
+    funds = 0n;
+    await expect(ask("eth_sendTransaction", [buy])).rejects.toThrow(/insufficient funds/); expect(isAsking()).toBe(false);
+  });
+  it("refuses another sender, another network, and messages it can’t explain", async () => {
+    await expect(ask("eth_sendTransaction", [{ ...buy, from: other.address }])).rejects.toMatchObject({ code: 4100 });
+    await expect(ask("eth_sendTransaction", [{ ...buy, chainId: "0x38" }])).rejects.toMatchObject({ code: 4901 });
+    await expect(ask("eth_signTypedData_v4", [me.address, JSON.stringify(permit({ primaryType: "Permit" }))])).rejects.toMatchObject({ code: 4200 });
+    for (const m of ["personal_sign", "eth_sign", "eth_signTransaction", "wallet_sendCalls", "wallet_addEthereumChain"]) await expect(ask(m, ["0x00", me.address])).rejects.toMatchObject({ code: 4200 });
+    expect(isAsking()).toBe(false);
+  });
+  it("works the way the rest of the app calls a wallet", async () => {
+    const w = createWalletClient({ account: me.address, chain, transport: custom((await connector.getProvider()) as never) }), d = permit();
+    const reading = w.signTypedData(d as never); await asked(); answerAsk(true);
+    expect(await verifyTypedData({ ...(d as object), address: me.address, signature: await reading } as never)).toBe(true);
+    const paying = w.sendTransaction({ to: buy.to, data: buy.data }); await asked(); answerAsk(true);
+    expect(await paying).toMatch(/^0xabab/); expect(sent).toHaveLength(1);
+    const no = w.sendTransaction({ to: buy.to, data: buy.data }).catch((e) => e); await asked(); answerAsk(false);
+    expect((await no).walk((x: unknown) => x instanceof UserRejectedRequestError)).toBeTruthy();
+  });
+  it("works out by itself which contracts came from this wallet", async () => {
+    const p = ask("eth_sendTransaction", [{ from: me.address, to: made(2), data: join(made(3)) }]).catch(() => null);
+    await vi.waitFor(() => expect(isAsking()).toBe(true));
+    expect(getAsk()).toMatchObject({ action: "Join two of your contracts", warn: undefined });
+    answerAsk(false); await p;
+  });
+  it("shows no wallet once signed out", async () => { setDoor({ at: "out", signer: null }); expect(await ask("eth_accounts", [])).toEqual([]); expect(getDoor().signer).toBeNull(); });
+});

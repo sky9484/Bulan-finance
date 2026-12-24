@@ -17,11 +17,11 @@ This is the testnet build behind `earn.splashz.xyz`. Its private orders are buil
 ```
 contracts/      the funds and the vault      Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     27 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem                    273 tests
-docs/           privacy, AI safety, tests, design prompts
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            324 tests
+docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
-Start with [what stays encrypted, and who can open it](docs/PRIVACY.md), then [what the assistant can and can't do](docs/AI_SAFETY.md) and [what was tested](docs/QA_REPORT.md).
+Start with [what stays encrypted, and who can open it](docs/PRIVACY.md), then [how signing in works](docs/SIGN_IN.md), [what the assistant can and can't do](docs/AI_SAFETY.md) and [what was tested](docs/QA_REPORT.md).
 
 ## Why it's private
 
@@ -51,7 +51,8 @@ On top of the same encrypted balances:
 | Manager desk, limit orders | **Coming next.** |
 | Ask Bulan | Chats, answers, and prepares steps that you approve. Without a key it answers by itself. With `AI_API_KEY` set, an AI model answers, Qwen by default. |
 | Activity | Read from contract events on the chain, back to the first day. There's no database. |
-| Wallet | MetaMask on chain 97. The app opens after a wallet connects. |
+| MetaMask | **Works**, on chain 97. |
+| Google and email sign-in, with a wallet inside Bulan | **Built and tested with a stand-in, waiting for the owner's Privy App ID.** Until then both say "Coming soon". Every transaction is approved in our own window, in plain words. See [docs/SIGN_IN.md](docs/SIGN_IN.md). |
 
 ## Run it
 
@@ -67,6 +68,8 @@ npm run build && npm start     # http://localhost:3000
 | Setting in `web/.env.local` | What it does |
 |---|---|
 | `AI_API_KEY` | Turns the AI on. Qwen by default, Kimi by setting `AI_MODEL`. See [docs/AI_SAFETY.md](docs/AI_SAFETY.md) |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | Turns on Google and email sign-in. It's public, unlike the App Secret, which never goes in this project. See [docs/SIGN_IN.md](docs/SIGN_IN.md) |
+| `NEXT_PUBLIC_FREE_FEES_URL` | Lets BNB Chain's fee payer cover network fees for wallets inside Bulan |
 | `COINMARKETCAP_API_KEY` | A free key makes prices steady. Without it, CoinGecko fills in |
 | `NEXT_PUBLIC_BSC_TESTNET_RPC` | A private RPC for demo day |
 
@@ -94,7 +97,7 @@ The deploy key is the contracts' admin, manager and trustee by default. For anyt
 
 **2. The private contracts:** see [confidential/README.md](confidential/README.md). It can be done from MetaMask, with no key in any file.
 
-**3. The site:** any Node host. Set the same settings there. The site sends headers that let the browser use several processor cores for encrypting, and that stop other sites from framing it. Don't strip them.
+**3. The site:** any Node host. Set the same settings there. The site sends headers that let Chrome and Edge use several processor cores for encrypting, and that stop other sites from framing it. Don't strip them.
 
 **The fund contracts on testnet are older than this code.** The new router lists a wallet's open withdrawals on the chain, and units can always go back to an investor. The app works with both.
 

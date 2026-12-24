@@ -5,9 +5,11 @@ import { useAccount } from "wagmi";
 import { SHORT } from "@/lib/brand";
 import { explorer } from "@/lib/deployment";
 import { ago, fmtAmount } from "@/lib/format";
+import { FREE_FEES } from "@/lib/free";
 import { useQuote } from "@/lib/live";
 import { MAX_QUOTE, MIN_QUOTE, parseQuoteAmount, routeById, ROUTES, type RouteId } from "@/lib/quotes";
 import { useDebounced } from "@/lib/useDebounced";
+import { useInside } from "@/lib/useDoor";
 import { useSwap } from "@/lib/useSwap";
 import { useVenus } from "@/lib/useVenus";
 import { CopyButton } from "./CopyButton";
@@ -18,9 +20,9 @@ import { Iso } from "./Marks";
 import { AmountField, Kv, Mine, Msg, Skel, StatusTag } from "./ui";
 import { TestTokenButton, units } from "./venusParts";
 
-/** Your MetaMask wallet is the account. This page shows its address, what's in it, and every way to fill it. */
+/** Your wallet is the account. This page shows its address, what's in it, and every way to fill it. */
 export function AddScreen() {
-  const { address } = useAccount(), s = useSwap(), v = useVenus();
+  const { address } = useAccount(), s = useSwap(), v = useVenus(), inside = useInside();
   const held = s.data?.held;
   const fresh = () => { void s.refetch(); void v.refetch(); };
   const rows: [IsoName, string, string, string | null, React.ReactNode][] = [
@@ -36,12 +38,13 @@ export function AddScreen() {
           <div className="sh"><h2>Your wallet</h2><StatusTag s="Testnet" /></div>
           <p>This is your account here. Send BNB testnet coins to it from anywhere.</p>
           <div className="addr"><code>{address}</code><CopyButton text={address ?? ""} said="Address copied" /><a className="btn line sm" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">BscScan</a></div>
-          <Msg icon={<Icon name="Wallet" />}>There’s no second wallet to fill inside {SHORT}. What’s in MetaMask is what you can use, so there’s nothing to move in or out.</Msg>
+          <Msg icon={<Icon name="Wallet" />}>{inside ? <>This wallet opens when you sign in. What’s in it is what you can use here, and a backup lets you use it anywhere else.</> : <>There’s no second wallet to fill inside {SHORT}. What’s in MetaMask is what you can use, so there’s nothing to move in or out.</>}</Msg>
           <ul className="held">
             {rows.map(([art, name, what, amount, get]) => (
               <li key={name}><Iso name={art} size={40} /><div><b>{name}</b><small>{what}</small></div><span className="amt">{amount === null ? <Skel /> : <Mine>{amount}</Mine>}</span><div className="get">{get}</div></li>
             ))}
           </ul>
+          {held?.tBNB === 0n && <p className="note">{inside && FREE_FEES ? "You can start without test BNB. The window shows when a fee is paid for you." : "BNB’s faucet only gives to a wallet that already holds a little real BNB. If yours doesn’t, send it some test BNB from another wallet."}</p>}
           <p className="note">These are test coins with no value. Need a different one? <Link href="/app/swap">Swap it</Link>.</p>
         </section>
         <OtherChains />

@@ -30,7 +30,7 @@ describe("what the app knows by itself", () => {
   it("shows an address only to the person it belongs to, and never puts one in the AI's notes", () => {
     const a = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
     expect(quickAnswer("what's my address", { address: a }).text).toContain(a);
-    expect(quickAnswer("what's my address", {}).text).toContain("Connect your wallet first");
+    expect(quickAnswer("what's my address", {}).text).toContain("Sign in first");
     expect(HOW_IT_WORKS.every((x) => typeof x === "string" && !/0x/.test(x))).toBe(true);
   });
   it("never stops a real request, a greeting or a balance question from being heard", () => {

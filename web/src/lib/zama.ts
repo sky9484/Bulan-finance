@@ -36,7 +36,7 @@ function sdkFor(wallet: WalletClient, reads: PublicClient): Promise<Sdk> {
 
 /** Amounts are 64 bits. The key to the assistant's private copy is 256. */
 export async function seal(wallet: WalletClient, reads: PublicClient, contract: Address, value: bigint, type: "euint64" | "euint256" = "euint64"): Promise<readonly [Hex, Hex]> {
-  if (!wallet.account) throw new Error("Connect your wallet first.");
+  if (!wallet.account) throw new Error("Sign in first.");
   const sdk = await sdkFor(wallet, reads);
   const { encryptedValues, inputProof } = await sdk.encrypt({ values: [{ value, type }], contractAddress: contract, userAddress: wallet.account.address });
   return [encryptedValues[0] as Hex, inputProof];
@@ -72,7 +72,7 @@ export async function forget(wallet: WalletClient, reads: PublicClient) {
 }
 
 const WORDS: Record<string, string> = {
-  SIGNING_REJECTED: "You declined the request in MetaMask. Nothing was opened or sent.",
+  SIGNING_REJECTED: "You declined it. Nothing was opened or sent.",
   ENCRYPTION_FAILED: "Your browser couldn’t seal the amount. Reload the page and try again.",
   ENCRYPT_OFFLOAD_UNAVAILABLE: "Your browser couldn’t seal the amount. Reload the page and try again.",
   RELAYER_REQUEST_FAILED: "Zama’s test service isn’t answering right now. Nothing is lost. Try again in a minute.",

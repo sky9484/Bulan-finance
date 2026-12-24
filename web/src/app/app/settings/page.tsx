@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { useAccount, useDisconnect } from "wagmi";
+import { BackUp } from "@/components/door/BackUp";
 import { Icon } from "@/components/icons";
 import { Iso } from "@/components/Marks";
 import { Choice, Kv } from "@/components/ui";
@@ -10,6 +11,7 @@ import { shortAddr } from "@/lib/format";
 import { DEFAULTS, setPrefs, usePrefs } from "@/lib/prefs";
 import { dropSaved } from "@/lib/memory";
 import { usePrivate } from "@/lib/private";
+import { useDoor, useInside } from "@/lib/useDoor";
 import { useMounted } from "@/lib/useMounted";
 import { useZama } from "@/lib/useSealed";
 
@@ -23,9 +25,9 @@ export default function SettingsPage() {
   const p = usePrefs();
   const { address, isConnected } = useAccount();
   const { disconnect } = useDisconnect();
-  const mounted = useMounted(), sealed = usePrivate(), zama = useZama();
+  const mounted = useMounted(), sealed = usePrivate(), zama = useZama(), inside = useInside(), { signer } = useDoor();
   const [sure, setSure] = useState(false);
-  const shut = () => zama.shut().then(() => say("Closed. You’ll sign in MetaMask to open them again"), () => say("Couldn’t clear it. Try again in a moment", "warn"));
+  const shut = () => zama.shut().then(() => say("Closed. You’ll sign once to open them again"), () => say("Couldn’t clear it. Try again in a moment", "warn"));
   const clearDrawings = () => {
     Object.keys(localStorage).filter((k) => k.startsWith(DRAWINGS)).forEach((k) => localStorage.removeItem(k));
     say("Chart drawings cleared");
@@ -42,7 +44,7 @@ export default function SettingsPage() {
         </section>
         <section className="panel">
           <div className="sethead"><Iso name="vault" size={48} /><h2>Safety</h2></div>
-          <Switch title="Check before MetaMask opens" text="See each step in plain words before you sign." on={p.review} set={(review) => setPrefs({ review })} />
+          <Switch title="Check before you sign" text={inside ? "See all the steps first. Your wallet asks before each one either way." : "See each step in plain words before MetaMask opens."} on={p.review} set={(review) => setPrefs({ review })} />
           <Row title="Swap price limit" text="If the price slips past this, the swap doesn’t happen."><Choice label="Swap price limit" value={String(p.slip) as "50" | "100" | "300"} onChange={(x) => setPrefs({ slip: Number(x) })} options={[["50", "0.5%"], ["100", "1%"], ["300", "3%"]] as const} /></Row>
           <div className="sethead"><Iso name="access" size={48} /><h2>Privacy and the assistant</h2></div>
           <Switch title="Cover my balances" text="Hides your amounts on screen. It doesn’t hide them on BNB Chain." on={p.hide} set={(hide) => setPrefs({ hide })} />
@@ -54,9 +56,10 @@ export default function SettingsPage() {
       <div className="g2 even">
         <section className="panel gap s">
           <div className="sethead"><Iso name="certificate" size={48} /><h2>Wallet</h2></div>
-          {mounted && isConnected && address ? (
+          {!mounted ? <p className="note">Looking for your wallet…</p> : isConnected && address ? (
             <>
-              <Kv rows={[["Connected", shortAddr(address)], ["Wallet", "MetaMask"], ["Network", "BNB Smart Chain testnet"]]} />
+              <Kv rows={[["Connected", shortAddr(address)], ["Wallet", inside ? "Made in Bulan" : "MetaMask"], inside && signer?.who ? ["Signed in as", signer.who] : null, ["Network", "BNB Smart Chain testnet"]]} />
+              {inside && <BackUp />}
               <button type="button" className="btn line full" onClick={() => disconnect()}><Icon name="Out" />Sign out</button>
             </>
           ) : <><p>Your wallet is your account. There’s no password to lose.</p><WalletButton big /></>}

@@ -13,18 +13,21 @@ const nextConfig = {
     source: "/:path*",
     headers: [
       // These two let the browser use several processor cores to seal an amount: about 10 seconds instead of 25 the first time.
-      // The price: anything loaded from another site must allow it, and sign-in windows from other sites can't report back.
+      // The second one used to be Cross-Origin-Embedder-Policy, which also blocked the locked window that Google and email wallets live in.
+      // Chrome and Edge know the newer rule. Firefox and Safari don't, so the first seal takes them the full 25 seconds.
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-      { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
-      // Nobody may show this app inside their own page and trick someone into clicking.
-      { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+      { key: "Document-Isolation-Policy", value: "isolate-and-require-corp" },
+      // Nobody may show this app inside their own page and trick someone into clicking. The only pages it may show inside itself are
+      // the wallet service's, and the "are you a person" check that service can ask for.
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; frame-src https://auth.privy.io https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     ],
   }],
   webpack: (config) => {
-    // wagmi/walletconnect optional deps that are not used in a MetaMask-only build
+    // Optional parts of our wallet libraries that this app never uses.
     config.externals.push("pino-pretty", "lokijs", "encoding");
+    config.resolve.alias["@farcaster/mini-app-solana"] = false;
     return config;
   },
 };

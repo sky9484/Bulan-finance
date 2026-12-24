@@ -33,7 +33,7 @@ export function RatePeek({ onPick, gate }: { onPick?: (id: string) => void; gate
           </div>
         ))}
       </div>
-      <p className="note peeknote">Fixed rates a year, from live Web3 markets{data ? `, read ${ago(Date.parse(data.fetchedAt) / 1000)}` : ""}. {gate ? "Connect to see what you’d get back." : "Pick one to see what you’d get back."}</p>
+      <p className="note peeknote">Fixed rates a year, from live Web3 markets{data ? `, read ${ago(Date.parse(data.fetchedAt) / 1000)}` : ""}. {gate ? "Sign in to see what you’d get back." : "Pick one to see what you’d get back."}</p>
     </section>
   );
 }

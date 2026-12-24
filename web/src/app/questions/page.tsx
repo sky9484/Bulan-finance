@@ -12,13 +12,13 @@ import { LIVE } from "@/lib/sealed";
 export const metadata: Metadata = { title: `Questions and privacy: ${BRAND}`, description: `What works in ${BRAND} today, who can read your amounts, what it costs and what can go wrong.` };
 
 const JOBS: [IconName, string, string][] = [
-  ["Wallet", "You", "Keep the keys. Sign every move."],
+  ["Wallet", "You", "Open the wallet. Approve every move."],
   ["Manager", "Fund manager", "Licensed. Runs the fund."],
   ["Bank", "Trustee", "Keeps the fund’s assets."],
   ["Tools", SHORT, "Writes the software. Holds nothing."],
 ];
 const GROUPS: [string, string[]][] = [
-  ["Start here", ["real-money", "today", "everyone", "why", "wallets", "chains", "name"]],
+  ["Start here", ["real-money", "today", "everyone", "why", "wallets", "signin", "chains", "name"]],
   ["Funds and vault", ["funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
   ["Rates", ["fixed", "rates"]],
   ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "assistant", "memory", "risk"]],
