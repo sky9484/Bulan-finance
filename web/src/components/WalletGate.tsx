@@ -31,7 +31,7 @@ export function WalletGate({ screen, children }: { screen: NavItem; children: Re
           <button type="button" className="btn line full" onClick={() => look(true)}><Icon name="Eye" />Look around first</button>
           <p className="note">On BNB Smart Chain testnet, where the money is for practice. <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">Get free test BNB</a> for network fees.</p>
         </div>
-        <Drawing svg={Art.vault()} />
+        <Drawing svg={Art.treasury()} />
       </div></section>
       <section className="panel"><h2>What’s inside</h2><ScreenGrid /></section>
       <RatePeek gate />

@@ -232,23 +232,72 @@ export const Art = (() => {
     shariahcash: () => mini(slab(-38, -38, -40, 76, 76, 54, C.ox) + `<g transform="${m.left(-38, 38, 14)}">${crescentStar(39, 27, 54)}</g>` + slab(-16, -38, 14, 32, 76, 3, C.sage) + [0, 1, 2].map(i => coin(0, 2, 17 + i * 9, 18, C.moon, 8)).join(''), '-69 -58 138 138'),
     bitcoin: () => mini(slab(-44, -44, -34, 88, 88, 9, C.sage) + cyl(0, 0, -25, 38, 24, C.moon, 12) + `<g transform="${m.top(-38, 38, -1)}"><circle cx="38" cy="38" r="31" fill="none" ${line}/>${T(38, 57, '₿', 54, { w: 700, a: 'middle' })}</g>`, '-79 -55 157 157'),
     order: () => mini(slab(-44, -32, -34, 88, 64, 8, C.sage) + cert(-30, -44, -8, 60, 88, 9, (w, h) => frame(w, h, 5, '#fff') + bar(14, h / 2 - 6, 32, 12, '#fff') + `<g transform="translate(${w - 23} ${h / 2})">${plain(14)}</g>`, C.ox), '-68 -51 137 137'),
+    // what we promise, and what we check
+    wallet: () => mini(slab(-40, -4, -30, 68, 7, 64, C.paper) + bar(0, 0, 0) + slab(-34, 5, -30, 68, 7, 56, C.sage) + slab(-46, 12, -34, 92, 26, 54, C.teal, 0) + `<g transform="${m.left(-46, 38, 20)}"><path d="M6 6H86V48H6Z" fill="none" ${line} stroke-opacity=".55" stroke-dasharray="4 3"/><path d="M52 17H92V37H52a10 10 0 0 1 0-20Z" fill="var(--o0)" ${line}/><circle cx="56" cy="27" r="5" fill="var(--y0)" ${line}/></g>`, '-78 -66 146 146'),
+    cover: () => mini(shadow(-34, -48, -36, 68, 96, 4, .3) + cert(-36, -50, -10, 72, 100, 8, (w, h) => frame(w, h, 5) + bar(13, 17, 58, 14) + bar(13, 41, 26, 7, 'var(--l2)')) + slab(2, 0, -2, 34, 26, 25, C.moon, 3, false) + `<g transform="${m.left(2, 26, 23)}"><circle cx="17" cy="10" r="4.6" fill="${INK}"/><path d="M17 11v8" stroke="${INK}" stroke-width="4.4"/></g><g transform="${m.left(2, 14, 23)}"><path d="M8 1V-9a9 9 0 0 1 18 0V1" fill="none" stroke="${INK}" stroke-width="8"/><path d="M8 2V-9a9 9 0 0 1 18 0V2" fill="none" stroke="var(--s1)" stroke-width="5.4"/></g>`, '-76 -62 150 150'),
+    shield: () => mini(slab(-34, -16, -46, 68, 34, 8, C.sage) + [0, 1, 2, 3, 4].map((i) => `<path d="M0 -6L36 8V36C36 58 19 70 0 78C-19 70 -36 58 -36 36V8Z" transform="${m.left(0, -7 + i * 3, 44)}" fill="${i === 4 ? 'var(--s0)' : 'var(--s2)'}" ${line}/>`).join('') + `<g transform="${m.left(0, 5, 44)}"><path d="M0 2L28 13V36C28 53 14 62 0 69C-14 62 -28 53 -28 36V13Z" fill="var(--o0)" ${line}/><path d="M-14 36L-3 48L16 22" fill="none" stroke="var(--y0)" stroke-width="8.5" stroke-linejoin="round" stroke-linecap="round"/></g>`, '-72 -68 144 144'),
+    card: () => mini(shadow(-34, -50, -30, 68, 100, 6, .28) + slab(-34, -50, -6, 68, 100, 8, C.cream, 9, false) + `<g transform="${m.top(-34, 50, 2)}"><rect y="13" width="100" height="13" fill="var(--ink)"/>${bar(12, 36, 44, 8, 'var(--s2)')}${bar(12, 50, 28, 6, 'var(--s2)')}<circle cx="78" cy="48" r="9" fill="var(--t0)" ${line}/><circle cx="88" cy="48" r="9" fill="var(--y0)" fill-opacity=".9" ${line}/></g>`, '-72 -60 144 144'),
+    chain: () => mini(slab(-15, -60, -22, 34, 34, 28, C.teal) + slab(-3, -26, -13, 10, 14, 9, C.moon, 0, false) + slab(-15, -14, -22, 34, 34, 28, C.sage) + slab(-3, 20, -13, 10, 14, 9, C.moon, 0, false) + slab(-15, 32, -22, 34, 34, 28, C.ox), '-76 -62 152 152'),
+    ask: () => mini(slab(-44, -30, -26, 88, 60, 12, C.ox, 12, false) + `<g transform="${m.top(-44, 30, -14)}"><g fill="var(--s0)"><circle cx="17" cy="44" r="6"/><circle cx="31" cy="44" r="6"/><circle cx="45" cy="44" r="6"/></g></g>` + `<g transform="translate(16 -26)"><path d="M0 -26C3 -8 8 -3 26 0C8 3 3 8 0 26C-3 8 -8 3 -26 0C-8 -3 -3 -8 0 -26Z" fill="var(--y0)" ${line}/></g>`, '-74 -66 148 148'),
   };
-  function vault() {
-    let o = shadow(-150, -150, -96, 300, 300, 0, .3) + slab(-140, -140, -96, 280, 280, 14, C.sage) + slab(-122, -122, -82, 244, 244, 10, C.paper) + slab(-104, -104, -72, 208, 208, 168, C.teal);
-    // round door on the left face
-    o += `<g transform="${m.left(-104, 104, 96)}"><rect x="13" y="13" width="182" height="142" rx="8" fill="none" stroke="${ON2}" stroke-opacity=".5" vector-effect="non-scaling-stroke"/><g transform="translate(108 80)">${door(54, 10)}</g></g>`;
-    o += `<g transform="${m.right(104, 104, 96)}">${T(104, 84, 'Your USDT', 35, { fill: ON2, serif: 1, w: 600, a: 'middle' })}${T(104, 118, 'on BNB', 23, { fill: ON2, w: 600, a: 'middle' })}</g>`;
-    o += slab(-50, -8, 96, 100, 16, 3, C.ox) + `<g class="float">${coin(-60, -60, 128, 28, C.moon)}${coin(58, -30, 150, 28, C.sage)}${coin(-6, 44, 124, 28, C.paper)}</g>`;
-    return wrap('-262 -232 524 474', 'Isometric strongbox. Coins from other chains drop in at the top. Its side reads: your USDT on BNB.', o, 'vault-art');
+  /** A round floor with one soft shade around its edge */
+  function floor(R: number, h: number, c: Faces, id: string) {
+    const at = (z: number, extra: string) => `<circle r="${R}" transform="${m.flat(0, 0, z)}" ${extra}/>`, rx = n(R * 1.2247);
+    let o = `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${-rx}" x2="${rx}" y1="0" y2="0"><stop stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`;
+    o += `<path d="M${-rx} 0V${h}A${rx} ${n(R * .7071)} 0 0 0 ${rx} ${h}V0Z" fill="url(#${id})" ${line}/>`;
+    return o + at(0, `fill="${c[0]}" ${line}`);
   }
-
-  // The sealing block: an order drops in, nothing readable comes out
-  function sealer() {
-    let o = slab(-114, -114, -88, 228, 228, 12, C.sage) + slab(-98, -98, -76, 196, 196, 12, C.paper) + slab(-80, -80, -64, 160, 160, 112, C.teal);
-    o += `<g transform="${m.left(-80, 80, 48)}"><g transform="translate(80 56)">${full(37, line)}</g></g><g transform="${m.right(80, 80, 48)}">${T(80, 58, 'Sealed', 36, { serif: 1, w: 600, a: 'middle' })}${T(80, 85, 'with Zama', 19, { w: 600, a: 'middle' })}</g>`;
-    o += slab(-64, -64, 48, 128, 128, 6, C.paper) + slab(-10, -56, 54, 20, 112, 2, C.ox);
-    o += `<g class="env"><g class="float">${cert(-40, -60, 104, 80, 120, 7, (w, h) => order(w, h))}</g></g>`;
-    return wrap('-205 -205 410 410', 'Isometric sealing block. An order goes in at the top and its amount is covered.', o, 'sealer');
+  /**
+   * A moving belt from a wall out to a port. `way` is the side it leaves on. Its ribs and whatever rides on it are groups the
+   * page can move, and both are cut so they never show through the wall.
+   */
+  function belt(id: string, way: 'in' | 'out', from: number, to: number, load: string) {
+    const w = 31, z = 14, q = (along: number, across: number, up = z) => (way === 'in' ? P(across, along, up) : P(along, across, up));
+    const top = [q(from, -w), q(from, w), q(to, w), q(to, -w)], sky = z + 46;
+    let o = way === 'in' ? slab(-w, from, 0, 2 * w, to - from, z, C.sage, 0, false) : slab(from, -w, 0, to - from, 2 * w, z, C.sage, 0, false);
+    let ribs = '';
+    for (let a = from - 40; a <= to + 40; a += 20) ribs += `<path d="M${s([...q(a, -w), ...q(a, w)])}" fill="none" stroke="var(--l2)" stroke-width="2.4"/>`;
+    o += `<clipPath id="${id}-top"><polygon points="${pts(top)}"/></clipPath><g clip-path="url(#${id}-top)"><g class="ribs-${way}">${ribs}</g></g>`;
+    // the port at the far end, where the line from a card arrives
+    const e = 13;
+    o += way === 'in' ? slab(-w - 4, to, -2, 2 * w + 8, e, z + 5, C.moon, 0, false) : slab(to, -w - 4, -2, e, 2 * w + 8, z + 5, C.moon, 0, false);
+    o += `<clipPath id="${id}-air"><polygon points="${pts([q(from, -w, sky), q(from, w, sky), q(from, w), q(to, w), q(to, -w), q(to, -w, sky)])}"/></clipPath>`;
+    return o + `<g clip-path="url(#${id}-air)"><g class="load-${way}">${load}</g></g>`;
+  }
+  /** A dark opening at the foot of a wall, with light inside it */
+  const mouth = (x: number, H: number) => `<path d="M${x - 35} ${H}V${H - 38}a35 26 0 0 1 70 0V${H}Z" fill="var(--o2)" ${line}/><path d="M${x - 26} ${H}V${H - 34}a26 19 0 0 1 52 0V${H}Z" fill="var(--y0)" fill-opacity=".9"/><path d="M${x - 26} ${H}V${H - 34}a26 19 0 0 1 52 0V${H - 30}a26 19 0 0 0-52 0V${H}Z" fill="var(--y2)" fill-opacity=".55"/>`;
+  /**
+   * One building, two jobs. Things ride in on the left belt and out on the right one. `words` are on its right wall, `top` is
+   * what stands on the roof, and the floor is a moon, like the first picture on the page.
+   */
+  const SIDE = 156, TALL = 150;
+  function station(o: { id: string; ground: Faces; words: [string, string]; top: string; comes: string; goes: string }) {
+    const W = SIDE, H = TALL, a = -W / 2, g = o.ground;
+    const panel = (fill: string, dark: number) => `<rect x="11" y="11" width="${W - 22}" height="${H - 23}" rx="5" fill="${fill}" ${line}/><path d="M11 16a5 5 0 0 1 5-5H${W - 16}a5 5 0 0 1 5 5H17V${H - 12}H11Z" fill="var(--sh)" fill-opacity="${dark}"/>`;
+    const walls = slab(a - 12, a - 12, 0, W + 24, W + 24, 12, C.cream, 10, false) + slab(a, a, 12, W, W, H - 12, [C.cream[0], C.cream[0], C.cream[1]], 0)
+      + `<g transform="${m.left(a, a + W, H)}">${panel('var(--o2)', .45)}<g transform="translate(${W / 2} 45)">${relief(round(28), outL, 0, 7, C.moon[2], C.moon[0])}<g transform="${outL(7)}"><circle r="22" fill="var(--o2)" ${line}/>${logo(16.5)}</g></g>${mouth(W / 2, H)}</g>`
+      + `<g transform="${m.right(a + W, a + W, H)}">${panel('var(--l1)', .2)}${T(W / 2, 44, o.words[0], 25, { serif: 1, w: 600, a: 'middle' })}${T(W / 2, 67, o.words[1], 17, { w: 600, a: 'middle' })}${mouth(W / 2, H)}</g>`;
+    const roof = slab(a - 8, a - 8, H, W + 16, W + 16, 12, C.teal, 6, false) + `<rect x="9" y="9" width="${W - 2}" height="${W - 2}" rx="3" transform="${m.flat(a - 8, a - 8, H + 12)}" fill="none" ${line} stroke-opacity=".55"/>` + slab(-38, -38, H + 12, 76, 76, 8, C.cream, 4, false);
+    return `<ellipse cx="0" cy="66" rx="292" ry="150" fill="url(#moonshade)"/>` + floor(208, 24, g, `${o.id}-floor`) + crater(-120, -78, 20, g) + crater(26, -160, 16, g) + crater(-150, 44, 13, g) + crater(150, 128, 18, g) + crater(112, 164, 9, g)
+      + walls + roof + `<g class="token">${o.top}</g>` + belt(`${o.id}-in`, 'in', W / 2, 236, o.comes) + belt(`${o.id}-out`, 'out', W / 2, 236, o.goes);
+  }
+  // Add money: a coin goes in, and what it became comes out as a certificate
+  function treasury() {
+    const token = `<g class="float">${cyl(0, 0, TALL + 34, 33, 11, C.moon, 9)}<g transform="${m.flat(0, 0, TALL + 45)}"><g transform="rotate(-45)">${full(29, line)}</g></g></g>`;
+    return wrap('-290 -262 580 448', 'Isometric treasury on a jade moon. A coin rides in on the left belt, and a certificate rides out on the right one. Its side reads: your USDT on BNB.', station({
+      id: 'add', ground: NIGHT, words: ['Your USDT', 'on BNB'], top: token, comes: coin(0, 214, 14, 21, C.moon, 9),
+      goes: cert(196, -20, 14, 34, 42, 5, (w, h) => frame(w, h, 3.5) + `<g transform="translate(${w / 2} ${h / 2})">${full(10, line)}</g>`),
+    }), 'vault-art');
+  }
+  // Seal an order: your slip goes in with its amount showing, and comes out covered. Only a whole number is ever drawn.
+  function sealer(amount: number) {
+    const say = Math.max(0, Math.min(999_999_999, Math.floor(amount) || 0)).toLocaleString('en-US'), B = TALL + 20;
+    const lock = slab(-26, -20, B, 52, 40, 36, C.moon, 5, false) + `<g transform="${m.left(-26, 20, B + 36)}"><circle cx="26" cy="15" r="6.5" fill="${INK}"/><path d="M26 16v11" stroke="${INK}" stroke-width="6"/></g><g transform="${m.left(-26, 4, B + 36)}"><path d="M13 1V-15a13 13 0 0 1 26 0V1" fill="none" stroke="${INK}" stroke-width="10.5"/><path d="M13 2V-15a13 13 0 0 1 26 0V2" fill="none" stroke="var(--s1)" stroke-width="7.6"/></g>`;
+    return wrap('-262 -250 524 436', 'Isometric sealing block. Your order goes in on the left with its amount showing, and comes out on the right with the amount covered.', station({
+      id: 'seal', ground: C.sage, words: ['Sealed', 'with Zama'], top: lock,
+      comes: cert(-26, 168, 14, 52, 66, 5, (w, h) => frame(w, h, 4) + T(w / 2, 27, say, say.length > 7 ? 11 : say.length > 5 ? 15 : 19, { serif: 1, w: 600, a: 'middle' }) + T(w / 2, 41, 'USDT', 10.5, { w: 600, a: 'middle' })),
+      goes: cert(184, -30, 14, 48, 60, 5, (w, h) => frame(w, h, 4, ON2) + bar(10, h / 2 - 6, 26, 12, ON2) + `<g transform="translate(${w - 15} ${h / 2})">${plain(8.5)}</g>`, C.teal),
+    }), 'sealer');
   }
 
   // The press: sealed orders go in, one total shows, certificates come out.
@@ -276,6 +325,40 @@ export const Art = (() => {
       + seen('press-out', 446, 660) + `<g clip-path="url(#press-out)">${g('pp-out', g('more', paid(392)) + paid(470) + paid(548))}</g>` + g('pp-pile', pile);
     return wrap('-200 -250 880 760', 'Isometric printing press. Sealed orders with hidden amounts go in on the left. The press shows only the total for the day. Fund certificates come out on the right.', o, 'press-art');
   }
+  /**
+   * What the signing window shows at each stage. The parts that move are groups the page can animate: `scan` looks the slip
+   * over, `trip` is the slip on its way, and `beat` is the part that waits.
+   */
+  const slip = (x: number, y: number, z: number, c = C.paper) => cert(x, y, z, 58, 82, 6, (w, h) => frame(w, h, 4.5) + bar(12, 14, 40, 8) + bar(12, 27, 28, 6, 'var(--l2)') + bar(12, 39, 34, 6, 'var(--l2)'), c);
+  const glass = `<g class="scan"><g transform="${m.flat(10, 6, 34)}"><circle r="25" fill="#fff" fill-opacity=".34"/><circle r="25" fill="none" stroke="${INK}" stroke-width="10.5"/><circle r="25" fill="none" stroke="var(--y0)" stroke-width="7"/></g>${slab(37, 0, 29, 36, 11, 8, C.teal, 0, false)}</g>`;
+  const plate = (x: number, y: number, r = 34) => cyl(x, y, -30, r + 8, 9, C.moon, 0) + cyl(x, y, -21, r, 13, NIGHT, 0) + `<g transform="${m.flat(x, y, -8)}"><g transform="rotate(-45)">${logo(r * .74)}</g></g>`;
+  const purse = (x: number, y: number) => `<g transform="translate(${s(P(x, y, 0))}) scale(1.02)">${iso.wallet().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
+  const path = (x0: number, y0: number, x1: number, y1: number) => `<path class="dots" d="M${s(P(x0, y0, -30))}L${s(P(x1, y1, -30))}" fill="none" stroke="var(--s0)" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/>`;
+  const scene = (label: string, body: string) => wrap('-150 -92 300 184', label, body, 'scene');
+  const sign = {
+    review: () => scene('A slip under a magnifying glass', shadow(-50, -52, -40, 88, 112, 6, .5) + slip(-42, -46, -12) + glass),
+    sealing: () => scene('A slip whose amount is being covered', shadow(-50, -52, -40, 88, 112, 6, .5) + cert(-42, -46, -12, 64, 92, 7, (w, h) => frame(w, h, 5) + bar(12, 16, 54, 14) + bar(12, 40, 30, 7, 'var(--l2)')) + `<g class="beat">${slab(6, -6, 18, 34, 27, 25, C.moon, 3, false)}<g transform="${m.left(6, 21, 43)}"><circle cx="17" cy="10" r="4.6" fill="${INK}"/><path d="M17 11v8" stroke="${INK}" stroke-width="4.4"/></g><g transform="${m.left(6, 9, 43)}"><path d="M8 1V-9a9 9 0 0 1 18 0V1" fill="none" stroke="${INK}" stroke-width="8"/><path d="M8 2V-9a9 9 0 0 1 18 0V2" fill="none" stroke="var(--s1)" stroke-width="5.4"/></g></g>`),
+    signing: () => scene('Bulan’s request on its way to your wallet', path(-46, 56, 40, -46) + `<g class="beat">${plate(-54, 58, 31)}</g>` + purse(60, -62) + `<g class="trip">${cert(-66, 42, 2, 34, 48, 5, (w, h) => frame(w, h, 3.5) + bar(8, 10, 24, 6) + bar(8, 20, 16, 5, 'var(--l2)'))}</g>`),
+    pending: () => scene('Blocks being added to BNB Chain', [[-62, 62, C.teal], [-22, 22, C.sage], [18, -18, C.cream]].map(([x, y, c], i) => slab((x as number) - 17, (y as number) - 17, -30, 34, 34, 28, c as Faces) + (i < 2 ? slab((x as number) + 17, (y as number) - 23, -20, 9, 9, 8, C.moon, 0, false) : '')).join('') + `<g class="beat">${slab(41, -75, -30, 34, 34, 28, NIGHT)}<g transform="${m.flat(58, -58, -2)}"><g transform="rotate(-45)">${logo(11)}</g></g></g>`),
+    success: () => scene('A finished slip with a tick on it', shadow(-54, -58, -40, 96, 124, 6, .5) + cert(-46, -56, -14, 76, 112, 8, (w, h) => frame(w, h, 6) + bar(15, 19, 46, 10) + bar(15, 37, 30, 8, 'var(--l2)')) + `<g class="tick">${cyl(16, -22, -4, 25, 8, C.moon, 9)}<g transform="${m.flat(16, -22, 4)}"><path transform="rotate(-45)" d="M-13 1L-4 11L14 -11" fill="none" stroke="var(--o1)" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/></g></g>`),
+    error: () => scene('A slip that came back', shadow(-50, -52, -40, 88, 112, 6, .5) + slip(-42, -46, -12, C.rose) + slab(-2, -10, -5, 34, 34, 34, C.teal, 3, false) + `<g transform="${m.left(-2, 24, 29)}"><path d="M17 6V20" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="17" cy="28" r="3.6" fill="${INK}"/></g>`),
+  };
+  /** The four things between anybody else and your money, lifted apart so you can see each one. The wallet is on top. */
+  function layers() {
+    const D = 172, H = D / 2, GAP = 104, h = 15;
+    const lock = (x: number, y: number, z: number) => slab(x, y, z, 34, 27, 25, C.moon, 3, false) + `<g transform="${m.left(x, y + 27, z + 25)}"><circle cx="17" cy="10" r="4.6" fill="${INK}"/><path d="M17 11v8" stroke="${INK}" stroke-width="4.4"/></g><g transform="${m.left(x, y + 15, z + 25)}"><path d="M8 1V-9a9 9 0 0 1 18 0V1" fill="none" stroke="${INK}" stroke-width="8"/><path d="M8 2V-9a9 9 0 0 1 18 0V2" fill="none" stroke="var(--s1)" stroke-width="5.4"/></g>`;
+    const ticked = (x: number, y: number, z: number) => cyl(x, y, z, 21, 7, C.moon, 9) + `<g transform="${m.flat(x, y, z + 7)}"><path transform="rotate(-45)" d="M-11 1L-3.5 9L12 -9" fill="none" stroke="var(--o1)" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+    const lens = (x: number, y: number, z: number) => `<g transform="${m.flat(x, y, z + 6)}"><circle r="21" fill="#fff" fill-opacity=".4"/><circle r="21" fill="none" stroke="${INK}" stroke-width="9"/><circle r="21" fill="none" stroke="var(--y0)" stroke-width="5.8"/></g>` + slab(x + 23, y - 5, z + 2, 32, 10, 7, C.teal, 0, false);
+    const sheet = (i: number, c: Faces, top: string, more = '') => `<g class="layer l${i}">${slab(-H, -H, i * GAP, D, D, h, c, 14)}<g transform="${m.flat(-H, -H, i * GAP + h)}">${top}</g>${more}</g>`;
+    const post = (x: number, y: number) => `<path d="M${s(P(x, y, 0))}L${s(P(x, y, GAP * 3))}" fill="none" stroke="var(--s0)" stroke-opacity=".6" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>`;
+    const block = (x: number, y: number, c: Faces) => slab(x, y, h, 25, 25, 21, c, 0, false), edge = (g: number, f = INK) => `<rect x="${g}" y="${g}" width="${D - 2 * g}" height="${D - 2 * g}" rx="8" fill="none" stroke="${f}" stroke-width="1.2"/>`;
+    const o = shadow(-H - 12, -H - 12, -34, D + 60, D + 60, 20, .45) + post(H - 8, -H + 8) + post(-H + 8, H - 8)
+      + sheet(0, NIGHT, edge(9, 'var(--s0)'), [[-70, 48, C.moon], [-32, 48, C.sage], [6, 48, C.moon], [48, 48, C.cream], [48, 6, C.moon], [48, -32, C.sage], [48, -70, C.moon]].sort((a, b) => (a[0] as number) + (a[1] as number) - (b[0] as number) - (b[1] as number)).map(([x, y, c]) => block(x as number, y as number, c as Faces)).join(''))
+      + sheet(1, C.paper, edge(9) + bar(20, D - 48, 74, 11) + bar(20, D - 31, 50, 8, 'var(--l2)') + bar(D - 34, 22, 10, 62) + bar(D - 50, 22, 8, 40, 'var(--l2)'), lock(36, 40, GAP + h))
+      + sheet(2, C.sage, edge(9), lens(-34, 56, GAP * 2 + h) + ticked(56, -34, GAP * 2 + h) + ticked(54, 54, GAP * 2 + h))
+      + sheet(3, C.moon, edge(9) + `<g transform="translate(${H} ${H})"><circle r="62" fill="none" stroke="${INK}" stroke-width="1.2" stroke-dasharray="3 5"/></g>`, `<g transform="translate(${s(P(0, 0, GAP * 3 + h + 34))}) scale(1.42)">${iso.wallet().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`);
+    return wrap('-206 -470 412 642', 'Four floating layers. On top, your wallet. Under it the checks, then our contracts, then BNB with its blocks.', o, 'layers-art');
+  }
   // The certificate you could hold first
   function first(name: string, kind: string) {
     const o = rise(206, -158, 88) + shadow(-118, -168, -96, 236, 336, 0, .34) + `<g class="float">` + cert(-118, -168, 0, 236, 336, 9, (w, h) =>
@@ -301,6 +384,6 @@ export const Art = (() => {
   /** The coin that joins the two sides, seen from the front */
   const medal = () => `<svg viewBox="-52 -52 104 104" aria-hidden="true">${full(50, line)}</svg>`;
   const badge = () => `<svg viewBox="-52 -52 104 104" aria-hidden="true">${stamp(50)}</svg>`;
-  return { badge, medal, glow, hero, pocket, iso, press, sealer, step, icon, vault, first, foot, moon };
+  return { badge, medal, glow, treasury, layers, sign, hero, pocket, iso, press, sealer, step, icon, first, foot, moon };
 })();
 export type IsoName = keyof typeof Art.iso;

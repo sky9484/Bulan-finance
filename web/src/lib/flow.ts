@@ -1,12 +1,16 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import type { Hash } from "viem";
+import type { Does } from "./plainly";
 
 /**
  * One window for everything you sign. A page starts a request; this says what's about to happen, waits for a yes, and then
  * follows it to the end. There is only ever one, because only one request may be open at a time.
  */
-export type FlowStep = { label: string; note: string };
+/** The note a step gets when there's nothing more to say about it. */
+export const PLAIN = "This is the step that does it.";
+/** `does` is read from the request itself. A private step only has it once it's made, just before it's signed. */
+export type FlowStep = { label: string; note: string; does?: Does };
 export type Flow = {
   phase: "review" | "sealing" | "checking" | "signing" | "pending" | "success" | "error";
   title: string;
@@ -35,6 +39,10 @@ export function moveFlow(change: Partial<Flow>) {
   if (!flow) return;
   flow = { ...flow, ...change, since: change.phase && change.phase !== flow.phase ? Date.now() : flow.since };
   tell();
+}
+/** Fills in what a step does, once it's known. */
+export function knowStep(at: number, does: Does | undefined) {
+  if (flow && does) moveFlow({ steps: flow.steps.map((s, i) => (i === at ? { ...s, does } : s)) });
 }
 export function answerFlow(yes: boolean) {
   const a = answer;

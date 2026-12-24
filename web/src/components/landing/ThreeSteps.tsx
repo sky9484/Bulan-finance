@@ -7,9 +7,11 @@ import { AnyChain } from "./AnyChain";
 import { OneTotal } from "./OneTotal";
 import { boxOf, LEAVING, move, still, type Step } from "./stage";
 import { TryOrder } from "./TryOrder";
+import { useSpots } from "./useSpots";
 
 /** Each step keeps the address its own section used to have, so older links still land in the right place. */
 const STEPS: { id: string; name: string }[] = [{ id: "any-chain", name: "Add money" }, { id: "try", name: "Seal your order" }, { id: "how", name: "One total opens" }];
+const SPOTS: Record<string, Step> = { "any-chain": 1, try: 2, how: 3 };
 const INSIDE = [["Seal", "In your browser"], ["Wait", "Until enough people are in"], ["Open the total", "Never a single order"], ["Pay once", "To the fund’s trustee"], ["Get your units", "Still sealed"]];
 
 /** One section, three steps. The container pops up on step 2, and on step 3 it grows until it is the background. */
@@ -34,27 +36,7 @@ export function ThreeSteps() {
   }, []);
   useEffect(() => () => { clearTimeout(timer.current); live.current.forEach((a) => a.cancel()); }, []);
 
-  // A link to a step opens it once the section is on screen, so its pop-up is seen and not missed.
-  useEffect(() => {
-    const el = section.current;
-    if (!el) return;
-    let want: Step | null = null;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && want) { const w = want; want = null; go(w); } }, { threshold: innerWidth < 1081 ? 0.12 : 0.6 });
-    io.observe(el);
-    const ask = (hash: string) => {
-      const n = (STEPS.findIndex((s) => `#${s.id}` === hash) + 1) as Step | 0;
-      if (!n) return;
-      want = n;
-      const r = el.getBoundingClientRect();
-      if (r.top < innerHeight * 0.4 && r.bottom > innerHeight * 0.6) { want = null; go(n); }
-    };
-    const click = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href*='#']"); if (a && a.pathname === location.pathname) ask(a.hash); };
-    const hash = () => ask(location.hash);
-    hash();
-    document.addEventListener("click", click);
-    addEventListener("hashchange", hash);
-    return () => { io.disconnect(); document.removeEventListener("click", click); removeEventListener("hashchange", hash); };
-  }, [go]);
+  useSpots(section, SPOTS, go);
 
   const keys = (e: KeyboardEvent) => {
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;

@@ -21,7 +21,7 @@ const GROUPS: [string, string[]][] = [
   ["Start here", ["real-money", "today", "path", "everyone", "why", "wallets", "signin", "chains", "name"]],
   ["Funds and vault", ["funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
   ["Rates", ["fixed", "rates"]],
-  ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "assistant", "memory", "risk"]],
+  ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "assistant", "memory", "audit", "risk"]],
 ];
 
 export default function QuestionsPage() {

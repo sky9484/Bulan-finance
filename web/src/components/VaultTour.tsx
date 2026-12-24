@@ -1,11 +1,14 @@
 "use client";
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Art } from "@/lib/art";
 import { VAULT_TOUR } from "@/lib/explain";
 import { Choice, Drawing, Kv, StatusTag } from "./ui";
 
-/** Follow the money through the vault, one stop at a time: the version that runs today and the private one we build next. */
-export function VaultTour() {
+/**
+ * Follow the money through the vault, one stop at a time: the version that runs today and the private one we build next.
+ * `head` goes beside the switch at the top, and `foot` beside the buttons at the bottom.
+ */
+export function VaultTour({ head, foot }: { head?: ReactNode; foot?: ReactNode }) {
   const [which, setWhich] = useState<"today" | "next">("today");
   const [at, setAt] = useState(0);
   const stages = VAULT_TOUR[which];
@@ -21,6 +24,7 @@ export function VaultTour() {
   return (
     <div className="tour">
       <div className="tourhead">
+        {head}
         <Choice label="Version" value={which} onChange={setWhich} options={[["today", "Today"], ["next", "Private version"]] as const} />
         <StatusTag s={which === "today" ? "Testnet" : "Coming next"} />
       </div>
@@ -40,6 +44,7 @@ export function VaultTour() {
           <div className="tournav">
             <button className="btn line sm" disabled={at === 0} onClick={() => setAt(at - 1)}>Back</button>
             <button className="btn line sm" disabled={at === stages.length - 1} onClick={() => setAt(at + 1)}>Next step</button>
+            {foot}
           </div>
         </div>
       </div>

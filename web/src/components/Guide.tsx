@@ -132,6 +132,17 @@ function Lit({ tour }: { tour: Tour }) {
     if (t !== tour) setGuide({ show: "tour", tour: t });
   }, [tour, here, door, status, move]);
 
+  // An optional thing that goes away has done its job, like the free coins button once the coins are there.
+  useEffect(() => {
+    if (!stop?.maybe) return;
+    let met = false, gone = 0;
+    const t = setInterval(() => {
+      if (document.querySelector(".scrim, .splash")) return;
+      if (there(stop.at)) { met = true; gone = 0; } else if (met && ++gone > 3) move(next(tour, here, there));
+    }, 200);
+    return () => clearInterval(t);
+  }, [stop, tour, here, move]);
+
   // Follow the thing on screen, whatever scrolls, loads or changes size.
   useEffect(() => {
     const box = root.current!, sheet = card.current!, calm = getPrefs().calm || matchMedia("(prefers-reduced-motion: reduce)").matches, began = performance.now();
@@ -200,6 +211,8 @@ function Lit({ tour }: { tour: Tour }) {
   const many = tour.ids.length > 1, last = !way && !next(tour, here, there);
   const title = way ? (behindMore ? "Press More" : `Press ${lesson.name}`) : stop!.title;
   const text = way ? (behindMore ? `${lesson.name} is in there.` : SCREENS.find((s) => s.href === lesson.href)!.what) : stop!.text;
+  /** Only the ones this person will see. */
+  const steps = lesson.stops.filter((s) => !s.maybe || there(s.at)).length;
   return (
     <div className={`walk${way || door ? " press" : ""}`} ref={root}>
       {[0, 1, 2, 3].map((i) => <div key={i} className="walkpane" ref={(e) => { panes.current[i] = e; }} onClick={() => setNudge((n) => n + 1)} />)}
@@ -208,7 +221,7 @@ function Lit({ tour }: { tour: Tour }) {
       <div className="walkcard" ref={card} tabIndex={-1} role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text">
         {many && <i className="walkbar" aria-hidden="true"><i style={{ width: `${((tour.at + (Math.max(0, tour.stop) + (way ? 0 : 1)) / lesson.stops.length) / tour.ids.length) * 100}%` }} /></i>}
         <div key={nudge} className={nudge ? "walkin nudged" : "walkin"}>
-          <div className="walkhead"><Iso name={artOf(lesson)} size={40} /><span><b>{lesson.name}</b><small>{many ? `Guide ${tour.at + 1} of ${tour.ids.length}` : `${lesson.stops.length} step${lesson.stops.length === 1 ? "" : "s"}`}</small></span><button type="button" className="iconbtn" aria-label="Close the guide" onClick={leave}><Icon name="Close" /></button></div>
+          <div className="walkhead"><Iso name={artOf(lesson)} size={40} /><span><b>{lesson.name}</b><small>{many ? `Guide ${tour.at + 1} of ${tour.ids.length}` : `${steps} step${steps === 1 ? "" : "s"}`}</small></span><button type="button" className="iconbtn" aria-label="Close the guide" onClick={leave}><Icon name="Close" /></button></div>
           <div aria-live="polite"><h2 id="tour-title">{title}</h2><p id="tour-text">{text}</p></div>
           <div className="walkbtns">
             <button type="button" className="textbtn" onClick={() => openGuides()}>All guides</button>

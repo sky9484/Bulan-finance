@@ -70,6 +70,9 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 23. **Money never stops at an account of ours.** It goes from the person's wallet to the vault, fund, pool or lender, and straight back. The `FromTo` line says so on every form. With Google or an email, the wallet inside Bulan *is* the person's own wallet, and "Send money out" on Add money takes coins anywhere.
 24. **The guide** (`guide.ts`) points at real things through `data-guide="…"` markers. A test fails if a lesson points at a marker that isn't in the code. New screen, new lesson: another test checks that too. Each card is one short title and one or two short sentences.
 25. **Looking around** (`look.ts`): every screen opens without a wallet, reading an address nobody owns. Never show that address, and never sign for it. Anything that needs a wallet asks the person to sign in.
+26. **The window for everything you sign** (`Flow.tsx`, `Approve.tsx`, both with `FlowHead.tsx`): a green slab like the side menu, the logo in sand, and one moving picture per stage (`Art.sign` in `art.ts`). The amounts on it are read back from the request itself by `plainly.ts`, never typed in by a page.
+27. **Security** (`web/src/lib/security.ts`): a button beside Guides opens the live checks, and `/security` tells the whole story. Say only what the code or a check proves, and "No answer" when nothing answered. `TESTED` is the real number of tests: change it when you add some. After publishing contracts, run `npm run note-code` in `web/`, or the page says their code changed. A line leaves `NOT_YET` only when it's done.
+28. **The people behind it** are Sky and Sebastian. Their X accounts are in `web/src/lib/brand.ts`, and the footer links to them.
 
 ## Repo map
 

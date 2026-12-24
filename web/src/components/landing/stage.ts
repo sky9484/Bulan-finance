@@ -33,7 +33,7 @@ export function move(section: HTMLElement, jade: HTMLElement, from: Step, to: St
   /** Go away to `end`, and stay away until the old step is taken off the page. */
   const send = (what: string, end: Keyframe, duration = 220, gap = 0) => old.querySelectorAll(what).forEach((e, i) => all.push(e.animate([{}, { ...hush, ...end }], { duration, easing: "ease-in", delay: i * gap, fill: "forwards" })));
 
-  send(".head,.route,#wires,figcaption,.net h3", {}, 160);
+  send(".head,.route,.wires,.rider,figcaption,.net h3", {}, 160);
   if (from === 1) {
     send(".from .node", { transform: `translateX(${-far / 2}px)` }, 200, 18);
     send(".to .node", { transform: `translateX(${far / 2}px)` }, 200, 18);
@@ -58,14 +58,14 @@ export function move(section: HTMLElement, jade: HTMLElement, from: Step, to: St
     bring(".vault-art", { transform: "scale(.7)" }, late, 0, 560, POP);
     bring(".from .node", { transform: `translateX(${far}px) scale(.9)` }, late + 120, 40, 460);
     bring(".to .node", { transform: `translateX(${-far}px) scale(.9)` }, late + 120, 40, 460);
-    bring(".net h3,figcaption,#wires", {}, late + 380);
+    bring(".net h3,figcaption,.wires", {}, late + 380);
     bring(".route", { transform: "translateY(26px)" }, late + 260);
   } else if (to === 2) {
     bring(".head", { transform: "translateY(14px)" }, late);
     if (from === 3) bring(".board", {}, 560, 0, 80);
     else bring(".board", { transform: "translateY(34px) scale(.78)" }, 110, 0, 620, POP);
     const then = from === 3 ? 600 : 330;
-    bring(".hub svg", { transform: "translateY(-40px) scale(.78)" }, then - 60, 0, 560, POP);
+    bring(".hub .sealer", { transform: "translateY(-40px) scale(.78)" }, then - 60, 0, 560, POP);
     bring(".mine", { transform: `translateX(${far}px) scale(.84)` }, then, 0, 520, POP);
     bring(".theirs", { transform: `translateX(${-far}px) scale(.84)` }, then + 90, 0, 520, POP);
     bring(".flip,.hub p,.hub .btn", { transform: "translateY(12px)" }, then + 200, 60);

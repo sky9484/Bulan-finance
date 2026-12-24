@@ -10,6 +10,8 @@ import { fmtPct } from "@/lib/format";
 import { useFixed, useFloating } from "@/lib/live";
 import { SCREENS, statusNow } from "@/lib/nav";
 import { usePrivate } from "@/lib/private";
+import { SECURITY_WHAT } from "@/lib/security";
+import { openSecurity } from "@/lib/securityStore";
 import { COINS, statusOf } from "@/lib/halal";
 import { STOCKS } from "@/lib/stocks";
 import { Icon, type IconName } from "./icons";
@@ -39,6 +41,7 @@ export function Search() {
     const to = (href: string) => () => { close(false); router.push(href); };
     const all: Hit[] = [
       ...SCREENS.map((s): Hit => ({ key: s.href, group: "Screens", icon: s.icon, title: s.label, sub: s.what, end: statusNow(s, side) === "Coming next" ? "Next" : undefined, go: to(s.href) })),
+      { key: "security", group: "Screens", icon: "Shield", title: "Security", sub: SECURITY_WHAT, go: () => { close(); openSecurity(); } },
       ...deployment.funds.map((f): Hit => ({ key: f.key, group: "Funds", icon: "Certificate", title: f.name, sub: `${f.market}. Licensed fund manager`, go: to(`/app/funds/${f.key}`) })),
       ...(fixed.data?.markets ?? []).map((m): Hit => ({ key: m.id, group: "Fixed rates", icon: "Yield", title: m.name, sub: `${m.by} on ${m.chain}, until ${day(m.ends)}`, end: fmtPct(m.fixed), go: to(`/app/yield?m=${m.id}`) })),
       ...(floating.data?.pools ?? []).map((p): Hit => ({ key: p.id, group: "Floating rates", icon: "Yield", title: `${p.where} ${p.symbol}`, sub: `On ${p.chain}${p.note ? `, ${p.note}` : ""}`, end: fmtPct(p.rate), go: to("/app/yield?tab=floating") })),

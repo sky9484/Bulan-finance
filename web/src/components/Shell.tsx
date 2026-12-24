@@ -24,6 +24,7 @@ import { Mark, Wordmark } from "./Logo";
 import { Iso } from "./Marks";
 import { NetworkGuard } from "./NetworkGuard";
 import { Search } from "./Search";
+import { SecurityButton, SecurityWindow } from "./security/SecurityWindow";
 import { Msg, StatusTag, Tag } from "./ui";
 import { WalletButton } from "./WalletButton";
 import { WalletGate } from "./WalletGate";
@@ -34,6 +35,9 @@ function ThemeButton() {
   const dark = useDark();
   return <button type="button" className="topic" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"} onClick={() => setPrefs({ theme: dark ? "light" : "dark" })}><Icon name={dark ? "Sun" : "Moon"} /></button>;
 }
+
+/** These two show nothing of yours, so they don’t wait for a wallet. On a phone, More is the way to Security and the guides. */
+const OPEN = [SETTINGS.href, "/app/more"];
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -53,7 +57,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="app">
       <nav className="side" aria-label="App">
         <button type="button" className="brand" aria-expanded={!small} aria-label={`${BRAND} menu`} title={small ? "Open the menu" : "Shrink the menu"} onClick={() => setPrefs({ menu: small ? "open" : "small" })}><Wordmark /></button>
-        {NAV.map((g) => (
+        <div className="sidelist">{NAV.map((g) => (
           <div key={g.title} role="group" aria-label={g.title} data-side={g.side}>
             <h2 className="navhead" aria-hidden="true">{g.title}{g.note && <small>{g.note}</small>}</h2>
             {g.items.map((n) => (
@@ -62,9 +66,9 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </div>
-        ))}
+        ))}</div>
         <div className="sidefoot">
-          <Link href="/" className="homelink" title="Front page"><Icon name="Back" /><span className="itxt">Front page</span></Link>
+          <SecurityButton />
           <button type="button" className="homelink it" title="Guides" onClick={() => openGuides()}><Icon name="Cursor" /><span className="itxt">Guides</span></button>
         </div>
       </nav>
@@ -82,7 +86,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="intro"><p>{screen.what}{lesson && <> <button type="button" className="textbtn showme" onClick={() => startGuide([lesson.id], here, wallet !== "connected" && !looking && here !== SETTINGS.href)}>Show me how</button></>}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
           {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
           <NetworkGuard />
-          {here === SETTINGS.href ? children : <WalletGate screen={screen}>{children}</WalletGate>}
+          {OPEN.includes(path) ? children : <WalletGate screen={screen}>{children}</WalletGate>}
           <p className="note foot">BNB Smart Chain testnet. Test tokens have no value, and nothing here is an offer. {SHORT} never holds your money.</p>
         </main>
       </div>
@@ -94,6 +98,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Ask />
       <FlowWindow />
       <ApproveWindow />
+      <SecurityWindow />
       <Door />
       <Notes />
       <SplashScreen />

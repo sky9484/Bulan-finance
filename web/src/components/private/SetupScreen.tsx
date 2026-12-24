@@ -21,12 +21,14 @@ type Built = Record<"SealedUSDT" | "MemoryBook" | "SealedUnits" | "BuyDesk" | "E
 /** What we have so far, so a closed tab doesn't mean starting again. `linked` is the last step of each fund. */
 type Half = { chainId: number; by: Address; block: number; money?: Address; memory?: Address; funds: Record<string, Partial<PrivateFund> & { linked?: boolean }> };
 const SLOT = "bulan.setup.v1";
+/** One fund is enough to switch the private side on. The others can follow any time. */
+const START = deployment.funds.find((f) => f.key === "money-market")?.key ?? deployment.funds[0].key;
 const read = (by: Address): Half => { try { const h = JSON.parse(localStorage.getItem(SLOT) ?? "null") as Half | null; if (h && h.chainId === deployment.chainId && h.by === by) return h; } catch { /* start again */ } return { chainId: deployment.chainId, by, block: 0, funds: {} }; };
 
 /** For the owner, on their own computer: put the private contracts on testnet from their own wallet. We never see a key. */
 export function SetupScreen() {
   const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), mounted = useMounted(), tx = useTx();
-  const [half, setHalf] = useState<Half | null>(null), [pick, setPick] = useState(deployment.funds.map((f) => f.key));
+  const [half, setHalf] = useState<Half | null>(null), [pick, setPick] = useState([START]);
   useEffect(() => { if (address) setHalf(read(address)); }, [address]);
   if (!mounted) return null;
   if (!onThisComputer()) return <div className="panel gap s"><h2>This page works on your own computer only</h2><p>It’s for the person who publishes the contracts.</p><Link className="btn" href="/app">Back to your portfolio</Link></div>;
@@ -72,9 +74,9 @@ export function SetupScreen() {
       <div className="g2">
         <section className="panel gap s">
           <h2>Publish from your own wallet</h2>
-          <p>Each contract is one transaction. You sign them all yourself, and they cost only free test BNB.</p>
+          <p>{!half.money ? `${left.length === 1 ? "Start with one fund: " : ""}${count} confirmations in MetaMask, about ${Math.max(1, Math.ceil(count / 3))} minutes. Keep pressing Confirm until it says Done.` : "It carries on from where you stopped."} You sign everything yourself, and it only costs free test BNB.</p>
           <div className="field"><span id="sfunds">Funds</span><div className="chips" role="group" aria-labelledby="sfunds">{deployment.funds.map((f) => <button key={f.key} type="button" disabled={done(f.key) || tx.busy} aria-pressed={done(f.key) || pick.includes(f.key)} onClick={() => setPick((p) => (p.includes(f.key) ? p.filter((x) => x !== f.key) : [...p, f.key]))}>{f.name}</button>)}</div></div>
-          <Kv rows={[["Wallet", shortAddr(address)], ["Transactions left", String(count)], ["People needed per batch", String(RULES.minOrders)], ["A batch stays open", `${RULES.window / 60} minutes`], ["Smallest order", "1 USDT or 1 unit"], ["Keeps each fund’s register", "This wallet, for the demo"]]} />
+          <Kv rows={[["Wallet", shortAddr(address)], ["Confirmations left", String(count)], ["People needed per batch", String(RULES.minOrders)], ["A batch stays open", `${RULES.window / 60} minutes`], ["Smallest order", "1 USDT or 1 unit"], ["Keeps each fund’s register", "This wallet, for the demo"]]} />
           <Msg kind="warn">These rules can’t be changed after publishing. This wallet will be able to read every sealed balance of fund units, because a fund must know its holders. It can’t read sealed USDT, and it can’t move anything.</Msg>
           <button type="button" className="btn full" disabled={count === 0 || tx.busy} onClick={() => void go()}>{tx.busy ? "Working…" : count ? (half.money ? "Carry on" : "Publish") : "All published"}</button>
           <TxNote state={tx.state} />

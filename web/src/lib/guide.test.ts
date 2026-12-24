@@ -44,8 +44,8 @@ describe("walking through it", () => {
     expect(all.length).toBe(BASICS.reduce((n, id) => n + lessonBy(id)!.stops.length, 0));
     expect(few.length).toBe(BASICS.reduce((n, id) => n + lessonBy(id)!.stops.filter((s) => !s.maybe).length, 0));
     expect(all[0]).toBe("portfolio:0");
-    expect(all.at(-1)).toBe("pools:4");
-    expect(few.at(-1)).toBe("pools:3");
+    expect(all.at(-1)).toBe("pools:5");
+    expect(few.at(-1)).toBe("pools:4");
   });
   it("sends people to a screen first, unless they're on it", () => {
     expect(begin(["add"], "/app/add").stop).toBe(0);

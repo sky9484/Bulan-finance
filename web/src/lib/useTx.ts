@@ -3,9 +3,10 @@ import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, InsufficientFundsError, toEventSelector, type TransactionReceipt } from "viem";
 import { useAccount, useDeployContract, usePublicClient, useSendTransaction, useWriteContract } from "wagmi";
-import { closeFlow, moveFlow, startFlow } from "./flow";
+import { closeFlow, knowStep, moveFlow, PLAIN, startFlow } from "./flow";
 import { askSignIn } from "./look";
 import { useInside } from "./useDoor";
+import { doesWhat } from "./plainly";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { CHAIN } from "./wagmi";
@@ -38,7 +39,7 @@ export type Say = { title?: string; done?: string };
 /** One plain line per step for the window that opens before your wallet does. */
 export const stepNote = (s: Step) => {
   const does = typeof s.call === "function" ? "" : s.call.functionName;
-  return s.note ?? (does === "approve" ? "Permission for this exact amount. No money moves yet." : does === "enterMarkets" ? "Permission only. No money moves." : "This is the step that does it.");
+  return s.note ?? (does === "approve" ? "Permission for this exact amount. No money moves yet." : does === "enterMarkets" ? "Permission only. No money moves." : PLAIN);
 };
 
 const FRIENDLY: Record<string, string> = {
@@ -125,7 +126,7 @@ export function useTx() {
       if (!address) { askSignIn(); return null; }
       busy.current = true;
       const title = words.title ?? steps[steps.length - 1].label;
-      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s) })) }, getPrefs().review && !(inside && steps.length === 1));
+      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" ? undefined : doesWhat(address, s.call) })) }, getPrefs().review && !(inside && steps.length === 1));
       if (!yes) { busy.current = false; return null; }
       let last: TransactionReceipt | null = null;
       // MetaMask can hold a request after a reload, so we keep a note of it. The wallet inside Bulan can't, and always asks anyway.
@@ -147,6 +148,7 @@ export function useTx() {
           if (typeof s.call === "function") {
             if (s.wait !== "") moveFlow({ phase: "sealing", at: i, hash: undefined, message: s.wait });
             call = await s.call(last);
+            knowStep(i, doesWhat(address, call));
           } else call = s.call;
           moveFlow({ phase: "checking", at: i, hash: undefined });
           const dryRun = async () => {

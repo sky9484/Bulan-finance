@@ -7,6 +7,7 @@ import { shortAddr } from "@/lib/format";
 import { answerAsk, type Ask } from "@/lib/inapp";
 import { useAsk } from "@/lib/useDoor";
 import { useMounted } from "@/lib/useMounted";
+import { FlowHead } from "./FlowHead";
 import { Icon } from "./icons";
 import { Kv, Msg } from "./ui";
 
@@ -52,9 +53,8 @@ export function ApproveWindow() {
   return createPortal(
     <div className="scrim top2">
       <div className="dialog flowbox" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="ask-title">
-        <div className="flowtop"><span className="flowmark" aria-hidden="true"><Icon name="Key" /></span><button className="iconbtn" aria-label="Decline and close" onClick={() => answerAsk(false)}><Icon name="Close" /></button></div>
-        <h2 id="ask-title">Approve this?</h2>
-        <AskBody ask={ask} />
+        <FlowHead id="ask-title" scene="review" title="Approve this?" close="Decline and close" onClose={() => answerAsk(false)} />
+        <div className="flowbody"><AskBody ask={ask} /></div>
       </div>
     </div>,
     document.body,

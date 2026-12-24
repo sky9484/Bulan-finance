@@ -137,4 +137,4 @@ export function readEvents(buffer: string): { events: Record<string, unknown>[];
   return { events, rest };
 }
 /** Links in an answer may only lead to our own pages. */
-export const safeHref = (h: string) => (/^\/(app|questions|legal)(\/[a-z0-9-]+)*(\?(m=[a-z0-9-]+|s=[A-Z]{2,6}|tab=halal|do=borrow|side=shariah))?(#[a-z-]+)?$/.test(h) ? h : null);
+export const safeHref = (h: string) => (/^\/(app|questions|legal|security)(\/[a-z0-9-]+)*(\?(m=[a-z0-9-]+|s=[A-Z]{2,6}|tab=halal|do=borrow|side=shariah))?(#[a-z-]+)?$/.test(h) ? h : null);

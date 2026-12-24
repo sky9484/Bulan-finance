@@ -53,6 +53,12 @@ import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { NotebookIcon } from "@phosphor-icons/react/dist/ssr/Notebook";
 import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
+import { PauseIcon } from "@phosphor-icons/react/dist/ssr/Pause";
+import { PlayIcon } from "@phosphor-icons/react/dist/ssr/Play";
+import { ShieldCheckIcon } from "@phosphor-icons/react/dist/ssr/ShieldCheck";
+import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins";
+import { XLogoIcon } from "@phosphor-icons/react/dist/ssr/XLogo";
 
 /** Phosphor icons, imported one file each so the page never loads the whole set. */
 const ICONS = {
@@ -68,6 +74,7 @@ const ICONS = {
   Add: PlusCircleIcon,
   Save: PiggyBankIcon,
   Borrow: HandCoinsIcon,
+  Coins: CoinsIcon,
   Loop: ArrowsClockwiseIcon,
   Pools: DropHalfBottomIcon,
   Halal: MoonStarsIcon,
@@ -109,6 +116,11 @@ const ICONS = {
   Bracket: CrosshairIcon,
   Measure: RulerIcon,
   Back: ArrowLeftIcon,
+  Next: ArrowRightIcon,
+  Pause: PauseIcon,
+  Play: PlayIcon,
+  Shield: ShieldCheckIcon,
+  XLogo: XLogoIcon,
   New: NotePencilIcon,
   Memory: NotebookIcon,
 } as const;

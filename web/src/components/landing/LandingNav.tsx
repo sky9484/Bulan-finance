@@ -28,7 +28,7 @@ const PRODUCTS: { side: string; title: string; items: Entry[] }[] = [
   ] },
 ];
 /** A section of the front page, or a page of its own. */
-const LINKS = [["sides", "Two sides"], ["any-chain", "How it works"], ["why", "Why Bulan"], ["/questions", "Questions"], ["/questions#privacy", "Privacy"], ["/legal", "Legal"]] as const;
+const LINKS = [["sides", "Two sides"], ["any-chain", "How it works"], ["inside", "Inside the app"], ["why", "Why Bulan"], ["/security", "Security"], ["/questions", "Questions"]] as const;
 
 const To = ({ home, id, done, children }: { home: boolean; id: string; done?: () => void; children: ReactNode }) =>
   id.startsWith("/") || !home ? <Link href={id.startsWith("/") ? id : `/#${id}`} onClick={done}>{children}</Link> : <a href={`#${id}`} onClick={done}>{children}</a>;

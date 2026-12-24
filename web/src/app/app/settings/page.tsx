@@ -7,6 +7,7 @@ import { Iso } from "@/components/Marks";
 import { Choice, Kv } from "@/components/ui";
 import { WalletButton } from "@/components/WalletButton";
 import { say } from "@/lib/flow";
+import { openSecurity } from "@/lib/securityStore";
 import { openGuides, setGuideOff, useGuideOff } from "@/lib/guideStore";
 import { shortAddr } from "@/lib/format";
 import { DEFAULTS, setPrefs, usePrefs } from "@/lib/prefs";
@@ -48,6 +49,7 @@ export default function SettingsPage() {
         </section>
         <section className="panel" data-guide="safety">
           <div className="sethead"><Iso name="vault" size={48} /><h2>Safety</h2></div>
+          <Row title="How we protect you" text="Live checks, and what isn’t done yet."><button type="button" className="btn line sm" onClick={openSecurity}>Security</button></Row>
           <Switch title="Check before you sign" text={inside ? "See all the steps first. Your wallet asks before each one either way." : "See each step in plain words before MetaMask opens."} on={p.review} set={(review) => setPrefs({ review })} />
           <Row title="Swap price limit" text="If the price slips past this, the swap doesn’t happen."><Choice label="Swap price limit" value={String(p.slip) as "50" | "100" | "300"} onChange={(x) => setPrefs({ slip: Number(x) })} options={[["50", "0.5%"], ["100", "1%"], ["300", "3%"]] as const} /></Row>
           <div className="sethead"><Iso name="access" size={48} /><h2>Privacy and the assistant</h2></div>

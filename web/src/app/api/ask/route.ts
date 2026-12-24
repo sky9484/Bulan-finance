@@ -67,7 +67,7 @@ const NOTES = [
   `Screens:\n${SCREENS.map((s) => `- ${s.label} (${s.href}, ${statusNow(s, PUBLISHED)}): ${s.what}`).join("\n")}`,
   `Questions and approved answers:\n${FAQ.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n")}`,
   `How things work here:\n${HOW_IT_WORKS.map((x) => `- ${x.replace(/\n/g, " ")}`).join("\n")}`,
-  `${SHORT} beside other kinds of app, a general picture from ${WHY_CHECKED}:\n${WHY.rows.map(([k, ...v]) => `- ${k}: ${WHY.cols.map((c, i) => `${c}: ${v[i]}`).join(" | ")}`).join("\n")}`,
+  `${SHORT} beside other kinds of app, a general picture from ${WHY_CHECKED}:\n${WHY.rows.map((r) => `- ${r.what}: ${WHY.cols.map((c, i) => `${c}: ${r.cells[i][1]}`).join(" | ")}`).join("\n")}`,
 ].join("\n\n");
 
 const CHART_RULES = `The person has a stock chart open, and its numbers are below. For questions about it:

@@ -1,4 +1,4 @@
-import { type Abi, type Address, decodeFunctionData, formatUnits, getContractAddress, type Hex, maxUint256, parseAbi, zeroAddress } from "viem";
+import { type Abi, type Address, decodeFunctionData, encodeDeployData, encodeFunctionData, formatUnits, getContractAddress, type Hex, maxUint256, parseAbi, zeroAddress } from "viem";
 import { erc20Abi, mockUsdtAbi, registryAbi, routerAbi, SHARE_DECIMALS, vaultAbi } from "./abi";
 import { deployment } from "./deployment";
 import { shortAddr } from "./format";
@@ -198,6 +198,19 @@ export function plainCall(tx: { from: Address; to?: Address | null; data?: Hex; 
     lines: [...(known ? [] : [["Contract", tx.to] as [string, string]]), ...f.lines, ...(away ? [["Goes to", f.goes!] as [string, string]] : []), ...(inside ? [] : sends)],
     warn: stranger ?? (away ? "This goes to another wallet, not to yours." : undefined) ?? f.warn,
   };
+}
+
+/** What one step will do, for the window you check before any wallet opens. `known` means the contract is one Bulan ships with. */
+export type Does = Plain & { known: boolean };
+type Made = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint } | { abi: Abi; bytecode: Hex; args: readonly unknown[] } | { to: Address; value: bigint };
+/** Turns the call back into the raw request a wallet would get, then reads that. Undefined when it can't be read, so nothing is ever guessed. */
+export function doesWhat(from: Address, made: unknown): Does | undefined {
+  const call = made as Made;
+  try {
+    if ("bytecode" in call) return { ...plainCall({ from, data: encodeDeployData(call) }), known: false };
+    if (!("functionName" in call)) return { ...plainCall({ from, to: call.to, value: call.value }), known: false };
+    return { ...plainCall({ from, to: call.address, data: encodeFunctionData(call), value: call.value }), known: isKnown(call.address) };
+  } catch { return undefined; }
 }
 
 /** The only kind of message this wallet signs: Zama's permission to read your own sealed amounts. Null for anything else, which is refused. */

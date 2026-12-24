@@ -28,7 +28,7 @@ After changing a contract, run `npm run build`. It also refreshes `web/src/confi
 
 ## Publish on BNB testnet
 
-Both ways need a wallet with a little test BNB from https://www.bnbchain.org/en/testnet-faucet. All three funds take 14 transactions and about 34 million gas.
+Both ways need a wallet with a little test BNB from https://www.bnbchain.org/en/testnet-faucet. The first fund takes 6 transactions and about 14 million gas, and switches the private side on. Each fund after it takes 4 more, about 10 million gas.
 
 **From MetaMask, with no key in any file.** Run the web app on your own computer, open `http://localhost:3000/app/setup` and press **Publish**. If you stop halfway, press it again later and it carries on. The page then shows the addresses to put in `web/src/config/private.bscTestnet.json`. It only works on your own computer.
 

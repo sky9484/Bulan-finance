@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { answerFlow, closeFlow, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
+import { answerFlow, closeFlow, PLAIN, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
 import { explorer } from "@/lib/deployment";
 import { answerAsk, isAsking } from "@/lib/inapp";
 import { useAsk, useInside } from "@/lib/useDoor";
 import { useMounted } from "@/lib/useMounted";
 import { AskBody } from "./Approve";
+import { FlowHead, Knows, type Scene, Slip } from "./FlowHead";
 import { Icon } from "./icons";
 import { Mark } from "./Logo";
 import { Msg } from "./ui";
@@ -20,6 +21,7 @@ export const MoonLoader = ({ text }: { text: string }) => (
 );
 
 const HEAD = { review: "Check before you sign", sealing: "Getting it ready", checking: "Trying it first", signing: "Confirm in MetaMask", pending: "On its way", success: "Done", error: "That didn’t go through" } as const;
+const SCENE: Record<keyof typeof HEAD, Scene> = { review: "review", sealing: "sealing", checking: "review", signing: "signing", pending: "pending", success: "success", error: "error" };
 
 /** What you're about to sign, then what happened. With the wallet inside Bulan, the question itself is asked here too. */
 export function FlowWindow() {
@@ -51,23 +53,23 @@ export function FlowWindow() {
   if (!f || !mounted) return null;
   const many = f.steps.length > 1;
   const over = f.phase === "success" || f.phase === "error", broke = f.phase === "error" && /needs a little test BNB/.test(f.message ?? "");
+  // The step that matters: the last one before you start and once it's over, the one in hand while it runs.
+  const does = f.steps[f.phase === "review" || over ? f.steps.length - 1 : f.at]?.does;
+  const plain = f.steps[0].note === PLAIN && !!does;
   const link = f.hash ? <a href={`${explorer}/tx/${f.hash}`} target="_blank" rel="noreferrer">See it on BscScan</a> : null;
   return createPortal(
     <div className="scrim" onClick={() => { if (!ask && (f.phase === "review" || over)) closeFlow(); }}>
       <div className={`dialog flowbox ${f.phase}`} ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="flow-title" onClick={(e) => e.stopPropagation()}>
-        <div className="flowtop">
-          <span className={`flowmark ${ask ? "asking" : f.phase}`} aria-hidden="true">
-            {f.phase === "success" ? <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="M15 27l8 8 15-17" /></svg> : f.phase === "error" ? <Icon name="Warning" /> : f.phase === "review" ? <Icon name="Seal" /> : ask ? <Icon name="Key" /> : <Mark size={46} />}
-          </span>
-          <button className="iconbtn" aria-label={ask ? "Decline and close" : over || f.phase === "review" ? "Close" : "Hide this window"} onClick={() => (ask ? answerAsk(false) : closeFlow())}><Icon name="Close" /></button>
-        </div>
-        <div aria-live="polite">
-          <h2 id="flow-title">{ask ? "Approve this?" : inside && f.phase === "signing" ? "Sending it" : HEAD[f.phase]}</h2>
-          {!(ask && !many && ask.action === f.title) && <p className="flowtitle">{ask && many ? `Step ${f.at + 1} of ${f.steps.length}. ${f.steps[f.at].label}` : f.phase === "success" ? f.done ?? f.title : f.title}</p>}
-        </div>
+        <FlowHead
+          id="flow-title" scene={ask ? "review" : SCENE[f.phase]} title={ask ? "Approve this?" : inside && f.phase === "signing" ? "Sending it" : HEAD[f.phase]}
+          text={ask && !many && ask.action === f.title ? undefined : ask && many ? `Step ${f.at + 1} of ${f.steps.length}. ${f.steps[f.at].label}` : f.phase === "success" ? f.done?.replace(/^Done\. /, "") ?? f.title : f.title}
+          close={ask ? "Decline and close" : over || f.phase === "review" ? "Close" : "Hide this window"} onClose={() => (ask ? answerAsk(false) : closeFlow())}
+        />
+        <div className="flowbody">
         {ask && <AskBody ask={ask} />}
-        {!ask && f.phase !== "success" && (
-          <ol className="flowsteps">
+        {!ask && does && f.phase !== "error" && <Slip does={does} />}
+        {!ask && f.phase !== "success" && (many || !plain) && (
+          <ol className={many ? "flowsteps" : "flowsteps one"}>
             {f.steps.map((s, i) => {
               const state = f.phase === "review" ? "" : i < f.at ? "was" : i === f.at ? "now" : "";
               return <li key={i} className={state}><i>{state === "was" ? "✓" : i + 1}</i><span><b>{s.label}</b><small>{s.note}</small></span></li>;
@@ -76,8 +78,8 @@ export function FlowWindow() {
         )}
         {f.phase === "review" && (
           <>
-            <p className="note">{inside ? "You approve each step on its own, with its network fee shown. Nothing is signed before that." : `MetaMask opens ${many ? `${f.steps.length} times, once for each step` : "once"}. It also shows the network fee, paid in test BNB. Never type your secret phrase anywhere.`}</p>
-            <div className="twobtn"><button className="btn line" onClick={() => answerFlow(false)}>Cancel</button><button className="btn" onClick={() => answerFlow(true)}>Continue</button></div>
+            <Knows items={inside ? [["Cursor", "You approve each step"], ["Coins", "Its fee is shown first"], ["Lock", "Nothing is signed before that"]] : [["Wallet", many ? `MetaMask opens ${f.steps.length} times` : "MetaMask opens once"], ["Coins", "It shows the network fee, in test BNB"], ["Lock", "Never type your secret phrase"]]} />
+            <div className="twobtn"><button className="btn line" onClick={() => answerFlow(false)}>Cancel</button><button className="btn" onClick={() => answerFlow(true)}>Continue<Icon name="Next" /></button></div>
           </>
         )}
         {f.phase === "sealing" && <Msg icon={<Icon name="Lock" />}>{f.message ?? "Your browser is sealing the amount. It leaves this computer already encrypted. The first time can take a minute."}</Msg>}
@@ -93,6 +95,7 @@ export function FlowWindow() {
             <button className={broke ? "btn line full" : "btn full"} onClick={closeFlow}>{f.phase === "success" ? "Close" : "OK"}</button>
           </div>
         )}
+        </div>
       </div>
     </div>,
     document.body,

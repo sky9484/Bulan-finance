@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "../icons";
 import { Bar, Choice, StatusTag, Tag } from "../ui";
 import { Seal } from "./Pictures";
@@ -11,7 +11,7 @@ const ASKS = { landlord: ["Landlord", "Can you cover the rent?", 3_000], lender:
 type Who = keyof typeof ASKS;
 const num = (n: number) => n.toLocaleString("en-US");
 
-export function Prove() {
+export function Prove({ back }: { back?: ReactNode }) {
   const [who, setWho] = useState<Who>("lender");
   const [have, setHave] = useState(8_400);
   // A phone shows one paper at a time. A computer lays them side by side.
@@ -21,6 +21,7 @@ export function Prove() {
   return (
     <div className="proveboard">
       <div className="provetxt">
+        {back}
         <StatusTag s={LIVE ? "Testnet" : "Coming next"} />
         <h2>Prove you hold enough. Keep the number.</h2>
         <p>A bank statement shows everything. A certificate only says yes or no.</p>

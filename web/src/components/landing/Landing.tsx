@@ -2,23 +2,23 @@ import Link from "next/link";
 import { FirstCertificate } from "./FirstCertificate";
 import { Foot } from "./Foot";
 import { HeroArt } from "./HeroArt";
-import { InsideApp } from "./InsideApp";
+import { InsideApp, StartLine } from "./InsideApp";
 import { LandingNav } from "./LandingNav";
-import { Prove } from "./Prove";
 import { Settle } from "./Settle";
 import { ThreeSteps } from "./ThreeSteps";
 import { TwoSides } from "./TwoSides";
+import { VaultAndProof } from "./VaultAndProof";
 import { Why } from "./Why";
-import { Icon, type IconName } from "../icons";
-import { Tech } from "../Marks";
+import type { IsoName } from "@/lib/art";
+import { Icon } from "../icons";
+import { Iso, Tech } from "../Marks";
 import { Tag } from "../ui";
 import { LIVE } from "@/lib/sealed";
-import { VaultTour } from "../VaultTour";
 
-const THREE: [IconName, string, string, string][] = [
-  ["Wallet", "Your own wallet", "We never hold your money.", "/questions#jobs"],
-  ["Lock", "Sealed amounts", LIVE ? "Encrypted with Zama." : "Coming next, with Zama.", "#try"],
-  ["Bank", "Licensed managers", "Every real fund needs one.", "/questions#jobs"],
+const THREE: [IsoName, string, string, string][] = [
+  ["wallet", "Your own wallet", "We never hold your money.", "/security"],
+  ["cover", "Sealed amounts", LIVE ? "Encrypted with Zama." : "Coming next, with Zama.", "#try"],
+  ["bank", "Licensed managers", "No real fund without one.", "/questions#jobs"],
 ];
 
 export function Landing() {
@@ -30,12 +30,12 @@ export function Landing() {
         <div className="wrap">
           <div className="say">
             <Tag>BNB testnet</Tag>
-            <h1>Earn in private.</h1>
-            <p className="lead">DeFi on one side. Funds and bonds on the other. One wallet for both, and Shariah if you want it.</p>
+            <h1>Earn on both sides.</h1>
+            <p className="lead">DeFi on one side, funds and bonds on the other, Shariah if you want it. {LIVE ? "One wallet for both, and your amounts can stay private." : "One wallet for both, with private amounts next."}</p>
             <div className="cta"><Link className="btn" href="/app">Open the app</Link><a className="btn line" href="#try">Try a private order</a></div>
           </div>
           <HeroArt />
-          <ul className="three swipe">{THREE.map(([i, a, b, to]) => { const In = to.startsWith("#") ? "a" : Link; return <li key={a}><In href={to}><span className="ic"><Icon name={i} /></span><span><b>{a}</b><small>{b}</small></span></In></li>; })}</ul>
+          <ul className="three swipe">{THREE.map(([i, a, b, to]) => { const In = to.startsWith("#") ? "a" : Link; return <li key={a}><In href={to}><Iso name={i} size={84} /><span><b>{a}</b><small>{b}</small></span><Icon name="Next" /></In></li>; })}</ul>
           <div className="built">
             <p><span>Built with</span>{LIVE && <Tech name="zama" />}<Tech name="bnb" /><Tech name="venus" /><Tech name="pancake" /><Tech name="near" /></p>
             {!LIVE && <p><span>Coming next</span><Tech name="zama" /></p>}
@@ -50,15 +50,11 @@ export function Landing() {
 
         <section className="band leaf" id="inside"><div className="wrap">
           <div className="head"><h2>Inside the app</h2><p>Sample balances. Each screen says if it works today.</p></div>
+          <StartLine />
           <InsideApp />
         </div></section>
 
-        <section className="band white" id="vault"><div className="wrap">
-          <div className="head"><h2>Inside the Stablecoin Vault</h2><p>Follow your money in and out.</p></div>
-          <div className="slab"><VaultTour /></div>
-        </div></section>
-
-        <section className="band white" id="prove"><div className="wrap"><Prove /></div></section>
+        <VaultAndProof />
 
         <section className="band leaf" id="why"><div className="wrap"><Why /></div></section>
       </main>

@@ -11,6 +11,9 @@ const on = (href: string, basic: boolean, ...stops: [at: string, title: string, 
   stops: stops.map(([at, title, text, maybe]) => ({ at, title, text, ...(maybe && { maybe }) })),
 });
 
+/** Only for a wallet with no test USDT in it. */
+const FREE = [G("free-usdt"), "First, some test USDT", "It’s free. Press this and approve, and we carry on from there.", true] as [string, string, string, true];
+
 export const DOOR: Lesson = { id: "door", name: "Your account", stops: [{ at: `${G("door")}|${G("door-top")}`, title: "First, open your account", text: "Use Google, an email or MetaMask. The wallet is yours either way. You can also look around first." }] };
 
 /** The first six are the tour. The rest wait until someone asks. */
@@ -30,12 +33,14 @@ export const LESSONS: Lesson[] = [
     [G("calc"), "Try an amount", "Type one and see what a year of saving could earn at today’s rate."]),
   on("/app/vault", true,
     [G("vault-way"), "Put in, or take out", "Choose one here. It starts on Put in."],
+    FREE,
     [`.field:has(#vault-amt)`, "Type how much", "Max fills in all you have."],
     [G("vault-go"), "Then press this", "First you see each step in plain words. Nothing moves until you approve."],
     [G("vault-mine"), "Then watch it here", "This is your money in the vault. To get it back, choose Take out. It goes straight to your wallet."]),
   on("/app/pools", true,
     [G("pool-try"), "Start with this one", "BNB and USDT, with free test coins. The list below it shows real pools on mainnet."],
     [`.rng`, "Choose your prices", "Drag either handle. You earn a fee on trades while the price is between them."],
+    FREE,
     [`.field:has(#lp-bnb), .field:has(#lp-usdt)`, "Type one amount", "We work out the other, so both coins go in together."],
     [G("pool-go"), "Then press this", "Your place in the pool goes to your own wallet. Collect fees or take it all out from this page."],
     [G("pool-mine"), "Your positions", "Each one says if it’s earning. Take it all out whenever you like.", true]),

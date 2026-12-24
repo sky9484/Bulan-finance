@@ -12,7 +12,7 @@ import { Providers } from "./providers";
 const serif = Bodoni_Moda({ subsets: ["latin"], axes: ["opsz"], variable: "--font-serif", display: "swap" });
 const sans = Albert_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
-export const metadata: Metadata = { title: `${BRAND}: earn in private`, description: OVERVIEW };
+export const metadata: Metadata = { title: `${BRAND}: earn on both sides`, description: OVERVIEW };
 export const viewport: Viewport = { themeColor: "#0c3229" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
