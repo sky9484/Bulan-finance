@@ -8,7 +8,8 @@ import { deployment } from "@/lib/deployment";
 import { FAQ } from "@/lib/faq";
 import { fmtPct } from "@/lib/format";
 import { useFixed, useFloating } from "@/lib/live";
-import { SCREENS } from "@/lib/nav";
+import { SCREENS, statusNow } from "@/lib/nav";
+import { usePrivate } from "@/lib/private";
 import { COINS, statusOf } from "@/lib/halal";
 import { STOCKS } from "@/lib/stocks";
 import { Icon, type IconName } from "./icons";
@@ -20,7 +21,7 @@ export function Search() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
-  const router = useRouter();
+  const router = useRouter(), side = usePrivate();
   const opener = useRef<HTMLButtonElement>(null), list = useRef<HTMLUListElement>(null);
   const fixed = useFixed(open), floating = useFloating(open);
 
@@ -37,7 +38,7 @@ export function Search() {
   const hits = useMemo(() => {
     const to = (href: string) => () => { close(false); router.push(href); };
     const all: Hit[] = [
-      ...SCREENS.map((s): Hit => ({ key: s.href, group: "Screens", icon: s.icon, title: s.label, sub: s.what, end: s.status === "Coming next" ? "Next" : undefined, go: to(s.href) })),
+      ...SCREENS.map((s): Hit => ({ key: s.href, group: "Screens", icon: s.icon, title: s.label, sub: s.what, end: statusNow(s, side) === "Coming next" ? "Next" : undefined, go: to(s.href) })),
       ...deployment.funds.map((f): Hit => ({ key: f.key, group: "Funds", icon: "Certificate", title: f.name, sub: `${f.market}. Licensed fund manager`, go: to(`/app/funds/${f.key}`) })),
       ...(fixed.data?.markets ?? []).map((m): Hit => ({ key: m.id, group: "Fixed rates", icon: "Yield", title: m.name, sub: `${m.by} on ${m.chain}, until ${day(m.ends)}`, end: fmtPct(m.fixed), go: to(`/app/yield?m=${m.id}`) })),
       ...(floating.data?.pools ?? []).map((p): Hit => ({ key: p.id, group: "Floating rates", icon: "Yield", title: `${p.where} ${p.symbol}`, sub: `On ${p.chain}${p.note ? `, ${p.note}` : ""}`, end: fmtPct(p.rate), go: to("/app/yield?tab=floating") })),

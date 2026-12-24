@@ -33,7 +33,7 @@ export const Skel = ({ w = 72 }: { w?: number }) => <span className="skeleton" s
 export const Value = ({ v, loading, children }: { v: unknown; loading?: boolean; children?: ReactNode }) =>
   v === undefined || v === null ? (loading ? <Skel /> : <>unavailable</>) : <>{children ?? String(v)}</>;
 
-export const Msg = ({ kind = "", icon, children }: { kind?: "" | "warn" | "err"; icon?: ReactNode; children: ReactNode }) => (
+export const Msg = ({ kind = "", icon, children }: { kind?: "" | "ok" | "warn" | "err"; icon?: ReactNode; children: ReactNode }) => (
   <div className={`msg ${kind}`} role={kind === "err" ? "alert" : undefined}>{icon}<div>{children}</div></div>
 );
 

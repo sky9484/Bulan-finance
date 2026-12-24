@@ -4,13 +4,13 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { SHORT } from "@/lib/brand";
 import { explorer } from "@/lib/deployment";
-import { say } from "@/lib/flow";
 import { ago, fmtAmount } from "@/lib/format";
 import { useQuote } from "@/lib/live";
 import { MAX_QUOTE, MIN_QUOTE, parseQuoteAmount, routeById, ROUTES, type RouteId } from "@/lib/quotes";
 import { useDebounced } from "@/lib/useDebounced";
 import { useSwap } from "@/lib/useSwap";
 import { useVenus } from "@/lib/useVenus";
+import { CopyButton } from "./CopyButton";
 import { FaucetButton } from "./FaucetButton";
 import { Icon } from "./icons";
 import type { IsoName } from "@/lib/art";
@@ -21,7 +21,6 @@ import { TestTokenButton, units } from "./venusParts";
 /** Your MetaMask wallet is the account. This page shows its address, what's in it, and every way to fill it. */
 export function AddScreen() {
   const { address } = useAccount(), s = useSwap(), v = useVenus();
-  const copy = () => address && navigator.clipboard.writeText(address).then(() => say("Address copied"), () => say("Couldn’t copy. Select the address instead", "warn"));
   const held = s.data?.held;
   const fresh = () => { void s.refetch(); void v.refetch(); };
   const rows: [IsoName, string, string, string | null, React.ReactNode][] = [
@@ -36,7 +35,7 @@ export function AddScreen() {
         <section className="panel gap s">
           <div className="sh"><h2>Your wallet</h2><StatusTag s="Testnet" /></div>
           <p>This is your account here. Send BNB testnet coins to it from anywhere.</p>
-          <div className="addr"><code>{address}</code><button type="button" className="btn sm" onClick={copy}><Icon name="Copy" />Copy</button><a className="btn line sm" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">BscScan</a></div>
+          <div className="addr"><code>{address}</code><CopyButton text={address ?? ""} said="Address copied" /><a className="btn line sm" href={`${explorer}/address/${address}`} target="_blank" rel="noreferrer">BscScan</a></div>
           <Msg icon={<Icon name="Wallet" />}>There’s no second wallet to fill inside {SHORT}. What’s in MetaMask is what you can use, so there’s nothing to move in or out.</Msg>
           <ul className="held">
             {rows.map(([art, name, what, amount, get]) => (

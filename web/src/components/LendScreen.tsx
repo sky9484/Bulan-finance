@@ -7,6 +7,7 @@ import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
 import { AmountField, Choice, Kv, Mine, Moonlight, Msg, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { approveStep, ASSET_OPTIONS, InterestNote, plain, PriceNote, TestTokenButton, units, usd, venusStep } from "@/components/venusParts";
+import { useFill } from "@/lib/fill";
 import { fmtPct, parseAmount } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
 import { useTx, type Step } from "@/lib/useTx";
@@ -55,6 +56,7 @@ export function LendScreen() {
   const year = amount && rate !== undefined ? `${((Number(amount) / 1e6) * (rate / 100)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${asset}` : "—";
 
   const change = (f: () => void) => { f(); setInput(""); tx.reset(); };
+  useFill("/app/lend", (f) => { const a = ACTS.find(([x]) => x === f.act)?.[0]; if (a) setAct(a); if (f.coin === "USDC" || f.coin === "USDT") setAsset(f.coin); setInput(f.amount ?? ""); tx.reset(); });
   const go = async () => {
     if (!amount) return;
     let steps: Step[];
@@ -85,7 +87,7 @@ export function LendScreen() {
         <div className="gap">
           <div className="cert pcert"><div className="in">
             <Moonlight />
-            <div className="sethead"><Iso name="lend" size={76} /><div><p>Saved, less what you owe</p><p className="big d num">{v.ready ? <Mine>{usd(v.savedUsd - v.debtUsd < 0n ? v.debtUsd - v.savedUsd : v.savedUsd - v.debtUsd)}</Mine> : v.isError ? "unavailable" : <Skel w={200} />}</p></div></div>
+            <div className="sethead"><Iso name="lend" size={76} /><div><p>Saved, less owed</p><p className="big d num">{v.ready ? <Mine>{usd(v.savedUsd - v.debtUsd < 0n ? v.debtUsd - v.savedUsd : v.savedUsd - v.debtUsd)}</Mine> : v.isError ? "unavailable" : <Skel w={200} />}</p></div></div>
             <dl className="rowx">
               <div><dt>Saved</dt><dd className="num">{v.ready ? <Mine>{usd(v.savedUsd)}</Mine> : "—"}</dd></div>
               <div><dt>You owe</dt><dd className="num">{v.ready ? <Mine>{usd(v.debtUsd)}</Mine> : "—"}</dd></div>
@@ -116,7 +118,7 @@ export function LendScreen() {
           </section>
           <InterestNote />
         </div>
-        <section className="panel gap s stay">
+        <section className="panel gap s stay" data-form>
           <h2>{WORDS[act].title}</h2>
           <Choice label="What to do" value={act} onChange={(x) => change(() => { setAct(x); if (x === "repay" && v.markets[asset].debt === 0n) setAsset(VENUS_ASSETS.find((a) => v.markets[a].debt > 0n) ?? asset); })} options={ACTS} />
           <Choice label="Coin" value={asset} onChange={(x) => change(() => setAsset(x))} options={ASSET_OPTIONS} />
@@ -129,7 +131,7 @@ export function LendScreen() {
               <Kv rows={[
                 act === "save" && ["Interest in a year, at today’s rate", year],
                 act === "borrow" && ["Cost in a year, at today’s rate", year],
-                loan && ["Limit used after", after === null ? "—" : `${Math.max(0, after).toFixed(1)}%`],
+                loan && ["Limit used after", after === null ? "—" : after > 100 ? "More than all of it" : `${Math.max(0, after).toFixed(1)}%`],
                 !loan && ["Take it out", "Any time, while Venus has cash"],
               ]} />
               {problem && <Msg kind="err">{problem}</Msg>}

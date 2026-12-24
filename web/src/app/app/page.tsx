@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, useReadContract } from "wagmi";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
+import { SealedRows } from "@/components/private/SealedRows";
 import { RatePeek } from "@/components/RatePeek";
 import { Iso } from "@/components/Marks";
 import { Kv, Mine, Msg, Moonlight, Skel } from "@/components/ui";
@@ -12,6 +13,7 @@ import { erc20Abi } from "@/lib/abi";
 import type { IsoName } from "@/lib/art";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { fmtAmount } from "@/lib/format";
+import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF } from "@/lib/products";
 import { useFunds } from "@/lib/useFunds";
 import { useVault } from "@/lib/useVault";
@@ -26,6 +28,7 @@ export default function PortfolioPage() {
   const f = useFunds();
   const v = useVenus();
   const vault = useVault();
+  const sealedSide = usePrivate();
   const wallet = useReadContract({ address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [address ?? "0x0000000000000000000000000000000000000000"], query: { enabled: isDeployed && !!address, refetchInterval: 20_000 } });
 
   const held = deployment.funds.map((d) => {
@@ -59,13 +62,14 @@ export default function PortfolioPage() {
         </div></div>
         <section className="panel">
           <h2>What the public sees</h2>
-          <p>Today, everything. Anyone with your wallet address can look up each amount on this page.</p>
-          <Kv rows={[["Fund units", "Your wallet and the amount"], ["Vault, savings and loans", "Your wallet and the amount"], ["Your name", "Never on chain"]]} />
-          <p className="note">Private orders come next. They cover the amounts for funds. Venus stays public.</p>
+          <p>{sealedSide ? "Only what you haven’t sealed. Plain amounts can be looked up by anyone with your wallet address." : "Today, everything. Anyone with your wallet address can look up each amount on this page."}</p>
+          <Kv rows={[sealedSide ? ["Sealed USDT and units", "That you have some, never how much"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Your wallet and the amount"], ["Vault, savings and loans", "Your wallet and the amount"], ["Your name", "Never on chain"]]} />
+          <p className="note">{sealedSide ? <><Link href="/app/sealed">Seal some money</Link> to hide the amount. Venus stays public.</> : "Private orders come next. They cover the amounts for funds. Venus stays public."}</p>
         </section>
       </div>
       <nav className="act" aria-label="Quick actions">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Iso name={i} size={58} />{t}</Link>)}</nav>
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
+      <SealedRows />
       <RatePeek />
       <section className="panel">
         <h2>What you hold</h2>

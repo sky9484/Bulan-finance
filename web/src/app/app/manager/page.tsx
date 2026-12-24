@@ -1,6 +1,7 @@
 "use client";
 import { useReadContracts } from "wagmi";
 import { ComingNext } from "@/components/ComingNext";
+import { BatchTable } from "@/components/private/BatchTable";
 import { erc20Abi } from "@/lib/abi";
 import { Art } from "@/lib/art";
 import { deployment, isDeployed } from "@/lib/deployment";
@@ -22,6 +23,7 @@ export default function ManagerPage() {
           })}</tbody></table>
         <p className="note">Demo prices posted by our team.</p>
       </section>
+      <BatchTable />
     </ComingNext>
   );
 }

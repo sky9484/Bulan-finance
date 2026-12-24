@@ -1,5 +1,5 @@
 import { http, fallback, createConfig, cookieStorage, createStorage } from "wagmi";
-import { bscTestnet } from "wagmi/chains";
+import { bscTestnet, hardhat } from "wagmi/chains";
 
 /**
  * MetaMask-only by design. EIP-6963 discovery finds every injected wallet; the UI offers only
@@ -17,13 +17,16 @@ export const BSC_TESTNET_RPCS = [
   "https://bsc-testnet.drpc.org",
 ].filter((u): u is string => !!u);
 
+/** Our own tests can point the whole app at a throwaway chain on this computer, where encryption is simulated. */
+const LOCAL = !!process.env.NEXT_PUBLIC_LOCAL_STACK;
+export const CHAIN = LOCAL ? hardhat : bscTestnet;
+
 export const wagmiConfig = createConfig({
-  chains: [bscTestnet],
+  chains: [CHAIN],
   multiInjectedProviderDiscovery: true,
   connectors: [],
   ssr: true,
   storage: createStorage({ storage: cookieStorage }),
-  transports: { [bscTestnet.id]: fallback(BSC_TESTNET_RPCS.map((u) => http(u))) },
+  transports: { [bscTestnet.id]: fallback(BSC_TESTNET_RPCS.map((u) => http(u))), [hardhat.id]: http("http://127.0.0.1:8545") },
 });
 
-export const CHAIN = bscTestnet;

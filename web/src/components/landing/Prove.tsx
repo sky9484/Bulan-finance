@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "../icons";
 import { Bar, Choice, StatusTag, Tag } from "../ui";
 import { Seal } from "./Pictures";
+import { LIVE } from "@/lib/sealed";
 
 /** A demonstration with sample figures: what a statement gives away, beside what a certificate says. */
 const ASKS = { landlord: ["Landlord", "Can you cover the rent?", 3_000], lender: ["Lender", "Do you have savings?", 5_000], partner: ["Business partner", "Can you pay for the goods?", 10_000] } as const;
@@ -20,7 +21,7 @@ export function Prove() {
   return (
     <div className="proveboard">
       <div className="provetxt">
-        <StatusTag s="Coming next" />
+        <StatusTag s={LIVE ? "Testnet" : "Coming next"} />
         <h2>Prove you hold enough. Keep the number.</h2>
         <p>A bank statement shows everything. A certificate only says yes or no.</p>
         <div className="field"><span>Who’s asking?</span><Choice label="Who’s asking?" value={who} onChange={setWho} options={(Object.keys(ASKS) as Who[]).map((k) => [k, ASKS[k][0]] as const)} /></div>

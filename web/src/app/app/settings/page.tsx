@@ -8,7 +8,10 @@ import { WalletButton } from "@/components/WalletButton";
 import { say } from "@/lib/flow";
 import { shortAddr } from "@/lib/format";
 import { DEFAULTS, setPrefs, usePrefs } from "@/lib/prefs";
+import { dropSaved } from "@/lib/memory";
+import { usePrivate } from "@/lib/private";
 import { useMounted } from "@/lib/useMounted";
+import { useZama } from "@/lib/useSealed";
 
 const Row = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => <div className="setrow"><div><b>{title}</b><p>{text}</p></div>{children}</div>;
 const Switch = ({ title, text, on, set }: { title: string; text: string; on: boolean; set: (v: boolean) => void }) => (
@@ -20,8 +23,9 @@ export default function SettingsPage() {
   const p = usePrefs();
   const { address, isConnected } = useAccount();
   const { disconnect } = useDisconnect();
-  const mounted = useMounted();
+  const mounted = useMounted(), sealed = usePrivate(), zama = useZama();
   const [sure, setSure] = useState(false);
+  const shut = () => zama.shut().then(() => say("Closed. You’ll sign in MetaMask to open them again"), () => say("Couldn’t clear it. Try again in a moment", "warn"));
   const clearDrawings = () => {
     Object.keys(localStorage).filter((k) => k.startsWith(DRAWINGS)).forEach((k) => localStorage.removeItem(k));
     say("Chart drawings cleared");
@@ -40,9 +44,11 @@ export default function SettingsPage() {
           <div className="sethead"><Iso name="vault" size={48} /><h2>Safety</h2></div>
           <Switch title="Check before MetaMask opens" text="See each step in plain words before you sign." on={p.review} set={(review) => setPrefs({ review })} />
           <Row title="Swap price limit" text="If the price slips past this, the swap doesn’t happen."><Choice label="Swap price limit" value={String(p.slip) as "50" | "100" | "300"} onChange={(x) => setPrefs({ slip: Number(x) })} options={[["50", "0.5%"], ["100", "1%"], ["300", "3%"]] as const} /></Row>
-          <div className="sethead"><Iso name="access" size={48} /><h2>Privacy</h2></div>
+          <div className="sethead"><Iso name="access" size={48} /><h2>Privacy and the assistant</h2></div>
           <Switch title="Cover my balances" text="Hides your amounts on screen. It doesn’t hide them on BNB Chain." on={p.hide} set={(hide) => setPrefs({ hide })} />
-          <Switch title="Let Ask Bulan read my chart" text="It sees the stock, its prices and where your lines are. Never your wallet or your notes." on={p.readChart} set={(readChart) => setPrefs({ readChart })} />
+          <Switch title="Let it read my chart" text="It sees the stock, its prices and where your lines are. Never what you wrote on it." on={p.readChart} set={(readChart) => setPrefs({ readChart })} />
+          <Switch title="Let it see my public balances" text="Off, it says it can’t see them. It never sees your address or anything you seal." on={p.seeWallet} set={(seeWallet) => setPrefs({ seeWallet })} />
+          <Switch title="Keep our chat on this device" text="Each wallet has its own chat. Turning this off deletes what’s saved." on={p.keepChat} set={(keepChat) => { setPrefs({ keepChat }); if (!keepChat) dropSaved(); }} />
         </section>
       </div>
       <div className="g2 even">
@@ -57,7 +63,8 @@ export default function SettingsPage() {
         </section>
         <section className="panel gap s">
           <div className="sethead"><Iso name="tools" size={48} /><h2>On this device</h2></div>
-          <p>Settings and chart drawings are saved in this browser only. We never receive them.</p>
+          <p>Settings, chart drawings and your chat with the assistant are saved in this browser only. We don’t keep a copy.</p>
+          {mounted && isConnected && sealed && <button type="button" className="btn line full" disabled={!zama.ready} onClick={() => void shut()}><Icon name="Lock" />Close my sealed amounts</button>}
           <button type="button" className="btn line full" onClick={clearDrawings}><Icon name="Trash" />Clear my chart drawings</button>
           {sure
             ? <div className="twobtn"><button type="button" className="btn line" onClick={() => setSure(false)}>Keep them</button><button type="button" className="btn" onClick={() => { setPrefs(DEFAULTS); setSure(false); say("Settings are back to the start"); }}>Yes, reset</button></div>

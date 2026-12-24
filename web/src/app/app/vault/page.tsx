@@ -14,6 +14,7 @@ import { Iso } from "@/components/Marks";
 import { AmountField, Choice, Kv, Mine, Msg, Moonlight, Skel, StatusTag, Tag, Value } from "@/components/ui";
 import { erc20Abi, vaultAbi } from "@/lib/abi";
 import { deployment, explorer } from "@/lib/deployment";
+import { useFill } from "@/lib/fill";
 import { fmtAmount, fmtPct, parseAmount, shortAddr } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
 import { useTx, type Step } from "@/lib/useTx";
@@ -43,6 +44,7 @@ export default function VaultPage() {
   const ran = v.rateAt ? new Date(v.rateAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
 
   const change = (f: () => void) => { f(); setInput(""); tx.reset(); };
+  useFill("/app/vault", (f) => { setMode(f.act === "out" ? "out" : "in"); setInput(f.amount ?? ""); tx.reset(); });
   const go = async () => {
     if (!amount || !address || v.shares === undefined) return;
     const steps: Step[] = mode === "in"
@@ -80,7 +82,7 @@ export default function VaultPage() {
             <Msg kind="warn" icon={<Icon name="Clock" />}><b>No interest is being added right now.</b> {ran ? `Our script last ran on ${ran}, at ${fmtPct(v.rate)} a year.` : "Our script hasn’t run yet."} You can still put test USDT in and take it out.</Msg>
           )}
         </div>
-        <section className="panel gap s">
+        <section className="panel gap s" data-form>
           <h2>{mode === "in" ? "Put USDT in" : "Take USDT out"}</h2>
           <Choice label="Direction" value={mode} onChange={(x) => change(() => setMode(x))} options={[["in", "Put in"], ["out", "Take out"]] as const} />
           <AmountField id="vault-amt" label="Amount" unit="USDT" value={input} onChange={(x) => { setInput(x); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={!v.ready || tx.busy}

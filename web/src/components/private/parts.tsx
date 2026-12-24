@@ -1,0 +1,57 @@
+"use client";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { Hex } from "viem";
+import { fmtAmount } from "@/lib/format";
+import { onThisComputer, usePrivate } from "@/lib/private";
+import { SEALED_DECIMALS } from "@/lib/sealed";
+import type { useSealed } from "@/lib/useSealed";
+import { useMounted } from "@/lib/useMounted";
+import { Icon } from "../icons";
+import { Bar, Mine, Msg } from "../ui";
+
+export const money = (v: bigint, d = 2) => fmtAmount(v, SEALED_DECIMALS, d);
+export const plainMoney = (v: bigint) => fmtAmount(v, SEALED_DECIMALS, SEALED_DECIMALS).replace(/,/g, "").replace(/\.?0+$/, "");
+
+/** Shows the real screen once the private contracts are on this network, and says so plainly when they aren't. */
+export function PrivateGate({ soon, children }: { soon: ReactNode; children: ReactNode }) {
+  const side = usePrivate(), mounted = useMounted();
+  if (side) return <>{children}</>;
+  return (
+    <div className="gap">
+      {mounted && onThisComputer() && <Msg icon={<Icon name="Key" />}><b>This is built and tested.</b> It needs its contracts published on BNB testnet, from your own MetaMask. <Link href="/app/setup">Publish them</Link></Msg>}
+      {soon}
+    </div>
+  );
+}
+
+/** A sealed figure: a solid bar until you open it. */
+export const Figure = ({ value, unit, digits = 2, w = 110 }: { value?: bigint; unit: string; digits?: number; w?: number }) =>
+  value === undefined ? <Bar w={w} label="Sealed" /> : <Mine>{money(value, digits)} {unit}</Mine>;
+
+/** One signature opens every amount you may read. It costs nothing and moves nothing. */
+export function OpenBar({ s, what = "your amounts" }: { s: ReturnType<typeof useSealed>; what?: string }) {
+  if (!s.locked) return s.zama.error ? <Msg kind="err">{s.zama.error}</Msg> : null;
+  return (
+    <div className="gap s">
+      <button type="button" className="btn line full" disabled={s.zama.busy || !s.zama.ready} onClick={() => void s.openAll()}><Icon name="Eye" />{s.zama.busy ? "Opening…" : `Open ${what}`}</button>
+      <p className="note">You sign once in MetaMask. It’s free, moves nothing, and lasts 30 days in this browser.</p>
+      {s.zama.error && <Msg kind="err">{s.zama.error}</Msg>}
+    </div>
+  );
+}
+
+export function PersonField({ id, label, value, onChange, hint, me }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: ReactNode; me?: string }) {
+  const bad = value.trim() && !/^0x[0-9a-fA-F]{40}$/.test(value.trim()) ? "That isn’t a full wallet address. It starts with 0x and has 42 characters." : me && value.trim().toLowerCase() === me.toLowerCase() ? "That’s your own wallet. Pick someone else." : null;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="inp t"><input id={id} autoComplete="off" spellCheck={false} placeholder="0x…" value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={!!bad} aria-describedby={`${id}-hint`} /></div>
+      <p className={`note${bad ? " bad" : ""}`} id={`${id}-hint`}>{bad ?? hint}</p>
+    </div>
+  );
+}
+export const isPerson = (v: string, me?: string): v is `0x${string}` => /^0x[0-9a-fA-F]{40}$/.test(v.trim()) && !/^0x0{40}$/.test(v.trim()) && v.trim().toLowerCase() !== me?.toLowerCase();
+
+/** What the public sees in place of a number. */
+export const Cipher = ({ handle }: { handle?: Hex }) => <code className="cipher">{handle ? `${handle.slice(0, 22)}…${handle.slice(-8)}` : "0x…"}</code>;

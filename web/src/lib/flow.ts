@@ -8,7 +8,7 @@ import type { Hash } from "viem";
  */
 export type FlowStep = { label: string; note: string };
 export type Flow = {
-  phase: "review" | "checking" | "signing" | "pending" | "success" | "error";
+  phase: "review" | "sealing" | "checking" | "signing" | "pending" | "success" | "error";
   title: string;
   steps: FlowStep[];
   at: number;

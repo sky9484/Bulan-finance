@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { NAV } from "@/lib/nav";
 import { Art } from "@/lib/art";
+import { LIVE } from "@/lib/sealed";
 import { Icon } from "../icons";
 import { Wordmark } from "../Logo";
 import { ProofCard } from "../ProofCard";
@@ -18,10 +19,10 @@ const Order = ({ vault }: { vault?: boolean }) => (
   <>
     <div className="g2">
       <div className="cert pcert"><div className="in"><Moonlight />
-        <div><p>{vault ? "Conventional. Lends USDT on Venus." : "Shariah. Malaysia. Licensed fund manager."}</p><p className="d h34">{vault ? "Your share" : "Your certificate"}</p></div>
-        <dl className="rowx"><div><dt>{vault ? "Your shares" : "Your units"}</dt><dd><Bar w={120} /></dd></div><div><dt>Worth</dt><dd><Bar w={104} /></dd></div><div><dt>{vault ? "Share price" : "Unit price"}</dt><dd className="num">{vault ? "1.0050" : "1.0240"}</dd></div></dl>
+        <div><p>{vault ? "Conventional. Lends USDT on Venus." : "Conventional. Malaysia. Licensed fund manager."}</p><p className="d h34">{vault ? "Your share" : "Your certificate"}</p></div>
+        <dl className="rowx"><div><dt>{vault ? "Your shares" : "Your units"}</dt><dd><Bar w={120} /></dd></div><div><dt>Worth</dt><dd><Bar w={104} /></dd></div><div><dt>{vault ? "Share price" : "Unit price"}</dt><dd className="num">{vault ? "1.0050" : "1.0004"}</dd></div></dl>
         <span className="btn"><Icon name="Eye" />Sign to reveal</span></div></div>
-      <div className="panel"><h2>{vault ? "Put USDT in, privately" : "Buy units, privately"}</h2><Box label="Amount" value="1,000" unit="USDT" /><Kv rows={[[vault ? "Shares, about" : "Units, about", vault ? "995.02" : "976.56"], ["Goes to", vault ? "Venus, in one deposit" : "The fund’s trustee"], ["The public sees", <Bar key="b" w={84} />]]} /><Btn><Icon name="Lock" />Seal and send</Btn></div>
+      <div className="panel"><h2>{vault ? "Put USDT in, privately" : "Buy units, privately"}</h2><Box label="Amount" value="1,000" unit="USDT" /><Kv rows={[[vault ? "Shares, about" : "Units, about", vault ? "995.02" : "999.60"], ["Goes to", vault ? "Venus, in one deposit" : "The fund’s trustee"], ["The public sees", <Bar key="b" w={84} />]]} /><Btn><Icon name="Lock" />Seal and send</Btn></div>
     </div>
     <div className="panel"><div className="flow">{([["seal", "Sealed here", "Your browser covers the amount."], ["batch", "Kept with others", "Orders wait for the cut-off."], ["total", "Only the total opens", "One payment goes out."], ["units", vault ? "Shares arrive" : "Units arrive", "Still sealed."]] as const).map(([a, b, c]) => <div key={a}><Drawing svg={Art.step[a]()} /><b>{b}</b><p>{c}</p></div>)}</div></div>
   </>
@@ -35,18 +36,18 @@ const SCREENS: Screen[] = [
           <dl className="rowx"><div><dt>Funds and vault</dt><dd><Bar w={104} /></dd></div><div><dt>Saved</dt><dd className="num">$4,000.00</dd></div><div><dt>Owed</dt><dd className="num">$1,000.00</dd></div></dl><span className="btn"><Icon name="Eye" />Sign to reveal</span></div></div>
         <div className="panel"><h2>What the public sees</h2><Kv rows={[["You’re in", "2 funds and the vault"], ["Your amounts there", <Bar key="a" w={84} />], ["Saved on Venus", "$4,000.00"], ["Owed on Venus", "$1,000.00"]]} /></div>
       </div>
-      <div className="panel"><h2>What you hold</h2><Table head={["Holding", "Type", "Amount", "Seen by the public"]} rows={[["Shariah Income Fund", "Shariah", <Bar key="1" />, "That you hold it"], ["Money Market Fund", "Conventional", <Bar key="2" />, "That you hold it"], ["USDC saved on Venus", "Conventional", "4,000.00", "Everything"]]} /></div>
+      <div className="panel"><h2>What you hold</h2><Table head={["Holding", "Type", "Amount", "Seen by the public"]} rows={[["Money Market Fund", "Conventional", <Bar key="1" />, "That you hold it"], ["Shariah Income Fund", "Shariah", <Bar key="2" />, "That you hold it"], ["USDC saved on Venus", "Conventional", "4,000.00", "Everything"]]} /></div>
     </>) },
-  { id: "order", tab: "Private order", nav: "/app/markets", status: "Coming next", href: "/app/markets", text: "Pick an amount and seal it.", view: () => <Order /> },
+  { id: "order", tab: "Private order", nav: "/app/markets", status: LIVE ? "Testnet" : "Coming next", href: "/app/markets", text: "Pick an amount and seal it.", view: () => <Order /> },
   { id: "vault", tab: "Private vault", nav: "/app/vault", status: "Coming next", href: "/app/vault", text: "Earn on USDT with your share sealed.", view: () => <Order vault /> },
-  { id: "certificates", tab: "Certificates", nav: "/app/certificates", status: "Coming next", href: "/app/certificates", text: "Prove you hold enough without saying how much.", view: () => (
-    <div className="g2"><div className="panel"><h2>Prove you hold enough</h2><p>You name a figure and a person. They get one answer, yes or no.</p><Box label="Fund" value="Shariah Income Fund" /><Box label="Holds at least" value="1,000" unit="USDT" /><Box label="Who can read the answer" value="Harbour Lettings" /><Btn><Icon name="Certificate" />Make the certificate</Btn></div><ProofCard /></div>) },
+  { id: "certificates", tab: "Certificates", nav: "/app/certificates", status: LIVE ? "Testnet" : "Coming next", href: "/app/certificates", text: "Prove you hold enough without saying how much.", view: () => (
+    <div className="g2"><div className="panel"><h2>Prove you hold enough</h2><p>You name a figure and a person. They get one answer, yes or no.</p><Box label="Fund" value="Money Market Fund" /><Box label="Holds at least" value="1,000" unit="USDT" /><Box label="Who can read the answer" value="Harbour Lettings" /><Btn><Icon name="Certificate" />Make the certificate</Btn></div><ProofCard /></div>) },
   { id: "borrow", tab: "Borrow", nav: "/app/lend?do=borrow", status: "Testnet", href: "/app/lend?do=borrow", text: "See your limit before you sign.", view: () => (
     <div className="g2"><div className="cert"><div className="in"><h2 className="h28">Your limit</h2><div className="meter"><i style={{ width: "33%" }} /></div><p><b>33.3% used.</b> At 100%, Venus can sell part of your savings to repay the loan.</p><Kv rows={[["Savings you can put up", "$4,000.00"], ["Most Venus lets you owe", "$3,000.00"], ["You owe", "$1,000.00"]]} /></div></div><div className="panel"><h2>Borrow</h2><Box label="Amount" value="200" unit="USDT" /><Kv rows={[["Limit used after", "40.0%"]]} /><Btn><Icon name="Borrow" />Borrow it</Btn><Btn line>Repay instead</Btn></div></div>) },
-  { id: "access", tab: "Access", nav: "/app/access", status: "Coming next", href: "/app/access", text: "Give an auditor a view with an end date.", view: () => (
-    <div className="g2"><div className="panel"><h2>Who can read your amounts</h2><Table head={["Who", "What they see", "Until"]} rows={[["Fund managers", "Your units in their own fund", "While you hold units"], ["Auditor", "Shariah Income Fund", "31 January 2027"]]} /></div><div className="panel"><h2>Give someone a view</h2><Box label="Name or wallet address" value="Your accountant" /><Box label="Until" value="31 March 2027" /><Btn><Icon name="Key" />Give access</Btn></div></div>) },
+  { id: "access", tab: "Access", nav: "/app/access", status: LIVE ? "Testnet" : "Coming next", href: "/app/access", text: "Give an auditor a view with an end date.", view: () => (
+    <div className="g2"><div className="panel"><h2>Who can read your amounts</h2><Table head={["Who", "What they see", "Until"]} rows={[["Fund managers", "Your units in their own fund", "While you hold units"], ["Auditor", "Money Market Fund", "31 January 2027"]]} /></div><div className="panel"><h2>Give someone a view</h2><Box label="Name or wallet address" value="Your accountant" /><Box label="Until" value="31 March 2027" /><Btn><Icon name="Key" />Give access</Btn></div></div>) },
   { id: "manager", tab: "Manager desk", nav: "/app/manager", status: "Coming next", href: "/app/manager", text: "Close the day and open only the total.", view: () => (
-    <><div className="g2"><div className="cert"><div className="in"><h2 className="h28">Shariah Income Fund, today</h2><Kv rows={[["Sealed orders", "8"], ["Total", <Bar key="t" w={120} />], ["Goes to", "The trustee, in one payment"]]} /><Btn>Close the day and open the total</Btn></div></div><div className="panel"><h2>Post the unit price</h2><Kv rows={[["Last price", "1.0240"], ["Biggest jump allowed", "5%"], ["Signed by", "The manager’s own key"]]} /></div></div>
+    <><div className="g2"><div className="cert"><div className="in"><h2 className="h28">Money Market Fund, today</h2><Kv rows={[["Sealed orders", "8"], ["Total", <Bar key="t" w={120} />], ["Goes to", "The trustee, in one payment"]]} /><Btn>Close the day and open the total</Btn></div></div><div className="panel"><h2>Post the unit price</h2><Kv rows={[["Last price", "1.0004"], ["Biggest jump allowed", "5%"], ["Signed by", "The manager’s own key"]]} /></div></div>
       <div className="panel"><h2>Who’s approved</h2><Table head={["Wallet", "Identity check", "Units"]} rows={[["0x7a31…c9e4", "Passed", "4,882.81"], ["0x19bd…02f7", "Passed", "12,400.00"]]} /></div></>) },
 ];
 

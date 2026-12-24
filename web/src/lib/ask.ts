@@ -1,3 +1,4 @@
+import { hideWallets } from "./actions";
 import { isInterval, type Candle, type Interval } from "./candles";
 import { measure, quickMarks, quickParts, type Part } from "./chartread";
 import { cleanShapes, type Shape } from "./draw";
@@ -6,7 +7,9 @@ import { highestFixed, justListed, type FixedMarket } from "./fixed";
 import type { FloatingPool } from "./floating";
 import { fmtPct, fmtUsdCompact } from "./format";
 import { coinAsked, statusAnswer } from "./halal";
-import { NAV } from "./nav";
+import { DONT_KNOW, know } from "./know";
+import { NAV, statusNow } from "./nav";
+import { PUBLISHED } from "./sealed";
 import { STOCKS } from "./stocks";
 
 export type Turn = { role: "user" | "assistant"; text: string };
@@ -62,7 +65,7 @@ export function parseChart(body: unknown): ChartAsk | null {
 }
 
 /** Our own answers, for when the AI is off or busy. They come from the question list, the screen list and live rates, never from a guess. */
-export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?: FloatingPool[] }): Reply {
+export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?: FloatingPool[]; address?: string | null }): Reply {
   const coin = coinAsked(q);
   if (coin) return { text: statusAnswer(coin), links: [{ label: "Open Halal check", href: "/app/stocks?tab=halal" }] };
   const s = q.toLowerCase();
@@ -83,29 +86,42 @@ export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?:
     const m = live.floating.filter((x) => x.money >= 1e7 && (!coin || x.symbol.toUpperCase() === coin)).sort((a, b) => b.rate - a.rate).slice(0, 3);
     if (m.length) return { text: `The highest floating rates now${coin ? ` for ${coin}` : ""}, in places holding over $10M:\n${m.map((x) => `- **${x.where}** ${x.symbol} on ${x.chain}: ${fmtPct(x.rate)} a year, ${fmtUsdCompact(x.money)} in it`).join("\n")}\nThese change every day, and a higher rate usually carries more risk.`, links: [yieldLink] };
   }
-  const want = words(q);
-  const faq = FAQ.map((f) => {
-    const inQ = new Set(words(f.q)), inA = new Set(words(f.a));
-    return { f, score: want.reduce((t, w) => t + (inQ.has(w) ? 3 : inA.has(w) ? 1 : 0), 0) / Math.max(1, want.length) };
-  }).sort((a, b) => b.score - a.score)[0];
+  const known = know(q, { address: live.address });
+  if (known) return { text: known.text, links: known.links };
+  // Close to a question we've answered: most of its words are in that question. Sharing a word with an answer isn't enough.
+  const want = words(q), faq = FAQ.map((f) => { const has = new Set(words(f.q)); return { f, score: want.filter((w) => has.has(w)).length / Math.max(1, want.length) }; }).sort((a, b) => b.score - a.score)[0];
   const screen = NAV.flatMap((g) => g.items).find((n) => new RegExp(`\\b${n.label.toLowerCase()}\\b`).test(s));
-  if (screen && faq.score < 2.4) return { text: `**${screen.label}.** ${screen.what}${screen.status === "Coming next" ? " It isn’t built yet." : ""}`, links: [{ label: `Open ${screen.label}`, href: screen.href }] };
-  if (want.length && faq.score >= 1) return { text: faq.f.a, links: [{ label: "All questions", href: "/questions" }] };
-  return { text: "I don’t have an answer for that yet. Try asking about today’s rates, a screen in the app, or how something works.", links: [{ label: "All questions", href: "/questions" }] };
+  if (screen && faq.score < 0.8) return { text: `**${screen.label}.** ${screen.what}${statusNow(screen, PUBLISHED) === "Coming next" ? " It isn’t open yet." : ""}`, links: [{ label: `Open ${screen.label}`, href: screen.href }] };
+  if (want.length && faq.score >= 0.66) return { text: faq.f.a, links: [{ label: "All questions", href: "/questions" }] };
+  return { text: DONT_KNOW(q), links: [{ label: "All questions", href: "/questions" }] };
 }
 
+export const MAX_QUESTION = 1000;
 /** Checks what the browser sent. Only recent, short turns go on, and the last must be a question. */
 export function parseTurns(body: unknown): Turn[] | null {
   const turns = (body as { turns?: unknown } | null)?.turns;
   if (!Array.isArray(turns) || !turns.length) return null;
   const clean: Turn[] = [];
-  for (const t of turns.slice(-8) as { role?: unknown; text?: unknown }[]) {
+  for (const t of turns.slice(-12) as { role?: unknown; text?: unknown }[]) {
     if ((t?.role !== "user" && t?.role !== "assistant") || typeof t.text !== "string" || !t.text.trim()) return null;
-    if (t.role === "user" && t.text.length > 500) return null;
-    clean.push({ role: t.role, text: t.text.slice(0, 2000) });
+    // Someone's own turns can be a few messages joined together, so only the newest one is held to the limit exactly.
+    if (t.role === "user" && t.text.length > MAX_QUESTION * 4) return null;
+    clean.push({ role: t.role, text: hideWallets(t.text).slice(0, 4000) });
   }
   while (clean.length && clean[0].role !== "user") clean.shift();
   return clean.length && clean[clean.length - 1].role === "user" ? clean : null;
+}
+
+/** What someone lets the assistant know about them: notes they asked it to keep, and public balances if they turned that on. */
+export type About = { connected: boolean; facts: string[]; sums: [string, string][] };
+export function parseAbout(body: unknown): About {
+  const a = ((body as { about?: unknown } | null)?.about ?? {}) as { connected?: unknown; facts?: unknown; sums?: unknown };
+  const tidy = (x: unknown, max: number) => (typeof x === "string" ? hideWallets(x.replace(/\s+/g, " ").trim()).slice(0, max) : "");
+  return {
+    connected: a.connected === true,
+    facts: (Array.isArray(a.facts) ? a.facts : []).map((f) => tidy(f, 200)).filter(Boolean).slice(-30),
+    sums: (Array.isArray(a.sums) ? a.sums : []).flatMap((s): [string, string][] => (Array.isArray(s) && tidy(s[0], 40) && /^[\d,.]{1,24}( [A-Za-z]{2,8})?$/.test(String(s[1])) ? [[tidy(s[0], 40), String(s[1])]] : [])).slice(0, 14),
+  };
 }
 
 /** Pulls whole events out of a text stream. What's left over waits for the next piece. */

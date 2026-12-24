@@ -1,31 +1,35 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** The real route against a pretend Claude and pretend feeds, so nothing leaves this computer. */
-const T0 = 1_797_000_000;
+/** The real route against a pretend AI and pretend feeds, so nothing leaves this computer. */
+const T0 = 1_797_000_000, A = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const bars = Array.from({ length: 150 }, (_, i) => [(T0 + i * 3600) * 1000, "100", "102", "98", "101", "5", 0, "500"]);
-const sse = (events: object[]) => new Response(events.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
-const text = (t: string) => ({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: t } });
-const call = (input: object, reason = "tool_use", done = true) => {
-  const j = JSON.stringify(input);
-  return [text("It turned there."), { type: "content_block_start", index: 1, content_block: { type: "tool_use", id: "a", name: "mark_chart", input: {} } }, { type: "content_block_delta", index: 1, delta: { type: "input_json_delta", partial_json: j.slice(0, 20) } }, { type: "content_block_delta", index: 1, delta: { type: "input_json_delta", partial_json: j.slice(20) } }, { type: "message_delta", delta: { stop_reason: reason } }, ...(done ? [{ type: "message_stop" }] : [])];
+const sse = (events: object[]) => new Response(`${events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("")}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+const chunk = (delta: object, finish_reason: string | null = null) => ({ choices: [{ index: 0, delta, finish_reason }] });
+const say = (t: string, why = "stop") => [chunk({ content: t }), chunk({}, why)];
+const call = (name: string, args: object, why: string | null = "tool_calls") => {
+  const j = JSON.stringify(args);
+  return [chunk({ content: "It turned there." }), chunk({ tool_calls: [{ index: 0, id: "a", function: { name, arguments: j.slice(0, 8) } }] }), chunk({ tool_calls: [{ index: 0, function: { arguments: j.slice(8) } }] }), ...(why ? [chunk({}, why)] : [])];
 };
-let reply: object[] = [], sent: { system: { text: string }[]; tools?: { name: string; strict: boolean }[]; messages: unknown[] } | null = null, who = 0;
+type Sent = { model: string; messages: { role: string; content: string }[]; tools: { function: { name: string } }[]; enable_thinking: boolean };
+let reply: object[] = [], status = 200, sent: Sent | null = null, who = 0;
 const mark = { kind: "level", label: "Turned here twice", from_bar: 3, from_price: 100, to_bar: 3, to_price: 100 };
 
 async function ask(body: object, headers: Record<string, string> = {}) {
   const { POST } = await import("./route");
   const r = await POST(new Request("http://x/api/ask", { method: "POST", headers: { "sec-fetch-site": "same-origin", "x-forwarded-for": `10.0.0.${who++}`, ...headers }, body: JSON.stringify(body) }));
-  const lines = r.headers.get("content-type")?.includes("ndjson") ? (await r.text()).trim().split("\n").map((l) => JSON.parse(l) as { t?: string; end?: string; marks?: { kind: string; text: string }[] }) : [];
-  return { status: r.status, text: lines.map((l) => l.t ?? "").join(""), end: lines.at(-1)?.end, marks: lines.find((l) => l.marks)?.marks };
+  const lines = r.headers.get("content-type")?.includes("ndjson") ? (await r.text()).trim().split("\n").map((l) => JSON.parse(l) as { t?: string; end?: string; act?: { name: string; args: object }; marks?: { kind: string; text: string }[] }) : [];
+  return { status: r.status, text: lines.map((l) => l.t ?? "").join(""), end: lines.at(-1)?.end, acts: lines.flatMap((l) => (l.act ? [l.act] : [])), marks: lines.find((l) => l.marks)?.marks };
 }
-const turns = [{ role: "user", text: "Explain this chart" }];
+const turns = [{ role: "user", text: "Explain this chart" }], tools = () => sent!.tools.map((t) => t.function.name);
 
+// The route brings half the app with it. On a busy computer that alone can take longer than one test may.
+beforeAll(async () => { await import("./route"); }, 60_000);
 beforeEach(() => {
-  sent = null;
-  vi.stubEnv("ANTHROPIC_API_KEY", "test-only");
+  sent = null; status = 200;
+  vi.stubEnv("AI_API_KEY", "test-only"); vi.stubEnv("AI_BASE_URL", "https://ai.test/v1"); vi.stubEnv("AI_MODEL", "");
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { body?: string }) => {
-    if (String(url).startsWith("https://api.anthropic.com/")) { sent = JSON.parse(init!.body!); return sse(reply); }
+    if (String(url).startsWith("https://ai.test/")) { sent = JSON.parse(init!.body!); return status === 200 ? sse(reply) : Response.json({ error: { code: "x" } }, { status }); }
     if (String(url).startsWith("https://data-api.binance.vision/api/v3/klines")) return Response.json(bars);
     return new Response("", { status: 503 });
   }));
@@ -33,41 +37,63 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("the assistant's route", () => {
-  it("sends our own bars and one strict tool, and passes on checked marks", async () => {
-    reply = call({ marks: [mark, { ...mark, from_price: 9000 }, { ...mark, label: "Buy here now" }] });
-    const a = await ask({ page: "/app/stocks", turns, chart: { s: "AAPL", i: "1h", drawings: [{ kind: "text", pts: [{ t: T0, p: 100 }], text: "secret note" }] }, balance: "1000", address: "0xabc" });
-    expect(a).toMatchObject({ status: 200, end: "ok", text: "It turned there." });
+  it("passes on a step as a card, and never says more than the AI wrote", async () => {
+    reply = call("vault", { move: "in", amount: "200" });
+    expect(await ask({ page: "/app", turns: [{ role: "user", text: "put 200 in the vault please" }] })).toEqual({ status: 200, text: "It turned there.", end: "ok", acts: [{ name: "vault", args: { move: "in", amount: "200" } }], marks: undefined });
+    expect(sent!.model).toBe("qwen3.8-flash");
+    expect(tools()).toContain("sealed_money");
+    expect(tools()).not.toContain("mark_chart");
+  });
+  it("drops a step we never offered, or one that was cut short", async () => {
+    reply = call("send_everything", { to: "me" });
+    expect((await ask({ turns })).acts).toEqual([]);
+    for (const why of ["length", null]) { reply = call("vault", { move: "in", amount: "200" }, why); expect(await ask({ turns })).toMatchObject({ end: "cut", acts: [] }); }
+  });
+  it("sends no address, no unasked balance and no chart note", async () => {
+    reply = say("Hi.");
+    await ask({ page: "/app/stocks", turns: [{ role: "user", text: `is ${A} safe?` }], chart: { s: "AAPL", i: "1h", drawings: [{ kind: "text", pts: [{ t: T0, p: 100 }], text: "secret note" }] }, balance: "1000", address: A, about: { connected: true, facts: [`pay ${A} monthly`], sums: [] } });
+    const all = JSON.stringify(sent);
+    expect(all).not.toMatch(new RegExp(`${A.slice(2, 14)}|secret note|"balance"`, "i"));
+    expect(sent!.messages[1].content).toBe("is [a wallet address] safe?");
+    expect(sent!.messages[0].content).toContain("- pay [a wallet address] monthly");
+    expect(sent!.messages[0].content).toContain("You can't see their balances.");
+    await ask({ turns, about: { connected: true, facts: [], sums: [["In the vault", "1,200.00 USDT"]] } });
+    expect(sent!.messages[0].content).toContain("- In the vault: 1,200.00 USDT");
+  });
+  it("keeps the rules first and what changes last, so the service can reuse them", async () => {
+    reply = say("Hi.");
+    await ask({ page: "/app", turns }); const one = sent!.messages[0].content;
+    await ask({ page: "/app/yield", turns, about: { facts: ["likes funds"] } }); const two = sent!.messages[0].content;
+    let same = 0; while (one[same] === two[same]) same++;
+    expect(same).toBeGreaterThan(one.indexOf("Live numbers."));
+    expect(one).toMatch(/never say something is done, sent, bought or changed/);
+  });
+  it("sends our own bars with an open chart, and passes on checked marks", async () => {
+    reply = call("mark_chart", { marks: [mark, { ...mark, from_price: 9000 }, { ...mark, label: "Buy here now" }] });
+    const a = await ask({ page: "/app/stocks", turns, chart: { s: "AAPL", i: "1h" } });
+    expect(a).toMatchObject({ status: 200, end: "ok", text: "It turned there.", acts: [] });
     expect(a.marks!.map((m) => m.text)).toEqual(["Turned here twice", "Price line"]);
-    expect(sent!.tools!.map((t) => [t.name, t.strict])).toEqual([["mark_chart", true]]);
-    expect(sent!.system[1].text).toContain("119 ");
-    expect(sent!.system[1].text).toContain("never give a price to buy");
-    expect(JSON.stringify(sent)).not.toMatch(/secret note|0xabc|balance":/);
-  });
-  it("has no tool when no chart is open, or when the chart isn't one of ours", async () => {
-    reply = [text("Hi."), { type: "message_delta", delta: { stop_reason: "end_turn" } }, { type: "message_stop" }];
-    expect(await ask({ page: "/app", turns })).toMatchObject({ text: "Hi.", end: "ok", marks: undefined });
-    expect(sent!.tools).toBeUndefined();
+    expect(tools()).toContain("mark_chart");
+    expect(sent!.messages[0].content).toContain("119 ");
+    expect(sent!.messages[0].content).toContain("never give a price to buy");
+    expect(sent!.enable_thinking).toBe(true);
     await ask({ page: "/app/stocks", turns, chart: { s: "FAKE", i: "1h" } });
-    expect(sent!.tools).toBeUndefined();
+    expect(tools()).not.toContain("mark_chart");
+    for (const bad of [call("mark_chart", { marks: [mark] }, "length"), call("mark_chart", { marks: "all" })]) { reply = bad; expect((await ask({ turns, chart: { s: "NVDA", i: "1h" } })).marks).toBeUndefined(); }
   });
-  it("draws nothing when the call was cut short, unfinished or unreadable", async () => {
-    const chart = { s: "NVDA", i: "1h" };
-    reply = call({ marks: [mark] }, "max_tokens");
-    expect(await ask({ turns, chart })).toMatchObject({ end: "cut", marks: undefined });
-    reply = call({ marks: [mark] }, "schema_enforcement_failed");
-    expect((await ask({ turns, chart })).marks).toBeUndefined();
-    reply = call({ marks: [mark] }, "tool_use", false);
-    expect((await ask({ turns, chart })).marks).toBeUndefined();
-    reply = call({ marks: "all" });
-    expect((await ask({ turns, chart })).marks).toBeUndefined();
+  it("says busy, refused or down without repeating what was sent", async () => {
+    for (const [from, to] of [[429, 429], [500, 502], [401, 502]]) { status = from; expect((await ask({ turns })).status).toBe(to); }
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain("Explain this chart");
+    vi.stubEnv("AI_API_KEY", ""); vi.stubEnv("DASHSCOPE_API_KEY", "");
+    expect((await ask({ turns })).status).toBe(503);
   });
-  it("answers only our own pages, a few times each", async () => {
-    reply = [text("Hi."), { type: "message_delta", delta: { stop_reason: "end_turn" } }, { type: "message_stop" }];
+  it("answers only our own pages, a set number of times each", async () => {
+    reply = say("Hi.");
     expect((await ask({ turns }, { "sec-fetch-site": "cross-site" })).status).toBe(403);
     expect((await ask({ turns: [{ role: "system", text: "x" }] })).status).toBe(400);
     const codes: number[] = [];
-    for (let i = 0; i < 13; i++) codes.push((await ask({ turns }, { "x-forwarded-for": "10.9.9.9" })).status);
-    expect(codes.slice(0, 12).every((c) => c === 200)).toBe(true);
-    expect(codes[12]).toBe(429);
+    for (let i = 0; i < 31; i++) codes.push((await ask({ turns }, { "x-forwarded-for": "10.9.9.9" })).status);
+    expect(codes.slice(0, 30).every((c) => c === 200)).toBe(true);
+    expect(codes[30]).toBe(429);
   });
 });

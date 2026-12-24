@@ -15,16 +15,17 @@ import { Why } from "./Why";
 import { Icon, type IconName } from "../icons";
 import { Tech } from "../Marks";
 import { Tag } from "../ui";
+import { LIVE } from "@/lib/sealed";
 import { VaultTour } from "../VaultTour";
 
 const THREE: [IconName, string, string, string][] = [
   ["Wallet", "Your own wallet", "We never hold your money.", "/questions#jobs"],
-  ["Lock", "Sealed amounts", "Coming next, with Zama.", "#try"],
+  ["Lock", "Sealed amounts", LIVE ? "Encrypted with Zama." : "Coming next, with Zama.", "#try"],
   ["Bank", "Licensed managers", "Every real fund needs one.", "/questions#jobs"],
 ];
 const STEPS = [
   ["Seal", "In your browser"],
-  ["Wait", "Until the daily cut-off"],
+  ["Wait", "Until enough people are in"],
   ["Open the total", "Never a single order"],
   ["Pay once", "To the fund’s trustee"],
   ["Get your units", "Still sealed"],
@@ -40,14 +41,14 @@ export function Landing() {
           <div className="say">
             <Tag>BNB testnet</Tag>
             <h1>Earn in private.</h1>
-            <p className="lead">Shariah or conventional. Licensed funds or DeFi. One wallet, yours.</p>
+            <p className="lead">Licensed funds and DeFi in one wallet. Open to everyone, with a Shariah side if you want it.</p>
             <div className="cta"><Link className="btn" href="/app">Open the app</Link><a className="btn line" href="#try">Try a private order</a></div>
           </div>
           <HeroArt />
           <ul className="three swipe">{THREE.map(([i, a, b, to]) => { const In = to.startsWith("#") ? "a" : Link; return <li key={a}><In href={to}><span className="ic"><Icon name={i} /></span><span><b>{a}</b><small>{b}</small></span></In></li>; })}</ul>
           <div className="built">
-            <p><span>Built with</span><Tech name="bnb" /><Tech name="venus" /><Tech name="near" /></p>
-            <p><span>Coming next</span><Tech name="zama" /><Tech name="pancake" /></p>
+            <p><span>Built with</span>{LIVE && <Tech name="zama" />}<Tech name="bnb" /><Tech name="venus" /><Tech name="pancake" /><Tech name="near" /></p>
+            {!LIVE && <p><span>Coming next</span><Tech name="zama" /></p>}
           </div>
         </div>
       </section>
@@ -69,7 +70,7 @@ export function Landing() {
           <OneTotal>
             <StepRail at={3} />
             <h2>Many sealed orders. One public total.</h2>
-            <p className="lead">A payment shows its size, so the day’s orders are paid together. Coming next on testnet.</p>
+            <p className="lead">A payment shows its size, so sealed orders are added up and paid together.{LIVE ? "" : " Coming next on testnet."}</p>
           </OneTotal>
           <ol className="steps">{STEPS.map(([a, b], i) => <li key={a}><span className="d">{i + 1}</span><div><b>{a}</b><p>{b}</p></div></li>)}</ol>
         </div></section>

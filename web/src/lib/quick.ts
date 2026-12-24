@@ -1,0 +1,183 @@
+import type { Act, Args } from "./actions";
+import { SHORT } from "./brand";
+import { SCREENS } from "./nav";
+import { STOCKS } from "./stocks";
+
+/**
+ * The assistant's own brain, for when no AI is connected or the AI is busy. It says hello, and it understands plain requests in
+ * English and everyday Malay. Whatever it understands goes through the same checks as the AI's requests.
+ */
+export const tidy = (q: string) => q.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}\s'.,%-]/gu, " ").replace(/[.,!]+(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+const CAN_DO = `I can answer questions, and I can get things ready for you:
+- Buy or withdraw fund units, and use the vault
+- Save, borrow, repay, swap or practise a loop
+- Seal amounts, make certificates and give someone access
+- Read a stock chart, open a screen or change a setting
+You approve every step. Nothing moves until you sign it in your own wallet.`;
+const CAN_DO_MS = `Saya boleh jawab soalan, dan sediakan perkara ini untuk anda:
+- Beli atau keluarkan unit dana, dan guna peti simpanan
+- Simpan, pinjam, bayar balik, tukar syiling atau cuba gandaan
+- Lindungi jumlah anda, buat sijil dan beri akses
+- Baca carta saham, buka halaman atau ubah tetapan
+Anda yang luluskan setiap langkah. Tiada wang bergerak sehingga anda tandatangan dalam dompet sendiri.`;
+
+const TALK: [RegExp, string | string[]][] = [
+  [/^(as+ala+m\w*( ?alaikum\w*| ?mualaikum\w*)?|salam)( bulan)?$/, "Waalaikumsalam! Apa yang boleh saya bantu?"],
+  [/^kopivosian( dikoyu| dia)?( bulan)?$/, "Kopivosian! What can I help you with?"],
+  [/^(selamat (pagi|tengah ?hari|petang|malam|sejahtera|datang)|hai|helo)( bulan)?$/, "Hai! Apa yang boleh saya bantu?"],
+  [/^(hi+|hey+|hello+|hye|yo|howdy|good (morning|afternoon|evening|day)|morning)( there| again| bulan)*$/, "Hi! What can I help you with?"],
+  [/^(apa khabar|khabar( baik)?|apa cerita)( bulan)?$/, "Khabar baik, terima kasih. Apa yang boleh saya bantu?"],
+  [/^((hi|hey|hello) )?(how are you|how's it going|how are things|how do you do|what's up|sup|you ok(ay)?)( today| doing)*( bulan)?$/, "I’m well, thanks for asking. What would you like to do?"],
+  [/^(thanks?|thank you|thx|ty|cheers|much appreciated)( you| so much| a lot| very much| bulan)*$/, "You’re welcome."],
+  [/^(terima ?kasih|tq|makasih)( banyak| banyak-banyak| bulan| ya)*$/, "Sama-sama."],
+  [/^(bye|goodbye|good night|see you|see ya|later|jumpa lagi|selamat tinggal)( later| bulan| soon)*$/, "Bye for now. Your chat stays on this device."],
+  [/^(ok|okay|k|cool|nice|great|good|perfect|awesome|got it|alright|baik|bagus|okey|faham)( thanks?| bulan)*$/, "Good. Is there anything else?"],
+  [/^(who|what) are you$|^what's your name$|^are you (an? )?(ai|bot|robot|human|real)$|^(siapa|apa) (kamu|awak|anda|nama (kamu|awak|anda))$/, `I’m ${SHORT}, the assistant in this app. I answer questions and get things ready, and you approve every step.`],
+  [/^(help( me)?|what (can|do) you do|what can i (do|ask)( here| you)?|how (can|do) (you|i) (help|start|begin)( me)?|get started|start)$/, CAN_DO],
+  [/^(tolong|bantu( saya)?|(apa|kamu|awak|anda) (yang )?(boleh|buat)( kamu| awak| anda)?( buat)?( apa)?|boleh buat apa|macam ?mana nak mula)$/, CAN_DO_MS],
+  [/^(tell me a joke|joke|buat lawak)$/, "Why did the coin stay in its seat? It was sealed."],
+];
+/** A greeting or a bit of small talk, or null when it's a real question. */
+export function smallTalk(q: string): string | null {
+  const s = tidy(q);
+  if (!s || s.length > 60) return null;
+  const hit = TALK.find(([r]) => r.test(s));
+  return hit ? (hit[1] as string) : null;
+}
+
+/* ---------- requests ---------- */
+export type Heard = { act: Act } | { ask: string; need: Act; missing: string };
+
+const ADDRESS = /0x[0-9a-f]{40}/i;
+/** The first number that isn't part of an address. "1.5k" is 1500. The digits are moved as text, so none are lost. */
+function numberIn(q: string): string | undefined {
+  const m = /(?:^|[^\w.])(\d[\d,]*(?:\.\d+)?)\s?(k|thousand|ribu)?(?![\w]*x\b)/i.exec(q.replace(/0x[0-9a-f]+/gi, " "));
+  if (!m) return undefined;
+  const s = m[1].replace(/,/g, "");
+  if (!m[2]) return s;
+  const [a, b = ""] = s.split(".");
+  return a + b.slice(0, 3).padEnd(3, "0") + (b.length > 3 ? `.${b.slice(3)}` : "");
+}
+const has = (s: string, ...w: string[]) => new RegExp(`(^|[^\\p{L}\\p{N}])(${w.join("|")})($|[^\\p{L}\\p{N}])`, "iu").test(s);
+const fundIn = (s: string) => (has(s, "money market", "pasaran wang", "mmf") ? "money-market" : has(s, "government bonds?", "govt bonds?", "bonds?", "bon kerajaan", "bon") ? "govt-bond" : has(s, "shariah", "syariah", "sharia", "income fund", "dana syariah") ? "shariah-income" : undefined);
+const COINS: [string, RegExp][] = [["tBNB", /(^|\W)t?bnb($|\W)/i], ["BUSD", /(^|\W)busd($|\W)/i], ["USDC", /(^|\W)usdc($|\W)/i], ["tUSDT", /(^|\W)t?usdt($|\W)/i]];
+const coinsIn = (s: string) => COINS.flatMap(([id, r]) => { const m = r.exec(s); return m ? [{ id, at: m.index }] : []; }).sort((a, b) => a.at - b.at).map((c) => c.id);
+
+const POLITE = "(?:(?:please|pls|plz|tolong|bulan|hey bulan|hi bulan|ok|okay|now|and|then|so|just)\\s+)*";
+const WANT = "(?:(?:can|could|would|will) (?:you|u) (?:please )?|help me (?:to )?|i (?:want|need|would like|wanna) (?:to )?|i'd like to |i wanna |let'?s |let me |(?:saya |aku )?(?:nak|mahu|ingin) |boleh(?:kah)? (?:tolong )?(?:awak |kamu |anda )?)?";
+/** True when the sentence tells us to do something. "What is borrowing?" doesn't. */
+const tells = (s: string, verbs: string) => new RegExp(`^${POLITE}${WANT}${POLITE}(?:${verbs})(?:$|[^\\p{L}])`, "iu").test(s);
+
+/** Screens people call by other names. */
+const ALIAS: [string, string[]][] = [
+  ["Add money", ["add money", "top ?up", "faucet", "free (test )?tokens?", "test tokens?", "deposit address", "tambah (wang|duit)"]],
+  ["Lend and borrow", ["lend(ing)?( and borrow(ing)?)?", "borrow(ing)?", "savings?", "venus"]], ["Funds and bonds", ["funds?( and bonds?)?", "bonds?", "dana"]], ["Stablecoin Vault", ["(stablecoin )?vault", "peti"]],
+  ["Stocks", ["stocks?", "charts?", "halal check", "saham", "carta"]], ["Sealed money", ["sealed money", "private money"]], ["Settings", ["settings?", "tetapan"]], ["Portfolio", ["portfolio", "home", "dashboard", "my money", "balances?"]],
+  ["Multiply", ["multiply", "loops?", "looping"]], ["Pools", ["pools?"]], ["Yield", ["yields?", "rates"]], ["Swap", ["swaps?"]], ["Certificates", ["certificates?", "sijil"]], ["Access", ["access"]], ["Activity", ["activity", "history", "transactions?"]], ["Tools", ["tools?", "calculator"]], ["Manager desk", ["manager desk"]],
+];
+const screenIn = (s: string) => ALIAS.find(([, names]) => has(s, ...names))?.[0] ?? SCREENS.find((x) => has(s, x.label.toLowerCase()))?.label;
+const stockIn = (s: string) => STOCKS.find((x) => has(s, x.ticker.toLowerCase(), x.name.toLowerCase().replace(/[.*+?^${}()|[\]\\&]/g, ".")));
+
+const act = (name: string, args: Args): Heard => ({ act: { name, args } });
+const ask = (question: string, name: string, args: Args, missing: string): Heard => ({ ask: question, need: { name, args }, missing });
+
+export function hear(q: string): Heard | null {
+  const s = tidy(q), n = numberIn(q), who = ADDRESS.exec(q)?.[0], coins = coinsIn(q), fund = fundIn(s);
+  const kind = fund && has(s, "units?", "fund", "dana") ? fund : "usdt", money = (o: Args, key = "amount") => ({ ...o, ...(n && { [key]: n }) });
+  const needs = (name: string, args: Args, key = "amount", question = "How much?"): Heard => (n ? act(name, args) : ask(question, name, args, key));
+
+  // looks and settings
+  if (tells(s, "dark|gelap|go dark|turn on dark|switch to dark|use dark|make it dark|tukar (ke )?(mod )?gelap|mod gelap") && (/^(dark|gelap)$/.test(s) || has(s, "mode", "theme", "colou?rs?", "mod", "tema", "dark", "gelap")) && !has(s, "fund", "vault")) return act("change_settings", { theme: "dark" });
+  if (tells(s, "light mode|light theme|go light|turn on light|switch to light|use light|make it light|tukar (ke )?(mod )?(cerah|terang)|mod (cerah|terang)|turn off dark")) return act("change_settings", { theme: "light" });
+  if (tells(s, "(hide|cover|sorok(kan)?|tutup) (my |the |all )*(balances?|amounts?|money|baki)")) return act("change_settings", { cover_balances: true });
+  if (tells(s, "(show|uncover|unhide) (my |the |all )*(balances?|amounts?)")) return act("change_settings", { cover_balances: false });
+  if (tells(s, "(shrink|collapse|close|make) (the )?menu( small(er)?)?")) return act("change_settings", { menu: "small" });
+  if (tells(s, "(expand|widen|open) (the )?menu")) return act("change_settings", { menu: "open" });
+  if (tells(s, "(turn off|stop|less|no) (the )?(animations?|movement|motion)")) return act("change_settings", { less_movement: true });
+  // notes
+  const fact = /^(?:please )?(?:remember|note(?: down)?|keep in mind|ingat(?:kan)?)(?: that| bahawa)?[:,]? (.{3,200})$/i.exec(q.trim())?.[1];
+  if (fact) return act("remember", { fact });
+  if (tells(s, "(forget|delete|clear|lupakan|padam) (everything|it all|all|my notes?|your notes?|semua)")) return act("forget_notes", {});
+  // private
+  if (tells(s, "prove|(make|issue|create|buat) .*(certificate|sijil)")) return n ? act("make_certificate", { kind, at_least: n, person: who }) : ask("At least how much should it prove?", "make_certificate", { kind, person: who }, "at_least");
+  if (tells(s, "(give|grant|beri|let) .*(access|read|akses)")) return act("give_access", { kind, person: who, days: has(s, "week", "minggu") ? "7" : has(s, "3 months?", "three months?") ? "90" : has(s, "year", "tahun") ? "365" : "30" });
+  if (tells(s, "unseal|un-seal")) return needs("sealed_money", money({ move: "unseal", kind }));
+  if (tells(s, "seal|make .*private|sembunyikan")) return needs("sealed_money", money({ move: "seal", kind }));
+  if (tells(s, "send|transfer|hantar") && (who || has(s, "sealed", "private(ly)?"))) return needs("sealed_money", money({ move: "send", kind, person: who }));
+  // loans before savings: "pay back what I borrowed"
+  const coin = coins.includes("USDC") ? "USDC" : coins.includes("tUSDT") ? "USDT" : undefined;
+  if (tells(s, "repay|pay back|pay off|bayar( balik)?")) return needs("lend_or_borrow", money({ move: "repay", coin: coin ?? "USDT" }), "amount", "How much do you want to repay?");
+  if (tells(s, "borrow|pinjam|take (out )?a loan")) return needs("lend_or_borrow", money({ move: "borrow", coin: coin ?? "USDT" }), "amount", "How much do you want to borrow?");
+  if (tells(s, "multiply|loop|leverage|gandakan")) return needs("multiply", { ...money({}), ...(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q) && { times: Number(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q)![1]) }) }, "amount", "With how much of your own USDC?");
+  // coins
+  if (tells(s, "swap|convert|tukar(kan)?") && !coins.length && s.split(" ").length < 7) return ask("From which coin to which? For example: 0.1 tBNB to BUSD.", "swap", money({}), "pair");
+  if (tells(s, "swap|convert|exchange|trade|tukar(kan)?|change") && coins.length) return coins.length > 1 ? needs("swap", money({ from: coins[0], to: coins[1] }), "amount", `How much ${coins[0]}?`) : ask("Swap it for which coin? I can use tBNB, BUSD, tUSDT and USDC.", "swap", money({ from: coins[0] }), "to");
+  // where the money goes decides between the vault, a fund and savings
+  const IN = "put|deposit|add|move|invest|buy|get|labur(kan)?|beli|masuk(kan)?|letak(kan)?|save|lend|simpan", OUT = "take|withdraw|pull|remove|sell|redeem|cash out|jual|keluar(kan)?";
+  if (has(s, "vault", "peti") && tells(s, `${IN}|${OUT}`)) { const move = tells(s, OUT) ? "out" : "in"; return needs("vault", money({ move }), "amount", move === "in" ? "How much test USDT should go in?" : "How much test USDT should come out?"); }
+  if (fund && tells(s, OUT)) return needs("withdraw_fund", money({ fund }, "units"), "units", "How many units?");
+  if (fund && tells(s, IN)) return needs("buy_fund", { ...money({ fund }), ...(has(s, "private(ly)?", "sealed") && { hidden: true }) }, "amount", "For how much test USDT?");
+  if (has(s, "savings?", "saved", "venus", "simpanan") && tells(s, OUT)) return needs("lend_or_borrow", money({ move: "take_out", coin: coin ?? "USDC" }), "amount", "How much do you want to take out?");
+  if (tells(s, "save|lend|simpan|earn interest (on|with)") && (n || coin)) return needs("lend_or_borrow", money({ move: "save", coin: coin ?? "USDC" }), "amount", "How much do you want to save?");
+  if (tells(s, "invest|buy|beli|labur(kan)?") && has(s, "funds?", "dana", "units?")) return ask("Which fund: Money Market, Government Bond or Shariah Income?", "buy_fund", money({}), "fund");
+  if (tells(s, "get|claim|give me|dapatkan") && has(s, "test tokens?", "free tokens?", "test (usdt|usdc|money|bnb)", "faucet")) return act("open_screen", { screen: "Add money" });
+  // "deposit" or "withdraw", with no word about where
+  if (s.split(" ").length <= 6 && tells(s, "deposit|invest|withdraw|cash out|labur(kan)?|masukkan (duit|wang)|keluarkan (duit|wang)")) {
+    const move = tells(s, "deposit|invest|labur(kan)?|masukkan (duit|wang)") ? "in" : "out";
+    return ask(move === "in" ? "Where should it go: the vault, a fund or savings?" : "From where: the vault, a fund or savings?", "where", money({ move }), "where");
+  }
+  // open something
+  if (tells(s, "open|go to|goto|show( me)?|take me to|bring up|buka|pergi( ke)?|tunjuk(kan)?")) {
+    const stock = stockIn(s), screen = screenIn(s);
+    if (stock) return act("open_stock", { ticker: stock.ticker });
+    if (screen) return act("open_screen", { screen });
+  }
+  return null;
+}
+
+/** The missing piece of our last question, when the reply is just that piece. It may lead to one more question. */
+export function complete(need: Act, missing: string, q: string): Heard | null {
+  const s = tidy(q), n = numberIn(q), coins = coinsIn(q);
+  if (s.split(" ").length > 8) return null;
+  if (missing === "where") {
+    const { move, amount } = need.args, a: Args = amount || n ? { amount: n ?? amount } : {}, fund = fundIn(s), out = move === "out";
+    const next = (name: string, args: Args, key: string, question: string) => (args[key] ? act(name, args) : ask(question, name, args, key));
+    if (has(s, "vault", "peti")) return next("vault", { move, ...a }, "amount", "How much test USDT?");
+    if (has(s, "savings?", "save", "venus", "lend(ing)?", "simpanan")) return next("lend_or_borrow", { move: out ? "take_out" : "save", coin: coins.includes("tUSDT") ? "USDT" : "USDC", ...a }, "amount", "How much?");
+    if (!fund && !has(s, "funds?", "dana", "units?")) return null;
+    const name = out ? "withdraw_fund" : "buy_fund", args: Args = out && a.amount ? { units: a.amount } : a, key = out ? "units" : "amount";
+    return fund ? next(name, { fund, ...args }, key, out ? "How many units?" : "For how much test USDT?") : ask("Which fund: Money Market, Government Bond or Shariah Income?", name, args, "fund");
+  }
+  const got: Args | null = missing === "pair" ? (coins.length === 2 ? { from: coins[0], to: coins[1] } : null) : missing === "fund" ? (fundIn(s) ? { fund: fundIn(s) } : null) : missing === "to" ? (coins[0] ? { to: coins[0] } : null) : n ? { [missing]: n } : null;
+  if (!got) return null;
+  const args: Args = { ...need.args, ...got };
+  if (missing !== "pair" && missing !== "fund" && missing !== "to") return act(need.name, args);
+  const key = need.name === "withdraw_fund" ? "units" : "amount";
+  if (n) args[key] = n;
+  return args[key] ? act(need.name, args) : ask(need.name === "swap" ? `How much ${args.from}?` : key === "units" ? "How many units?" : "For how much test USDT?", need.name, args, key);
+}
+
+/** `missed` is the part of a longer request that we didn't understand, so nobody thinks it was heard. */
+export type Plan = { acts: Act[]; missed?: string } | Extract<Heard, { ask: string }>;
+/**
+ * "Put 200 in the vault, then swap 0.1 BNB to BUSD" is two requests. It counts only when every part is one we understand.
+ * With `plain`, only a short single request counts, because an AI is there to read the longer ones.
+ */
+export function hearAll(q: string, plain = false): Plan | null {
+  const parts = q.split(/\s*(?:[;,]\s+(?:and then|then|and|lepas tu|kemudian|dan)\s+|;|\band then\b|\bthen\b|\blepas tu\b|\bkemudian\b|\band\b(?=\s+(?:also\s+)?(?:put|deposit|buy|save|lend|swap|borrow|repay|take|sell|withdraw|seal|unseal|send|open|show|switch|turn|hide|remember)\b)|\bdan\b(?=\s+(?:beli|simpan|tukar|pinjam|buka|masukkan|keluarkan)\b))\s*/i).filter((p) => p.trim());
+  if (plain && (parts.length > 1 || q.trim().split(/\s+/).length > 9)) return null;
+  if (parts.length > 1 && parts.length <= 3) {
+    const all = parts.map(hear);
+    const acts = all.flatMap((h) => (h && "act" in h ? [h.act] : []));
+    if (acts.length) return { acts, ...(acts.length < all.length && { missed: parts.filter((_, i) => { const h = all[i]; return !h || !("act" in h); }).join(", ") }) };
+  }
+  const one = hear(q);
+  return one && ("act" in one ? { acts: [one.act] } : one);
+}
+
+/** Asking about their own money. We answer from the wallet on this device, and nothing is sent to an AI. */
+export const aboutMine = (q: string) => {
+  const s = tidy(q);
+  if (/^(who|siapa|why|kenapa|is my|are my|hide|explain|can (any|some|other|people|the public|you see))/.test(s)) return false;
+  return /\b(my|our|i|saya|aku|me)\b/.test(s) && (/\b(balances?|baki|total|holdings?|net worth|portfolio)\b/.test(s) || /\bhow much\b.*\b(have|hold|own|owe|save|saved|got|left)\b|\bberapa\b.*\b(ada|baki|duit|wang|hutang)\b|\bwhat do i (have|hold|own|owe)\b/.test(s));
+};

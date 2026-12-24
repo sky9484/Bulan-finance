@@ -64,7 +64,7 @@ export type Answer = { tone: "ruled" | "none" | "interest"; title: string; why: 
 
 /** Our own fixed answer. The assistant's AI is never asked what a coin's Shariah status is. */
 export const statusAnswer = (c: Coin) =>
-  `${c.ruling ? `**${c.name} (${c.sym}) is Shariah-compliant**, says the Shariah Advisory Council of the Securities Commission Malaysia (${rulingText(c.ruling)}).` : `**No official ruling names ${c.name} (${c.sym}).** ${c.listed ? "The Securities Commission Malaysia lists it for trading, with no Shariah status beside it." : "It isn’t on the Securities Commission Malaysia’s list."} That isn’t a yes or a no.`}${c.note ? ` ${c.note}` : ""}
+  `${c.ruling ? `**${c.name} (${c.sym}) is Shariah-compliant**, says the Shariah Advisory Council of the Securities Commission Malaysia (${rulingText(c.ruling)}).` : `**No official ruling names ${c.name === c.sym ? c.name : `${c.name} (${c.sym})`}.** ${c.listed ? "The Securities Commission Malaysia lists it for trading, with no Shariah status beside it." : "It isn’t on the Securities Commission Malaysia’s list."} That isn’t a yes or a no.`}${c.note ? ` ${c.note}` : ""}
 It covers the coin, not what you do with it. In our assessment, lending any coin for interest isn’t Shariah compliant.`.replace("\nIt covers", c.ruling ? "\nThe ruling covers" : "\nA ruling covers");
 /** Tickers that are also everyday words only count in capitals: "link my wallet" isn't about LINK. */
 const WORDS = new Set(["LINK", "NEAR", "DOT", "ATOM", "UNI", "SOL"]);

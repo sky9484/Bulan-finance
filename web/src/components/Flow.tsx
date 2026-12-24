@@ -15,7 +15,7 @@ export const MoonLoader = ({ text }: { text: string }) => (
   <div className="moonload" role="status"><span className="moonring"><Mark size={76} /></span><p>{text}</p></div>
 );
 
-const HEAD = { review: "Check before you sign", checking: "Trying it first", signing: "Confirm in MetaMask", pending: "On its way", success: "Done", error: "That didn’t go through" } as const;
+const HEAD = { review: "Check before you sign", sealing: "Getting it ready", checking: "Trying it first", signing: "Confirm in MetaMask", pending: "On its way", success: "Done", error: "That didn’t go through" } as const;
 
 /** What you're about to sign, then what happened. */
 export function FlowWindow() {
@@ -75,6 +75,7 @@ export function FlowWindow() {
             <div className="twobtn"><button className="btn line" onClick={() => answerFlow(false)}>Cancel</button><button className="btn" onClick={() => answerFlow(true)}>Continue</button></div>
           </>
         )}
+        {f.phase === "sealing" && <Msg icon={<Icon name="Lock" />}>{f.message ?? "Your browser is sealing the amount. It leaves this computer already encrypted. The first time can take a minute."}</Msg>}
         {f.phase === "checking" && <p className="note">We test it against BNB Chain before asking you, so you don’t pay a fee for something that would fail.</p>}
         {f.phase === "signing" && <Msg icon={<Icon name="Wallet" />}>{late ? "Still waiting. If you can’t see MetaMask, click its icon in your browser’s toolbar." : "Check the amount in MetaMask, then press Confirm there."}</Msg>}
         {f.phase === "pending" && <Msg icon={<Icon name="Clock" />}>{late ? "This is slower than usual. You can hide this window. It carries on, and shows under Activity." : "BNB Chain is recording it. This takes a few seconds."} {link}</Msg>}

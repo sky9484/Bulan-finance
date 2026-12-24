@@ -23,7 +23,10 @@ export type Deployment = {
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 
-export const deployment = raw as unknown as Deployment;
+/** For our own tests only: the addresses of a throwaway chain on this computer. Never set on a real build. */
+const local = process.env.NEXT_PUBLIC_LOCAL_STACK ? (JSON.parse(process.env.NEXT_PUBLIC_LOCAL_STACK) as { deployment: unknown; private: unknown }) : null;
+export const LOCAL_PRIVATE = local?.private ?? null;
+export const deployment = (local?.deployment ?? raw) as unknown as Deployment;
 export const isDeployed = deployment.stable !== ZERO && deployment.funds.length > 0;
 export const fundByKey = (key: string) => deployment.funds.find((f) => f.key === key);
 export const explorer = process.env.NEXT_PUBLIC_EXPLORER || "https://testnet.bscscan.com";

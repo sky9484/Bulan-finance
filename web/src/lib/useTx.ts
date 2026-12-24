@@ -1,13 +1,14 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BaseError, ContractFunctionRevertedError, toEventSelector, type Hash, type TransactionReceipt } from "viem";
-import { useAccount, usePublicClient, useWriteContract } from "wagmi";
+import { type Abi, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, toEventSelector, type TransactionReceipt } from "viem";
+import { useAccount, useDeployContract, usePublicClient, useWriteContract } from "wagmi";
 import { closeFlow, moveFlow, startFlow } from "./flow";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { CHAIN } from "./wagmi";
 import { venusMessage } from "./venus";
+import { zamaMessage } from "./zama";
 
 export type TxState = {
   status: "idle" | "signing" | "pending" | "success" | "error";
@@ -19,13 +20,22 @@ export type TxState = {
   release?: () => void;
 };
 type Call = Parameters<ReturnType<typeof useWriteContract>["writeContractAsync"]>[0];
-/** `venus` marks calls that report failure with a return code instead of reverting. */
-export type Step = { label: string; call: Call; venus?: boolean; note?: string };
+/** Publishing a contract. Only the setup screen does this. */
+export type Publish = { abi: Abi; bytecode: Hex; args: readonly unknown[] };
+/**
+ * `venus` marks calls that report failure with a return code instead of reverting.
+ * A private step has to be made just before it's signed, so `call` can be a function that gets the last step's receipt.
+ * `wait` says what it's doing meanwhile. An empty one says nothing.
+ */
+export type Step = { label: string; call: Call | ((last: TransactionReceipt | null) => Promise<Call | Publish>); venus?: boolean; note?: string; wait?: string };
 /** `done` is what to say when it worked. `title` is the whole action in a few words. */
 export type Say = { title?: string; done?: string };
 
 /** One plain line per step for the window that opens before MetaMask. */
-export const stepNote = (s: Step) => s.note ?? (s.call.functionName === "approve" ? "Permission for this exact amount. No money moves yet." : s.call.functionName === "enterMarkets" ? "Permission only. No money moves." : "This is the step that does it.");
+export const stepNote = (s: Step) => {
+  const does = typeof s.call === "function" ? "" : s.call.functionName;
+  return s.note ?? (does === "approve" ? "Permission for this exact amount. No money moves yet." : does === "enterMarkets" ? "Permission only. No money moves." : "This is the step that does it.");
+};
 
 const FRIENDLY: Record<string, string> = {
   NotEligible: "This wallet isn't approved for the fund yet. Confirm eligibility first.",
@@ -38,6 +48,16 @@ const FRIENDLY: Record<string, string> = {
   NotPending: "This withdrawal is no longer waiting. It was paid or cancelled.",
   SelfCertifyDisabled: "You can't approve yourself here. The fund's compliance team does it.",
   ERC20InsufficientBalance: "Your wallet doesn't have enough of this token.",
+  TooFewOrders: "Not enough people are in this batch yet, so it stays shut. That protects the ones who are.",
+  StillOpen: "This batch is still taking orders. Try again when its time is up.",
+  LastBatchNotDone: "The batch before this one isn’t finished. Open its total first.",
+  NothingToReturn: "You have nothing in this batch any more.",
+  WaitingForTrustee: "The trustee hasn’t paid yet. Try again after they do.",
+  BatchUnexpectedState: "Someone just did this step. We’re reading the batch again.",
+  BadReader: "Pick someone other than yourself.",
+  NewerCopyExists: "A newer copy was saved from another device. Open that one first, so nothing is lost.",
+  NothingSaved: "There’s no private copy to delete.",
+  InvalidUnwrapRequest: "This was already finished. The money is in the wallet it was meant for.",
   UseRequestRedeem: "Fund units can't be sent to the fund contract. Use Withdraw instead.",
 };
 
@@ -50,6 +70,8 @@ class StillOpen extends Refused {
 const VENUS_FAILURE = toEventSelector("Failure(uint256,uint256,uint256)");
 
 export function explain(e: unknown): string {
+  const zama = zamaMessage(e);
+  if (zama) return zama;
   if (e instanceof BaseError) {
     const revert = e.walk((x) => x instanceof ContractFunctionRevertedError);
     if (revert instanceof ContractFunctionRevertedError && revert.data?.errorName) {
@@ -77,6 +99,7 @@ export function venusRefusal(result: unknown): string {
 export function useTx() {
   const { address } = useAccount();
   const { writeContractAsync } = useWriteContract();
+  const { deployContractAsync } = useDeployContract();
   const client = usePublicClient({ chainId: CHAIN.id });
   const [state, setState] = useState<TxState>({ status: "idle" });
   const busy = useRef(false);
@@ -103,9 +126,15 @@ export function useTx() {
         for (const [i, s] of steps.entries()) {
           const step = { at: i + 1, of: steps.length, label: s.label };
           setState({ status: "signing", step });
+          let call: Call | Publish;
+          if (typeof s.call === "function") {
+            if (s.wait !== "") moveFlow({ phase: "sealing", at: i, hash: undefined, message: s.wait });
+            call = await s.call(last);
+          } else call = s.call;
           moveFlow({ phase: "checking", at: i, hash: undefined });
           const dryRun = async () => {
-            const { result } = await client.simulateContract({ ...s.call, account: address } as Parameters<typeof client.simulateContract>[0]);
+            if ("bytecode" in call) { await client.estimateGas({ account: address, data: encodeDeployData(call) }); return; }
+            const { result } = await client.simulateContract({ ...call, account: address } as Parameters<typeof client.simulateContract>[0]);
             const no = s.venus ? venusRefusal(result) : "";
             if (no) throw new Refused(no);
           };
@@ -121,7 +150,7 @@ export function useTx() {
           }
           if (address) note = noteRequest(address, sent + i);
           moveFlow({ phase: "signing" });
-          const hash = await writeContractAsync({ ...s.call, chainId: CHAIN.id } as Call);
+          const hash = "bytecode" in call ? await deployContractAsync({ ...call, chainId: CHAIN.id }) : await writeContractAsync({ ...call, chainId: CHAIN.id } as Call);
           setState({ status: "pending", hash, step });
           moveFlow({ phase: "pending", hash });
           last = await client.waitForTransactionReceipt({ hash });
@@ -145,7 +174,7 @@ export function useTx() {
         busy.current = false;
       }
     },
-    [address, client, qc, writeContractAsync],
+    [address, client, deployContractAsync, qc, writeContractAsync],
   );
   const run = useCallback((call: Call, label = "", words?: Say) => runAll([{ label, call }], words), [runAll]);
   const reset = useCallback(() => setState({ status: "idle" }), []);

@@ -48,6 +48,8 @@ import { CornersOutIcon } from "@phosphor-icons/react/dist/ssr/CornersOut";
 import { CrosshairIcon } from "@phosphor-icons/react/dist/ssr/Crosshair";
 import { RulerIcon } from "@phosphor-icons/react/dist/ssr/Ruler";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
+import { NotebookIcon } from "@phosphor-icons/react/dist/ssr/Notebook";
+import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 
 /** Phosphor icons, imported one file each so the page never loads the whole set. */
@@ -103,6 +105,8 @@ const ICONS = {
   Bracket: CrosshairIcon,
   Measure: RulerIcon,
   Back: ArrowLeftIcon,
+  New: NotePencilIcon,
+  Memory: NotebookIcon,
 } as const;
 export type IconName = keyof typeof ICONS;
 export function Icon({ name }: { name: IconName }) {

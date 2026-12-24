@@ -1,3 +1,3 @@
-/** The name, in one place. BRAND is the full name, SHORT is what the text calls us. */
-export const BRAND = "Bulan Finance";
-export const SHORT = "Bulan";
+/** The name, in one place. Bulan is Malay for moon. SHORT is what sentences call us, which is the same word today. */
+export const BRAND = "Bulan";
+export const SHORT = BRAND;

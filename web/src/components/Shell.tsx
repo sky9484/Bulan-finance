@@ -6,8 +6,9 @@ import { useAccountEffect } from "wagmi";
 import { BRAND, SHORT } from "@/lib/brand";
 import { isDeployed } from "@/lib/deployment";
 import { say, setSplash } from "@/lib/flow";
-import { activeHref, NAV, screenAt, SETTINGS, SHORT_LABEL, TABS } from "@/lib/nav";
+import { activeHref, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
+import { usePrivate } from "@/lib/private";
 import { Ask, AskButton } from "./Ask";
 import { DisclaimerGate } from "./DisclaimerGate";
 import { FlowWindow, Notes, SplashScreen } from "./Flow";
@@ -30,7 +31,7 @@ function ThemeButton() {
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const small = usePrefs().menu === "small";
-  const here = activeHref(path), screen = screenAt(path);
+  const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), status = statusNow(screen, sealedSide);
   const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
   // The landing page has one look, so your theme comes off again when you leave the app.
   useBeforePaint(() => { applyPrefs(); return clearMarks; }, []);
@@ -47,7 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <h2 className="navhead" aria-hidden="true">{g.title}</h2>
             {g.items.map((n) => (
               <Link key={n.href} href={n.href} title={small ? n.label : n.what} aria-current={n.href === here ? "page" : undefined}>
-                <Iso name={n.art} size={32} /><span className="itxt">{n.label}</span>{n.status === "Coming next" && <small>Next</small>}
+                <Iso name={n.art} size={32} /><span className="itxt">{n.label}</span>{statusNow(n, sealedSide) === "Coming next" && <small>Next</small>}
               </Link>
             ))}
           </div>
@@ -65,7 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link href={SETTINGS.href} className="topic" aria-label="Settings" title="Settings" aria-current={here === SETTINGS.href ? "page" : undefined}><Icon name="Settings" /></Link>
         </header>
         <main className="mainp">
-          <div className="intro"><p>{screen.what}</p><span className="tags">{screen.status !== "Testnet" && <StatusTag s={screen.status} />}<Tag>BNB testnet</Tag></span></div>
+          <div className="intro"><p>{screen.what}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
           {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
           <NetworkGuard />
           {here === SETTINGS.href ? children : <WalletGate screen={screen}>{children}</WalletGate>}

@@ -17,8 +17,12 @@ export type Prefs = {
   calm: boolean;
   /** May the assistant read the chart on screen? */
   readChart: boolean;
+  /** May the AI see public balances? Off until someone turns it on. It never sees the address. */
+  seeWallet: boolean;
+  /** Keep the assistant's chat in this browser. */
+  keepChat: boolean;
 };
-export const DEFAULTS: Prefs = { theme: "light", menu: "open", review: true, hide: false, slip: 100, side: "all", calm: false, readChart: true };
+export const DEFAULTS: Prefs = { theme: "light", menu: "open", review: true, hide: false, slip: 100, side: "all", calm: false, readChart: true, seeWallet: false, keepChat: true };
 export const SLIPS = [50, 100, 300] as const;
 
 /** Only known values count, so an old or edited save can't break a page. */
@@ -26,7 +30,7 @@ export function cleanPrefs(raw: unknown): Prefs {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const pick = <K extends keyof Prefs>(k: K, ok: readonly Prefs[K][]): Prefs[K] => (ok.includes(r[k] as Prefs[K]) ? (r[k] as Prefs[K]) : DEFAULTS[k]);
   const bool = [true, false] as const;
-  return { theme: pick("theme", ["light", "dark", "system"]), menu: pick("menu", ["open", "small"]), review: pick("review", bool), hide: pick("hide", bool), slip: pick("slip", SLIPS), side: pick("side", ["all", "conv", "shariah"]), calm: pick("calm", bool), readChart: pick("readChart", bool) };
+  return { theme: pick("theme", ["light", "dark", "system"]), menu: pick("menu", ["open", "small"]), review: pick("review", bool), hide: pick("hide", bool), slip: pick("slip", SLIPS), side: pick("side", ["all", "conv", "shariah"]), calm: pick("calm", bool), readChart: pick("readChart", bool), seeWallet: pick("seeWallet", bool), keepChat: pick("keepChat", bool) };
 }
 
 let now: Prefs = DEFAULTS, loaded = false;

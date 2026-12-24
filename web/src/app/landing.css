@@ -1,8 +1,9 @@
 /* The landing page. On a computer each section fills one screen and the page settles on it.
    On a phone the same information is laid out for a thumb: rows to swipe, and one side of a pair at a time. */
 html:has(.landing){scroll-padding-top:0}
-.landing{--bar:96px;--grain:url(/grain.png) 0 0/200px 200px}
-.landing .wrap{max-width:1240px;margin:0 auto;padding:0 max(20px,4vw);width:100%}
+.landing{--bar:96px;--edge:max(20px,min(4vw,56px));--grain:url(/grain.png) 0 0/200px 200px}
+.landing .wrap{max-width:1560px;margin:0 auto;padding:0 var(--edge);width:100%}
+.landing.legal .wrap{max-width:1300px}
 .landing h2{font-size:clamp(31px,3.5vw,46px)}
 :where(.landing) .dark{color:#fff}
 :where(.landing) .dark p{color:var(--dt)}
@@ -20,8 +21,10 @@ html:has(.landing){scroll-padding-top:0}
 
 /* menu */
 :where(.landing) .topmark{position:absolute;top:0;height:24px;width:1px}
-:where(.landing) .lnav{position:fixed;inset:0 0 auto;z-index:20;padding:0 max(12px,calc((100vw - 1264px)/2));pointer-events:none}
-:where(.landing) .lnav>.in{pointer-events:auto;display:flex;align-items:center;gap:8px 18px;height:64px;margin-top:4px;padding:0 calc(max(0px,(100vw - 1240px)/2) + max(20px,4vw) - max(12px,(100vw - 1264px)/2));color:#fff;border:1.5px solid transparent;border-radius:18px}
+/* clear, it lines up with the hero. As a bar, it's narrower than the page. */
+:where(.landing) .lnav{position:fixed;inset:0 0 auto;z-index:20;padding:0 calc(max(0px,(100vw - 1880px)/2) + var(--edge));pointer-events:none}
+:where(.landing) .lnav[data-bar=true]{padding:0 max(12px,calc((100vw - 1320px)/2))}
+:where(.landing) .lnav>.in{pointer-events:auto;display:flex;align-items:center;gap:8px 18px;height:64px;margin-top:4px;padding:0;color:#fff;border:1.5px solid transparent;border-radius:18px}
 :where(.landing) .lnav[data-bar=true]>.in{margin-top:14px;padding:0 10px 0 18px;background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:-1px 1px 0 var(--r1),-2px 2px 0 var(--r1),-3px 3px 0 var(--r1),-4px 4px 0 var(--ink),0 16px 34px rgba(7,29,23,.2);animation:l-pop .42s cubic-bezier(.34,1.45,.64,1)}
 :where(.landing) .lnav[data-bar=false]>.in{animation:l-settle .25s ease-out}
 @keyframes l-pop{from{transform:translateY(-26px) scale(.96);opacity:0}}
@@ -76,14 +79,14 @@ html:has(.landing){scroll-padding-top:0}
 
 /* hero */
 :where(.landing) .hero{position:relative;overflow:hidden}
-:where(.landing) .hero .wrap{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,.86fr) minmax(0,1.14fr);align-items:center;gap:0 12px;min-height:100svh;padding-block:76px 20px}
-:where(.landing) .hero h1{font-size:clamp(46px,5.1vw,76px);line-height:1;margin:18px 0 18px;white-space:nowrap}
+:where(.landing) .hero .wrap{max-width:1880px;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,.78fr) minmax(0,1.22fr);align-items:center;gap:0 12px;min-height:100svh;padding-block:76px 20px}
+:where(.landing) .hero h1{font-size:clamp(46px,5.6vw,96px);line-height:1;margin:18px 0 20px;white-space:nowrap}
 :where(.landing) .hero .lead{font-size:20px;max-width:24em}
 :where(.landing) .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-:where(.landing) .hero .pic{position:relative;margin-right:-4vw}
-:where(.landing) .hero-art{width:100%;height:auto;max-height:calc(100svh - 290px);overflow:visible}
+:where(.landing) .hero .pic{position:relative;margin-right:calc(var(--edge)*-.6)}
+:where(.landing) .hero-art{width:100%;height:auto;max-height:calc(100svh - 262px);overflow:visible}
 :where(.landing) .narrow{display:none}
-:where(.landing) .still{position:absolute;right:5vw;bottom:0;min-height:44px;background:none;border:0;color:#fff;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+:where(.landing) .still{position:absolute;right:calc(var(--edge)*.6);bottom:0;min-height:44px;background:none;border:0;color:#fff;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 :where(.landing) .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;grid-column:1/-1}
 :where(.landing) .three a{display:flex;gap:14px;align-items:center;height:100%;padding:13px 18px;background:#fff;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:12px;--side:var(--r1);box-shadow:-1px 1px 0 var(--side),-2px 2px 0 var(--side),-3px 3px 0 var(--side),-4px 4px 0 var(--side),-5px 5px 0 var(--side),-6px 6px 0 var(--ink);transition:transform .12s,box-shadow .12s}
 :where(.landing) .three a:hover{transform:translate(-2px,2px);box-shadow:-1px 1px 0 var(--side),-2px 2px 0 var(--side),-3px 3px 0 var(--side),-4px 4px 0 var(--ink)}
@@ -165,7 +168,7 @@ html:has(.landing){scroll-padding-top:0}
 /* 3. one total */
 :where(.landing) .pressrow{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:36px;align-items:center}
 :where(.landing) .presstxt .lead{margin:12px 0 18px;max-width:31em}
-:where(.landing) .press-art{width:calc(100% + 4vw);max-width:none;height:auto;max-height:calc(100svh - 270px);margin-right:-4vw;overflow:visible}
+:where(.landing) .press-art{width:calc(100% + var(--edge));max-width:none;height:auto;max-height:calc(100svh - 270px);margin-right:calc(-1*var(--edge));overflow:visible}
 :where(.landing) .total{display:grid;gap:10px}
 :where(.landing) .total .sh{margin:0;align-items:center}
 :where(.landing) .total .sh b{font-size:18px}
@@ -195,7 +198,7 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .stage .app{min-height:0;pointer-events:none}
 :where(.landing) .stage h2{font-size:26px}
 :where(.landing) .stage .screen::after{content:"";position:absolute;inset:auto 0 0 266px;height:80px;background:linear-gradient(transparent,#e4efe8)}
-:where(.landing) .stage .pcert .in>.moonlight{width:190px;right:-52px;top:-60px}
+:where(.landing) .stage .pcert .in>.moonlight{width:190px;right:-22px;top:-24px}
 :where(.landing) .stage .side{background:#0a2c23;position:static;height:auto;min-height:660px}
 :where(.landing) .stage .fake{font-size:22px;font-weight:600;flex:1}
 :where(.landing) .stagefoot{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:14px 8px 4px 10px}
@@ -304,6 +307,7 @@ html:has(.landing){scroll-padding-top:0}
 .landing{--bar:88px}
 .landing .band>.wrap,:where(.landing) .end .wrap{zoom:.92}
 .landing #try>.wrap{zoom:.87}
+.landing .whytable :is(th,td){padding-block:20px}
 .landing .band{padding-bottom:28px}}
 @media(min-width:1081px) and (max-height:750px){
 .landing .band>.wrap,:where(.landing) .end .wrap{zoom:.84}
@@ -362,8 +366,8 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .lnav .moonmark,:where(.landing) .lnav .moonmark svg{width:31px!important;height:31px!important}
 :where(.landing) .lnav .wordmark b{font-size:min(17px,4.6vw)}
 :where(.landing) .lnav .wordmark small{font-size:12.5px}
-:where(.landing) .hero .wrap{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding-block:66px 18px;text-align:center}
-:where(.landing) .hero .pic{order:-1;margin:0 -20px 24px}
+:where(.landing) .hero .wrap{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding-block:66px 14px;text-align:center}
+:where(.landing) .hero .pic{order:-1;margin:0 -20px 26px}
 :where(.landing) .hero-art,:where(.landing) .wide{display:none}
 :where(.landing) .narrow{display:contents}
 :where(.landing) .pocket-art{width:100%;height:auto;max-height:33svh;overflow:visible}
@@ -373,9 +377,12 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .cta{margin-top:18px;gap:10px}
 :where(.landing) .cta .btn{flex:1 1 0;padding-inline:8px}
 :where(.landing) .three,:where(.landing) .built{text-align:left}
-:where(.landing) .built{flex-direction:column;gap:0;margin-top:2px}
-:where(.landing) .built p{gap:0 min(3.4vw,14px);flex-wrap:nowrap;min-height:36px}
-:where(.landing) .built p>span:first-child{flex:0 0 auto;font-size:14px}
+:where(.landing) .built{gap:0 14px;justify-content:flex-start;margin-top:-5px}
+:where(.landing) .built p{display:contents}
+:where(.landing) .built p>span{min-height:36px}
+:where(.landing) .built p>span:first-child{display:inline-flex;align-items:center;font-size:14px}
+/* the logos say it by themselves on a small screen */
+:where(.landing) .built p:first-child>span:first-child{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
 :where(.landing) .tech{font-size:min(15px,3.9vw);gap:6px}
 :where(.landing) .tech .logopic{width:21px;height:21px}
 :where(.landing) .swipe,:where(.landing) .net ul.swipe{display:flex;flex-wrap:nowrap;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;margin-inline:-20px;padding:2px 20px 12px;scrollbar-width:none}
@@ -422,6 +429,9 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .steps div{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
 :where(.landing) .stage{border-radius:18px;padding:9px}
 :where(.landing) .stage .screen{height:min(470px,58svh)}
+:where(.landing) .stage .top .searchbtn{display:none}
+:where(.landing) .stage .pcert .in>.moonlight{width:122px;right:-14px;top:-18px}
+:where(.landing) .stage .pcert .big .bar{max-width:150px}
 :where(.landing) .stagefoot .btn{flex:1}
 :where(.landing) .goods.goods .good.good.good{flex:0 0 82%}
 :where(.landing) .good:nth-child(n) .pic svg:not(.ph){height:150px}

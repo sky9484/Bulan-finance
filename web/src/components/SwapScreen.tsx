@@ -5,6 +5,7 @@ import { useAccount } from "wagmi";
 import { erc20Abi } from "@/lib/abi";
 import { SHORT } from "@/lib/brand";
 import { explorer } from "@/lib/deployment";
+import { useFill } from "@/lib/fill";
 import { fmtAmount, parseAmount } from "@/lib/format";
 import { useAssets } from "@/lib/live";
 import { usePrefs } from "@/lib/prefs";
@@ -37,6 +38,8 @@ export function SwapScreen() {
     if (side === "from") { if (c === to) setTo(from); setFrom(c); setInput(""); } else { if (c === from) { setFrom(to); setInput(""); } setTo(c); }
   };
 
+  useFill("/app/swap", (f) => { const a = COIN_IDS.find((c) => c === f.coin), b = COIN_IDS.find((c) => c === f.into); if (a && b && a !== b) { setFrom(a); setTo(b); } setInput(f.amount ?? ""); tx.reset(); });
+
   const swap = async () => {
     if (!route || !amount || !address || floor === 0n) return;
     const path = route.path.map((c) => COINS[c].address), by = inTwentyMinutes(), label = `Swap ${show(amount, from)} ${from} for ${to}`, note = `You get at least ${show(floor, to)} ${to}, or nothing happens.`;
@@ -53,11 +56,11 @@ export function SwapScreen() {
   return (
     <div className="gap">
       <div className="g2 swapgrid">
-        <section className="panel gap s swapbox">
+        <section className="panel gap s swapbox" data-form>
           <CoinField id="swap-in" label="You pay" coin={from} onCoin={(c) => pick("from", c)}>
             <AmountField id="swap-in" label="You pay" unit={from} value={input} onChange={setInput} onMax={() => setInput(plain(most, from))} hint={<>In your wallet: <Mine>{s.data ? show(held, from) : <Skel w={50} />}</Mine> {from}</>} />
           </CoinField>
-          <button type="button" className="flip" aria-label="Swap the two coins around" title="Swap the two coins around" onClick={() => { setFrom(to); setTo(from); setInput(route ? plain(route.out, to) : ""); }}><Icon name="Swap" /></button>
+          <button type="button" className="swapturn" aria-label="Swap the two coins around" title="Swap the two coins around" onClick={() => { setFrom(to); setTo(from); setInput(route ? plain(route.out, to) : ""); }}><Icon name="Swap" /></button>
           <CoinField id="swap-out" label="You get, about" coin={to} onCoin={(c) => pick("to", c)}>
             <div className="field"><span className="fl">You get, about</span><div className="inp out" id="swap-out" aria-live="polite"><output>{route ? show(route.out, to) : "0.00"}</output><b>{to}</b></div></div>
           </CoinField>

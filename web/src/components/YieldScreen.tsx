@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { LIVE } from "@/lib/sealed";
 import { Art } from "@/lib/art";
 import { day, openAsk } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
@@ -305,7 +306,7 @@ export function YieldScreen() {
         <ul className="reasons">
           <li><Icon name="Eye" /><span><b>What you’d get back, first</b>We quote the real amount after fees. If you’d lose money getting in, we say so.</span></li>
           <li><Icon name="Merge" /><span><b>One list, nine chains</b>Fixed, floating and licensed funds side by side, with Shariah kept apart.</span></li>
-          <li><Icon name="Lock" /><span><b>Your amounts, sealed</b>Coming next for funds and the vault, so nobody can follow your money.</span></li>
+          <li><Icon name="Lock" /><span><b>Your amounts, sealed</b>{LIVE ? "For USDT and fund units, so nobody can follow your money." : "Coming next for USDT and fund units, so nobody can follow your money."}</span></li>
         </ul>
         <WhyTable />
       </section>

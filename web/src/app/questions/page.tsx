@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { Questions } from "@/components/Questions";
 import { BRAND, SHORT } from "@/lib/brand";
 import { FAQ, faqData, UPDATED } from "@/lib/faq";
+import { LIVE } from "@/lib/sealed";
 
 export const metadata: Metadata = { title: `Questions and privacy: ${BRAND}`, description: `What works in ${BRAND} today, who can read your amounts, what it costs and what can go wrong.` };
 
@@ -17,10 +18,10 @@ const JOBS: [IconName, string, string][] = [
   ["Tools", SHORT, "Writes the software. Holds nothing."],
 ];
 const GROUPS: [string, string[]][] = [
-  ["Start here", ["real-money", "today", "why", "wallets", "chains"]],
+  ["Start here", ["real-money", "today", "everyone", "why", "wallets", "chains", "name"]],
   ["Funds and vault", ["funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
   ["Rates", ["fixed", "rates"]],
-  ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "risk"]],
+  ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "assistant", "memory", "risk"]],
 ];
 
 export default function QuestionsPage() {
@@ -38,7 +39,7 @@ export default function QuestionsPage() {
           <div className="faqs">{groups.map(([h, ids], i) => <section key={h}><h2>{h}</h2><Questions ids={ids} open={i === 0} anchors /></section>)}</div>
         </div></section>
         <section className="band leaf" id="privacy"><div className="wrap">
-          <div className="head"><h2>Who can read what</h2><p>This starts with private orders. Until then, testnet orders are public.</p></div>
+          <div className="head"><h2>Who can read what</h2><p>{LIVE ? "This is how it is when you pick Private. A public order shows everything." : "This starts with private orders. Until then, testnet orders are public."}</p></div>
           <WhoReads />
           <ul className="jobs swipe" id="jobs">{JOBS.map(([i, a, b]) => <li key={a}><span className="ic"><Icon name={i} /></span><div><h3>{a}</h3><p>{b}</p></div></li>)}</ul>
         </div></section>

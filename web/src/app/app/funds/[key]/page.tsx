@@ -11,16 +11,22 @@ import { Questions } from "@/components/Questions";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
 import { Iso } from "@/components/Marks";
+import { Figure } from "@/components/private/parts";
+import { PrivateOrder } from "@/components/private/PrivateOrder";
 import { AmountField, Choice, Drawing, Kv, Mine, Msg, Moonlight, Skel, StatusTag, Tag } from "@/components/ui";
 import { erc20Abi, registryAbi, routerAbi } from "@/lib/abi";
 import { Art } from "@/lib/art";
 import { deployment, explorer, fundByKey, isDeployed } from "@/lib/deployment";
+import { useFill } from "@/lib/fill";
 import { ago, fmtAmount, parseAmount, shortAddr, withSlippage } from "@/lib/format";
 import { buyOrderId, clearBuyOrder, newOrderId, rememberWithdrawal } from "@/lib/orders";
 import { SHORT } from "@/lib/brand";
 import { FUND_INFO } from "@/lib/explain";
+import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF } from "@/lib/products";
+import { toPlain, toSealed } from "@/lib/sealed";
 import { useFunds } from "@/lib/useFunds";
+import { useSealed } from "@/lib/useSealed";
 import { useTx, type Step } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
 
@@ -38,6 +44,8 @@ export default function FundPage() {
   const [mode, setMode] = useState<"buy" | "out">("buy");
   const [input, setInput] = useState("");
   const [note, setNote] = useState("");
+  const sealedSide = usePrivate()?.funds[key], [who, setWho] = useState<"all" | "me">("all"), hidden = !!sealedSide && who === "me";
+  const mine = useSealed().held.find((h) => h.id === key), [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const tx = useTx();
 
   const reads = useReadContracts({
@@ -52,6 +60,8 @@ export default function FundPage() {
   });
   const [eligible, selfCert, wallet, allowance, supply] = (reads.data ?? []).map((r) => r.result) as [boolean?, boolean?, bigint?, bigint?, bigint?];
 
+  const [start, setStart] = useState("");
+  useFill(`/app/funds/${key}`, (f) => { setMode(f.act === "out" ? "out" : "buy"); setWho(f.hidden ? "me" : "all"); setInput(f.hidden ? "" : (f.amount ?? "")); setStart(f.hidden ? (f.amount ?? "") : ""); setNote(""); tx.reset(); });
   const amount = parseAmount(input);
   const buyable = mode === "buy" && !!amount && !!s && !s.stale;
   const quote = useReadContract({ address: fund?.router, abi: routerAbi, functionName: "quote", args: [amount ?? 0n], query: { enabled: isDeployed && !!fund && buyable } });
@@ -107,25 +117,26 @@ export default function FundPage() {
               <p className="tags"><StatusTag s="Testnet" /><Tag kind={meta.shelf}>{SHELF[meta.shelf]}</Tag><Tag>{meta.kind}</Tag><Tag>Demo prices</Tag></p>
             </div>
             <dl className="rowx">
-              <div><dt>Your units</dt><dd className="num">{s?.units !== undefined ? <Mine>{fmtAmount(s.units, 18, 4)}</Mine> : <Skel />}</dd></div>
-              <div><dt>Worth</dt><dd className="num">{worth !== undefined ? <Mine>${fmtAmount(worth)}</Mine> : "—"}</dd></div>
+              <div><dt>{hidden ? "Your sealed units" : "Your units"}</dt><dd className="num">{hidden ? <Figure value={mine?.value} unit="" digits={4} /> : s?.units !== undefined ? <Mine>{fmtAmount(s.units, 18, 4)}</Mine> : <Skel />}</dd></div>
+              <div><dt>Worth</dt><dd className="num">{hidden ? <Figure value={mine?.value !== undefined && s?.nav ? toSealed((toPlain(mine.value) * s.nav) / 10n ** 18n) : undefined} unit="USDT" w={90} /> : worth !== undefined ? <Mine>${fmtAmount(worth)}</Mine> : "—"}</dd></div>
               <div><dt>Unit price</dt><dd className="num">{s?.nav ? fmtAmount(s.nav, 18, 4) : "—"}</dd></div>
               <div><dt>Price posted</dt><dd>{s?.asOf ? ago(s.asOf) : "—"}</dd></div>
               <div><dt>All units issued</dt><dd className="num">{supply !== undefined ? fmtAmount(supply, 18, 2) : "—"}</dd></div>
             </dl>
           </div></div>
-          <OpenWithdrawals fund={fund} onChange={refresh} />
+          {hidden ? <div className="gap" ref={setSlot} /> : <OpenWithdrawals fund={fund} onChange={refresh} />}
         </div>
-        <section className="panel gap s">
+        <section className="panel gap s" data-form>
           <h2>{mode === "buy" ? "Buy units" : "Withdraw"}</h2>
           <Choice label="Direction" value={mode} onChange={(x) => change(() => setMode(x))} options={[["buy", "Buy"], ["out", "Withdraw"]] as const} />
+          {sealedSide && <Choice label="Who can see the amount" value={who} onChange={(x) => change(() => setWho(x))} options={[["all", "Public"], ["me", "Private"]] as const} />}
           {mode === "buy" && s && s.nav !== undefined && s.stale && <Msg kind="warn" icon={<Icon name="Clock" />}><b>Buying is paused.</b> The unit price is more than {s.maxAge ? Math.round(s.maxAge / 86400) : 7} days old, and the contract refuses old prices. It opens again when the manager posts a new one. You can still withdraw.</Msg>}
           {mode === "buy" && eligible === undefined && reads.isLoading ? <><Skel w={240} /><Skel w={180} /></> : mode === "buy" && eligible === false ? (
             <>
               <p>Real funds check who you are once. On testnet it’s one button, and nobody asks for documents.</p>
               <button className="btn full" disabled={!selfCert || tx.busy} onClick={certify}><Icon name="Seal" />{tx.busy ? "Working…" : selfCert ? "Pass the demo check" : "The manager approves wallets"}</button>
             </>
-          ) : (
+          ) : hidden ? <PrivateOrder key={`${mode}${start}`} fund={fund} side={mode} slot={slot} start={start} /> : (
             <>
               <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { setInput(v); setNote(""); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={have === undefined || tx.busy}
                 hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "buy" ? `In your wallet: ${fmtAmount(wallet)} test USDT` : `You hold: ${fmtAmount(s?.units, 18, 4)} units`}</Mine>} />
@@ -151,15 +162,16 @@ export default function FundPage() {
             </>
           )}
           {note && <Msg kind="warn">{note}</Msg>}
-          <TxNote state={tx.state} success={mode === "buy" ? "Done. The units are in your wallet." : "Sent. It shows as waiting until the trustee pays."} />
-          <Msg icon={<Icon name="Eye" />}>Today this order is public: anyone can see your wallet and the amount. Private orders come next.</Msg>
-          {mode === "buy" && wallet === 0n && <FaucetButton onDone={() => reads.refetch()} />}
+          {!hidden && <TxNote state={tx.state} success={mode === "buy" ? "Done. The units are in your wallet." : "Sent. It shows as waiting until the trustee pays."} />}
+          {hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. The fund’s own manager can read who holds its units, because a fund has to keep that list.</Msg>
+            : <Msg icon={<Icon name="Eye" />}>This order is public: anyone can see your wallet and the amount. {sealedSide ? "Pick Private to seal it." : "Private orders come next."}</Msg>}
+          {mode === "buy" && !hidden && wallet === 0n && <FaucetButton onDone={() => reads.refetch()} />}
         </section>
       </div>
       <section className="panel">
         <h2>How your money moves</h2>
         <div className="flow">
-          {([["seal", "You sign", "You approve the exact amount, then buy."], ["total", "The trustee is paid", "It goes straight there. Our contract keeps nothing."], ["units", "Units arrive", "In your own wallet, at the price the manager signed."], ["batch", "Withdraw", "Units lock until the trustee pays. Cancel any time before."]] as const).map(([d, t, p]) => (
+          {((hidden ? [["seal", "You seal an amount", "Your browser encrypts it before it leaves."], ["batch", "Others join", "Orders wait until at least three people are in."], ["total", "One total opens", "The trustee is paid once, for everyone."], ["units", "Collect your units", "They arrive sealed, in your own wallet."]] : [["seal", "You sign", "You approve the exact amount, then buy."], ["total", "The trustee is paid", "It goes straight there. Our contract keeps nothing."], ["units", "Units arrive", "In your own wallet, at the price the manager signed."], ["batch", "Withdraw", "Units lock until the trustee pays. Cancel any time before."]]) as ["seal" | "batch" | "total" | "units", string, string][]).map(([d, t, p]) => (
             <div key={t}><Drawing svg={Art.step[d]()} /><b>{t}</b><p>{p}</p></div>
           ))}
         </div>

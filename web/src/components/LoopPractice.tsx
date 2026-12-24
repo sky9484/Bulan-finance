@@ -4,6 +4,7 @@ import { approveStep, plain, TestTokenButton, units, venusStep } from "@/compone
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
 import { AmountField, Kv, Msg, Skel, StatusTag } from "@/components/ui";
+import { useFill } from "@/lib/fill";
 import { fmtPct, parseAmount } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
 import { useTx, type Step } from "@/lib/useTx";
@@ -20,6 +21,7 @@ export function LoopPractice() {
   const v = useVenus();
   const rates = useVenusRates();
   const tx = useTx();
+  useFill("/app/loop", (f) => { if (f.times) setTimes(f.times); setInput(f.amount ?? ""); tx.reset(); });
   const m = v.markets[ASSET];
   const r = rates.data?.[ASSET];
 
@@ -66,7 +68,7 @@ export function LoopPractice() {
     <div className="gap">
       {v.isError && <Msg kind="err">Couldn’t read your position from Venus. We’ll keep trying.</Msg>}
       <div className="g2">
-        <section className="panel gap s">
+        <section className="panel gap s" data-form>
           <div className="sh"><h2>Practise with test tokens</h2><StatusTag s="Testnet" /></div>
           <p>This one saves USDC and borrows USDC, so nothing is swapped. Each round adds savings and a loan.</p>
           <AmountField id="loop-amt" label="Your own money" unit={ASSET} value={input} onChange={(x) => { setInput(x); tx.reset(); }} onMax={() => setInput(plain(m.wallet))} disabled={!v.ready || tx.busy} hint={v.ready ? `In your wallet: ${units(m.wallet)} ${ASSET}` : "Reading your balance…"} />

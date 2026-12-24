@@ -7,12 +7,12 @@ const ALLOW = "If you allow it", OWN = "Own fund only";
 const READ: [string, string, string, string, string][] = [
   ["Your order amount", "Yes", OWN, ALLOW, "No"],
   ["Units you hold", "Yes", OWN, ALLOW, "No"],
-  ["Your vault share", "Yes", "No", ALLOW, "No"],
-  ["“Holds at least 1,000”", "Yes", "Yes", "Only who you name", "No"],
+  ["Your sealed USDT", "Yes", "No", ALLOW, "No"],
+  ["“Holds at least 1,000”", "Yes", OWN, "Only who you name", "No"],
   ["The fund’s total and price", "Yes", "Yes", "Yes", "Yes"],
   ["That you placed an order", "Yes", "Yes", "Yes", "Yes"],
-  ["Money as you turn it private", "Yes", "Yes", "Yes", "Yes"],
-  ["Save, borrow and loop", "Yes", "Yes", "Yes", "Yes"],
+  ["Money as you seal or unseal it", "Yes", "Yes", "Yes", "Yes"],
+  ["Vault, savings, loans and swaps", "Yes", "Yes", "Yes", "Yes"],
 ];
 
 /** One table on a computer. On a phone, pick who's looking and read a single column. */

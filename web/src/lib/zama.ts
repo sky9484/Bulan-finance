@@ -1,0 +1,92 @@
+import { parseAbi, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
+
+/**
+ * Zama's encryption, loaded only when a private screen needs it. Three jobs:
+ *   seal     encrypt an amount in this browser, for one contract and one wallet
+ *   open     decrypt what this wallet may read, after it signs a permission. No gas, and it isn't a transaction
+ *   total    read a value the contract has made public, with the proof the contract asks for
+ */
+type Item = { handle: Hex; contract: Address };
+export type Clear = bigint | boolean;
+type Sdk = import("@zama-fhe/sdk").ZamaSDK;
+
+let made: { key: string; sdk: Promise<Sdk> } | null = null;
+async function build(wallet: WalletClient, reads: PublicClient): Promise<Sdk> {
+  const [{ ZamaSDK, cleartext }, { createConfig }, chains, { web }] = await Promise.all([import("@zama-fhe/sdk"), import("@zama-fhe/sdk/viem"), import("@zama-fhe/sdk/chains"), import("@zama-fhe/sdk/web")]);
+  const common = { publicClient: reads, walletClient: wallet, telemetry: false } as const;
+  // Chain 31337 is a throwaway chain for our tests, where Zama's kit only pretends to encrypt. Ask that chain who checks its permissions.
+  if (reads.chain?.id === chains.hardhat.id) {
+    const h = chains.hardhat, abi = parseAbi(["function eip712Domain() view returns (bytes1, string, string, uint256, address, bytes32, uint256[])"]);
+    const [kms, input] = await Promise.all([h.kmsContractAddress, h.inputVerifierContractAddress].map((address) => reads.readContract({ address: address as Address, abi, functionName: "eip712Domain" })));
+    const here = { ...h, gatewayChainId: Number(kms[3]), verifyingContractAddressDecryption: kms[4], verifyingContractAddressInputVerification: input[4] };
+    return new ZamaSDK(createConfig({ ...common, chains: [here], relayers: { [h.id]: cleartext() } }));
+  }
+  const { BSC_TESTNET_RPCS } = await import("./wagmi");
+  return new ZamaSDK(createConfig({ ...common, chains: [{ ...chains.bscTestnet, network: BSC_TESTNET_RPCS[0] }], relayers: { [chains.bscTestnet.id]: web() } }));
+}
+function sdkFor(wallet: WalletClient, reads: PublicClient): Promise<Sdk> {
+  const key = `${wallet.account?.address}:${reads.chain?.id}`;
+  if (made?.key !== key) {
+    const sdk = build(wallet, reads);
+    made = { key, sdk };
+    sdk.catch(() => { if (made?.sdk === sdk) made = null; });
+  }
+  return made.sdk;
+}
+
+/** Amounts are 64 bits. The key to the assistant's private copy is 256. */
+export async function seal(wallet: WalletClient, reads: PublicClient, contract: Address, value: bigint, type: "euint64" | "euint256" = "euint64"): Promise<readonly [Hex, Hex]> {
+  if (!wallet.account) throw new Error("Connect your wallet first.");
+  const sdk = await sdkFor(wallet, reads);
+  const { encryptedValues, inputProof } = await sdk.encrypt({ values: [{ value, type }], contractAddress: contract, userAddress: wallet.account.address });
+  return [encryptedValues[0] as Hex, inputProof];
+}
+
+/** `all` is every contract we may read later, so one signature covers the whole app for 30 days. */
+export async function open(wallet: WalletClient, reads: PublicClient, items: Item[], all: Address[], from?: Address): Promise<Record<Hex, Clear>> {
+  const sdk = await sdkFor(wallet, reads);
+  const ask = items.map((i) => ({ encryptedValue: i.handle, contractAddress: i.contract }));
+  const list = [...new Set([...items.map((i) => i.contract), ...all])];
+  if (from) return (await sdk.decryption.delegatedDecryptValues(ask, from)) as Record<Hex, Clear>;
+  if (!(await sdk.permits.hasPermit(list))) await sdk.permits.grantPermit(list);
+  return (await sdk.decryption.decryptValues(ask)) as Record<Hex, Clear>;
+}
+
+/** Zama needs a moment to see a new block, so a fresh total may take a few tries. */
+export async function total(wallet: WalletClient, reads: PublicClient, handle: Hex): Promise<{ value: bigint; proof: Hex }> {
+  const sdk = await sdkFor(wallet, reads);
+  for (let left = 12; ; left--) {
+    try {
+      const r = await sdk.decryption.decryptPublicValues([handle]);
+      return { value: r.clearValues[handle] as bigint, proof: r.decryptionProof };
+    } catch (e) {
+      if (left <= 0) throw e;
+      await new Promise((r) => setTimeout(r, 5_000));
+    }
+  }
+}
+
+/** Throw away the reading permission kept in this browser. */
+export async function forget(wallet: WalletClient, reads: PublicClient) {
+  await (await sdkFor(wallet, reads)).permits.clear();
+}
+
+const WORDS: Record<string, string> = {
+  SIGNING_REJECTED: "You declined the request in MetaMask. Nothing was opened or sent.",
+  ENCRYPTION_FAILED: "Your browser couldn’t seal the amount. Reload the page and try again.",
+  ENCRYPT_OFFLOAD_UNAVAILABLE: "Your browser couldn’t seal the amount. Reload the page and try again.",
+  RELAYER_REQUEST_FAILED: "Zama’s test service isn’t answering right now. Nothing is lost. Try again in a minute.",
+  DECRYPTION_FAILED: "Zama couldn’t open this yet. New amounts can take a minute. Try again.",
+  NO_CIPHERTEXT: "Zama hasn’t seen this amount yet. It can take a minute after a transaction. Try again.",
+  NOT_ENTITLED: "This wallet isn’t allowed to open that.",
+  DELEGATION_NOT_FOUND: "That person hasn’t given this wallet access.",
+  DELEGATION_EXPIRED: "That access has ended. Ask them to give it again.",
+  DELEGATION_NOT_PROPAGATED: "The access is new, and Zama needs a minute to see it. Try again soon.",
+  RPC_RATE_LIMITED: "BNB Chain’s public server is busy. Try again in a minute.",
+  WALLET_ACCOUNT_CHANGED: "Your wallet switched to another account. Try again.",
+};
+/** A plain sentence for errors that come from Zama's kit, or null when it isn't one. */
+export function zamaMessage(e: unknown): string | null {
+  for (let x = e as { code?: unknown; cause?: unknown } | null | undefined, i = 0; x && typeof x === "object" && i < 6; x = x.cause as typeof x, i++) if (typeof x.code === "string" && WORDS[x.code]) return WORDS[x.code];
+  return null;
+}

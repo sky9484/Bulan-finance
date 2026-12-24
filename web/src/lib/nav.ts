@@ -2,10 +2,15 @@ import type { IconName } from "@/components/icons";
 import type { Status } from "@/components/ui";
 import type { IsoName } from "./art";
 import { deployment } from "./deployment";
+import type { PrivateSide } from "./sealed";
 
 /** `what` is the one line that explains a screen. It shows at the top of the page, in search and before you connect. */
-export type NavItem = { href: string; label: string; icon: IconName; art: IsoName; what: string; status: Status };
+export type NavItem = { href: string; label: string; icon: IconName; art: IsoName; what: string; status: Status; /** Works as soon as the encrypted contracts are published. */ sealed?: boolean };
 const item = (href: string, label: string, icon: IconName, art: IsoName, what: string, status: Status = "Testnet"): NavItem => ({ href, label, icon, art, what, status });
+
+const secret = (...a: Parameters<typeof item>): NavItem => ({ ...item(...a), status: "Coming next", sealed: true });
+/** Screens that need the encrypted contracts turn on by themselves once those are there. */
+export const statusNow = (n: NavItem, side: PrivateSide | null): Status => (n.sealed && side ? "Testnet" : n.status);
 
 /** Grouped by what you came to do: see it, invest it, earn on it, move it, keep it private. */
 export const NAV: { title: string; items: NavItem[] }[] = [
@@ -44,8 +49,9 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Private",
     items: [
-      item("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much.", "Coming next"),
-      item("/app/access", "Access", "Key", "access", "Let one person, like your accountant, read your amounts until a date you pick.", "Coming next"),
+      secret("/app/sealed", "Sealed money", "Lock", "sealed", "Keep USDT and fund units where only you can read the amount."),
+      secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
+      secret("/app/access", "Access", "Key", "access", "Let one person, like your accountant, read your amounts until a date you pick."),
     ],
   },
   { title: "For fund managers", items: [item("/app/manager", "Manager desk", "Manager", "manager", "Where a licensed manager closes the day, pays the trustee and posts the unit price.", "Coming next")] },
@@ -67,6 +73,7 @@ export function screenAt(path: string): NavItem {
   const clean = path.replace(/\/$/, "");
   const fund = deployment.funds.find((f) => clean === `/app/funds/${f.key}`);
   if (fund) return item(clean, fund.name, "Certificate", "funds", `Buy or withdraw units. ${fund.market}, licensed fund manager.`);
+  if (clean === "/app/setup") return item(clean, "Publish", "Key", "settings", "Put the private contracts on testnet from your own wallet.");
   if (clean.startsWith("/app/funds/")) return item(clean, "Fund not found", "Certificate", "funds", "This fund isn’t part of the testnet.");
   return SCREENS.find((n) => n.href === clean) ?? MORE;
 }
