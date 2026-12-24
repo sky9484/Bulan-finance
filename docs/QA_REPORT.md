@@ -25,6 +25,7 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 | Funds, vault, lending, swap, Multiply | Every money flow again after the changes | 15, 13, 18, 18 and 29, all passing |
 | The guide | The whole tour on a computer and a phone, one lesson, keyboard only, as a visitor | 30, 33, 16, 8 and 21, all passing |
 | Every page | 36 addresses on a computer, 28 on a 360-pixel phone, every menu line on both | No errors, and nothing wider than the screen |
+| Opening a page while signed in | 28 pages with a wallet that comes back by itself, 21 of them again with the processor slowed six times | What the server sends matches what the page draws |
 | Every link | 35 pages, 46 links, 11 to a spot on a page | None broken |
 | Visitors stay separate | Eight visitors after someone with a wallet, and three broken cookies | Nobody gets someone else's wallet, and no page breaks |
 | Light mode | Every screen looked at, and the main ones on a phone | Numbers and lines are readable |
@@ -34,6 +35,7 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 - **On a phone, a note covered the Continue button.** "Your range is out" sat on top of the signing window. Notes now wait under an open window and come back when it closes.
 - **On a phone, the three private screens were wider than the screen**, so the bottom menu slid out of reach. The new tabs now stack and fit 360 pixels.
 - **The busiest pool had no picture.** BNB/USDT has 20,680 price steps today and the server stopped at 12,000, so the page showed flat bars and the pool’s average instead of your own share. It reads them all now, and joins the far ones so a phone gets 85 KB. On the live list, the money in every part of the picture matched to the dollar.
+- **Settings drew itself twice** for someone already signed in, because one line asked for the wallet too early. Every page is now opened with a wallet that comes back by itself, also with the processor slowed six times.
 - **The lock stayed shut after a reload** for a wallet inside Bulan, because it asked before the wallet was back.
 - **The server kept one wallet state for all visitors.** Nobody saw another person's address, but the first moment of a page could be wrong for the next visitor, and a broken cookie gave an error page. Each visitor has their own state now.
 - **The profile went quiet when Venus didn't answer.** It now shows the next step anyway.

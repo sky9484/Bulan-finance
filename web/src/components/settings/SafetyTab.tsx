@@ -70,7 +70,7 @@ export function SafetyTab() {
         </section>
         <section className="panel gap s">
           <div className="sethead"><Iso name="tools" size={48} /><h2>Who may act for you</h2></div>
-          {address ? <Permissions /> : <p>Sign in to see what may still take coins from your wallet.</p>}
+          {mounted && address ? <Permissions /> : <p>Sign in to see what may still take coins from your wallet.</p>}
           <div className="msg"><Icon name="Warning" /><div>These rules stop {SHORT} from asking. They can’t stop another website, so never sign something you didn’t start yourself.</div></div>
         </section>
       </div>
