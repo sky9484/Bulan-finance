@@ -11,6 +11,8 @@
     "post-nav": "hardhat run scripts/post-nav.ts --network bscTestnet",
     "keeper": "hardhat run scripts/keeper.ts --network bscTestnet",
     "settle": "hardhat run scripts/settle.ts --network bscTestnet",
+    "ranges": "hardhat run scripts/ranges.ts --network bscTestnet",
+    "export-helper": "node scripts/export-helper.mjs",
     "verify:testnet": "hardhat run scripts/verify.ts --network bscTestnet"
   },
   "keywords": [],
