@@ -79,6 +79,7 @@ export default function MarketsPage() {
       )}
       <section className="panel"><div className="sh"><h2>Bitcoin ETF</h2><StatusTag s="Planned" /></div><p>One unit would follow a fund that holds real bitcoin, run by a licensed manager. It needs an agreement with that manager first. Bitcoin’s price can fall a long way.</p></section>
       <section className="panel"><div className="sh"><h2>Tokenized stocks</h2><StatusTag s="Live prices" /></div><p>See what $5 or $10 would buy. Prices come from an oracle on BNB Chain, checked against a second source. Orders open with a licensed partner.</p><p><Link className="btn line sm" href="/app/stocks">See the prices</Link></p></section>
+      <p className="note">Do you run a licensed fund? The <Link href="/app/manager">Manager desk</Link> is where you’d close the day and post the price.</p>
     </div>
   );
 }

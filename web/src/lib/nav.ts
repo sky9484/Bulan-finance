@@ -6,20 +6,34 @@ import { SIDES, type Side } from "./products";
 import type { PrivateSide } from "./sealed";
 
 /** `what` is the one line that explains a screen. It shows at the top of the page, in search and before you connect. */
-export type NavItem = { href: string; label: string; icon: IconName; art: IsoName; what: string; status: Status; /** Works as soon as the encrypted contracts are published. */ sealed?: boolean };
+export type NavItem = {
+  href: string; label: string; icon: IconName; art: IsoName; what: string; status: Status;
+  /** Works as soon as the encrypted contracts are published. */
+  sealed?: boolean;
+  /** One line in the menu for a few screens that belong together. They show as tabs on the page. */
+  tabs?: NavItem[];
+  /** What's behind that one line, in a few words. */
+  under?: string;
+};
 const item = (href: string, label: string, icon: IconName, art: IsoName, what: string, status: Status = "Testnet"): NavItem => ({ href, label, icon, art, what, status });
-
 const secret = (...a: Parameters<typeof item>): NavItem => ({ ...item(...a), status: "Coming next", sealed: true });
+const together = (label: string, icon: IconName, art: IsoName, under: string, tabs: NavItem[]): NavItem => ({ ...tabs[0], label, icon, art, under, tabs });
 /** Screens that need the encrypted contracts turn on by themselves once those are there. */
 export const statusNow = (n: NavItem, side: PrivateSide | null): Status => (n.sealed && side ? "Testnet" : n.status);
 
-/** Your own money first, then the two sides of the moon, then what covers both. */
+/** Your own money first, then the two sides of the moon where it can earn. Twelve lines, so it fits a small screen without scrolling. */
 export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; note?: string; items: NavItem[] }[] = [
   {
     title: "Your money",
     items: [
       item("/app", "Portfolio", "Portfolio", "portfolio", "Everything you own, less what you owe, in one place."),
       item("/app/add", "Add money", "Add", "add", "Fill your wallet with coins, or send them out of it."),
+      item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap."),
+      together("Private", "Lock", "sealed", "Sealed, proof, access", [
+        secret("/app/sealed", "Sealed money", "Lock", "sealed", "Keep USDT and fund units where only you can read the amount."),
+        secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
+        secret("/app/access", "Access", "Key", "access", "Let one person, like your accountant, read your amounts until a date you pick."),
+      ]),
       item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof."),
       item("/app/tools", "Tools", "Tools", "tools", "See what savings could earn in a year, and set alerts later."),
     ],
@@ -32,9 +46,11 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
       item("/app/vault", "Stablecoin Vault", "Vault", "vault", "Put USDT in and hold one share that grows with interest."),
       item("/app/yield", "Yield", "Yield", "yield", "Compare what stablecoins pay today. Lock a rate, or let it float.", "Live rates"),
       item("/app/lend", "Lend and borrow", "Save", "lend", "Lend your coins for interest, and borrow against them without selling."),
-      item("/app/loop", "Multiply", "Loop", "loop", "Use a loan to save more, or to buy a coin you think will rise."),
-      item("/app/pools", "Pools", "Pools", "pools", "Put two coins in a pool and earn a fee on every trade.", "Live rates"),
-      item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap."),
+      // Kept together because these are the two that need watching. The rest can be left alone.
+      together("Strategies", "Pools", "pools", "Pools and Multiply", [
+        item("/app/pools", "Pools", "Pools", "pools", "Put two coins in a pool and earn a fee on every trade. No loan.", "Live rates"),
+        item("/app/loop", "Multiply", "Loop", "loop", "Use a loan to save more, or to buy a coin you think will rise."),
+      ]),
     ],
   },
   {
@@ -46,19 +62,16 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
       item("/app/stocks", "Stocks", "Stocks", "stocks", "Open a chart, draw on it, and check a coin’s official Shariah status.", "Live prices"),
     ],
   },
-  {
-    title: "Private",
-    items: [
-      secret("/app/sealed", "Sealed money", "Lock", "sealed", "Keep USDT and fund units where only you can read the amount."),
-      secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
-      secret("/app/access", "Access", "Key", "access", "Let one person, like your accountant, read your amounts until a date you pick."),
-    ],
-  },
-  { title: "For fund managers", items: [item("/app/manager", "Manager desk", "Manager", "manager", "Where a licensed manager closes the day, pays the trustee and posts the unit price.", "Coming next")] },
 ];
+/** For fund managers, not for investors, so it isn't in the menu. Funds and bonds, More and search lead to it. */
+export const MANAGER: NavItem = item("/app/manager", "Manager desk", "Manager", "manager", "Where a licensed manager closes the day, pays the trustee and posts the unit price.", "Coming next");
 /** Settings sits in the top bar, not in the menu. */
 export const SETTINGS: NavItem = item("/app/settings", "Settings", "Settings", "settings", "Colours, menu, safety and privacy. Saved on this device only.");
-export const SCREENS = [...NAV.flatMap((g) => g.items), SETTINGS];
+/** Every screen by group, with the ones that share a line in the menu laid out one by one. */
+export const ALL = [...NAV.map((g) => ({ ...g, items: g.items.flatMap((n) => n.tabs ?? [n]) })), { title: "More", items: [SETTINGS, MANAGER] }];
+export const SCREENS: NavItem[] = ALL.flatMap((g) => g.items);
+/** The line in the menu that leads to a screen: itself, or the one it shares. */
+export const lineOf = (href: string): NavItem | undefined => NAV.flatMap((g) => g.items).find((n) => n.href === href || n.tabs?.some((t) => t.href === href));
 const at = (href: string) => SCREENS.find((n) => n.href === href)!;
 export const MORE: NavItem = item("/app/more", "More", "More", "more", "Every other screen, and what it’s for.");
 export const TABS: NavItem[] = [at("/app"), at("/app/markets"), at("/app/vault"), at("/app/add"), MORE];

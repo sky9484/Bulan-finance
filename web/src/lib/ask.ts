@@ -8,7 +8,7 @@ import type { FloatingPool } from "./floating";
 import { fmtPct, fmtUsdCompact } from "./format";
 import { coinAsked, statusAnswer } from "./halal";
 import { DONT_KNOW, know } from "./know";
-import { NAV, statusNow } from "./nav";
+import { SCREENS, statusNow } from "./nav";
 import { PUBLISHED } from "./sealed";
 import { STOCKS } from "./stocks";
 
@@ -90,7 +90,7 @@ export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?:
   if (known) return { text: known.text, links: known.links };
   // Close to a question we've answered: most of its words are in that question. Sharing a word with an answer isn't enough.
   const want = words(q), faq = FAQ.map((f) => { const has = new Set(words(f.q)); return { f, score: want.filter((w) => has.has(w)).length / Math.max(1, want.length) }; }).sort((a, b) => b.score - a.score)[0];
-  const screen = NAV.flatMap((g) => g.items).find((n) => new RegExp(`\\b${n.label.toLowerCase()}\\b`).test(s));
+  const screen = SCREENS.filter((n) => n.href !== "/app/settings").find((n) => new RegExp(`\\b${n.label.toLowerCase()}\\b`).test(s));
   if (screen && faq.score < 0.8) return { text: `**${screen.label}.** ${screen.what}${statusNow(screen, PUBLISHED) === "Coming next" ? " It isn’t open yet." : ""}`, links: [{ label: `Open ${screen.label}`, href: screen.href }] };
   if (want.length && faq.score >= 0.66) return { text: faq.f.a, links: [{ label: "All questions", href: "/questions" }] };
   return { text: DONT_KNOW(q), links: [{ label: "All questions", href: "/questions" }] };

@@ -68,11 +68,19 @@
   --y1:#eebc63;
   --y2:#b98434;
 }
+/* The app in daylight, reworked 25 Dec 2026: near-black figures, green only for things you press or that went up, and soft chips
+   instead of solid blocks. The landing page isn't touched, because data-theme is only ever set inside /app. */
+html[data-theme=light]{
+  --ink:#0b231c; --soft:#44564e; --acc:#0b6a50; --good:#07693f; --page:#e8eeea; --line:#cfd9d2; --rose:#e3ebe6; --pale:#edf3ef; --mint:#eaf3ee;
+  --rule:rgba(11,35,28,.12); --rule2:rgba(11,35,28,.26); --well:rgba(11,35,28,.055);
+  --chipon:#dcefe5; --onchip:#0a5a43; --care:#7b4a00; --warnbg:#fff5db; --warnline:#e3c47c; --okbg:#e2f2ea; --okline:#a3cfba; --pick:rgba(218,238,227,.95); --pick2:rgba(218,238,227,.4);
+  --gold:linear-gradient(150deg,#fff8e4,#ffeec6); --chip:linear-gradient(150deg,#e4f1ea,#cfe6da); --halal:#dcefe4; --conv:#fdecd9;
+}
 /* Dark mode is for the app. The landing page stays light, so this is only ever set inside /app. */
 html[data-theme=dark]{
   color-scheme:dark; --mark:#ecd8b5;
   --ink:#e9f3ed; --deep:#0b2019; --page:#0a1411; --rose:#1c2f28; --line:#2a4138; --soft:#a5bcb2; --pale:#1a2c26; --paper:#13231d; --mint:#33271b;
-  --acc:#73d6b1; --dt:#dcebe3; --dt2:#a9c8bb;
+  --acc:#73d6b1; --dt:#dcebe3; --dt2:#a9c8bb; --chipon:rgba(115,214,177,.17); --onchip:#9be6cb;
   --solid:#13231d; --ctl:rgba(255,255,255,.075); --ctl2:rgba(255,255,255,.045); --well:rgba(0,0,0,.3); --on:#27443a;
   --rule:rgba(214,238,226,.13); --rule2:rgba(214,238,226,.28); --shine:rgba(255,255,255,.07);
   --inv:#26705a; --oninv:#fff; --onacc:#06261c; --good:#73d6b1;
@@ -83,7 +91,7 @@ html[data-theme=dark]{
   --caret:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23bcd' stroke-width='1.8'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
 }
 /* Drawings are ink on paper in both modes, like a real certificate. */
-html[data-theme=dark] :is(.art,.moonmark,.iso){--ink:#10372d;--rose:#e7eee7;--line:#c9d6cc;--acc:#17624f;--deep:#0f3a30;--paper:#fff}
+html[data-theme] :is(.art,.moonmark,.iso){--ink:#10372d;--rose:#e7eee7;--line:#c9d6cc;--acc:#17624f;--deep:#0f3a30;--paper:#fff}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px;scroll-behavior:smooth;-webkit-tap-highlight-color:rgba(29,107,86,.16)}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -165,10 +173,24 @@ details p{padding:0 40px 20px 0;max-width:62ch}
 :is(.side,.screens) [data-side=tradfi] :is(.navhead,h3)::before,.sidedot.tradfi::before{--half:var(--s1);background:linear-gradient(90deg,transparent 50%,var(--half) 50%)}
 .screens [data-side] h3::before{margin-right:8px}
 /* your two sides as a moon phase, on the portfolio card */
-.pcert .in>.moonphase.moonphase{position:absolute;right:26px;top:22px;width:150px}
-.moonphase svg{width:100%;height:auto;filter:drop-shadow(0 0 30px rgba(236,216,181,.38))}
-html[data-hide] .moonphase .cut{display:none}
-@media(max-width:620px){.pcert .in>.moonphase.moonphase{width:92px;right:16px;top:16px}}
+/* The moon on your portfolio: it leans, and turns over when you press it. */
+@property --turn{syntax:'<angle>';inherits:true;initial-value:0deg}
+@property --rx{syntax:'<angle>';inherits:true;initial-value:0deg}
+@property --ry{syntax:'<angle>';inherits:true;initial-value:0deg}
+.pcert .in>.livemoon.livemoon{position:absolute;z-index:1;right:22px;top:20px;display:grid;justify-items:center;gap:8px;padding:6px;border:0;border-radius:24px;background:none;color:#dceae2;transition:--turn 1.05s cubic-bezier(.3,1.2,.4,1),--rx .22s ease-out,--ry .22s ease-out}
+.livemoon .coin3{width:176px;height:176px;font-size:176px;perspective:4.4em;filter:drop-shadow(0 0 32px rgba(236,216,181,.36));transition:filter .3s}
+.livemoon:hover .coin3{filter:drop-shadow(0 0 46px rgba(255,226,170,.6))}
+.livemoon .coinbody{transform:rotateX(var(--rx)) rotateY(calc(var(--ry) + var(--turn)))}
+.livemoon .back svg text{transform-box:view-box}
+.livemoon .nophase{display:block;width:100%;height:100%;border-radius:50%;border:3px dashed rgba(16,55,45,.45);background:#d9c49c}
+.livemoon small{font-size:14.5px;font-weight:600;line-height:1.3;text-align:center}
+.livemoon:focus-visible{outline-color:#fff}
+.pcert .in:has(>.livemoon){justify-content:flex-start;gap:16px;min-height:330px}
+.pcert .in:has(>.livemoon) .rowx{margin-top:auto}
+html[data-calm] .livemoon,html[data-calm] .livemoon *{transition:none!important}
+@media(prefers-reduced-motion:reduce){.pcert .in>.livemoon.livemoon{transition:none}}
+html[data-hide] .livemoon .cut{display:none}
+@media(max-width:620px){.pcert .in>.livemoon.livemoon{right:10px;top:10px;gap:4px}.livemoon .coin3{width:104px;height:104px;font-size:104px}.livemoon small{max-width:120px;font-size:13px}}
 .side a,.side .it{color:inherit;display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 10px;text-decoration:none;font-weight:600;border-radius:10px}
 .side a:hover{background:rgba(255,255,255,.1)}
 .side [aria-current=page],.side .it.on{background:#fff;color:var(--ink)}
@@ -257,6 +279,8 @@ thead td{border-bottom:1px solid var(--ink)}
 .side small{margin-left:auto;font-size:13px;font-weight:500;color:var(--dt2)}
 .side .wordmark small{margin-left:0}
 .side [aria-current=page] small{color:#45625a}
+.side .itwo{display:block;margin-top:-1px;font-size:13px;font-weight:500;line-height:1.2;color:#b9d5c9}
+.side [aria-current=page] .itwo{color:#45625a}
 .sidelist>div,.sidefoot{display:grid}
 .foot{margin-top:36px}
 .gap.s{gap:14px;align-content:start}
@@ -309,6 +333,9 @@ thead td{border-bottom:1px solid var(--ink)}
 .walletopt b,.walletopt small{display:block}
 .terms{max-height:38vh;overflow:auto;background:var(--page);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 .terms ol{list-style:decimal;padding-left:20px;display:grid;gap:8px;margin-top:8px}
+/* Words may be Bodoni. Figures never are: its thin strokes disappear at this size. */
+:is(.mainp,.dialog,.finder,.ask) :is(.num,.num.d,.d.num){font-family:var(--sans);font-weight:700;letter-spacing:-.015em}
+:is(.mainp,.dialog) :is(td,.kv dd).num{font-weight:600;letter-spacing:0}
 .strip-cell{flex:none;display:flex;align-items:baseline;gap:8px;padding:12px 18px;white-space:nowrap}
 .strip-cell+.strip-cell{border-left:1px solid var(--line)}
 .strip-cell .num{font-weight:600}
@@ -324,7 +351,6 @@ thead td{border-bottom:1px solid var(--ink)}
 .rowpick:hover{text-decoration-color:currentColor}
 tr.picked{background:var(--pale)}
 .tag.bad{border-color:var(--bad);color:var(--bad)}
-.act a small{display:block;font-weight:400;color:var(--soft)}
 .g3+h2{margin-top:26px}
 .panel>p+.btn{margin-top:14px}
 .panel>.btn+.note{margin-top:16px}
@@ -403,8 +429,8 @@ tr.picked{background:var(--pale)}
 /* ---------- the app: glass on a calm ground ----------
    Measured on 24 Dec 2026: the lending, swap and savings apps people already use all sit light cards with a hairline edge on one
    quiet page colour, with a true dark mode beside it. So the ground is one tone, a clear step darker than the cards. */
-.app{--glass:linear-gradient(160deg,rgba(255,255,255,.99),rgba(255,255,255,.93));--edge:rgba(16,55,45,.13);--field:#7d978b;--lift:0 1px 2px rgba(16,55,45,.06),0 18px 36px -26px rgba(16,55,45,.32);--bar:rgba(255,255,255,.9);
-grid-template-columns:266px minmax(0,1fr);background:radial-gradient(900px 420px at 74% -160px,rgba(255,240,208,.75),transparent 72%),#dde7e0}
+.app{--glass:linear-gradient(160deg,rgba(255,255,255,.99),rgba(255,255,255,.93));--edge:rgba(16,55,45,.13);--field:#8b9f95;--lift:0 1px 2px rgba(11,35,28,.07),0 16px 34px -26px rgba(11,35,28,.34);--bar:rgba(255,255,255,.9);
+grid-template-columns:266px minmax(0,1fr);background:radial-gradient(1000px 460px at 70% -190px,#fff,transparent 72%),var(--page)}
 html[data-theme=dark] .app{--glass:linear-gradient(160deg,#152721,#101e19);--edge:rgba(214,238,226,.11);--field:#6d897e;--lift:0 1px 0 rgba(255,255,255,.05) inset,0 22px 40px -28px #000;--bar:rgba(18,34,28,.86);background:radial-gradient(900px 420px at 74% -160px,rgba(60,110,92,.34),transparent 72%),#0a1411}
 .page{display:grid;grid-template-rows:auto 1fr;align-content:start}
 .page>.top,.mainp{width:100%;max-width:1320px;margin-inline:auto}
@@ -423,13 +449,18 @@ kbd{font:600 12.5px/1 var(--sans);padding:5px 7px;border-radius:7px;background:v
 .wal{border-radius:13px;font-size:15px;font-weight:600;border:1px solid var(--field);background:var(--ctl);padding:9px 13px;min-height:46px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 button.wal:hover{background:var(--on)}
 .mainp{padding:16px clamp(16px,2.8vw,40px) 90px}
+.doors{display:inline-flex;gap:4px;margin:2px 0 14px;padding:5px;border-radius:20px;background:var(--glass);border:1px solid var(--edge);box-shadow:var(--lift)}
+.doors a{display:flex;align-items:center;gap:10px;min-height:50px;padding:5px 20px 5px 12px;border-radius:15px;font-weight:700;font-size:17px;color:var(--soft);text-decoration:none;transition:background .16s,color .16s}
+.doors a:hover{background:var(--pale);color:var(--ink)}
+.doors [aria-current=page]{background:var(--inv);color:var(--oninv)}
 .intro{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:6px 0 20px}
 .intro p{font-size:18px;color:var(--soft);max-width:46em}
 .intro .tags{margin:0}
 .mainp.gap>.intro{margin-bottom:0}
 /* the side menu floats, like a slab of dark green glass */
 .side{color:#fff;margin:12px 0 12px 12px;padding:14px 12px;height:calc(100vh - 24px);height:calc(100dvh - 24px);top:12px;border-radius:24px;display:flex;flex-direction:column;gap:9px;align-self:start;position:sticky;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;background:radial-gradient(280px 220px at 18% 0,rgba(255,223,148,.2),transparent 70%),linear-gradient(172deg,#1a5344,#0c3128 70%);border:1px solid rgba(255,255,255,.16);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 26px 50px -26px rgba(7,29,23,.75)}
-@media(pointer:fine){.side a:not(.brand),.side .it{min-height:36px;padding-block:3px}}
+@media(pointer:fine){.side a:not(.brand),.side .it{min-height:42px;padding-block:3px}}
+@media(pointer:fine) and (max-height:760px){.side a:not(.brand),.side .it{min-height:37px}.side .navhead{margin-bottom:1px}}
 .side a,.side .it{transition:background .16s,transform .16s}
 .side a:not(.brand):hover{transform:translateX(2px)}
 .side [aria-current=page],.side .it.on{background:linear-gradient(140deg,#fff,#e9f3ec);color:#10372d;box-shadow:0 8px 20px -10px rgba(0,0,0,.6)}
@@ -485,12 +516,19 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .mainp .meter{border-color:var(--field)}
 .mainp .nums thead th{background:var(--solid)}
 .mainp .tag:not(.on,.bad,.shariah,.conv){background:var(--ctl2)}
+:is(.mainp,.dialog) .tag:is(.on,.shariah,.conv){border-color:transparent;font-weight:600}
+:is(.mainp,.dialog) :is(.tag.on,.sh span.tag.on){background:var(--chipon);color:var(--onchip)}
+.pcert .tag.on.on{background:rgba(255,255,255,.18);color:#fff}
 .pcert .tag:not(.on){background:rgba(255,255,255,.12)!important}
 /* alive: things arrive in order, lift when you point at them, and breathe when they're live */
 .mainp>.gap>*,.mainp.gap>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
 .mainp>.gap>:nth-child(2){animation-delay:.05s}.mainp>.gap>:nth-child(3){animation-delay:.1s}.mainp>.gap>:nth-child(n+4){animation-delay:.15s}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
-.act a{display:grid;gap:8px;padding:16px;text-decoration:none;font-weight:700;min-height:96px;align-content:space-between}
+.act a{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-height:112px;padding:14px 8px 14px 18px;text-decoration:none}
+.act b{display:block;font-size:18px;line-height:1.2}
+.act small{display:block;margin-top:5px;font-size:15px;line-height:1.35;color:var(--soft)}
+.act a>.iso{margin:0 -4px 0 0;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.act a:hover>.iso{transform:translate(-3px,-3px) scale(1.06)}
 :is(.act a,.fund,.lift){transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
 :is(.act a,a.fund,.lift):hover{transform:translateY(-4px);box-shadow:0 1px 0 var(--shine) inset,0 34px 54px -26px rgba(7,29,23,.55)}
 .fit{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
@@ -520,8 +558,8 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .peek li:not(:has(a,button)){display:flex;justify-content:space-between;align-items:center;min-height:56px}
 .peek :is(b,small){display:block}
 .peek small{color:var(--soft);font-size:14.5px}
-.peek small.care{color:var(--care);font-weight:600}
-.peek .num{font:600 22px/1 var(--serif);font-optical-sizing:none;font-variation-settings:'opsz' 13;color:var(--acc)}
+.peek small.care{display:table;margin-top:4px;padding:1px 9px 2px;border-radius:7px;background:var(--warnbg);color:var(--care);font-weight:600;font-size:13.5px}
+.peek .num{font-size:19px;line-height:1;color:var(--ink)}
 .peeknote{margin-top:12px}
 .peeknote,.foot,.intro p{color:var(--soft)}
 /* the Yield screen */
@@ -718,7 +756,7 @@ html[data-menu=small] .sidefoot{grid-template-columns:minmax(0,1fr)}
 .pickhead .tag{flex:none}
 .pickhead h2{overflow-wrap:anywhere}
 .pickhead p{color:var(--soft)}
-.rateb{text-align:right;font-size:36px;color:var(--acc);white-space:nowrap}
+.rateb{text-align:right;font-size:33px;line-height:1.05;color:var(--ink);white-space:nowrap}
 .rateb small{display:block;max-width:150px;margin-left:auto;white-space:normal;font:500 14px/1.3 var(--sans);color:var(--soft);letter-spacing:0}
 .getback{display:grid;gap:3px;padding:16px 18px;border-radius:18px;background:var(--gold);box-shadow:0 1px 0 var(--shine) inset}
 .getback b{font-size:33px;line-height:1.15;overflow-wrap:anywhere}
@@ -753,7 +791,7 @@ html[data-menu=small] .sidefoot{grid-template-columns:minmax(0,1fr)}
 .hit>span:nth-child(2){flex:1}
 .hit :is(b,small){display:block}
 .hit small{color:var(--soft);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hit>.num{font-weight:700;color:var(--acc)}
+.hit>.num{font-weight:700}
 .finder [aria-selected=true] .hit{background:var(--pale)}
 /* the assistant */
 .ask{position:fixed;z-index:40;right:16px;bottom:16px;top:80px;width:min(432px,calc(100vw - 32px));display:flex;flex-direction:column;gap:12px;padding:16px 16px 12px;border-radius:26px;background:var(--solid);border:1px solid var(--line);box-shadow:0 40px 90px -30px rgba(7,29,23,.65);animation:slidein .3s cubic-bezier(.2,.8,.2,1)}
@@ -948,7 +986,7 @@ html[data-theme=dark] .dialog.flowbox{--line1:#050f0c;--edge1:#2d4a40}
 .slip>div:first-child{border-top:0}
 .slip dt{flex:none;max-width:46%;color:var(--soft)}
 .slip dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
-.slipmain dd{font:600 29px/1.15 var(--serif)}
+.slipmain dd{font:700 26px/1.15 var(--sans);letter-spacing:-.02em}
 .slipwith small{display:flex;justify-content:flex-end;align-items:center;gap:5px;font-size:14px;color:var(--good)}
 .slipwith .ph{width:16px;height:16px}
 /* each step on its own small tile, joined by a line */
@@ -1086,7 +1124,6 @@ a.walletopt{color:inherit;text-decoration:none}
 .mainp .panel .setrow .seg button{flex:1 1 auto;padding-inline:6px}}
 .pcert .meter{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
 .pcert .meter i{background:linear-gradient(90deg,#ffe2a1,#f0a869)}
-.act a .iso{margin:-4px 0 0 -4px}
 
 /* ---------- stock charts ---------- */
 .upp{color:var(--upt)}.dn{color:var(--downt)}

@@ -10,7 +10,7 @@ import { lessonAt } from "@/lib/guide";
 import { openGuides, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
 import { knowSide } from "@/lib/plainly";
-import { activeHref, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
+import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
 import { ApproveWindow } from "./Approve";
@@ -43,14 +43,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const small = usePrefs().menu === "small";
   const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), status = statusNow(screen, sealedSide);
-  const lesson = lessonAt(here), { status: wallet } = useAccount(), looking = useLooking();
+  const line = lineOf(here), lesson = lessonAt(here), { status: wallet } = useAccount(), looking = useLooking();
   const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
   // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
   useEffect(() => knowSide(sealedSide), [sealedSide]);
   // The landing page has one look, so your theme comes off again when you leave the app.
   useBeforePaint(() => { applyPrefs(); return clearMarks; }, []);
   useAccountEffect({
-    onConnect: ({ isReconnected }) => { if (!isReconnected) { setSplash("in"); say("You’re signed in"); } },
+    onConnect: ({ isReconnected }) => { if (!isReconnected) { scrollTo(0, 0); setSplash("in"); say("You’re signed in"); } },
     onDisconnect: () => { setSplash("out"); say("Signed out. Your money stays in your wallet"); },
   });
   return (
@@ -61,8 +61,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <div key={g.title} role="group" aria-label={g.title} data-side={g.side}>
             <h2 className="navhead" aria-hidden="true">{g.title}{g.note && <small>{g.note}</small>}</h2>
             {g.items.map((n) => (
-              <Link key={n.href} href={n.href} title={small ? n.label : n.what} aria-current={n.href === here ? "page" : undefined}>
-                <Iso name={n.art} size={32} /><span className="itxt">{n.label}</span>{statusNow(n, sealedSide) === "Coming next" && <small>Next</small>}
+              <Link key={n.href} href={n.href} title={small ? n.label : n.under ?? n.what} aria-current={n.href === line?.href ? "page" : undefined}>
+                <Iso name={n.art} size={34} /><span className="itxt">{n.label}{n.under && <span className="itwo">{n.under}</span>}</span>{statusNow(n, sealedSide) === "Coming next" && <small>Next</small>}
               </Link>
             ))}
           </div>
@@ -83,6 +83,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link href={SETTINGS.href} className="topic" aria-label="Settings" title="Settings" aria-current={here === SETTINGS.href ? "page" : undefined}><Icon name="Settings" /></Link>
         </header>
         <main className="mainp">
+          {line?.tabs && (
+            <nav className="doors" aria-label={line.label}>{line.tabs.map((t) => <Link key={t.href} href={t.href} aria-current={t.href === here ? "page" : undefined}><Iso name={t.art} size={36} />{t.label}</Link>)}</nav>
+          )}
           <div className="intro"><p>{screen.what}{lesson && <> <button type="button" className="textbtn showme" onClick={() => startGuide([lesson.id], here, wallet !== "connected" && !looking && here !== SETTINGS.href)}>Show me how</button></>}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
           {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
           <NetworkGuard />

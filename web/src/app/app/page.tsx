@@ -5,15 +5,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useReadContract } from "wagmi";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
 import { SealedRows } from "@/components/private/SealedRows";
-import { Phase } from "@/components/Phase";
+import { LiveMoon } from "@/components/LiveMoon";
 import { RatePeek } from "@/components/RatePeek";
 import { Iso } from "@/components/Marks";
-import { Kv, Mine, Msg, Moonlight, Skel } from "@/components/ui";
+import { Kv, Mine, Msg, Skel } from "@/components/ui";
 import { units, usd } from "@/components/venusParts";
 import { erc20Abi } from "@/lib/abi";
 import type { IsoName } from "@/lib/art";
 import { deployment, isDeployed } from "@/lib/deployment";
-import { fmtAmount } from "@/lib/format";
+import { fmtAmount, fmtPct } from "@/lib/format";
+import { useAssets, useVenusRates } from "@/lib/live";
 import { useWho } from "@/lib/look";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF, SIDES } from "@/lib/products";
@@ -22,7 +23,18 @@ import { useVault } from "@/lib/useVault";
 import { useVenus } from "@/lib/useVenus";
 import { LOOP_IDS, toUsd, VENUS_ASSETS } from "@/lib/venus";
 
-const ACTIONS: [string, string, IsoName][] = [["/app/add", "Add money", "add"], ["/app/markets", "Buy a fund", "funds"], ["/app/lend", "Lend and borrow", "lend"], ["/app/swap", "Swap", "swap"]];
+/** What people do most, each with one figure that's true right now. */
+function Shortcuts() {
+  const rates = useVenusRates(), assets = useAssets(), { funds } = useFunds();
+  const bnb = assets.data?.quotes.find((q) => q.ticker === "BNB")?.price, navs = funds.map((f) => f.nav).filter((n) => n !== undefined);
+  const all: [string, string, IsoName, string][] = [
+    ["/app/add", "Add money", "add", "Free test coins, or your own"],
+    ["/app/markets", "Buy a fund", "funds", navs.length ? `From $${fmtAmount(navs.reduce((a, b) => (a < b ? a : b)), 18, 2)} a unit` : "Three licensed funds"],
+    ["/app/lend", "Lend and borrow", "lend", rates.data ? `USDT pays ${fmtPct(rates.data.USDT.supply)} a year` : "Interest on your coins"],
+    ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
+  ];
+  return <nav className="act" aria-label="Quick actions" data-guide="quick">{all.map(([href, name, art, line]) => <Link key={href} href={href}><span><b>{name}</b><small>{line}</small></span><Iso name={art} size={92} /></Link>)}</nav>;
+}
 
 export default function PortfolioPage() {
   const address = useWho();
@@ -52,7 +64,7 @@ export default function PortfolioPage() {
       {failed && <Msg kind="err">Some balances couldn’t be read from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2">
         <div className="cert pcert" data-guide="total"><div className="in">
-          {known && inDefi + inFunds > 0n ? <span className="moonphase"><Phase defi={inDefi} tradfi={inFunds} /></span> : <Moonlight />}
+          <LiveMoon defi={known ? inDefi : 0n} tradfi={known ? inFunds : 0n} known={known} />
           <div><p>Your total</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
           <dl className="rowx">
             <div><dt className="sidedot">{SIDES.defi.name}</dt><dd className="num">{show(inDefi)}</dd></div>
@@ -69,7 +81,7 @@ export default function PortfolioPage() {
           <p className="note">{sealedSide ? <><Link href="/app/sealed">Seal some money</Link> to hide the amount. Venus stays public.</> : "Private orders come next. They cover the amounts for funds. Venus stays public."}</p>
         </section>
       </div>
-      <nav className="act" aria-label="Quick actions" data-guide="quick">{ACTIONS.map(([h, t, i]) => <Link key={h} href={h}><Iso name={i} size={58} />{t}</Link>)}</nav>
+      <Shortcuts />
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
       <SealedRows />
       <RatePeek />

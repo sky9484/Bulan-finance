@@ -9,7 +9,7 @@ import { say } from "@/lib/flow";
 import { back, BASICS, DOOR, follow, LESSONS, type Lesson, lessonBy, lit, next, placeCard, scrollFor, type Tour } from "@/lib/guide";
 import { closeGuide, finished, guideOff, meet, metToday, openGuides, setGuide, setGuideOff, startBasics, startGuide, useDone, useGuide } from "@/lib/guideStore";
 import { look, useLooking } from "@/lib/look";
-import { activeHref, SCREENS } from "@/lib/nav";
+import { activeHref, lineOf, SCREENS } from "@/lib/nav";
 import { getPrefs } from "@/lib/prefs";
 import { useMounted } from "@/lib/useMounted";
 import { useComingBack } from "./door/Door";
@@ -23,8 +23,10 @@ const seen = (sel: string, root: ParentNode = document) => [...root.querySelecto
 /** The first choice that's there. Choices are split by a bar. */
 const find = (at: string) => at.split("|").reduce<HTMLElement | null>((el, sel) => el ?? seen(sel.trim()), null);
 const there = (at: string) => !!find(at);
-/** The button that leads to a screen: in the menu, in the tab bar, or behind More on a phone. */
-const wayTo = (href: string, here: string) => seen(`.side a[href="${href}"], .tabbar a[href="${href}"], .top a[href="${href}"]`) ?? (here === "/app/more" ? seen(`main a[href="${href}"]`) : null) ?? seen(`.tabbar a[href="/app/more"]`);
+/** The button that leads to a screen: a tab on this page, a line in the menu, the tab bar, or behind More on a phone. */
+const wayTo = (href: string, here: string) => seen(`.doors a[href="${href}"], .side a[href="${href}"], .tabbar a[href="${href}"], .top a[href="${href}"]`) ?? seen(`.side a[href="${lineOf(href)?.href}"]`) ?? (here === "/app/more" ? seen(`main a[href="${href}"]`) : null) ?? seen(`.tabbar a[href="/app/more"]`);
+/** What to call that button when it has another name, because the screen shares a line in the menu or sits behind More. */
+const nameOf = (el: HTMLElement | null, href: string) => (!el || el.closest(".doors, main") ? "" : el.closest(".side") ? (lineOf(href)?.tabs ? lineOf(href)!.label : "") : el.getAttribute("href") === href ? "" : "More");
 
 /** A window that takes the focus, gives it back, and closes with Escape. */
 function useWindow(close: () => void) {
@@ -101,7 +103,7 @@ function List({ ended }: { ended: boolean }) {
 function Lit({ tour }: { tour: Tour }) {
   const here = activeHref(usePathname()), router = useRouter(), { status } = useAccount();
   const lesson = lessonBy(tour.ids[tour.at])!, way = tour.stop < 0, stop = way ? null : lesson.stops[tour.stop], door = lesson.id === DOOR.id;
-  const [behindMore, setBehindMore] = useState(false), [nudge, setNudge] = useState(0);
+  const [behind, setBehind] = useState(""), [nudge, setNudge] = useState(0);
   const root = useRef<HTMLDivElement>(null), hole = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null), hand = useRef<HTMLSpanElement>(null), panes = useRef<(HTMLDivElement | null)[]>([]);
 
   const move = useCallback((t: Tour | null) => {
@@ -158,8 +160,7 @@ function Lit({ tour }: { tour: Tour }) {
       if (box.hidden !== busy) { box.hidden = busy; last = ""; if (!busy) sheet.focus({ preventScroll: true }); }
       if (busy) return;
       const el = way ? wayTo(lesson.href!, here) : find(stop!.at);
-      const more = way && !!el && el.getAttribute("href") !== lesson.href;
-      setBehindMore((x) => (x === more ? x : more));
+      setBehind(way ? nameOf(el, lesson.href!) : "");
       const bar = el?.closest(".side, .tabbar, .top"), head = bar ? 0 : (document.querySelector(".page > .top")?.getBoundingClientRect().bottom ?? 0);
       const view = { width: document.documentElement.clientWidth, height: innerHeight, head }, size = { width: sheet.offsetWidth, height: sheet.offsetHeight };
       if (el && !theirs && now - began < 3000 && now - brought > 450) {
@@ -209,8 +210,8 @@ function Lit({ tour }: { tour: Tour }) {
   }, [onNext, onBack]);
 
   const many = tour.ids.length > 1, last = !way && !next(tour, here, there);
-  const title = way ? (behindMore ? "Press More" : `Press ${lesson.name}`) : stop!.title;
-  const text = way ? (behindMore ? `${lesson.name} is in there.` : SCREENS.find((s) => s.href === lesson.href)!.what) : stop!.text;
+  const title = way ? `Press ${behind || lesson.name}` : stop!.title;
+  const text = way ? (behind ? `${lesson.name} is in there.` : SCREENS.find((s) => s.href === lesson.href)!.what) : stop!.text;
   /** Only the ones this person will see. */
   const steps = lesson.stops.filter((s) => !s.maybe || there(s.at)).length;
   return (
