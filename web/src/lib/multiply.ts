@@ -16,8 +16,8 @@ export type Pair = {
   /** What you lose turning $1,000 of the loan into the saved coin, in percent. Below zero is a gain. `null`: we couldn't check. */
   swap: number | null;
 };
-/** `missing` names a lender that didn't answer, so a short list is never passed off as the whole one. `swaps` says whether we're still asking what the swaps cost. */
-export type MultiplyResult = { status: "live" | "unavailable"; fetchedAt: string; pairs: Pair[]; missing: Pair["where"][]; swaps: "asking" | "done" };
+/** `missing` names a source that didn't answer, so a short list is never passed off as the whole one. `swaps` says whether we're still asking what the swaps cost. */
+export type MultiplyResult = { status: "live" | "unavailable"; fetchedAt: string; pairs: Pair[]; missing: (Pair["where"] | "DefiLlama")[]; swaps: "asking" | "done" };
 type Kind = Pair["kind"];
 
 /** What people save. `own` is the DefiLlama pool with the yield the coin earns by itself. */

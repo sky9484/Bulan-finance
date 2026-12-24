@@ -125,7 +125,7 @@ function Pairs({ shown, setShown, id, setId }: { shown: Shown; setShown: (s: Sho
         </tbody>
       </table>
       {rows?.length === 0 && <Msg>Nothing here right now.</Msg>}
-      {!!data?.missing.length && <Msg kind="warn">{data.missing.join(" and ")} isn’t answering, so its pairs are missing.</Msg>}
+      {!!data?.missing.length && <Msg kind="warn">{data.missing.join(" and ")} {data.missing.length > 1 ? "aren’t" : "isn’t"} answering, so some pairs are missing.</Msg>}
       <p className="note">Real mainnet rates from Venus, Lista and DefiLlama{data ? `, read ${ago(Date.parse(data.fetchedAt) / 1000)}` : ""}. {shown === "moves" ? "The first two figures are at two times your money." : "Many apps stop at the highest rate. We also ask what $1,000 loses in the swap, and put the bad ones last."} We stay under 90% of each lender’s limit.</p>
     </section>
   );

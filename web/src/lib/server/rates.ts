@@ -85,22 +85,30 @@ async function swapCosts(pairs: Pair[], venus: unknown): Promise<Map<string, num
   await Promise.all([0, 1, 2, 3].map(async () => { for (let w = ways.shift(); w; w = ways.shift()) await ask(w); }));
   return lost;
 }
-const loopRates = keep(async () => {
-  const [venus, lista, l, groups] = await Promise.all([
-    getJson("https://api.venus.io/markets/core-pool?chainId=56&limit=100", 15_000).catch(() => null),
+type Rates = Pick<MultiplyResult, "pairs" | "missing" | "fetchedAt"> & { venus: unknown; part?: true };
+const venusMarkets = keep(() => getJson("https://api.venus.io/markets/core-pool?chainId=56&limit=100", 15_000), 600_000, 60_000);
+/** A source that doesn't answer takes its own pairs with it, and we name it. The rest still shows. */
+const loopRates = keep(async (): Promise<Rates> => {
+  const [venus, lista, own, groups] = await Promise.all([
+    venusMarkets().catch(() => null),
     getJson(LISTA, 15_000).catch(() => null),
-    llama(),
+    llama().then((l) => l.own, () => null),
     getJson("https://api.venus.io/pools?chainId=56", 15_000).catch(() => null),
   ]);
-  const pairs = parseMultiply(venus, lista, l.own, groups);
+  const pairs = parseMultiply(venus, lista, own, groups);
   if (!pairs.length) throw new Error("no pairs");
-  return { venus, pairs, fetchedAt: new Date().toISOString(), missing: [...(venus ? [] : ["Venus" as const]), ...(lista ? [] : ["Lista" as const])] };
+  return { venus, pairs, fetchedAt: new Date().toISOString(), missing: ([["Venus", venus], ["Lista", lista], ["DefiLlama", own]] as const).filter(([, got]) => !got).map(([name]) => name) };
 }, 600_000, 60_000);
+/** Coins that move need nothing but Venus's list. */
+const moving = async (): Promise<Rates> => {
+  const venus = await venusMarkets().catch(() => null), pairs = parseMultiply(venus, null, null).filter((p) => p.kind === "moves");
+  return pairs.length ? { venus, pairs, fetchedAt: new Date().toISOString(), missing: [], part: true } : loopRates();
+};
 let costs: ReadonlyMap<string, number | null> = new Map();
 const loopCosts = keep(async () => { const { pairs, venus } = await loopRates(); return (costs = await swapCosts(pairs, venus)); }, 600_000, 60_000);
-/** The rates come at once, with the swap costs we already know. With `all`, it waits a few seconds until every swap has been asked about. */
+/** With `all`, everything has been asked for. Without it, a slow source holds nobody up: after a second, you get the coins that move, and the swap costs we already know. */
 export async function multiplyPairs(all: boolean): Promise<MultiplyResult> {
-  const { fetchedAt, missing, pairs } = await loopRates();
-  if (!all) return { status: "live", fetchedAt, missing, ...withCosts(pairs, costs) };
-  return { status: "live", fetchedAt, missing, ...withCosts(pairs, await loopCosts()), swaps: "done" };
+  const r = await (all ? loopRates() : Promise.race([loopRates(), new Promise((ok) => setTimeout(ok, 1_000)).then(moving)]));
+  const { pairs, swaps } = withCosts(r.pairs, all ? await loopCosts() : costs);
+  return { status: "live", fetchedAt: r.fetchedAt, missing: r.missing, pairs, swaps: all ? "done" : r.part ? "asking" : swaps };
 }
