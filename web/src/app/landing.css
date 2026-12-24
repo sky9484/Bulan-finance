@@ -346,12 +346,13 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .glimpse{display:inline-grid;align-items:center;justify-items:start}
 :where(.landing) .glimpse>*{grid-area:1/1}
 :where(.landing) .glimpse>.num{opacity:0;animation:l-show 5.4s .5s}
-:where(.landing) .glimpse>.bar{animation:l-hide 5.4s .5s}
+:where(.landing) .glimpse>:first-child{animation:l-hide 5.4s .5s}
+:where(.landing) .btn .glimpse{justify-items:center}
 @keyframes l-show{0%,29%{opacity:0;transform:translateY(5px)}35%,90%{opacity:1;transform:none}97%,to{opacity:0}}
 @keyframes l-hide{0%,29%{opacity:1}34%,91%{opacity:0}98%,to{opacity:1}}
 :where(.landing) .turnnum{display:inline-grid;justify-items:end}
 :where(.landing) .turnnum>*{grid-area:1/1}
-:where(.landing) .cert .turnnum{justify-items:start}
+:where(.landing) :is(.cert,.fake) .turnnum{justify-items:start}
 :where(.landing) .turnnum>:first-child{opacity:0;animation:l-was 2.6s .5s backwards}
 :where(.landing) .turnnum>:last-child{animation:l-now 2.6s .5s backwards}
 @keyframes l-was{0%,58%{opacity:1;transform:none}68%,to{opacity:0;transform:translateY(-9px)}}

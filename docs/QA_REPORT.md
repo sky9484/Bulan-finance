@@ -20,16 +20,19 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 | Security when something is wrong | Contract code that differs, a vault that's short, a stopped chain, a service that doesn't answer | Each one says so. No answer never counts as a pass |
 | Our 12 contracts, read from the real testnet | `npm run note-code` | All 12 are the same as this morning |
 | The guide | The whole tour at three sizes, every other lesson at two, an empty wallet, keyboard only, as a visitor, and signing in halfway | All pass |
+| Getting around like a person | Every screen opened from the menu after scrolling down the one before, on a computer and a phone, and the back button | Each starts at its top, with the right title and menu mark. Going back keeps your place |
 | Signing in | Email and Google through the pretend service | 31 of 31 and 6 of 6 |
 | Motion | "Reduce motion" on the computer, and "Pause motion" on the page | Everything stands still, and the coin still shows both sides |
 
 ## Found and fixed during these checks
 
 - **On a small laptop, the foot of the menu was below the screen**, with Security and Guides in it. The list now scrolls by itself, and the logo and the foot stay in view.
+- **A new screen opened halfway down.** If you had scrolled, the next screen kept that place, on phones and computers. Earlier tests opened each page directly, so they missed it. A film of the phone caught it.
 - **On a phone, new visitors couldn't reach Security.** "More" asked them to sign in first, though it only lists screens. It's open now, like Settings.
 - **The guide told people with an empty wallet to type an amount**, while the free coins button sat in the dark part where nothing can be pressed. It now lights that button first, and carries on by itself once the coins are there.
 - **A green dot kept pulsing with motion turned off.**
 - **The assistant dropped its own link to the live checks**, because Security wasn't on the short list of pages it may link to. And it took "why should I use Bulan?" for a request for financial advice.
+- **Two demonstrations on the front page disagreed with themselves**: the price boxes showed the new range before the handles moved, and the button still said "Sign to reveal" with the amounts showing.
 - **"Who can read what" in the footer led to the wrong place**: a closed question, half under the menu bar. Two things on that page had the same name. A link to one question now opens it too, and the page has no empty corner any more.
 - **The Publish page asked for 14 confirmations at once.** One fund is enough to switch the private side on, so it now starts with 6.
 

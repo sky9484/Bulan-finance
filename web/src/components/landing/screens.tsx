@@ -11,7 +11,7 @@ import { Bar, Kv, Moonlight, Tag, type Status } from "../ui";
  * don't work yet say so. The markup is always the finished picture: an animation only plays on the way to it, so nothing is
  * lost for someone who asked for less movement.
  */
-const Box = ({ label, value, unit }: { label: string; value: string; unit?: string }) => <div className="field"><span>{label}</span><div className="inp"><span className="fake">{value}</span>{unit && <b>{unit}</b>}</div></div>;
+const Box = ({ label, value, unit }: { label: string; value: ReactNode; unit?: string }) => <div className="field"><span>{label}</span><div className="inp"><span className="fake">{value}</span>{unit && <b>{unit}</b>}</div></div>;
 const Btn = ({ children, line }: { children: ReactNode; line?: boolean }) => <span className={`btn full${line ? " line" : ""}`}>{children}</span>;
 const Chips = ({ all, on }: { all: string[]; on: number }) => <div className="chips">{all.map((c, i) => <span key={c} className={`chipish${i === on ? " on" : ""}`}>{c}</span>)}</div>;
 const Table = ({ head, rows }: { head: string[]; rows: ReactNode[][] }) => (
@@ -33,7 +33,7 @@ const portfolio: Shot = { id: "portfolio", art: "portfolio", tab: "Portfolio", s
     <Hand x={24} y={47} />
     <div className="g2">
       <div className="cert pcert"><div className="in"><Moonlight /><div><p>Your total</p><p className="big d"><Peek w={270}>$12,480.50</Peek></p></div>
-        <dl className="rowx"><div><dt className="sidedot">{SIDES.defi.name}</dt><dd><Peek w={92}>$7,380.50</Peek></dd></div><div><dt className="sidedot tradfi">{SIDES.tradfi.name}</dt><dd><Peek w={92}>$6,100.00</Peek></dd></div><div><dt>Owed</dt><dd className="num">$1,000.00</dd></div></dl><span className="btn tap"><Icon name="Eye" />Sign to reveal</span></div></div>
+        <dl className="rowx"><div><dt className="sidedot">{SIDES.defi.name}</dt><dd><Peek w={92}>$7,380.50</Peek></dd></div><div><dt className="sidedot tradfi">{SIDES.tradfi.name}</dt><dd><Peek w={92}>$6,100.00</Peek></dd></div><div><dt>Owed</dt><dd className="num">$1,000.00</dd></div></dl><span className="btn tap"><Icon name="Eye" /><span className="glimpse"><span>Sign to reveal</span><span className="num">Only you can see this</span></span></span></div></div>
       <div className="panel"><h2>What the public sees</h2><Kv rows={[["You’re in", "2 funds and the vault"], ["Your amounts there", <Bar key="a" w={84} />], ["Saved on Venus", "$4,000.00"], ["Owed on Venus", "$1,000.00"]]} /></div>
     </div>
     <div className="panel"><h2>What you hold</h2><Table head={["Holding", "Type", "Amount", "Seen by the public"]} rows={[["Money Market Fund", "Conventional", <Bar key="1" />, "That you hold it"], ["Shariah Income Fund", "Shariah", <Bar key="2" />, "That you hold it"], ["USDC saved on Venus", "Conventional", "4,000.00", "Everything"]]} /></div>
@@ -54,7 +54,7 @@ const pools: Shot = { id: "pools", art: "pools", tab: "Pools", status: "Live rat
     <div className="g2">
       <div className="panel gap s"><h2>BNB and USDT</h2>
         <div className="rangepic"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">{CROWD.map((h, i) => <rect key={i} x={i * 10 + 1} y={100 - h} width="8" height={h} rx="1.5" />)}</svg><span className="kept"><i /><i /></span><span className="pricenow">Price now</span></div>
-        <div className="rowx2"><Box label="From" value="580" unit="USDT" /><Box label="To" value="700" unit="USDT" /></div></div>
+        <div className="rowx2"><Box label="From" value={<Turn was="480" now="580" />} unit="USDT" /><Box label="To" value={<Turn was="800" now="700" />} unit="USDT" /></div></div>
       <div className="panel gap s"><h2>What you’d do</h2><Kv rows={[["You put in", "0.5 BNB and 320 USDT"], ["You earn while one BNB costs", <Turn key="r" was="480 to 800" now="580 to 700" />], ["Your share of the fees", <Turn key="f" was="1×" now="2.7×" />], ["If the price leaves", "You stop earning"]]} /><Btn><Icon name="Pools" />Add to the pool</Btn></div>
     </div>
   </>) };

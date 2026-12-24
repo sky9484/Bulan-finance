@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Albert_Sans, Bodoni_Moda } from "next/font/google";
 import { headers } from "next/headers";
 import { cookieToInitialState } from "wagmi";
+import { ToTop } from "@/components/ToTop";
 import { BRAND } from "@/lib/brand";
 import { OVERVIEW } from "@/lib/faq";
 import { BOOT } from "@/lib/boot";
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         {/* The engraved shading used by every drawing */}
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><path d="M0 2H4" stroke="var(--sh)" strokeWidth=".6" strokeOpacity=".28" /></pattern><radialGradient id="moonlight"><stop offset=".6" stopColor="#ecd8b5" stopOpacity=".42" /><stop offset="1" stopColor="#ecd8b5" stopOpacity="0" /></radialGradient><radialGradient id="moonshade"><stop offset=".55" stopColor="#04140f" stopOpacity=".5" /><stop offset="1" stopColor="#04140f" stopOpacity="0" /></radialGradient></defs></svg>
+        <ToTop />
         <Providers initialState={initialState}>{children}</Providers>
       </body>
     </html>
