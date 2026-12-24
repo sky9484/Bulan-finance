@@ -87,13 +87,16 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 32. **The profile** (`profile.ts`, `solana.ts`): a name, a linked Solana wallet (proved by a signature, checked in the browser) and "Fill your moon", eight first steps. No points, prizes, seasons or ranks. A step is done when the chain or the browser shows it, never because someone pressed "done".
 33. **Any coin in** (`coinsIn.ts`, `server/intents.ts`): about 200 coins on 30 chains, priced live by NEAR Intents. **Only ever ask for a preview** (`dry: true`), without an address, until we're on mainnet. Count coins and chains from the list, never by hand.
 34. **Both modes must read well.** The app follows the device until someone picks. Light mode has its own colours for numbers and lines: use the tokens, and look at every new screen in light first, because that's where thin colours fail.
+35. **Fund prices come from a wallet** (`prices.ts`, `PriceDesk.tsx`, on the Manager desk). The price contract takes a price signed by a wallet with `MANAGER_ROLE`, and anyone may carry it there. So the desk asks for one free signature per fund and sends them all in one transaction through Multicall3. Its admin gives the right with `npm run let-post`. Never ask anyone to type a key. The date on a price is the chain’s, not the computer’s, because the contract refuses a price from the future.
+36. **A step can be a signature** (`{ sign }` in `useTx`). It says it’s free, and "the steps before this one did go through" appears only when a real transaction went through.
+37. **Permission to a contract that never takes coins is a trap.** `plainly.ts` warns "This contract never needs your coins. Decline it." for our price contracts and Multicall3. Add new contracts like that to the same check.
 
 ## Repo map
 
 ```
 contracts/                Hardhat 2.22, solc 0.8.24 (solcjs), OpenZeppelin 5.1
   contracts/              MockUSDT, InvestorRegistry, FundShare, NavOracle, SubscriptionRouter, StableVault, RangeKeeper
-  scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), post-nav.ts, keeper.ts, ranges.ts (moves ranges people put under watch), export-helper.mjs
+  scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), post-nav.ts (today’s price for every fund), let-post.ts (lets another wallet post prices), keeper.ts, ranges.ts (moves ranges people put under watch), export-helper.mjs
   test/                   40 tests
 confidential/             Hardhat 3, solc 0.8.28, Zama FHEVM, ERC-7984. Needs Node 22+
   contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook

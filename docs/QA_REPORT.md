@@ -1,3 +1,40 @@
+# QA report · Fund prices from a wallet · 25 Dec 2026, later that morning
+
+Covers the new "Unit prices" on the Manager desk, the two scripts for prices, and every money flow again, because the code that asks a wallet to sign changed. No contract changed.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests and types | `npm test`, `npm run typecheck` | 549 passing (14 new), no errors |
+| **Sealing on the real testnet** | The owner sealed 200 USDT with their own MetaMask, then opened the figure | Both worked, opening on the owner’s word. The chain shows only an encrypted number, and the sealed contract holds exactly 200 USDT |
+| The desk, for a wallet without the right | Computer and phone | It shows the prices and says who can post. No boxes |
+| Posting all three prices | Three signatures and one transaction, on a copy of BNB testnet with the real price contracts | 22 of 22, four times: computer and phone, light and dark. The chain has the prices, dated that minute, and buying opens |
+| Saying no halfway | Refuse the second signature | Nothing is sent, the figure you typed stays, and the window doesn’t claim that anything went through |
+| Someone else posts in between | A second manager posts while the first is signing | The page says so before anything is sent, and shows the newer price |
+| The wallet is on another network | MetaMask on BNB’s main network | It says which network to pick, and asks for no signature |
+| A manager of one fund only | The other two rights taken away | One box, one signature, one transaction |
+| A jump of more than 5%, words, nothing | Typed into the box | Stopped on the page, with the reason. The contract refuses a jump too |
+| The wallet inside Bulan | The same posting, with a pretend wallet service | 15 of 15. Each question is in plain words |
+| The scripts | `post-nav` with nothing set, for one fund, with a price but no fund, without the right. `let-post` for a new wallet, one that already may, and something that isn’t an address | 9 of 9 |
+| Every money flow again | Funds, vault, lending, swap, Multiply, sending money, publishing the helper, terms, safety settings, pools by hand and by the helper, Phantom | 19, 15, 18, 18, 29, 14 and 15, 5, 16, 30 and 30, 14 and 14, and 18 checks, all passing |
+| **The private side again** | Publish, seal, send, unseal, order as three people, prove, give access, withdraw as three people, on a local Zama chain | 62 of 62 |
+| Every page and link | Every menu line on a computer and a 360-pixel phone, 35 pages, 46 links | None broken, and nothing wider than the screen |
+
+## Found and fixed
+
+- **A permission nobody should give.** If a page asked for permission to move your coins and named one of our own contracts that never takes any, such as the investor list, our window gave no warning. It now says "This contract never needs your coins. Decline it."
+- **A signature on the wrong network would have shown the wallet’s own error**, about chain numbers. It says which network to switch to, like a transaction does.
+- **The spending limit didn’t know a price.** Posting one counts as nothing now, because no money moves. A bundle with anything else in it still can’t be weighed, and says so.
+
+## Seen, not explained
+
+- **One page took more than 20 seconds to load, once,** while a second build ran on the same computer. The next eight loads took 0.02 to 0.04 seconds, and it didn’t come back. It looks like the pause in the report below.
+
+## Not done
+
+- **The three prices on the real testnet are from 30 November, so buying a fund is paused.** Only one wallet may post them, and its key isn’t on the computer these tests ran on. It has to post them, or let another wallet do it.
+
 # QA report · Private money live, two wallets, any coin in, safety and a new menu · 25 Dec 2026, morning
 
 Covers everything after the evening report below: the private contracts on the real testnet, the new menu, Pools with ranges that are watched, the terms window, the profile, the safety settings, asking twice, light mode, Phantom beside MetaMask, and quotes for any coin.
@@ -51,7 +88,7 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 ## Not tested
 
 - **A real Phantom and a real Solana wallet.** Both were pretend wallets. The links that open a page inside MetaMask’s and Phantom’s apps follow their own guides, but nobody has pressed them on a real phone yet.
-- **Most of these screens with the real MetaMask.** The owner's own wallet published the private contracts on the real testnet on 25 December. Sealing and opening an amount there hasn't been tried yet.
+- **Most of these screens with the real MetaMask.** The owner's own wallet published the private contracts on the real testnet on 25 December. Sealing 200 USDT and opening the figure worked there too, later that morning (see the report above).
 - **A private order on the real testnet.** It needs a fresh fund price and three wallets.
 - **The range helper on the real testnet.** It isn't published yet.
 - The real Privy service and real AI answers, for the same reasons as below.

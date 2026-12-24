@@ -17,7 +17,7 @@ This is the testnet build behind `earn.splashz.xyz`. Its private orders are buil
 ```
 contracts/      the funds, vault and helper  Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     40 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            535 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            549 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -37,7 +37,7 @@ On top of the same encrypted balances:
 
 | Piece | Status |
 |---|---|
-| Buy a fund → units → withdraw → payout | **Works on testnet.** The unit price is signed by the manager's key. **The funds hold no assets and their prices are demo values posted by us.** |
+| Buy a fund → units → withdraw → payout | **Works on testnet.** The unit price is signed in the manager's own wallet. **The funds hold no assets and their prices are demo values posted by us.** |
 | Who holds the money | Payments go straight from the investor to the trustee. The router's own balance is always zero (tested). |
 | Private orders, sealed USDT, certificates, access | **On testnet since 25 Dec 2026, encrypted with Zama.** Sealed USDT, certificates, access and the assistant's memory work for everyone. The Money Market Fund has private buying and withdrawing; the other two funds follow, 4 transactions each. The five contracts are [listed here](confidential/README.md#on-bnb-testnet). A private order needs a fresh fund price and three different wallets. |
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
@@ -57,7 +57,8 @@ On top of the same encrypted balances:
 | Asking twice | Everything that moves money, signs you out or loosens a limit asks once here and once in your wallet. |
 | Profile | A name, a linked Solana wallet proved by a signature, and eight first steps. No points and no prizes. |
 | Bitcoin ETF, Shariah side of Multiply | **Planned.** Each needs an agreement with a licensed manager. |
-| Manager desk, limit orders | **Coming next.** |
+| Manager desk | **Works on testnet.** The manager signs the day's prices in their own wallet, and sees one total per private batch. A register of holders is **coming next.** |
+| Limit orders | **Coming next.** |
 | Ask Bulan | Chats, answers, and prepares steps that you approve. Without a key it answers by itself. With `AI_API_KEY` set, an AI model answers, Qwen by default. |
 | Activity | Read from contract events on the chain, back to the first day. There's no database. |
 | MetaMask | **Works**, on chain 97. |
@@ -93,13 +94,17 @@ cd web          && npm run typecheck && npm test
 
 ## Deploy
 
+A fund’s price is signed by a wallet with the right to post it. Whoever holds the deploy key can give that right to other wallets, so the key isn’t needed every week.
+
 **1. The funds and the vault** are already on testnet. To publish them again, put `DEPLOYER_PRIVATE_KEY` in `contracts/.env` (never commit it) and run these from `contracts/`:
 
 | Command | What it does |
 |---|---|
 | `npm run deploy:testnet` | Deploys all 12 contracts and writes `web/src/config/deployment.bscTestnet.json` |
 | `npm run verify:testnet` | Verifies them on BscScan. Skips ones already verified |
-| `FUND=money-market NAV=1.0004 npm run post-nav` | Signs and posts one fund's price. **Buying pauses when a price is older than 7 days**, so run it for each fund at least weekly. In PowerShell: `$env:FUND="money-market"; $env:NAV="1.0004"; npm run post-nav` |
+| `npm run post-nav` | Signs and posts today’s price for every fund, at its last price. **Buying pauses when a price is older than 7 days**, so run it weekly, for example from cron |
+| `FUND=money-market NAV=1.0006 npm run post-nav` | Gives one fund a new price. It can move 5% at most. In PowerShell: `$env:FUND="money-market"; $env:NAV="1.0006"; npm run post-nav` |
+| `WALLET=0x… npm run let-post` | Lets another wallet post prices. Once is enough. That wallet then does it on the Manager desk, `/app/manager`, with **no key in any file** |
 | `npm run keeper` | Copies the live Venus rate and pays the vault an hour of interest. Run it hourly |
 | `ORDER=0x… FUND=money-market npm run settle` | The trustee pays one withdrawal |
 | `npm run ranges` | Moves the price ranges people put under the helper’s watch, once each one is out and the price is calm. `LOOK=1` only looks and needs no key. Run it every few minutes. Set `HELPER` and `KEEPER_PRIVATE_KEY`, a small wallet that only pays network fees |

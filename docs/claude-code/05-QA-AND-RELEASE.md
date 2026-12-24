@@ -34,7 +34,7 @@ A verifiable release of earn.splashz.xyz on BSC testnet, with an honest QA repor
 - [ ] `contracts/.env` holds a funded `DEPLOYER_PRIVATE_KEY` and never leaves the machine.
 - [ ] `npm run deploy:testnet`, then `npm run verify:testnet`.
 - [ ] Commit `web/src/config/deployment.bscTestnet.json`.
-- [ ] `npm run post-nav` for each fund. Set the NAV cron to daily (oracle `maxAge` is 7 days).
+- [ ] `npm run post-nav` dates every fund today. Run it at least weekly (oracle `maxAge` is 7 days), or let another wallet do it on the Manager desk: `WALLET=0x… npm run let-post`, once.
 - [ ] `npm run keeper` once. Set the keeper cron to hourly.
 - [ ] Rehearse one subscribe and one redemption, then settle.
 - [ ] Web host env:
