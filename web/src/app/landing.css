@@ -114,7 +114,7 @@ html:has(.landing){scroll-padding-top:0}
 
 /* section frame */
 .landing .band{padding-block:var(--bar) 40px}
-:where(.landing) .head{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}
+:where(.landing) .head{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
 :where(.landing) .head p{font-size:17px;max-width:27em;color:var(--soft)}
 :where(.landing) .flip{display:none}
 :where(.landing) .rail{display:flex;gap:8px;transition:color .35s .3s}

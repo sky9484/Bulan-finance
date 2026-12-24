@@ -215,6 +215,7 @@ function Loops() {
         <Drawing svg={Art.icon.loop()} className="next-art" />
         {r && two !== null ? <Msg kind={two < r.supply ? "warn" : ""} icon={<Icon name={two < r.supply ? "Warning" : "Info"} />}><b>{two < 0 ? `At twice your money, you’d lose ${fmtPct(-two)} a year today.` : `At twice your money, you’d earn ${fmtPct(two)} a year today.`}</b> Plain saving pays {fmtPct(r.supply)}.</Msg> : <p>{venus.isError ? "Venus’s rates are unavailable right now." : <Skel w={220} />}</p>}
         <p>We take the loan’s cost away first, so you see what’s left for you.</p>
+        <p>You can also buy more BTC, SOL or BNB with a loan. That’s a bet on the price, not income.</p>
         <Link className="btn full" href="/app/loop"><Icon name="Loop" />Open Multiply</Link>
       </section>
       <section className="panel gap s">

@@ -116,7 +116,7 @@ If a source fails, the page says "unavailable". It never shows a guess.
 | Stock charts | Binance's public market data |
 | Fixed rates and what you'd get back | Pendle |
 | Floating rates and the vault's history | DefiLlama |
-| Multiply | Venus, Lista and DefiLlama |
+| Multiply | Venus, Lista and DefiLlama. For a test loop, our server asks Venus for a signed swap price. It sends the coins and the amount, never a wallet address |
 | Pools | PancakeSwap |
 | Blocks, balances, contracts | `bsc-testnet-rpc.publicnode.com`, then `bsc-testnet.drpc.org` |
 

@@ -1,3 +1,50 @@
+# QA report · The three steps, the guide, price ranges, one-click loops and sending money out · 24 Dec 2026, afternoon
+
+Covers the front page's joined "Add money, Seal your order, One total opens" section, the "New to Bulan?" guide, looking around without signing in, dragging your own price range in a pool, Multiply on BTC, SOL and BNB, sending money out of the wallet, and what the assistant learned about all of it. No contract of ours changed.
+
+Pools and loops ran on a private copy of BNB testnet, with PancakeSwap's and Venus's real testnet contracts. Venus's signed swap prices came from its live test service.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 402 passing (78 new), no errors |
+| The three steps on the front page | Nine screen sizes, 360×740 to 1920×1080: fits, overlaps, sideways scroll, button size. Then links, arrow keys, the Next button and frantic clicking | 152 of 152. Each step fits one computer screen from 1280×720 |
+| **The guide, every card** | The whole tour at 1440, 820, 390 and 360 px, light and dark: the right thing is lit, nothing covers it, and pressing the real button moves on | All pass, also by keyboard, and after "Don't show me again" |
+| Every other screen's own walk-through | 11 lessons on a computer and on a phone | 79 of 79 |
+| Opening an account from inside the guide | Pretend wallet service, email sign-in | 4 of 4. The guide steps aside, then goes on with your own account |
+| Looking around without a wallet | 19 screens | All open. No made-up address or balance is ever shown |
+| **A pool with your own price range** | Drag, type and nudge the range, add BNB and USDT, collect fees, take it all out | 14 of 14 on the page. 3 of 3 against the contracts: spare BNB comes back, fees arrive, and the position closes |
+| Dragging the range with a finger | Real touch events at 390 px | 7 of 7. The page stays still while you drag, and still scrolls when you swipe up |
+| **One-click loops** | USDC, SOL at 2.6× and BNB at 3×, opened and closed, with both kinds of wallet | All pass. Opening and closing one cost about 1 USDC |
+| **Sending money out** | BNB and three coins, with both kinds of wallet | 29 of 29. Exact amounts arrived. Short, mistyped, empty, own and known-contract addresses are refused |
+| The assistant starting a guide, or filling in a payment | "show me how pools work", "send 2.5 usdc to 0x…" | 4 of 4. Nothing happens before you say yes, and it never sends |
+| **Everything older, on the new code** | Funds, vault, save, borrow, repay, swap, and the private flows on a local Zama chain | All pass |
+
+## Found and fixed during these checks
+
+- **"Hantar 10 kepada…" was read as ten thousand.** The "k" of the next word counted as "thousand". It now has to stand right behind the number, on its own.
+- **On phones, the two-row header covered what the guide pointed at.** My first test missed it too. The guide now measures the real header, and the test fails if anything lit sits under it.
+- **A popular loop would have lost 27% on the way in.** On BNB Chain, $1,000 buys only about $726 of sUSDe, because hardly anyone trades it there. Multiply now shows the real cost of getting in before the yearly rate.
+- **The fund page never finished loading for a visitor without a wallet.**
+- **A Venus price more than 1% worse than the lender's own is refused**, with the reason. It showed itself when the copy of the chain had been running for an hour and its prices were old.
+
+## Not tested
+
+- **These screens on the real testnet with real MetaMask.** All money moved on the private copy.
+- **Venus's swap service under load.** It is open but not in its documentation.
+- **The real Privy service, the private contracts on the real testnet, and real AI answers.** Same reasons as in the reports below.
+- Safari, Firefox and a real phone.
+
+## Residual risk
+
+- **Loops depend on Venus's quote service.** If Venus closes it, opening and closing in one click stops, and you repay step by step on the Lend and borrow page. We ask Venus before mainnet.
+- **The BNB/USDT test pool is empty until someone adds to it.** The first person opens it, at the price shown on the page.
+- **One crash in the test browser, in one of the private runs.** It didn't come back in 4 more runs of the same flow, nor in 8 fresh openings of the page, and memory was fine. We haven't found the cause.
+- Points from the earlier reports still stand.
+
+---
+
 # QA report · Google and email sign-in, the wallet inside Bulan, the new logo and the two sides · 24 Dec 2026, late night
 
 Covers signing in with Google or an email, the wallet that gives you, Bulan's own **Approve this?** window, the backup, optional free network fees, the redrawn logo, and the front page's two sides: DeFi and TradFi. No contract changed.
