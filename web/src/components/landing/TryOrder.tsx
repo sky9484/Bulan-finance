@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Art } from "@/lib/art";
 import { Icon } from "../icons";
 import { Iso } from "../Marks";
@@ -28,18 +29,25 @@ export function TryOrder({ onSealed }: { onSealed?: (yes: boolean) => void }) {
   const [state, setState] = useState<"open" | "sealing" | "sealed">("open");
   // A phone shows one side at a time, like turning a card over. A computer shows both and ignores this.
   const [side, setSide] = useState<"you" | "public">("you");
+  const board = useRef<HTMLDivElement>(null);
   const p = PICKS.find((x) => x.id === id)!;
   const c = cents(amount), ok = c >= 10_000;
   const picture = useMemo(() => Art.sealer(Math.floor(c / 100)), [c]);
   const edit = (f: () => void) => { f(); setState("open"); onSealed?.(false); };
-  const done = () => { setState("sealed"); setSide("public"); onSealed?.(true); };
+  const done = () => {
+    flushSync(() => { setState("sealed"); setSide("public"); });
+    onSealed?.(true);
+    // On a phone the other side is shorter than this one, so what the public sees would be above the screen. Go up to it.
+    const el = board.current, flip = el?.firstElementChild as HTMLElement | undefined;
+    if (el && flip?.offsetHeight && el.getBoundingClientRect().top < 70) el.scrollIntoView();
+  };
   const seal = () => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
     setState("sealing");
     setTimeout(done, 1700);
   };
   return (
-    <div className="board" data-state={state} data-side={side}>
+    <div className="board" ref={board} data-state={state} data-side={side}>
       <div className="flip"><Choice label="Whose view" value={side} onChange={setSide} options={[["you", "You see"], ["public", "The public sees"]] as const} /></div>
       <div className="bgrid">
         <div className="slab mine">

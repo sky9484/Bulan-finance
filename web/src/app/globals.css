@@ -85,7 +85,7 @@ html[data-theme=dark]{
 /* Drawings are ink on paper in both modes, like a real certificate. */
 html[data-theme=dark] :is(.art,.moonmark,.iso){--ink:#10372d;--rose:#e7eee7;--line:#c9d6cc;--acc:#17624f;--deep:#0f3a30;--paper:#fff}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:84px;scroll-behavior:smooth}
+html{scroll-padding-top:84px;scroll-behavior:smooth;-webkit-tap-highlight-color:rgba(29,107,86,.16)}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
 ul,ol{padding:0;list-style:none}

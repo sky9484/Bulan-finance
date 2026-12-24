@@ -33,6 +33,7 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 - **A green dot kept pulsing with motion turned off.**
 - **The assistant dropped its own link to the live checks**, because Security wasn't on the short list of pages it may link to. And it took "why should I use Bulan?" for a request for financial advice.
 - **Two demonstrations on the front page disagreed with themselves**: the price boxes showed the new range before the handles moved, and the button still said "Sign to reveal" with the amounts showing.
+- **On a phone, "Seal this order" showed its result above the screen.** It now brings you up to it, and the whole result fits one screen.
 - **"Who can read what" in the footer led to the wrong place**: a closed question, half under the menu bar. Two things on that page had the same name. A link to one question now opens it too, and the page has no empty corner any more.
 - **The Publish page asked for 14 confirmations at once.** One fund is enough to switch the private side on, so it now starts with 6.
 

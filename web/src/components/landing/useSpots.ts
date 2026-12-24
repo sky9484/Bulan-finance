@@ -21,9 +21,10 @@ export function useSpots<T>(section: RefObject<HTMLElement | null>, spots: Recor
     };
     const click = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href*='#']"); if (a && a.pathname === location.pathname) ask(a.hash); };
     const hash = () => ask(location.hash);
-    hash();
+    // The first one waits until React has finished putting the page up, because opening a part redraws at once.
+    const first = setTimeout(hash);
     document.addEventListener("click", click);
     addEventListener("hashchange", hash);
-    return () => { io.disconnect(); document.removeEventListener("click", click); removeEventListener("hashchange", hash); };
+    return () => { clearTimeout(first); io.disconnect(); document.removeEventListener("click", click); removeEventListener("hashchange", hash); };
   }, [section, spots, go]);
 }

@@ -343,6 +343,7 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .hand::before{content:'';position:absolute;left:-15px;top:-15px;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--t1);opacity:0;animation:l-ring 1s 1.75s ease-out}
 @keyframes l-hand{0%{opacity:0;transform:translate(150px,90px)}10%{opacity:1}32%,36%{opacity:1;transform:none}39%{transform:scale(.84)}43%{transform:none}84%{opacity:1;transform:none}to{opacity:0;transform:none}}
 @keyframes l-ring{0%{opacity:.95;transform:scale(.4)}to{opacity:0;transform:scale(1.8)}}
+:where(.landing) .board{scroll-margin-top:92px}
 :where(.landing) .glimpse{display:inline-grid;align-items:center;justify-items:start}
 :where(.landing) .glimpse>*{grid-area:1/1}
 :where(.landing) .glimpse>.num{opacity:0;animation:l-show 5.4s .5s}
