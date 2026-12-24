@@ -1,4 +1,6 @@
-# Claude Code prompt pack · Splashz Treasury
+# Claude Code prompt pack
+
+> **Read `00-CONTEXT.md` first. It's kept up to date (24 Dec 2026).** Prompts 01 to 06 were written on 26 November, when the app was called Splashz and was blue. Their rules on contracts, prices and testing still hold. Where a name, colour, page or section differs, `00-CONTEXT.md` and the code are right.
 
 Six prompts. Run them **in order, one Claude Code session each**, from the repo root. Each prompt ends with acceptance criteria. Do not start the next prompt until every criterion of the current one passes and is committed.
 

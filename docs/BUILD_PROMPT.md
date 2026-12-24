@@ -1,4 +1,4 @@
-> **Superseded for builds by `docs/claude-code/`**: the six-prompt pack with acceptance criteria. This file stays as a one-page summary.
+> **Superseded.** This describes the first blue version of 26 November 2026, called Splashz. For the app as it is now, read the main `README.md` and `docs/claude-code/00-CONTEXT.md`.
 
 # Build prompt · Splashz Treasury
 

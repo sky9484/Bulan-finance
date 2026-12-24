@@ -1,5 +1,7 @@
 # 04 · Pages and user flows
 
+> **Changed since:** the list of screens is `web/src/lib/nav.ts`, the landing page is `web/src/components/landing/Landing.tsx`, and every transaction now goes through a review window (`web/src/components/Flow.tsx`) before MetaMask. We approve exact amounts, never an unlimited one. The fund flow and its states below still hold.
+
 ## Goal
 
 Every page completes its job end to end against real testnet contracts, with every state designed: empty, loading, error, pending, success, stale and wrong network.

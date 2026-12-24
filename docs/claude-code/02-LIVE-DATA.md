@@ -1,4 +1,6 @@
-# 02 · Live data: on-chain prices (Atlas), off-chain witness (CoinGecko), yields, chain
+# 02 · Live data: on-chain prices (Atlas), off-chain witness, yields, chain
+
+> **Changed since:** the off-chain witness is now CoinMarketCap first and CoinGecko second, in `web/src/lib/server/prices.ts`. The list of sources in the main `README.md` is the current one.
 
 ## Goal
 

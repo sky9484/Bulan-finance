@@ -4,15 +4,17 @@ You are a senior BNB Chain engineer and product engineer working in the repo `sk
 
 ## Product in one paragraph
 
-**Bulan Finance by Move Labs** (earn.splashz.xyz for now) is a bridge: between **Shariah and conventional**, and between **licensed funds and DeFi**. Muslim users are one of its biggest audiences, and DeFi users feel at home too. It looks like a serious fintech and speaks both languages. People earn without giving up custody. Its main products:
+**Bulan by Move Labs** (earn.splashz.xyz for now) is a bridge: between **Web2 finance and Web3**, between **conventional and Shariah**, and between **licensed funds and DeFi**. **It is for everyone.** People pick the side they want, so never present it as an app for one religion. Muslim users are one of its biggest audiences, and DeFi users feel at home too. It looks like a serious fintech. People earn without giving up custody. Its main products:
 
 - **Funds and bonds:** units of funds run by a *licensed fund manager* in Malaysia or Indonesia. Never name a manager.
+- **Private orders, sealed money, certificates and access,** built with Zama. Many sealed orders, one public total. See `docs/PRIVACY.md`.
 - **Stablecoin vaults:** an ERC-4626 vault that mirrors the live Venus USDT rate.
+- **Ask Bulan:** an assistant that chats, answers and prepares steps for the person to approve. See `docs/AI_SAFETY.md`.
 - **Halal check:** the official Shariah status of a coin, and whether what you do with it involves interest.
 - **DeFi, compared honestly:** Yield, Multiply and Pools show live mainnet numbers after costs.
 - **Tokenized stocks:** live prices with an order preview, from $5. Ordering is disabled until a licensed tokenizer partner signs.
 
-This is a BNB Bangkok hackathon build on **BNB Smart Chain testnet (chain 97)**. It is desktop first, in light mode only.
+This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain testnet (chain 97)**. It has light and dark modes, and a layout for computers and one for phones.
 
 ## Non-negotiables
 
@@ -26,9 +28,10 @@ This is a BNB Bangkok hackathon build on **BNB Smart Chain testnet (chain 97)**.
    - `/app/*` is gated until a wallet connects.
 4. **Prices:**
    - The **on-chain price is the price of record** (Atlas oracle on BNB Chain mainnet).
-   - **Off-chain (CoinGecko) is a witness only.**
+   - **Off-chain is a witness only** (CoinMarketCap first, CoinGecko when it doesn't answer).
    - Order quotes use on-chain only.
    - More than 2% disagreement between the two pauses the order preview.
+   - The page names the source that answered. All of it is in `web/src/lib/server/prices.ts`.
 5. **Atlas feeds are whitelist-mode.**
    - Read them with direct `eth_call`s (JSON-RPC batching is fine).
    - **Never through Multicall3 or any contract**; the feed will refuse.
@@ -45,17 +48,20 @@ This is a BNB Bangkok hackathon build on **BNB Smart Chain testnet (chain 97)**.
 9. **Secrets:**
    - Never read, print or commit `.env*` values.
    - Never handle private keys. Sebastian deploys with his own key.
-10. **Brand:** "Bulan Finance", with a small "by Move Labs". "Bulan" alone in sentences. The name lives in `web/src/lib/brand.ts`. Older files in this folder still say Splashz: use Bulan.
+   - The private contracts can also be published from MetaMask at `/app/setup`, on localhost only, so no key is ever in a file.
+10. **Brand:** "Bulan", with a small "by Move Labs". Never "Bulan Finance". The name lives in `web/src/lib/brand.ts`. Older files in this folder still say Splashz: use Bulan. The logo is a full moon with a woman's face in it. Call her "the woman in the moon", never a goddess: the app is for people of every religion.
 11. **Colours:** green is the frame and Shariah, apricot is main buttons and conventional, sage is sealed, moon yellow is earning, certificates and the logo. No purple. One design only. Section grounds are white, pale green or deep green with one soft light and fine grain: no lines or grids behind content, and no apricot grounds. **The app is glass** (asked for on 24 Dec 2026): frosted white panels over a still, soft-lit green ground, one dark green card for the main total, a floating side menu and a glass top bar. Text always sits on at least 60% white. The landing page is not glass.
 12. **Phones get their own layout with the same information.** Rows to swipe, one side of a pair at a time, a sheet instead of a dropdown. Never drop a fact on a phone.
 13. **Landing page:** as few words as possible, one idea per section, and each section fits one screen on a computer. The scroll rule is in `web/src/lib/settle.ts`. Styles for it live in `web/src/app/landing.css`; the app uses only `globals.css`. Long answers live on `/questions`, not here.
-14. **Logos:** we show the technology we build with (BNB, Venus, NEAR Intents, and next Zama and PancakeSwap) under "Built with" or "Coming next", never "partners". Use the owners' files in `web/public/brand/` unaltered. BNB Chain and Zama ask projects to get approval first. Write "BNB", not "BNB Chain", on the landing page. In the app, say which network to pick in full.
+14. **Logos:** we show the technology we build with (BNB, Venus, PancakeSwap, NEAR Intents, and Zama as soon as its contracts are published) under "Built with" or "Coming next", never "partners". Use the owners' files in `web/public/brand/` unaltered. BNB Chain and Zama ask projects to get approval first. Write "BNB", not "BNB Chain", on the landing page. In the app, say which network to pick in full.
 15. **Every app screen** has its title, search, "Ask Bulan" and the wallet button in the top bar, and one plain line saying what it's for. All of that comes from `web/src/lib/nav.ts`: add a screen there and it appears in the menu, search, the connect page and the assistant.
 16. **Yield:** conventional first, Shariah one tap away. Never list a market as Shariah because of its name. Show what someone would get back after fees, and say it plainly when that's less than they put in. Flag rates over 15% and thin markets. "Fixed" means the rate, never the safety.
-17. **Assistant:** sends no wallet address or balance. It never promises a return or gives personal financial advice, and it says when it doesn't know.
+17. **Assistant:** it never acts. It shows a card, the person says yes, then presses the page's own button, then our review window, then MetaMask. The AI sits behind an OpenAI-style address (Qwen by default, Kimi by changing `AI_MODEL`, or an open model on our own server), called with plain `fetch` in `web/src/lib/server/model.ts`. Wallet addresses are replaced before anything leaves the browser, and secret phrases are never sent or kept. Balances go to the AI only if the person turns that on. A coin's Shariah status is answered from our own list, never by the AI. It never promises a return or gives personal financial advice. The server keeps no chats.
 18. **Halal check:** a status is only ever the ruling of the Shariah Advisory Council, Securities Commission Malaysia, with its meeting and date, in `web/src/lib/halal.ts`. "No ruling" isn't a verdict. Never add a rating of our own or copy one from a rating site. The AI is never asked for a coin's status. A ruling covers the coin, not what someone does with it, so always show both. Compare the list with sc.com.my/digital-assets before every release, and update the "checked" date.
 19. **Multiply and Pools:** take the loan's cost away first, show pairs that lose, and say when plain saving pays more. Know a coin by its contract address, never by its name. Leave a row out rather than guess it.
-20. **One request at a time:** `useTx` remembers a request the wallet hasn't answered (`web/src/lib/request.ts`), because MetaMask keeps it open when our page reloads. Send every transaction through it.
+20. **Private contracts:** the app is "live" for Zama only when `web/src/config/private.bscTestnet.json` holds real addresses. Until then every private screen says "Coming next" and shows samples. Never write that private orders work before that. Say what stays public too: who took part, the total, and money while it's being sealed or unsealed.
+21. **Headers in `web/next.config.mjs`** let the browser use several processor cores, which makes sealing about twice as fast. They also stop other sites from framing the app. Keep them, and give any new file from another site a CORS header.
+22. **One request at a time:** `useTx` remembers a request the wallet hasn't answered (`web/src/lib/request.ts`), because MetaMask keeps it open when our page reloads. Send every transaction through it.
 
 ## Repo map
 
@@ -63,21 +69,27 @@ This is a BNB Bangkok hackathon build on **BNB Smart Chain testnet (chain 97)**.
 contracts/                Hardhat 2.22, solc 0.8.24 (solcjs), OpenZeppelin 5.1
   contracts/              MockUSDT, InvestorRegistry, FundShare, NavOracle, SubscriptionRouter, StableVault
   scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), post-nav.ts, keeper.ts
-  test/Treasury.test.ts   14 tests
+  test/                   27 tests
+confidential/             Hardhat 3, solc 0.8.28, Zama FHEVM, ERC-7984. Needs Node 22+
+  contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook
+  scripts/                publish.ts, deploy.ts, export.mjs (run it after a contract change)
+  test/                   30 tests
 web/                      Next.js 15 App Router, React 19, wagmi 2, viem 2, TanStack Query 5, vitest
   src/app/page.tsx        landing (/), questions/ and legal/ beside it
-  src/app/app/*           wallet-gated app: 19 screens, listed in src/lib/nav.ts
-  src/app/api/*           fixed, fixed-quote (Pendle), floating, yields (DefiLlama), pools (PancakeSwap), multiply (Venus, Lista, DefiLlama), stocks + market + coins (CoinGecko), quote (NEAR Intents), ask (Claude)
+  src/app/app/*           wallet-gated app. Every screen is listed in src/lib/nav.ts. setup/ opens on localhost only
+  src/app/api/*           fixed, fixed-quote (Pendle), floating, yields (DefiLlama), pools (PancakeSwap), multiply (Venus, Lista, DefiLlama), stocks + market + coins (CoinMarketCap, then CoinGecko), candles (Binance), quote (NEAR Intents), receipts (chain events), ask (Qwen or Kimi)
   src/lib/                atlas.ts, live.ts, stocks.ts, yields.ts, wagmi.ts, useTx.ts, useFunds.ts, format.ts, abi.ts,
-                          nav.ts (screens), fixed.ts + floating.ts + pools.ts + multiply.ts (rates), halal.ts (official rulings), request.ts (no double sends), ask.ts (assistant), server/ (caches and limits)
-  src/components/         Shell, Search, Ask, YieldScreen, RatePeek, ScreenGrid, WalletGate, WalletButton, NetworkGuard, LiveStrip, LiveMarkets, VaultPanel, motion.tsx, landing/*
-docs/                     CEO_REVIEW.md, QA_REPORT.md, claude-code/ (this pack)
+                          nav.ts (screens), fixed.ts + floating.ts + pools.ts + multiply.ts (rates), halal.ts (official rulings), request.ts (no double sends), server/ (caches and limits),
+                          ask.ts + actions.ts + fill.ts + memory.ts (assistant), sealed.ts + private.ts + zama.ts (private side), flow.ts (review window), art.ts (drawings), brand.ts (the name)
+  src/components/         Shell, Search, Ask, Flow (the window before you sign), one file per screen, private/* (Zama), landing/*
+docs/                     PRIVACY.md, AI_SAFETY.md, QA_REPORT.md, CEO_REVIEW.md, claude-code/ (this pack)
 ```
 
 ## Commands
 
 ```bash
 cd contracts && npm ci --legacy-peer-deps && npx hardhat test
+cd confidential && npm ci && npm test      # Node 22+, after contracts/
 cd web && npm ci --legacy-peer-deps && npm run typecheck && npm test && npm run build
 PORT=3100 npm start      # then browser-check http://localhost:3100
 ```

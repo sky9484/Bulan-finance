@@ -1,3 +1,53 @@
+# QA report · Private orders with Zama, the assistant, swap and charts · 24 Dec 2026, night
+
+Covers the encrypted contracts and their screens, the new assistant and its memory, swap, stock charts, dark mode, settings, the window before you sign, and the new hero. The fund and vault contracts didn't change.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Unit tests, types, production build | `npm test`, `npm run typecheck`, `npm run build` | 273 passing, no errors |
+| Encrypted contracts | `npm test` in `confidential/`, on Zama's local chain | 30 of 30 |
+| **Publishing, rehearsed on a copy of the real BNB testnet with Zama's real contracts on it** | The real Publish page and a test wallet | 14 transactions, 11 contracts, all under BNB's size limit, 33.7M gas |
+| **Sealing with Zama's live testnet service** | Same copy. The service sealed the amounts, and Zama's own checking contract accepted them | Sealed USDT 3 of 3, a certificate 2 of 2, the memory key 2 of 2 |
+| Every private flow | Real buttons on a local Zama chain: seal, send, unseal, buy and withdraw in a batch, certificates, access, declining, wrong amounts | 59 of 59 at 1440 px in light and at 390 px in dark |
+| Closing sealed amounts from Settings | Same chain | 8 of 8. Covered again, and MetaMask asks again |
+| How long sealing takes | Live service, Chromium, 16 cores | About 13 seconds the first time, then about 6 |
+| Every public money flow, through the new window | Real buttons on a copy of BNB testnet: demo check, buy, withdraw, cancel, vault in and out, save, borrow, repay, take out, loop, unwind, declining, too-large amounts | All pass at 1440 px in light and at 390 px in dark. No permission or money left behind in our contracts |
+| Swap and starting a pool | PancakeSwap's own testnet contracts, on the same kind of copy | All pass |
+| Stock charts | Every interval, chart type and drawing tool, saved drawings, touch | All pass |
+| The assistant | A pretend AI that also misbehaves on purpose, 1440 px light and 390 px dark | Chat 15 of 15, prepared steps 16 of 16, safety 9 of 9, memory 13 of 13, private copy 13 of 13 |
+| The private copy on Walrus | The real Walrus testnet, saved in one browser and opened in another | Opens for the same wallet. Another wallet sees nothing |
+| Contrast and touch sizes | 22 pages, light and dark, 1440 and 390 px | Pass |
+| Landing page | Each section against 1280×720, 1366×768, 1440×900, 1536×864 and 1920×1080 | Every section fits one screen |
+| Yield, Halal check and five more pages, reached from the landing page | Every box compared with the same page opened directly | The same, both ways |
+
+## Found and fixed during these checks
+
+- **Sealing took about 50 seconds.** The browser was limited to one processor core. Two headers fixed it.
+- **A wallet address could leave the browser in pieces**, when a long message was cut before the address was hidden. It's now hidden first, and hidden again on the server.
+- **Two sentences in the app said too much.** Someone you give access to can read payments of that coin too, not only the balance. And the settings page said we "never receive" sealed amounts, when the truth is that we don't keep a copy.
+- **"Who's looking?" was unreadable on phones** on the questions page, because a button in the app had the same style name.
+- **Words under the moon** on the Portfolio and savings cards. The moon is smaller there now.
+
+## Not tested
+
+- **The private contracts on the real testnet.** Nobody has signed the publishing yet, so opening a sealed balance there hasn't been seen either. Zama's service only opens what it has seen on the real chain.
+- **Real AI answers.** No key was available.
+- **Real MetaMask** with the private screens, the new window and the swap. The test wallet behaves like it, but it isn't it.
+- CoinMarketCap with a key. Safari, Firefox and a real phone.
+
+## Residual risk
+
+- **The contracts are unaudited**, and everything here is test money.
+- **A batch hides you among the people in it.** The contract waits for three wallets, and three is not many. Someone who knows the other two can work out the third.
+- **The fund's publishing wallet can read sealed fund units**, as a real registrar must. It can't read sealed USDT, and it can't move anything.
+- **We rely on Zama** for encryption and opening, and on Walrus to keep the private copy, about 53 days at a time on testnet.
+- **Buying pauses when fund prices are older than 7 days.** On testnet they are, until someone posts new ones.
+- Points from the earlier reports still stand: rulings can change, logo approval, Terms and Privacy Policy.
+
+---
+
 # QA report · Halal check, Multiply, Pools and the double save · 24 Dec 2026, evening
 
 Covers the first real MetaMask test of Save and Borrow, the bug it found, and four new parts: Halal check, Multiply, Pools and small stock amounts. No contract changed.

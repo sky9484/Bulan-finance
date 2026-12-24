@@ -1,4 +1,6 @@
-# CEO review · Splashz Treasury testnet build
+# CEO review · the first testnet build (26 November 2026)
+
+> A record of what was decided for Demo Night, when the app was called Splashz. Since then: the name is Bulan, the design is green and apricot, there's a phone layout, private orders are built with Zama, and prices come from CoinMarketCap first. The current state is in the main `README.md`.
 
 **Mode: scope reduction.** Demo Night is Fri 27 Nov, 15:00 Bangkok. The build has to complete one real flow end to end, not show many half-flows. Anything that would need a licence, a partner contract or real manager data is shown honestly as preview or demo.
 
