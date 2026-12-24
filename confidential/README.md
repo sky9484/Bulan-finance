@@ -26,9 +26,21 @@ npm test                                     # 30 passing, on a local chain with
 
 After changing a contract, run `npm run build`. It also refreshes `web/src/config/private-contracts.json`, which the Publish page uses.
 
+## On BNB testnet
+
+Published on 25 December 2026 from the owner's MetaMask. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, unfinished orders returned after a day.
+
+| Contract | Address |
+|---|---|
+| Sealed USDT | [`0x6F316CAE2cdceeEe26c878EfC5C304084A3C3475`](https://testnet.bscscan.com/address/0x6F316CAE2cdceeEe26c878EfC5C304084A3C3475) |
+| Assistant's memory | [`0x8dEE7460D2a26572A2078ee5bC4618E26D6CfDb1`](https://testnet.bscscan.com/address/0x8dEE7460D2a26572A2078ee5bC4618E26D6CfDb1) |
+| Money Market Fund, sealed units | [`0xf4551C148113F14aab787e48A4A9A963daC750ac`](https://testnet.bscscan.com/address/0xf4551C148113F14aab787e48A4A9A963daC750ac) |
+| Money Market Fund, buying desk | [`0x44b0ec57E05CbD4988471448e44aC5680AAD7607`](https://testnet.bscscan.com/address/0x44b0ec57E05CbD4988471448e44aC5680AAD7607) |
+| Money Market Fund, withdrawal desk | [`0xFFC0Ff19c8bE53aC38Aea2F146264ee9CB49052f`](https://testnet.bscscan.com/address/0xFFC0Ff19c8bE53aC38Aea2F146264ee9CB49052f) |
+
 ## Publish on BNB testnet
 
-Both ways need a wallet with a little test BNB from https://www.bnbchain.org/en/testnet-faucet. The first fund takes 6 transactions and about 14 million gas, and switches the private side on. Each fund after it takes 4 more, about 10 million gas.
+Both ways need a wallet with a little test BNB from https://www.bnbchain.org/en/testnet-faucet. The first fund takes 6 transactions and about 14 million gas, and switches the private side on. In MetaMask it cost 0.0136 test BNB. Each fund after it takes 4 more, about 10 million gas.
 
 **From MetaMask, with no key in any file.** Run the web app on your own computer, open `http://localhost:3000/app/setup` and press **Publish**. If you stop halfway, press it again later and it carries on. The page then shows the addresses to put in `web/src/config/private.bscTestnet.json`. It only works on your own computer.
 

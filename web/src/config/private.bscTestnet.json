@@ -1,7 +1,13 @@
 {
   "chainId": 97,
-  "block": 0,
-  "money": "0x0000000000000000000000000000000000000000",
-  "memory": "0x0000000000000000000000000000000000000000",
-  "funds": {}
+  "block": 150396369,
+  "money": "0x6F316CAE2cdceeEe26c878EfC5C304084A3C3475",
+  "memory": "0x8dEE7460D2a26572A2078ee5bC4618E26D6CfDb1",
+  "funds": {
+    "money-market": {
+      "units": "0xf4551C148113F14aab787e48A4A9A963daC750ac",
+      "buy": "0x44b0ec57E05CbD4988471448e44aC5680AAD7607",
+      "exit": "0xFFC0Ff19c8bE53aC38Aea2F146264ee9CB49052f"
+    }
+  }
 }

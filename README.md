@@ -17,7 +17,7 @@ This is the testnet build behind `earn.splashz.xyz`. Its private orders are buil
 ```
 contracts/      the funds and the vault      Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     27 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            427 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            428 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -39,12 +39,12 @@ On top of the same encrypted balances:
 |---|---|
 | Buy a fund → units → withdraw → payout | **Works on testnet.** The unit price is signed by the manager's key. **The funds hold no assets and their prices are demo values posted by us.** |
 | Who holds the money | Payments go straight from the investor to the trustee. The router's own balance is always zero (tested). |
-| Private orders, sealed USDT, certificates, access | **Built and tested with Zama, waiting to be published.** The first fund takes one wallet and 6 free test transactions, each one after it 4 more, see [confidential/](confidential/README.md). Until then the app marks them "Coming next" and shows samples. |
+| Private orders, sealed USDT, certificates, access | **On testnet since 25 Dec 2026, encrypted with Zama.** Sealed USDT, certificates, access and the assistant's memory work for everyone. The Money Market Fund has private buying and withdrawing; the other two funds follow, 4 transactions each. The five contracts are [listed here](confidential/README.md#on-bnb-testnet). A private order needs a fresh fund price and three different wallets. |
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
 | Multiply (loops) | **Works on testnet** for BTC, SOL, BNB and USDC: borrow, buy and save in one transaction, through Venus's own one-click contract. Swap prices are signed by Venus's quote service, which is open but undocumented, so **we ask Venus before mainnet**. ETH is paused on Venus's testnet. |
 | Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. |
-| Security page | **Live.** It reads BNB testnet while you look: our 12 contracts still have the code we noted on 24 December 2026, the vault holds what it owes, prices are fresh or buying is paused, Venus and Zama answer. It also lists what isn’t done, starting with **no outside audit yet**. |
+| Security page | **Live.** It reads BNB testnet while you look: our 17 contracts still have the code we noted on 25 December 2026, the vault holds what it owes, prices are fresh or buying is paused, Venus and Zama answer. It also lists what isn’t done, starting with **no outside audit yet**. |
 | Money out | **Works on testnet.** A coin goes from the user's own wallet to any address. There is no Bulan account in the middle, in or out. |
 | New to Bulan? | A guide that points at the real buttons, one screen at a time, and a way to look around without signing in. |
 | Swap | **Works on testnet** with PancakeSwap's own contracts. We add no fee. Test prices drift far from real ones. |

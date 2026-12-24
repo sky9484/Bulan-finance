@@ -15,7 +15,7 @@ Money moved on a private copy of BNB testnet, with Venus's and PancakeSwap's rea
 | Every link | Followed on all 26 pages, on a computer and a phone | 36 different links, 10 of them to a spot on a page. None broken, and each stops below the menu bar |
 | **The new signing window, with real requests** | Funds, vault, save, borrow, repay, swap, Multiply, pools and sending money out, with MetaMask and with the wallet inside Bulan, light and dark, from 390×844 to 1366×650 | All pass. The amounts in the window match what left the wallet |
 | **The private side** | Publish, seal, send, unseal, order as three people, prove, give access, withdraw as three people | 62 of 62 with each kind of wallet |
-| Publishing one fund first | Six confirmations, then four more for the next fund | Private screens open after the first six. It costs about 0.0014 test BNB |
+| Publishing one fund first | Six confirmations, then four more for the next fund | Private screens open after the first six. It cost 0.0136 test BNB on the real testnet |
 | **Security** | The button, the window and the page, on a computer and a phone: open, close three ways, keyboard focus, live answers, the contract list | 23 of 23 and 21 of 21 |
 | Security when something is wrong | Contract code that differs, a vault that's short, a stopped chain, a service that doesn't answer | Each one says so. No answer never counts as a pass |
 | Our 12 contracts, read from the real testnet | `npm run note-code` | All 12 are the same as this morning |
