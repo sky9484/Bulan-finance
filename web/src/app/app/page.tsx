@@ -18,6 +18,7 @@ import { type Fill, MINE, sendFill } from "@/lib/fill";
 import { fmtAmount, fmtPct } from "@/lib/format";
 import { useAssets, useVenusRates } from "@/lib/live";
 import { useWho } from "@/lib/look";
+import { sideAt } from "@/lib/nav";
 import { pairName, pairPath } from "@/lib/pool3";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF, SIDES } from "@/lib/products";
@@ -38,7 +39,7 @@ function Shortcuts() {
     ["/app/lend", "Lend and borrow", "lend", rates.data ? `USDT pays ${fmtPct(rates.data.USDT.supply)} a year` : "Interest on your coins"],
     ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
   ];
-  return <nav className="act" aria-label="Quick actions" data-guide="quick">{all.map(([href, name, art, line]) => <Link key={href} href={href}><span><b>{name}</b><small>{line}</small></span><Iso name={art} size={92} /></Link>)}</nav>;
+  return <nav className="act" aria-label="Quick actions" data-guide="quick">{all.map(([href, name, art, line]) => <Link key={href} href={href} data-side={sideAt(href)}><span><b>{name}</b><small>{line}</small></span><Iso name={art} size={92} /></Link>)}</nav>;
 }
 
 /** The two things people do with something they hold. The form on that page is already set to the one you press. */
@@ -125,9 +126,9 @@ export default function PortfolioPage() {
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].debt > 0n).map((a) => (
               <tr key={`${a}-debt`}><th scope="row" className="sidedot"><Link href="/app/lend?do=borrow">{a} you owe</Link></th><td data-l="Type">Loan</td><td data-l="Amount" className="num"><Mine>−{units(v.markets[a].debt)}</Mine></td><td data-l="Value" className="num"><Mine>−{usd(toUsd(v.markets[a].debt, v.markets[a].price))}</Mine></td><Go what={`${a} you owe`} todo={[["Pay back", "/app/lend", { act: "repay", coin: a }]]} /></tr>
             ))}
-            {(wallet.data ?? 0n) > 0n && <tr><th scope="row">Test USDT for funds</th><td data-l="Type">Cash</td><td data-l="Amount" className="num"><Mine>{fmtAmount(wallet.data)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(wallet.data!)}</Mine></td></tr>}
+            {(wallet.data ?? 0n) > 0n && <tr><th scope="row">Test USDT for funds</th><td data-l="Type">Cash</td><td data-l="Amount" className="num"><Mine>{fmtAmount(wallet.data)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(wallet.data!)}</Mine></td><td /></tr>}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].wallet > 0n).map((a) => (
-              <tr key={`${a}-cash`}><th scope="row">Test {a} for Venus</th><td data-l="Type">Cash</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].wallet)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].wallet, v.markets[a].price))}</Mine></td></tr>
+              <tr key={`${a}-cash`}><th scope="row">Test {a} for Venus</th><td data-l="Type">Cash</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].wallet)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].wallet, v.markets[a].price))}</Mine></td><td /></tr>
             ))}
           </tbody>
         </table>

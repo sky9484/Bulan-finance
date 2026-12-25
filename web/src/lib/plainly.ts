@@ -87,6 +87,9 @@ export const spendersListed = (): Address[] => [...book].filter(([, e]) => pulls
 export const coinsListed = (): Address[] => [...book].filter(([, e]) => e.coin && e.abi.some((f) => f.type === "function" && f.name === "allowance") && !/^(Sealed|Venus [A-Z]+$)/.test(e.name)).map(([a]) => a as Address);
 export const amountOf = (coin: Address, n: bigint) => (n >= 2n ** 200n ? `any amount of ${coinAt(coin)?.sym ?? "this coin"}` : exact(n, coinAt(coin)));
 
+/** Less than a millionth of a coin. A pool takes a hair less than you allowed, and that hair stays behind as a permission nobody could use. */
+export const isDust = (coin: Address, n: bigint) => n < 10n ** BigInt(Math.max((coinAt(coin)?.decimals ?? 18) - 6, 0));
+
 /** The Publish page joins two contracts right after making them, before either has a name here. */
 const setupAbi = parseAbi(["function setExitDesk(address desk)"]) as Abi;
 /** A contract's address follows from who made it and when, so this works out which ones came from this wallet. Nobody has to tell us. */

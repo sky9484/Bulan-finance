@@ -69,10 +69,10 @@
   --y2:#b98434;
 }
 /* The app in daylight, reworked 25 Dec 2026: near-black figures, green only for things you press or that went up, and soft chips
-   instead of solid blocks. The landing page isn't touched, because data-theme is only ever set inside /app. */
+   for small labels. The cards are at the end of this file. The landing page isn't touched, because data-theme is only ever set inside /app. */
 html[data-theme=light]{
-  --ink:#0b231c; --soft:#44564e; --acc:#0b6a50; --good:#07693f; --page:#e8eeea; --line:#cfd9d2; --rose:#e3ebe6; --pale:#edf3ef; --mint:#eaf3ee;
-  --rule:rgba(11,35,28,.12); --rule2:rgba(11,35,28,.26); --well:rgba(11,35,28,.055);
+  --ink:#0b231c; --soft:#44564e; --acc:#0b6a50; --good:#07693f; --page:#d3e3da; --line:#bfd0c6; --rose:#e3ebe6; --pale:#edf3ef; --mint:#eaf3ee;
+  --rule:rgba(11,35,28,.16); --rule2:rgba(11,35,28,.3); --well:rgba(11,35,28,.055);
   --chipon:#dcefe5; --onchip:#0a5a43; --care:#7b4a00; --warnbg:#fff5db; --warnline:#e3c47c; --okbg:#e2f2ea; --okline:#a3cfba; --pick:rgba(218,238,227,.95); --pick2:rgba(218,238,227,.4);
   --gold:linear-gradient(150deg,#fff8e4,#ffeec6); --chip:linear-gradient(150deg,#e4f1ea,#cfe6da); --halal:#dcefe4; --conv:#fdecd9;
 }
@@ -745,6 +745,7 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .poswhere span{position:absolute;top:25px;left:0;transform:translateX(-50%);font:600 13.5px/1 var(--sans);white-space:nowrap}
 .postrade{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;border-top:1px solid var(--rule)}
 .postrade p{font-size:15px}.postrade .btn{flex:none}
+@media(max-width:620px){.postrade{flex-wrap:wrap}.postrade p{flex:1 1 100%}.postrade .btn{flex:1}}
 /* ---------- the guide: one thing lit, the rest dimmed ---------- */
 .walk{position:fixed;inset:0;z-index:45;pointer-events:none}
 .walk[hidden]{display:none}
@@ -1480,8 +1481,8 @@ p code{overflow-wrap:anywhere}
 .pcert :is(.kv dt,.kv dd,.cipher,.note,.kv span){color:inherit}.pcert .kv dt,.pcert .cipher{opacity:.86}
 
 /* Nothing lifts where it can't settle. A thing that jumps from under a resting pointer drops, jumps again, and shakes for ever. */
-@media(hover:none),(prefers-reduced-motion:reduce){:is(.btn,.askbtn,.topic,.lift,.act a,a.fund,.side a,.side-a,.side-b,.node,.three a,.wares a):hover{transform:none!important}}
-html[data-calm] :is(.btn,.askbtn,.topic,.lift,.act a,a.fund,.side a,.side-a,.side-b,.node,.three a,.wares a):hover{transform:none!important}
+@media(hover:none),(prefers-reduced-motion:reduce){:is(.btn,.askbtn,.topic,.lift,.makepool,.act a,a.fund,.side a,.side-a,.side-b,.node,.three a,.wares a):hover{transform:none!important}}
+html[data-calm] :is(.btn,.askbtn,.topic,.lift,.makepool,.act a,a.fund,.side a,.side-a,.side-b,.node,.three a,.wares a):hover{transform:none!important}
 
 /* Two columns that end near each other. On a small screen the form comes before the reading matter. */
 @media(max-width:1080px){.g2.pairup>.gap:not(.panel){display:contents}.g2.pairup>[data-form],.g2.pairup>.gap:not(.panel):nth-child(2)>*{order:1}.g2.pairup>.gap>.later.later.later{order:2}}
@@ -1496,7 +1497,10 @@ html[data-calm] :is(.btn,.askbtn,.topic,.lift,.act a,a.fund,.side a,.side-a,.sid
 @media(max-width:620px){.pcert .in>.split{margin-top:64px}
   /* Quick cards on a phone: the picture sits in the corner, and the words get the whole width. */
   .act a{grid-template-columns:minmax(0,1fr);align-items:end;min-height:128px;padding:14px}.act a>.iso{position:absolute;right:6px;top:4px;margin:0;width:64px!important;height:64px!important}.act a>span:not(.iso){padding-top:52px}.act b{font-size:17px}.act small{margin-top:3px;font-size:14.5px}
-  .page>.top h1[data-long]{font-size:18.5px}}
+  .page>.top h1[data-long]{font-size:18.5px}
+  /* The amount goes under the picture, or a longer one would run into the moon. */
+  .pcert .sethead{display:grid;justify-items:start;gap:4px}}
+@media(max-width:374px){.page>.top h1{font-size:19px}.page>.top h1[data-long]{font-size:16.5px}.rngboxes{grid-template-columns:minmax(0,1fr)}}
 
 /* Any coin in: the coin you have, and the list to pick it from. */
 button.coinpick{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:1px solid var(--field,var(--ink));border-radius:14px;background:var(--ctl2,var(--solid));color:var(--ink);text-align:left}
@@ -1515,3 +1519,56 @@ button.coinpick+.chips{margin-top:10px}.chips button small{font-weight:400;font-
 @media(max-width:820px){.scrim.beside{justify-content:center;padding:14px 12px 24px}.dialog.swapwin{width:100%;max-width:480px}.goto a{min-height:44px;padding:0 16px}.stack td.goto{display:block}.stack td.goto::before{content:none}.stack .goto span{justify-content:flex-start;padding-top:4px}.underamt button{min-height:44px}}
 @media(max-width:420px){.searchbtn .orask{display:none}}
 @media(max-width:345px){.page>.top:has(.swapkey) .searchbtn{justify-content:center;padding:0}.page>.top:has(.swapkey) .searchbtn>span{display:none}}
+
+/* ---------- the app in daylight: solid blocks ----------
+   Picked by the owner on 25 Dec 2026, out of five looks. A card is a white block with a dark line and a solid edge to its lower left,
+   like our drawings and the window you sign in. The edge says which half of the moon it's on: green for DeFi, sand for TradFi, and
+   quiet sage for what is simply yours. Dark mode keeps its glass, so every rule here starts with data-theme=light.
+   :where() keeps some of them weak on purpose: the full-screen chart and the buttons on the dark card still win. */
+/* On the page itself, because windows are drawn next to the app and not inside it. */
+html[data-theme=light]{--block:#b4cdc1;--rim:#10372d}
+html[data-theme=light] .app{--glass:#fff;--bar:#fff;--edge:var(--rim);--field:#5d776c;background:var(--page)}
+html[data-theme=light] :is(.app,.app *)[data-side=defi]{--block:#6fbb99}
+html[data-theme=light] :is(.app,.app *)[data-side=tradfi]{--block:#edb878}
+html[data-theme=light] .mainp .pcert{--block:#2f7a63;--rim:#071d17}
+/* The three heights of an edge. They're worked out again wherever the colour of the edge changes. */
+html[data-theme=light],html[data-theme=light] :is(.app,.app [data-side=defi],.app [data-side=tradfi],.mainp .pcert){
+  --lift:-1px 1px 0 var(--block),-2px 2px 0 var(--block),-3px 3px 0 var(--block),-4px 4px 0 var(--block),-5px 5px 0 var(--block),-6px 6px 0 var(--block),-7px 7px 0 var(--rim);
+  --lifted:-1px 1px 0 var(--block),-2px 2px 0 var(--block),-3px 3px 0 var(--block),-4px 4px 0 var(--block),-5px 5px 0 var(--block),-6px 6px 0 var(--block),-7px 7px 0 var(--block),-8px 8px 0 var(--block),-9px 9px 0 var(--rim);
+  --low:-1px 1px 0 var(--block),-2px 2px 0 var(--block),-3px 3px 0 var(--block),-4px 4px 0 var(--rim)}
+html[data-theme=light] .mainp :where(.panel,.cert,.strip,.doors,.tryrow),html[data-theme=light] .act a{border:1.5px solid var(--rim);border-radius:20px;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme=light] .mainp .pcert{border-color:var(--rim);box-shadow:var(--lift)}
+html[data-theme=light] .app :is(.act a,a.fund,.lift,.makepool):hover{transform:translate(2px,-2px);box-shadow:var(--lifted)}
+/* A batch that stands on the page is a card of its own. */
+html[data-theme=light] .mainp .gap:not(.panel)>.batch{padding:20px 22px;border:1.5px solid var(--rim);border-radius:20px;background:#fff;box-shadow:var(--lift)}
+html[data-theme=light] .side{border:1.5px solid #071d17;box-shadow:none}
+html[data-theme=light] .page>.top{padding-bottom:16px}
+html[data-theme=light] .page>.top::before{inset:4px clamp(6px,1.8vw,24px) 8px;border:1.5px solid var(--rim);box-shadow:-1px 1px 0 #b4cdc1,-2px 2px 0 #b4cdc1,-3px 3px 0 #b4cdc1,-4px 4px 0 var(--rim);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Blocks need a little more air than glass, or one edge touches the next card. */
+html[data-theme=light] :is(.mainp.gap,.mainp>.gap,.mainp .g2>.gap:not(.panel),.mainp .gap:not(.panel)>.gap:not(.panel)){row-gap:28px}
+html[data-theme=light] .mainp :is(.g2,.g3:not(.peek),.certs){gap:28px 24px}
+html[data-theme=light] .act{gap:28px 18px}
+html[data-theme=light] .act a{column-gap:4px;padding-left:16px}
+html[data-theme=light] .act a>.iso{margin-right:0}
+html[data-theme=light] .mainp .peeknote{margin-top:22px}
+html[data-theme=light] .mainp>.gap>section>.h28{margin-top:6px}
+html[data-theme=light] .doors{margin-bottom:22px}
+/* Buttons: the same line and edge, and they sink when you press them. */
+html[data-theme=light] .mainp .btn:where(:not(.line,[disabled])),html[data-theme=light] .page>.top .btn,html[data-theme=light] .dialog:not(.flowbox) .btn:where(:not(.line,[disabled])){border:1.5px solid var(--rim);background:#f6b37a;box-shadow:-1px 1px 0 #c9793a,-2px 2px 0 #c9793a,-3px 3px 0 var(--rim)}
+html[data-theme=light] .mainp .btn:where(:not(.line,[disabled])):hover,html[data-theme=light] .page>.top .btn:hover,html[data-theme=light] .dialog:not(.flowbox) .btn:where(:not(.line,[disabled])):hover{transform:translate(-1px,1px);filter:none;box-shadow:-1px 1px 0 #c9793a,-2px 2px 0 var(--rim)}
+html[data-theme=light] .mainp .btn:where(:not(.line,[disabled])):active,html[data-theme=light] .page>.top .btn:active,html[data-theme=light] .dialog:not(.flowbox) .btn:where(:not(.line,[disabled])):active{transform:translate(-2px,2px);box-shadow:-1px 1px 0 var(--rim)}
+html[data-theme=light] .mainp .btn:where(.line:not([disabled])),html[data-theme=light] .dialog:not(.flowbox) .btn:where(.line:not([disabled])){border:1.5px solid var(--rim);background:#fff}
+html[data-theme=light] .mainp .btn:where(.line:not([disabled])):hover,html[data-theme=light] .dialog:not(.flowbox) .btn:where(.line:not([disabled])):hover{background:var(--pale)}
+html[data-theme=light] :is(.mainp,.dialog:not(.flowbox)) .btn:where([disabled]){border:1.5px solid var(--line)}
+/* Windows, the chat, search and notes are blocks too. What floats over the page keeps a soft shadow as well. */
+html[data-theme=light] :is(.dialog:not(.flowbox),.finder){border:1.5px solid var(--rim);box-shadow:var(--lift)}
+html[data-theme=light] .ask{border:1.5px solid var(--rim);box-shadow:var(--lift),0 40px 90px -30px rgba(7,29,23,.6)}
+html[data-theme=light] .notes .news{border:1.5px solid var(--rim);box-shadow:var(--low),0 26px 50px -24px rgba(7,29,23,.6)}
+html[data-theme=light] .tabbar{border:1.5px solid #071d17;box-shadow:-1px 1px 0 #2f7a63,-2px 2px 0 #2f7a63,-3px 3px 0 #2f7a63,-4px 4px 0 #071d17,0 18px 36px -14px rgba(7,29,23,.7)}
+@media(max-width:820px){
+html[data-theme=light] .page>.top{padding-bottom:14px}
+html[data-theme=light] .page>.top::before{inset:4px 6px 8px}
+html[data-theme=light] .mainp .peek{gap:18px}
+html[data-theme=light] .act{gap:24px 18px}
+html[data-theme=light] .act a{padding-left:14px}
+html[data-theme=light] .mainp .peeknote{margin-top:4px}}

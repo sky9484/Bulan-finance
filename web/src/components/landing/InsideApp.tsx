@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { DOOR_OPEN } from "@/lib/door";
 import type { IsoName } from "@/lib/art";
+import { sideAt } from "@/lib/nav";
 import { Icon } from "../icons";
 import { Wordmark } from "../Logo";
 import { Iso } from "../Marks";
@@ -69,7 +70,7 @@ export function InsideApp() {
       </div>
       <div className="view" id="stage" role="tabpanel" aria-labelledby={`tab-${s.id}`}>
         <div className="screen" inert aria-hidden="true">
-          <div className="app" key={s.id}><div className="page">
+          <div className="app" key={s.id} data-side={sideAt(s.href)}><div className="page">
             <div className="top"><span className="d">{s.tab}</span><SampleTag /><span className="searchbtn"><Icon name="Search" />Search or ask</span><span className="wal"><Icon name="Wallet" />0x7a31…c9e4</span></div>
             <div className="mainp gap">{s.view()}</div>
           </div></div>

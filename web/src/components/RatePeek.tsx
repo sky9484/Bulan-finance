@@ -19,7 +19,7 @@ export function RatePeek({ onPick, gate }: { onPick?: (id: string) => void; gate
   ];
   if (isError && !m) return <Msg kind="warn">The fixed-rate markets aren’t answering, so there’s nothing to show. We’ll keep trying.</Msg>;
   return (
-    <section aria-label="Live fixed rates">
+    <section aria-label="Live fixed rates" data-side="defi">
       <div className="g3 peek">
         {lists.map(([title, sub, icon, rows, line]) => (
           <div className="panel" key={title}>

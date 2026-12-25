@@ -12,7 +12,7 @@ import { openGuides, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
 import { useHelper } from "@/lib/helpers";
 import { knowHelper, knowLoopHelper, knowSide } from "@/lib/plainly";
-import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
+import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, sideAt, statusNow, TABS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
 import { visited } from "@/lib/recent";
@@ -73,7 +73,7 @@ export function Shell({ children }: { children: ReactNode }) {
     onDisconnect: () => { setSplash("out"); say("Signed out. Your money stays in your wallet"); },
   });
   return (
-    <div className="app">
+    <div className="app" data-side={sideAt(path)}>
       <nav className="side" aria-label="App">
         <button type="button" className="brand" aria-expanded={!small} aria-label={`${BRAND} menu`} title={small ? "Open the menu" : "Shrink the menu"} onClick={() => setPrefs({ menu: small ? "open" : "small" })}><Wordmark /></button>
         <div className="sidelist">{NAV.map((g) => (

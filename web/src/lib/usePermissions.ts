@@ -6,7 +6,7 @@ import { erc20Abi } from "./abi";
 import { useHelper } from "./helpers";
 import { ONE_CLICK } from "./leverage";
 import { useWho } from "./look";
-import { amountOf, coinsListed, nameOf, spendersListed } from "./plainly";
+import { amountOf, coinsListed, isDust, nameOf, spendersListed } from "./plainly";
 import { MANAGER, managerAbi } from "./pool3";
 import type { Call } from "./useTx";
 import { COMPTROLLER, comptrollerAbi } from "./venus";
@@ -36,7 +36,7 @@ export function usePermissions() {
       return [
         ...pairs.flatMap(({ coin, spender }, i): Permission[] => {
           const amount = left[i].status === "success" ? (left[i].result as bigint) : 0n;
-          return amount > 0n ? [{ id: `${coin}-${spender}`, who: nameOf(spender), may: `Take up to ${amountOf(coin, amount)}`, end: { address: coin, abi: erc20Abi, functionName: "approve", args: [spender, 0n] } as unknown as Call }] : [];
+          return !isDust(coin, amount) ? [{ id: `${coin}-${spender}`, who: nameOf(spender), may: `Take up to ${amountOf(coin, amount)}`, end: { address: coin, abi: erc20Abi, functionName: "approve", args: [spender, 0n] } as unknown as Call }] : [];
         }),
         ...(moves ? [{ id: "helper", who: "Range helper", may: "Move the price ranges you put under its watch", end: { address: MANAGER, abi: managerAbi, functionName: "setApprovalForAll", args: [helper as Address, false] } as unknown as Call }] : []),
         ...(borrows ? [{ id: "one-click", who: "Venus one-click", may: "Borrow, repay and take out for you on Venus", end: { address: COMPTROLLER, abi: comptrollerAbi, functionName: "updateDelegate", args: [ONE_CLICK, false] } as unknown as Call }] : []),

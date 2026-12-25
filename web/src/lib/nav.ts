@@ -92,6 +92,11 @@ export const nextAfter = (path: string): { name: string; href: string } | null =
 
 /** A fund's page belongs to Funds and bonds, and a pair's page to Pools. */
 export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.startsWith("/app/pools") ? "/app/pools" : path.replace(/\/$/, ""));
+/** Which half of the moon a page is on, by the group it's in. Nothing for the pages that are simply yours. In daylight it colours the edge of a card. */
+export const sideAt = (path: string): Side | undefined => {
+  const here = activeHref(path), line = lineOf(here);
+  return here === MANAGER.href ? "tradfi" : NAV.find((g) => line && g.items.includes(line))?.side;
+};
 /** "bnb-usdt" back to "BNB/USDT". */
 const pairOfPath = (slug: string) => slug.split("-").map((x) => SYMBOLS.find((s) => s.toLowerCase() === x.toLowerCase()) ?? x.toUpperCase()).join("/");
 

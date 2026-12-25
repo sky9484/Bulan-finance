@@ -14,7 +14,7 @@ export function OpenWithdrawals({ fund, onChange }: { fund: FundDeployment; onCh
   if (q.isError) return <Msg kind="err">Couldn’t check {fund.name} for waiting withdrawals. We’ll keep trying.</Msg>;
   if (!q.data?.length && tx.state.status === "idle") return null;
   return (
-    <section className="panel gap s">
+    <section className="panel gap s" data-side="tradfi">
       <h2>Waiting to be paid: {fund.name}</h2>
       {q.data?.map((w) => (
         <div className="waiting" key={w.id}>

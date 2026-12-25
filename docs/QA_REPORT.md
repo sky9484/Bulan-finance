@@ -1,3 +1,45 @@
+# QA report · The daylight look: solid blocks · 25 Dec 2026, 20:46
+
+Light mode has a new look, picked by the owner out of five drawings: white blocks with a dark line and a solid edge. Green edges are DeFi, sand edges are TradFi, sage edges are simply yours. Dark mode didn’t change. Everything ran on this computer, or on private copies of BNB testnet. We signed and sent nothing on the real testnet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Every screen | 24 on a computer, 12 on a phone, 4 on a tablet and 4 on a small phone, plus 11 windows. All looked at | They match the drawing that was picked. No page errors |
+| **Readable text** | Every visible text on the finished build, against the real pixels behind it | About 2,900 on a computer and 2,167 on a phone. None is too weak |
+| **Dark mode untouched** | The style of every kind of element, before and after, on 24 screens and two sizes | About 5,500 compared. One differs on purpose: the savings card on a phone, below |
+| Walking through it | Every screen through the menu, computer and phone, light and dark | 61 of 61 twice, 76 of 76 twice. 37 pages, and no broken link |
+| Quick ways | The swap window, search, parts of an amount, buttons beside what you hold, the lock | 39 of 39, on a computer and on a phone |
+| Money | Funds, the vault, lending, sending, the safety rules, a pool that looks after itself | 19, 13, 18, 14, 30 and 29 checks, no misses |
+| **Multiply that looks after itself** | From the swipe to a real price fall on a copy of Venus | 39 of 39 |
+| **The private side** | On a fresh local Zama chain: set up, seal, order, certificates, access, leave. Then a batch of three new wallets | 64 of 64, and 27 of 27 |
+| The guide | As a visitor, and A to Z with a brand-new wallet | 34 of 34, and 20 of 20 |
+| The front page | Its small copy of the app wears the new look, so every section again, at ten computer sizes and two phones | Each one fits one screen on a computer. Nothing sticks out |
+| Unit tests | `npm test`, and a full build with types and lint | 616 passing, no errors. 10 more need a private copy |
+
+## Found and fixed
+
+- Windows are drawn next to the app and not inside it, so they had lost their line. The colours now sit on the page itself.
+- On a tablet, the new line of the top bar ran through the logo.
+- The boxes for private batches stood on the page as grey areas. They’re blocks now.
+- **On a phone, a big savings total could run into the moon.** The amount sits under the picture now, in both modes.
+- On a small phone, the two boxes for a price range cut off the last digit. They stand above each other there.
+- Settings listed a permission for 0.000000000000000002 USDT, left over from rounding in a pool. Anything under a millionth of a coin isn’t listed any more.
+- With “Less movement” on, the “Create your own” card on Pools still jumped under the mouse. It stays still now.
+- The Publish page said “People needed per batch”. The contract counts wallets, so it says wallets.
+
+## Worth knowing
+
+- A private copy whose clock was moved ahead makes Venus refuse its own BNB price. A walk that moves the clock has to run last, or on its own copy.
+- The walk with a new wallet used to call the terms “agreed” without looking. It checks now.
+
+## Not tested here
+
+- A real phone, Safari and Firefox.
+
+---
+
 # QA report · Auto-rebalance, Money and quick ways · 25 Dec 2026, 16:20
 
 Pools and Multiply can now look after themselves, and people can adjust both by hand. Adding and sending money share one page. Everything ran on this computer, or on private copies of BNB testnet with the real PancakeSwap and Venus contracts. We signed and sent nothing on the real testnet, and the two new contracts aren’t published there yet.

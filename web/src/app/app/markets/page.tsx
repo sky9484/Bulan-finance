@@ -37,7 +37,7 @@ export default function MarketsPage() {
           <h2 className="h28">{SHELF[shelf]}</h2>
           <div className="g3 fit" data-guide="funds">
             {shelf === "conv" && (
-              <Link className="cert fund" href="/app/vault"><div className="in">
+              <Link className="cert fund" href="/app/vault" data-side="defi"><div className="in">
                 <Iso name="vault" size={92} />
                 <span className="d h25">Stablecoin Vault</span><span className="note">One share that grows with interest.</span>
                 <span className="tags"><StatusTag s="Testnet" /><Tag>No fee</Tag></span>
@@ -70,7 +70,7 @@ export default function MarketsPage() {
       <p className="note">A fund sits under Shariah only when its licensed manager and Shariah adviser say so. {SHORT} doesn’t decide. On testnet the funds and their prices are demos.</p>
       <section className="panel" data-guide="fits"><h2>Which one fits?</h2><Compare /></section>
       {show !== "shariah" && (
-        <section className="panel">
+        <section className="panel" data-side="defi">
           <h2>Lend and borrow in public</h2>
           <table className="stack"><thead><tr><th>Token</th><th>You earn</th><th>You pay to borrow</th><th /></tr></thead>
             <tbody>{VENUS_ASSETS.map((a) => <tr key={a}><th scope="row">{a} on Venus</th><td data-l="You earn" className="num"><Value v={rates.data?.[a].supply} loading={rates.isLoading}>{fmtPct(rates.data?.[a].supply)} a year</Value></td><td data-l="You pay to borrow" className="num"><Value v={rates.data?.[a].borrow} loading={rates.isLoading}>{fmtPct(rates.data?.[a].borrow)} a year</Value></td><td><Link className="btn line sm" href="/app/lend">Save</Link> <Link className="btn line sm" href="/app/lend?do=borrow">Borrow</Link></td></tr>)}</tbody></table>
