@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { zeroAddress, zeroHash, type Address, type Hex, type PublicClient } from "viem";
 import { useAccount, usePublicClient, useReadContracts, useWalletClient } from "wagmi";
 import { erc20Abi } from "./abi";
@@ -56,6 +56,20 @@ export function useZama() {
   /** Cover everything again and throw away the reading permission. The next look needs a new signature. */
   const shut = useCallback(async () => { hideAll(); await forget(...need()); }, [need]);
   return { open, seal, total, openKey, sealKey, shut, busy, error, ready: !!wallet && !!reads };
+}
+
+/** Your own orders at a desk. The signature that opened your balance covers them too, so they open by themselves, once each. */
+export function useMine(desk: Address | undefined, handles: (Hex | undefined)[]) {
+  const seen = useOpened(), { open, busy } = useZama(), tried = useRef(new Set<Hex>());
+  const todo = handles.filter((h): h is Hex => !!h && h !== zeroHash && seen[h] === undefined), key = todo.join();
+  useEffect(() => {
+    if (!unlocked) { tried.current.clear(); return; }
+    const fresh = todo.filter((h) => !tried.current.has(h));
+    if (!desk || busy || !fresh.length) return;
+    fresh.forEach((h) => tried.current.add(h));
+    void open(fresh.map((handle) => ({ handle, contract: desk })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desk, key, seen, busy]);
 }
 
 export type Held = Book & { handle?: Hex; plainBalance?: bigint; allowance?: bigint; /** Undefined until you open it. Zero when nothing was ever sealed. */ value?: bigint };

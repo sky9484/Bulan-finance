@@ -150,7 +150,7 @@ export default function FundPage() {
               <p>Real funds check who you are once. On testnet it’s one button, and nobody asks for documents.</p>
               <button className="btn full" disabled={!selfCert || tx.busy} onClick={certify}><Icon name="Seal" />{tx.busy ? "Working…" : selfCert ? "Pass the demo check" : "The manager approves wallets"}</button>
             </>
-          ) : hidden ? <PrivateOrder key={`${mode}${start}`} fund={fund} side={mode} slot={slot} start={start} /> : (
+          ) : hidden ? <PrivateOrder key={`${mode}${start}`} fund={fund} side={mode} slot={slot} start={start} onChange={refresh} /> : (
             <>
               <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { setInput(v); setNote(""); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={have === undefined || tx.busy}
                 hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "buy" ? `In your wallet: ${fmtAmount(wallet)} test USDT` : `You hold: ${fmtAmount(s?.units, 18, 4)} units`}</Mine>} />

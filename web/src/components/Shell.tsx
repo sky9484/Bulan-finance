@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useAccount, useAccountEffect } from "wagmi";
 import { BRAND, SHORT } from "@/lib/brand";
 import { isDeployed } from "@/lib/deployment";
 import { say, setSplash } from "@/lib/flow";
+import { shortAddr } from "@/lib/format";
 import { lessonAt } from "@/lib/guide";
 import { openGuides, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
@@ -51,11 +52,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const small = usePrefs().menu === "small";
   const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), helper = useHelper(), trouble = useRangeTrouble(), status = statusNow(screen, sealedSide);
-  const line = lineOf(here), lesson = lessonAt(here), { status: wallet } = useAccount(), looking = useLooking();
+  const line = lineOf(here), lesson = lessonAt(here), { status: wallet, address } = useAccount(), looking = useLooking();
   const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
   // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
   useEffect(() => knowSide(sealedSide), [sealedSide]);
   useEffect(() => knowHelper(helper), [helper]);
+  // Switching accounts happens inside the wallet, so we say which one is in use now. Signing in and out has news of its own.
+  const using = useRef(address);
+  useEffect(() => { if (using.current && address && using.current !== address) say(`You’re now using ${shortAddr(address)}`); using.current = address; }, [address]);
   // The landing page has one look, so your theme comes off again when you leave the app.
   useBeforePaint(() => { applyPrefs(); return clearMarks; }, []);
   useAccountEffect({

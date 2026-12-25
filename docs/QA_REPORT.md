@@ -1,3 +1,32 @@
+# QA report · The first private order, rehearsed · 25 Dec 2026, 11:00
+
+The private Money Market Fund needs three people, and the first test on the real network will use three accounts in one MetaMask. Earlier tests gave each person a browser of their own, so this walks the real path. Nothing was signed or sent on the real testnet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **Three accounts, one MetaMask** | One browser, switching accounts at every step, on a local Zama chain: demo check, two sealed payments, three sealed orders, close, open the total, collect. A computer in light and a smaller one in dark | 20 of 20 both times. 13 confirmations and 5 free signatures in all |
+| **Would the real contracts take it?** | An amount sealed by Zama’s real test service, then the real testnet asked what would happen. Reading only | Yes. An order needs 1,361,270 gas and a sealed payment 588,483, about 0.0014 and 0.0006 test BNB |
+| The whole batch on the real contracts | A private copy of BNB testnet with real encryption: two payments, three orders, closing too early, closing on time | Too early was refused. Everything else went through |
+| The whole private side | Publishing it, sealing, orders, certificates, access and withdrawals, on a clean local Zama chain | 64 of 64. Three people each read their own order and nobody else’s |
+| **Opening a total** | Zama’s real test service, on six amounts other people had just made public. Reading only | 6 of 6 opened on the first try with a signed proof, about 16 seconds after their block |
+| Everything around it | Terms, every safety rule and every page on a private copy of BNB testnet, then all unit tests and a full build with types and lint | 16 of 16, 30 of 30, 61 of 61, and 568 passing |
+| The owner’s own view | Their address on the real testnet. Reading only | 6 of 6 |
+
+## Found and fixed
+
+- **Your own order stayed covered**, even after you opened your amounts. The same signature covers it, so it now opens for you, and only for you.
+- **“All units issued” stayed at 0.00** for up to 20 seconds after a batch had bought its units. It now updates at once.
+- After sending an order, the page said “You have nothing sealed yet”. It now says your sealed USDT is in this batch.
+- Switching accounts in the wallet changed the address without a word. Bulan now says which one you’re using.
+- The terms said “You only do this once”. It’s once for each wallet, so it says that.
+
+## Not tested here
+
+- The same steps with the real MetaMask, on the real testnet. That’s the owner’s turn.
+
+
 # QA report · The owner's own set is in the app · 25 Dec 2026, 10:00
 
 At 09:43 (UTC+8) the owner published the investor list, the vault, three funds and the Money Market Fund's private orders from MetaMask: six confirmations, 24 seconds from first to last, 0.0229 test BNB. This checks the real contracts, then every money flow on private copies of BNB testnet that contain them.

@@ -9,7 +9,7 @@ import type { FundDeployment } from "@/lib/deployment";
 import { parseAmount } from "@/lib/format";
 import { deskAbi, sealedAbi, SEALED_DECIMALS, toPlain, toSealed } from "@/lib/sealed";
 import { useDesk, type Batch } from "@/lib/useDesk";
-import { useOpened, useSealed } from "@/lib/useSealed";
+import { useMine, useOpened, useSealed } from "@/lib/useSealed";
 import { useTx, type Step } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
 import { Icon } from "../icons";
@@ -26,7 +26,7 @@ function useNow() {
 const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 
 /** Seal an order, wait for a crowd, open one total, collect your share. Nobody learns what you put in. `slot` is where the batches go. */
-export function PrivateOrder({ fund, side: way, slot, start = "" }: { fund: FundDeployment; side: "buy" | "out"; slot: HTMLElement | null; /** An amount the assistant filled in. */ start?: string }) {
+export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { fund: FundDeployment; side: "buy" | "out"; slot: HTMLElement | null; /** An amount the assistant filled in. */ start?: string; /** The page has public numbers of its own, such as all units issued. */ onChange?: () => Promise<unknown> }) {
   const { address } = useAccount(), s = useSealed(), tx = useTx(), now = useNow(), opened = useOpened(), reads = usePublicClient({ chainId: CHAIN.id });
   const contracts = s.side?.funds[fund.key], desk = way === "buy" ? contracts?.buy : contracts?.exit, d = useDesk(desk);
   const [input, setInput] = useState(start);
@@ -38,12 +38,13 @@ export function PrivateOrder({ fund, side: way, slot, start = "" }: { fund: Fund
   const amount = parseAmount(input, SEALED_DECIMALS);
   // The desk buys through the same contract as everyone else, so the fee and the price are the ones it quotes.
   const quote = useReadContract({ address: fund.router, abi: routerAbi, functionName: "quote", args: [toPlain(amount ?? 0n)], query: { enabled: way === "buy" && !!amount } });
+  useMine(desk, [d.now, ...d.past].map((x) => (x?.isIn ? x.mine : undefined)));
   if (!address || !desk || !from || !to) return null;
 
   const have = from.value, unit = from.unit, about = amount ? (quote.data as readonly bigint[] | undefined)?.[0] : undefined;
   const small = !!amount && d.minOrder !== undefined && amount < d.minOrder;
   const problem = !amount ? null : small ? `The smallest order that counts is ${money(d.minOrder!)} ${unit}.` : have !== undefined && amount > have ? `You have ${money(have)} ${unit} sealed.` : null;
-  const again = async () => { await Promise.all([d.refetch(), s.refetch()]); };
+  const again = async () => { await Promise.all([d.refetch(), s.refetch(), onChange?.()]); };
   const send = async () => {
     if (!amount || problem || have === undefined) return;
     if (await tx.runAll([{ label: "Send your sealed order", note: "Everyone can see that you took part. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
@@ -111,7 +112,9 @@ export function PrivateOrder({ fund, side: way, slot, start = "" }: { fund: Fund
         hint={have === undefined ? "Open your sealed balance first, so you don’t send an order it can’t cover." : <Mine>Sealed: {money(have)} {unit}</Mine>} />
       <Kv rows={[["Shows in public", "That you took part"], ["Stays sealed", "Your amount, always"], way === "buy" ? ["You get, about", about !== undefined ? `${money(toSealed(about), 4)} units` : "—"] : ["Paid by", "The trustee, at the price that day"]]} />
       {have === undefined && <OpenBar s={s} what="your sealed balance" />}
-      {have === 0n && <Msg>You have nothing sealed yet. <Link href="/app/sealed">{way === "buy" ? "Seal some USDT" : "Seal your units"}</Link> first. Do it early, and seal more than you’ll order.</Msg>}
+      {have === 0n && (b?.isIn
+        ? <Msg>{way === "buy" ? "All your sealed USDT is" : "All your sealed units are"} in this batch.</Msg>
+        : <Msg>You have no sealed {way === "buy" ? "USDT" : "units"}. <Link href="/app/sealed">Seal some</Link> first. Do it early, and seal more than you’ll order.</Msg>)}
       {problem && <Msg kind="err">{problem}</Msg>}
       <button type="button" className="btn full" disabled={!amount || !!problem || !have || tx.busy} onClick={() => void send()}><Icon name="Seal" />{tx.busy ? "Working…" : way === "buy" ? "Seal and send the order" : "Seal and ask to withdraw"}</button>
       <TxNote state={tx.state} />

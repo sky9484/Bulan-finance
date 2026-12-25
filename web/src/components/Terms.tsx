@@ -39,7 +39,7 @@ function TermsWindow({ me }: { me: Address }) {
   return (
     <div className="scrim" hidden={!!ask}>
       <div className="dialog flowbox terms5" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="terms-title">
-        <FlowHead id="terms-title" scene={busy ? "signing" : "review"} title={busy ? `Now sign in ${wallet}` : "Before you start"} text={busy ? "It’s free, and it moves nothing." : "Tick each one. You only do this once."} close="Not now" onClose={() => void leave()} />
+        <FlowHead id="terms-title" scene={busy ? "signing" : "review"} title={busy ? `Now sign in ${wallet}` : "Before you start"} text={busy ? "It’s free, and it moves nothing." : "Tick each one. You do this once for each wallet."} close="Not now" onClose={() => void leave()} />
         <div className="flowbody">
           <ul className="ticks">
             {STATEMENTS.map((s, i) => (
