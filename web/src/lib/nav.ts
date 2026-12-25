@@ -62,7 +62,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
   {
     title: SIDES.tradfi.name,
     side: "tradfi",
-    note: "Traditional markets",
+    note: "Traditional",
     items: [
       item("/app/markets", "Funds and bonds", "Markets", "funds", "Buy units of a fund. You earn when the unit price rises."),
       item("/app/stocks", "Stocks", "Stocks", "stocks", "Open a chart, draw on it, and check a coin’s official Shariah status.", "Live prices"),

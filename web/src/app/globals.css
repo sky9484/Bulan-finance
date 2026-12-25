@@ -805,6 +805,7 @@ html[data-menu=small] .sidefoot button{justify-content:center;padding-inline:0}
 html[data-menu=small] .sidelist{margin-inline:-9px;padding-inline:9px}
 .sidefoot{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 html[data-menu=small] .sidefoot{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1080px){html:not([data-menu=small]) .sidefoot{grid-template-columns:auto auto;justify-content:space-between}html:not([data-menu=small]) .sidefoot .homelink{gap:7px;padding-inline:8px}html:not([data-menu=small]) .sidefoot .homelink .ph{margin-inline:0}}
 .addr>p{margin-right:auto}
 .sendout{display:grid;gap:18px 34px}
 .sendout>div:first-child{display:grid;gap:8px}
