@@ -1,3 +1,41 @@
+# QA report · A set of our own, published from a wallet · 25 Dec 2026, midday
+
+Covers publishing a fresh investor list, vault and three funds from MetaMask, two new jobs on the Manager desk, and the scripts around them. The fund contracts changed, so everything that uses them ran again. Nothing was published on the real testnet: the owner does that with their own wallet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Contract tests | `contracts/` and `confidential/` | 48 and 30 passing |
+| Unit tests and types | `npm test`, `npm run typecheck` | 568 passing, no errors |
+| **Publishing from MetaMask** | The Publish page on a copy of BNB testnet: old vault money out, one launch, four private contracts. Computer and phone, light and dark | All passing. Six confirmations. Afterwards the chain itself is read: prices carried over, one wallet does every job, and neither that wallet, the old one nor the launch contract can print units |
+| Stopping halfway | Say no at the third confirmation, reload, press again | It carries on with the last four. Until the new addresses are in the code, the page offers nothing that belongs to the old set |
+| From the wallet inside Bulan | The same six steps with a pretend wallet service | 12 of 12, each one explained in plain words |
+| **Would the real testnet take it?** | Asked with the owner's address, reading only | Yes. The launch needs 12.96 million gas of the 16.78 million one transaction may use, and taking the 2,100 USDT out of the old vault works |
+| Putting a set into the app | `npm run use-set` on a set published through the page | It matches this folder's code byte for byte. Four tampered files, with another router, another trustee, another fee and another desk, are all refused |
+| What BscScan needs | Every contract rebuilt from its noted details and compared with the chain | 11 of 11 match |
+| **Paying withdrawals and adding interest** | On that set: one person, then three at once in two funds, too little money, an old price, a new price, two days of interest, somebody else looking | 21 of 21 on a computer, 18 of 18 on a phone. Every payment is right to the last figure and comes from the trustee's wallet |
+| Funds and vault on the new set | Buy, withdraw, cancel, put in, take out | 19 of 19 and 15 of 15 |
+| The scripts on the new set | `post-nav` with and without the right, `keeper`, `settle` | 4 of 4. The keeper pays interest from its own wallet and prints nothing |
+| **The private side on the new contracts** | Publish, seal, send, unseal, order as three people, prove, give access, withdraw as three people, on a local Zama chain | 62 of 62 |
+| Every money flow on the set that's online today | Posting prices, funds, vault, lending, swap, Multiply, sending money, publishing the helper, terms, safety settings, ranges by hand, Phantom | 22, 19, 13, 18, 18, 21, 14, 5, 16, 30, 14 and 18 checks, all passing |
+| Real PancakeSwap contracts | Add and take out, start a pool, move a range by hand, let the helper move it, on the copy | 4 of 4 |
+| Every page and link | Every menu line on a computer and a phone, 27 pages, 38 links | 61 and 71 checks. Nothing broken, nothing wider than the screen |
+
+## Found and fixed
+
+- **The first funds had a back door for whoever published them.** That wallet could give itself the right to print, take or burn units. It never did: every one of its transactions was read and accounted for. A set published now gives that right up in the same transaction that makes it. The Security page says which kind is online.
+- **Interest was printed.** The old script made free test USDT and gave it to the vault. Now it's a payment from the keeper's own wallet, and never for more than 31 days at once.
+- **The page would have promised a fee ten times too low.** BNB testnet asks for 0.1 gwei, but MetaMask offers 1. The page now says 0.025 test BNB, and warns when a wallet has less.
+- **A wallet could have refused the launch.** MetaMask may add half to its own estimate, which would go over what one transaction may use. The app sets the limit itself for a publish that big.
+- **An old address file on another computer would have won over a new set.** The scripts now read the site's own file first.
+- **"You're signed in" could cover the safety lines** in the signing window on a phone, for a few seconds. Notes stay behind that window now.
+
+## Not done
+
+- **The set on the real testnet is still the first one.** Its prices are from 30 November, so buying is paused, until the owner publishes their own.
+- **Not tried with the real MetaMask:** the launch, paying a withdrawal and adding interest. The private contracts did go out from it, the same way.
+
 # QA report · Fund prices from a wallet · 25 Dec 2026, later that morning
 
 Covers the new "Unit prices" on the Manager desk, the two scripts for prices, and every money flow again, because the code that asks a wallet to sign changed. No contract changed.
