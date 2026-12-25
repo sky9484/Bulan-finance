@@ -7,6 +7,7 @@ import { useAccount, usePublicClient, useReadContract, useReadContracts } from "
 import { routerAbi } from "@/lib/abi";
 import type { FundDeployment } from "@/lib/deployment";
 import { parseAmount } from "@/lib/format";
+import { usePress } from "@/lib/look";
 import { deskAbi, sealedAbi, SEALED_DECIMALS, toPlain, toSealed } from "@/lib/sealed";
 import { useDesk, type Batch } from "@/lib/useDesk";
 import { useMine, useOpened, useSealed } from "@/lib/useSealed";
@@ -27,7 +28,7 @@ const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor
 
 /** Seal an order, wait for a crowd, open one total, collect your share. Nobody learns what you put in. `slot` is where the batches go. */
 export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { fund: FundDeployment; side: "buy" | "out"; slot: HTMLElement | null; /** An amount the assistant filled in. */ start?: string; /** The page has public numbers of its own, such as all units issued. */ onChange?: () => Promise<unknown> }) {
-  const { address } = useAccount(), s = useSealed(), tx = useTx(), now = useNow(), opened = useOpened(), reads = usePublicClient({ chainId: CHAIN.id });
+  const { address } = useAccount(), s = useSealed(), tx = useTx(), now = useNow(), opened = useOpened(), reads = usePublicClient({ chainId: CHAIN.id }), press = usePress();
   const contracts = s.side?.funds[fund.key], desk = way === "buy" ? contracts?.buy : contracts?.exit, d = useDesk(desk);
   const [input, setInput] = useState(start);
   const from = s.held.find((h) => h.id === (way === "buy" ? "usdt" : fund.key)), to = s.held.find((h) => h.id === (way === "buy" ? fund.key : "usdt"));
@@ -39,7 +40,7 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   // The desk buys through the same contract as everyone else, so the fee and the price are the ones it quotes.
   const quote = useReadContract({ address: fund.router, abi: routerAbi, functionName: "quote", args: [toPlain(amount ?? 0n)], query: { enabled: way === "buy" && !!amount } });
   useMine(desk, [d.now, ...d.past].map((x) => (x?.isIn ? x.mine : undefined)));
-  if (!address || !desk || !from || !to) return null;
+  if (!desk || !from || !to) return null;
 
   const have = from.value, unit = from.unit, about = amount ? (quote.data as readonly bigint[] | undefined)?.[0] : undefined;
   const small = !!amount && d.minOrder !== undefined && amount < d.minOrder;
@@ -48,7 +49,7 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   const send = async () => {
     if (!amount || problem || have === undefined) return;
     if (await tx.runAll([{ label: "Send your sealed order", note: "Everyone can see that you took part. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
-      { title: way === "buy" ? `Buy ${fund.name} in private` : `Withdraw from ${fund.name} in private`, done: `Your sealed order is in. Anyone can close the batch once ${need} people are in and ${Math.round(Number(d.window ?? 300n) / 60)} minutes have passed.` })) setInput("");
+      { title: way === "buy" ? `Buy ${fund.name} in private` : `Withdraw from ${fund.name} in private`, done: `Your sealed order is in. Anyone can close the batch once ${need} wallets are in and ${Math.round(Number(d.window ?? 300n) / 60)} minutes have passed.` })) setInput("");
     await again();
   };
   const openStep = (id: bigint, label = "Open the total"): Step => ({
@@ -62,20 +63,21 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   });
   const close = async (b: Batch) => { await tx.runAll([{ label: "Close the batch", note: "Adds up every order while they’re still sealed.", call: { address: desk, abi: deskAbi, functionName: "dispatchBatch" } }, openStep(b.id)], { title: `Close batch ${b.id}`, done: way === "buy" ? "Bought as one order. Everyone can collect their units." : "The total went to the trustee. Everyone gets paid after that." }); await again(); };
   const finish = async (b: Batch, label?: string) => { await tx.runAll([openStep(b.id, label)], { title: label ?? `Open the total of batch ${b.id}`, done: "Done. Look below for your share." }); await again(); };
-  const collect = async (b: Batch) => { await tx.run({ address: desk, abi: deskAbi, functionName: "claim", args: [b.id, address] }, `Collect your ${to.unit === "units" ? "units" : "USDT"}`, { done: "Collected. It’s in your sealed balance." }); await again(); };
+  const collect = async (b: Batch) => { if (!address) return; await tx.run({ address: desk, abi: deskAbi, functionName: "claim", args: [b.id, address] }, `Collect your ${to.unit === "units" ? "units" : "USDT"}`, { done: "Collected. It’s in your sealed balance." }); await again(); };
   const back = async (b: Batch) => { await tx.run({ address: desk, abi: deskAbi, functionName: "quit", args: [b.id] }, "Take your order back", { done: "It’s back in your sealed balance." }); await again(); };
 
   const b = d.now, need = d.minOrders ?? 3, full = !!b && b.wallets >= need, over = !!b && b.closesAt > 0 && now >= b.closesAt, blocked = d.past[0]?.state === "closing";
   const mineIn = (x: Batch) => <Figure value={x.mine ? (opened[x.mine] as bigint | undefined) : undefined} unit={unit} w={80} />;
-  const show = d.past.filter((x) => x.isIn || x.state === "closing").slice(0, 4);
+  // The last finished one shows for everybody. It proves the point: one total opened, and no order ever did.
+  const last = d.past.find((x) => x.state === "done" && x.total > 0n), show = d.past.filter((x) => x.isIn || x.state === "closing" || x === last).slice(0, 4);
   const batches = (
     <>
       <section className="batch" aria-label="This batch">
         {!b ? <Skel w={200} /> : (
           <>
-            <div className="batchhead"><b>Batch {String(b.id)}</b><span>{b.wallets === 0 ? "Nobody in yet" : over ? (full ? "Ready to close" : "Waiting for more people") : `Closes in ${span(b.closesAt - now)}`}</span></div>
-            <div className="crowd" role="img" aria-label={`${b.wallets} people in, ${need} needed`}>{Array.from({ length: Math.max(need, Math.min(b.wallets, 12)) }, (_, i) => <i key={i} className={i < b.wallets ? "in" : ""} />)}</div>
-            <p className="note">{full ? `${b.wallets} people are in. Only their total will open.` : `Needs ${need} people, so no single order can be guessed. ${b.wallets ? `${need - b.wallets} more to go.` : ""}`}</p>
+            <div className="batchhead"><b>Batch {String(b.id)}</b><span>{b.wallets === 0 ? "Nobody in yet" : over ? (full ? "Ready to close" : "Waiting for others") : `Closes in ${span(b.closesAt - now)}`}</span></div>
+            <div className="crowd" role="img" aria-label={`${b.wallets} wallets in, ${need} needed`}>{Array.from({ length: Math.max(need, Math.min(b.wallets, 12)) }, (_, i) => <i key={i} className={i < b.wallets ? "in" : ""} />)}</div>
+            <p className="note">{full ? `${b.wallets} wallets are in. Only their total will open.` : `Needs ${need} wallets, so no single order can be guessed. ${b.wallets ? `${need - b.wallets} more to go.` : ""}`}</p>
             {b.isIn && <Kv rows={[["Your order", mineIn(b)]]} />}
             {(b.isIn || (over && full)) && <div className="btns">
               {over && full && <button type="button" className="btn sm" disabled={tx.busy || blocked} onClick={() => void close(b)}>Close it and open the total</button>}
@@ -91,15 +93,15 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
         const late = d.patience !== undefined && now > x.closedAt + Number(d.patience);
         return (
           <section className="batch" key={String(x.id)} aria-label={`Batch ${x.id}`}>
-            <div className="batchhead"><b>Batch {String(x.id)}</b><span>{x.state === "done" ? "Ready to collect" : x.state === "off" ? "Called off" : sent && status === 1 ? "The trustee pays next" : sent ? "The trustee answered" : "Total not open yet"}</span></div>
-            <p className="note">{x.state === "done" ? `Total opened: ${money(x.total)} ${unit}, from ${x.wallets} people.` : x.state === "off" ? "It didn’t go through, so everyone gets their own money back." : sent ? `Total asked for: ${money(x.total)} ${unit}. It finishes after the trustee pays${late ? ", or you can call it off now" : ""}.` : "All orders are added up. Anyone can open the total now."}</p>
+            <div className="batchhead"><b>Batch {String(x.id)}</b><span>{x.state === "done" ? (x.isIn ? "Ready to collect" : "Finished") : x.state === "off" ? "Called off" : sent && status === 1 ? "The trustee pays next" : sent ? "The trustee answered" : "Total not open yet"}</span></div>
+            <p className="note">{x.state === "done" ? `Total opened: ${money(x.total)} ${unit}, from ${x.wallets} wallets.${x.isIn ? "" : " No single order ever opened."}` : x.state === "off" ? "It didn’t go through, so everyone gets their own money back." : sent ? `Total asked for: ${money(x.total)} ${unit}. It finishes after the trustee pays${late ? ", or you can call it off now" : ""}.` : "All orders are added up. Anyone can open the total now."}</p>
             {x.isIn && <Kv rows={[["Your order", mineIn(x)]]} />}
-            <div className="btns">
-              {x.state === "done" && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void collect(x)}>Collect my {to.unit === "units" ? "units" : "USDT"}</button>}
+            {(x.isIn || x.state !== "done") && <div className="btns">
+              {x.state === "done" && x.isIn && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void collect(x)}>Collect my {to.unit === "units" ? "units" : "USDT"}</button>}
               {x.state === "off" && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void back(x)}>Take my money back</button>}
               {x.state === "closing" && !sent && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void finish(x)}>Open the total</button>}
               {x.state === "closing" && sent && (status !== 1 || late) && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void finish(x, "Finish the batch")}>Finish the batch</button>}
-            </div>
+            </div>}
           </section>
         );
       })}
@@ -108,7 +110,7 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   return (
     <>
       {d.isError && <Msg kind="err">Couldn’t read the private desk from BNB Chain. We’ll keep trying.</Msg>}
-      <AmountField id="priv-amt" label="Amount" unit={unit === "USDT" ? "USDT" : "units"} value={input} disabled={tx.busy} onChange={(v) => { setInput(v); tx.reset(); }} onMax={have ? () => setInput(plainMoney(have)) : undefined}
+      <AmountField id="priv-amt" label="Amount" unit={unit === "USDT" ? "USDT" : "units"} value={input} disabled={tx.busy} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have ? (p) => setInput(plainMoney((have * BigInt(p)) / 100n)) : undefined}
         hint={have === undefined ? "Open your sealed balance first, so you don’t send an order it can’t cover." : <Mine>Sealed: {money(have)} {unit}</Mine>} />
       <Kv rows={[["Shows in public", "That you took part"], ["Stays sealed", "Your amount, always"], way === "buy" ? ["You get, about", about !== undefined ? `${money(toSealed(about), 4)} units` : "—"] : ["Paid by", "The trustee, at the price that day"]]} />
       {have === undefined && <OpenBar s={s} what="your sealed balance" />}
@@ -116,7 +118,7 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
         ? <Msg>{way === "buy" ? "All your sealed USDT is" : "All your sealed units are"} in this batch.</Msg>
         : <Msg>You have no sealed {way === "buy" ? "USDT" : "units"}. <Link href="/app/sealed">Seal some</Link> first. Do it early, and seal more than you’ll order.</Msg>)}
       {problem && <Msg kind="err">{problem}</Msg>}
-      <button type="button" className="btn full" disabled={!amount || !!problem || !have || tx.busy} onClick={() => void send()}><Icon name="Seal" />{tx.busy ? "Working…" : way === "buy" ? "Seal and send the order" : "Seal and ask to withdraw"}</button>
+      <button type="button" className="btn full" {...press(!!amount && !problem && !!have && !tx.busy, send)}><Icon name="Seal" />{tx.busy ? "Working…" : way === "buy" ? "Seal and send the order" : "Seal and ask to withdraw"}</button>
       <TxNote state={tx.state} />
       {slot && createPortal(batches, slot)}
     </>

@@ -4,18 +4,19 @@ import { useState } from "react";
 import { explorer } from "@/lib/deployment";
 import { openAsk } from "@/lib/ask";
 import { fmtPct, fmtUsdCompact, shortAddr } from "@/lib/format";
+import { useHelper } from "@/lib/helpers";
 import { usePoolDepth, usePools, useVenusRates } from "@/lib/live";
 import { DEEP, pairsOf, slugOf, twinOf } from "@/lib/pairs";
 import { FACTORY3, feeName, isBnb, MANAGER, type Pair, pairName, ROUTER3, sameValue, shownPrice, snap } from "@/lib/pool3";
 import { RANGES, SHAPE_NAME, SYMBOLS, type Pool } from "@/lib/pools";
 import { around, fmtPrice, position, type Range, yearly } from "@/lib/range";
-import { useHelper, usePool3 } from "@/lib/usePool3";
+import { usePool3 } from "@/lib/usePool3";
 import { useUsd } from "@/lib/useRanges";
 import { CoinPair } from "./CoinDot";
 import { CopyButton } from "./CopyButton";
 import { Icon } from "./icons";
 import { Flash } from "./motion";
-import { MyRanges } from "./MyRanges";
+import { MineHere, MyRanges } from "./MyRanges";
 import { PutIn } from "./PutIn";
 import { RangePicker } from "./RangePicker";
 import { Msg, Skel, StatusTag } from "./ui";
@@ -42,7 +43,7 @@ export function PairScreen({ slug }: { slug: string }) {
 
 export function PairView({ pools, pair, start, waiting = false }: { pools: Pool[]; pair: Pair | null; /** Where a brand-new pool should open, when we have no market price. */ start?: number; waiting?: boolean }) {
   const [id, setId] = useState<string | null>(null), [picked, setRange] = useState<Range | null>(null);
-  const p = pools.find((x) => x.id === id) ?? pools[0] ?? null, test = usePool3(pair), real = useRealPrice(pair), helper = useHelper();
+  const p = pools.find((x) => x.id === id) ?? pools[0] ?? null, test = usePool3(pair), real = useRealPrice(pair), helper = useHelper("ranges");
   const a = p?.a ?? pair!.a.sym, b = p?.b ?? pair!.b.sym, same = p?.same ?? sameValue(pair!);
   const testPrice = pair && test.data?.now ? shownPrice(pair, test.data.now) : null;
   const now = p?.price ?? real ?? testPrice ?? start ?? null, kind = same ? "same" : "moves", tidy = pair ? snap(pair) : undefined;
@@ -64,6 +65,7 @@ export function PairView({ pools, pair, start, waiting = false }: { pools: Pool[
           </dl>
         )}
         <Link className="btn line sm" href="/app/pools"><Icon name="Back" />All pools</Link>
+        {pair && <MineHere pair={pair} />}
       </section>
       <div className="g2 pairup pairgrid">
         <div className="gap">
@@ -78,11 +80,11 @@ export function PairView({ pools, pair, start, waiting = false }: { pools: Pool[
               </>
             ) : <Skel w={260} />}
           </section>
+          {pair && <MyRanges only={pair} />}
           {pools.length > 0 && <PoolsOfPair pools={pools} picked={p!.id} pick={setId} />}
           <Contracts p={p} pair={pair} test={test.data?.address ?? null} helper={helper} />
         </div>
         <div className="stay gap">
-          {pair && <MyRanges only={pair} />}
           {pair && range && now ? <PutIn pair={pair} range={range} real={real} start={start ?? now} /> : !pair && p ? (
             <section className="panel gap s">
               <div className="pickhead"><h2>Put money in</h2><StatusTag s="Coming next" /></div>

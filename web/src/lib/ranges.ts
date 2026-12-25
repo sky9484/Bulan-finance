@@ -1,5 +1,5 @@
 import { type Address, isAddress, parseAbi, zeroAddress } from "viem";
-import raw from "@/config/ranges.bscTestnet.json";
+import raw from "@/config/helpers.bscTestnet.json";
 import { deployment } from "./deployment";
 import { fmtAmount } from "./format";
 import { type Coin3, type Held, isBnb, tickOf } from "./pool3";
@@ -15,6 +15,7 @@ export const helperAbi = parseAbi([
   "function stop(uint256 id)",
   "function move(uint256 id) returns (uint256 newId)",
   "function moveMine(uint256 id, uint16 maxLoss) returns (uint256 newId)",
+  "function moveTo(uint256 id, int24 lower, int24 upper, uint16 maxLoss) returns (uint256 newId)",
   "function ready(uint256 id) view returns (uint8)",
   "function rules(uint256 id) view returns (address owner, uint40 until, uint40 last, uint16 maxLoss, uint32 rest)",
   "function page(uint256 from, uint256 most) view returns (uint256[] ids, uint8[] whys)",
@@ -30,14 +31,18 @@ export const WHY_NOT: Record<Why, string> = {
 
 /** One set of limits for everyone. The app fills these in, and the contract would refuse anything looser than its own. */
 export const RULE = { days: 30, rest: 6 * 3600 } as const;
+/** The same words wherever auto-rebalance is offered. */
+export const AUTO = {
+  name: "Auto-rebalance", yes: "Auto-rebalance is on", no: "Swipe to auto-rebalance",
+  byHand: "You move it yourself. Bulan tells you when the price is nearly out.",
+  means: (maxLoss: number) => `If the price leaves your range, Bulan moves it back around the price. For ${RULE.days} days, at most once in ${RULE.rest / 3600} hours, and never for more than ${maxLoss / 100}% a move.`,
+} as const;
 /** The end is a little under the longest the contract allows, so a slow signature still fits. */
 export const untilWhen = (now = Date.now()) => Math.floor(now / 1000) + RULE.days * 86_400 - 600;
 
 const clean = (x: unknown): Address | null => (typeof x === "string" && isAddress(x) && x !== zeroAddress ? x : null);
 /** Null until someone has published the helper. */
-export const HELPER: Address | null = raw.chainId === deployment.chainId ? clean(raw.address) : null;
-/** On the owner's own computer, a helper they just published works at once, before it's in the code. */
-export const HELPER_SLOT = "bulan.helper.v1";
+export const HELPER: Address | null = raw.chainId === deployment.chainId ? clean(raw.ranges) : null;
 export const cleanHelper = clean;
 
 export type Rule = { until: number; last: number; maxLoss: number; rest: number };
@@ -60,6 +65,13 @@ export const SPOT: Record<Spot, { tag: string; line: string }> = {
   edge: { tag: "Nearly out", line: "The price is close to the end of your range. Past it, this earns nothing." },
   out: { tag: "Not earning", line: "The price left your range. This earns nothing until it comes back, or until you move the range." },
 };
+/** How your ranges in one pool are doing, in a few words. */
+export function tally(spots: readonly Spot[]): string {
+  const n = (s: Spot) => spots.filter((x) => x === s).length, out = n("out"), edge = n("edge");
+  if (spots.length === 1) return out ? "It isn’t earning now." : edge ? "It’s earning, but nearly out." : "It’s earning.";
+  if (!out && !edge) return spots.length === 2 ? "Both are earning." : "All of them are earning.";
+  return `${[out && `${out} ${out === 1 ? "isn’t" : "aren’t"} earning`, edge && `${edge} ${edge === 1 ? "is" : "are"} nearly out`].filter(Boolean).join(", ")}.`;
+}
 /** How far the price still has to go to reach the nearest end, or how far past it is, in percent. */
 export function toEdge(h: Pick<Held, "range">, price: number): number {
   const { lo, hi } = h.range, down = lo > 0 ? Math.abs(price / lo - 1) : Infinity, up = hi < Infinity ? Math.abs(hi / price - 1) : Infinity;

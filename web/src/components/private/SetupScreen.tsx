@@ -5,6 +5,7 @@ import type { Address } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
 import { deployment, fundByKey } from "@/lib/deployment";
 import { shortAddr } from "@/lib/format";
+import { askSignIn } from "@/lib/look";
 import { onThisComputer, saveDraft } from "@/lib/private";
 import { type Built, type HalfFund, inARow, privateLeft, privateSteps, RULES } from "@/lib/publishing";
 import { cleanSide, type PrivateSide, PUBLISHED } from "@/lib/sealed";
@@ -45,7 +46,8 @@ export function SetupScreen() {
   useEffect(() => { if (address) setHalf(read(address)); }, [address]);
   if (!mounted) return null;
   if (!onThisComputer()) return <div className="panel gap s"><h2>This page works on your own computer only</h2><p>It’s for the person who publishes the contracts.</p><Link className="btn" href="/app">Back to your portfolio</Link></div>;
-  if (!address || !half) return null;
+  if (!address) return <div className="panel gap s"><h2>Sign in first</h2><p>What you publish belongs to the wallet you sign in with.</p><button type="button" className="btn" onClick={askSignIn}><Icon name="Wallet" />Sign in</button></div>;
+  if (!half) return null;
 
   const save = (h: Half) => { try { localStorage.setItem(SLOT, JSON.stringify(h)); } catch { /* no storage */ } setHalf({ ...h, funds: { ...h.funds } }); };
   const done = (k: string) => !!half.funds[k]?.linked;

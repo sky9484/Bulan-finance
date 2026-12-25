@@ -7,6 +7,7 @@ import { erc20Abi } from "@/lib/abi";
 import { SHORT } from "@/lib/brand";
 import { useFill } from "@/lib/fill";
 import { fmtAmount, parseAmount, shortAddr } from "@/lib/format";
+import { usePress } from "@/lib/look";
 import { sealedAbi, SEALED_DECIMALS, toPlain, toSealed } from "@/lib/sealed";
 import { useSealed, type Held } from "@/lib/useSealed";
 import { useTx, type Step } from "@/lib/useTx";
@@ -28,7 +29,7 @@ const readWaiting = (me: string): Waiting[] => { try { const v = JSON.parse(loca
 const writeWaiting = (me: string, v: Waiting[]) => { try { localStorage.setItem(slot(me), JSON.stringify(v)); } catch { /* no storage */ } };
 
 export function SealedScreen() {
-  const { address } = useAccount(), s = useSealed(), tx = useTx(), reads = usePublicClient({ chainId: CHAIN.id });
+  const { address } = useAccount(), s = useSealed(), tx = useTx(), press = usePress(), reads = usePublicClient({ chainId: CHAIN.id });
   const [pick, setPick] = useState("usdt"), [act, setAct] = useState<Act>("seal"), [input, setInput] = useState(""), [to, setTo] = useState("");
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   useEffect(() => { if (address) setWaiting(readWaiting(address)); }, [address]);
@@ -36,12 +37,12 @@ export function SealedScreen() {
   // The way on from here. Money Market first: it is the plainest fund we have.
   const funds = s.side?.funds ?? {}, first = "money-market" in funds ? "money-market" : Object.keys(funds)[0];
   const h: Held | undefined = s.held.find((x) => x.id === pick) ?? s.held[0];
-  if (!h || !address) return null;
+  if (!h) return null;
   const plain = h.plainBalance === undefined ? undefined : toSealed(h.plainBalance);
   const have = act === "seal" ? plain : h.value, amount = parseAmount(input, SEALED_DECIMALS);
   const problem = !amount || have === undefined ? null : amount > have ? (act === "seal" ? `You have ${money(have)} ${h.unit} to seal.` : `You have ${money(have)} sealed.`) : null;
   const unit = h.unit, done = () => { setInput(""); void s.refetch(); };
-  const keep = (next: Waiting[]) => { writeWaiting(address, next); setWaiting(next); };
+  const keep = (next: Waiting[]) => { if (address) writeWaiting(address, next); setWaiting(next); };
 
   const finish = (id: Hex, token: Hex): Step => ({
     label: "Collect it", note: "The contract checks Zama’s proof, then pays your wallet.",
@@ -53,7 +54,7 @@ export function SealedScreen() {
     },
   });
   const go = async () => {
-    if (!amount || problem) return;
+    if (!amount || problem || !address) return;
     const say = `${money(amount)} ${unit}`;
     if (act === "seal") {
       const raw = toPlain(amount);
@@ -81,6 +82,7 @@ export function SealedScreen() {
     }
   };
   const collect = async (w: Waiting) => {
+    if (!address) return;
     const who = await reads!.readContract({ address: w.token, abi: sealedAbi, functionName: "unwrapRequester", args: [w.id] }).catch(() => null);
     if (who === zeroAddress || await tx.runAll([finish(w.id, w.token)], { title: "Collect what you unsealed", done: "It’s back in your wallet." })) keep(readWaiting(address).filter((x) => x.id !== w.id));
     done();
@@ -111,14 +113,14 @@ export function SealedScreen() {
         <section className="panel gap s" data-form>
           {s.held.length > 1 && <div className="field"><span id="book">What</span><div className="chips" role="group" aria-labelledby="book">{s.held.map((x) => <button key={x.id} type="button" aria-pressed={x.id === h.id} onClick={() => { setPick(x.id); setInput(""); tx.reset(); }}>{x.id === "usdt" ? "USDT" : x.name.replace("Sealed ", "")}</button>)}</div></div>}
           <Choice label="What to do" value={act} options={ACTS} onChange={(a) => { setAct(a); setInput(""); tx.reset(); }} />
-          <AmountField id="seal-amt" label="Amount" unit={unit === "USDT" ? "USDT" : "units"} value={input} onChange={(v) => { setInput(v); tx.reset(); }} onMax={have === undefined ? undefined : () => setInput(plainMoney(have))} hint={have === undefined ? (act === "seal" ? "Reading your wallet…" : "Open your balance first, so we can check you have enough.") : <Mine>{act === "seal" ? `In your wallet: ${money(have)}` : `Sealed: ${money(have)}`} {unit}</Mine>} />
+          <AmountField id="seal-amt" label="Amount" unit={unit === "USDT" ? "USDT" : "units"} value={input} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have === undefined ? undefined : (p) => setInput(plainMoney((have * BigInt(p)) / 100n))} hint={have === undefined ? (act === "seal" ? "Reading your wallet…" : "Open your balance first, so we can check you have enough.") : <Mine>{act === "seal" ? `In your wallet: ${money(have)}` : `Sealed: ${money(have)}`} {unit}</Mine>} />
           {act === "send" && <PersonField id="seal-to" label="To" value={to} onChange={setTo} me={address} hint={h.id === "usdt" ? "Any BNB Chain wallet." : "Only wallets the fund has approved can receive units."} />}
           <Kv rows={act === "seal"
             ? [["Shows in public", "This amount, once"], ["After that", "Your balance is sealed"]]
             : act === "send" ? [["Shows in public", "That you two traded"], ["Stays sealed", "How much"]]
             : [["Shows in public", "This amount, once"], ["Stays sealed", "What you have left"]]} />
           {problem && <Msg kind="err">{problem}</Msg>}
-          <button type="button" className="btn full" disabled={!amount || !!problem || have === undefined || tx.busy || (act === "send" && !isPerson(to, address))} onClick={() => void go()}>{ACTS.find(([a]) => a === act)![1]}</button>
+          <button type="button" className="btn full" {...press(!!amount && !problem && have !== undefined && !tx.busy && (act !== "send" || isPerson(to, address)), go)}>{ACTS.find(([a]) => a === act)![1]}</button>
           <TxNote state={tx.state} />
           {act === "seal" && h.id === "usdt" && plain === 0n && <FaucetButton onDone={() => void s.refetch()} />}
           <p className="note">Tip: seal more than you need, and do it early. An amount sealed a minute before an order is easy to guess.</p>

@@ -174,6 +174,7 @@ details p{padding:0 40px 20px 0;max-width:62ch}
 .screens [data-side] h3::before{margin-right:8px}
 /* your two sides as a moon phase, on the portfolio card */
 /* The moon on your portfolio: it leans, and turns over when you press it. */
+@property --x{syntax:'<number>';inherits:true;initial-value:0}
 @property --turn{syntax:'<angle>';inherits:true;initial-value:0deg}
 @property --rx{syntax:'<angle>';inherits:true;initial-value:0deg}
 @property --ry{syntax:'<angle>';inherits:true;initial-value:0deg}
@@ -309,6 +310,17 @@ thead td{border-bottom:1px solid var(--ink)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
 .skeleton{display:inline-block;height:1em;width:5em;max-width:100%;vertical-align:-.12em;border-radius:4px;background:linear-gradient(90deg,var(--rose),var(--pale),var(--rose));background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
+.underamt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.underamt>.note{flex:1;min-width:0}
+.underamt>span{flex:none;display:flex;margin:-6px -9px -6px 0}
+.underamt button{min-height:40px;padding:0 9px;border:0;background:none;font-size:14.5px;font-weight:700;color:var(--acc);text-decoration:underline;text-underline-offset:4px}
+.underamt button[disabled]{opacity:.45}
+.goto span{display:flex;gap:6px;justify-content:flex-end}
+.goto a{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--field);border-radius:11px;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
+.goto a:hover{background:var(--on)}
+.scrim.beside{justify-content:flex-end;align-items:flex-start;padding:78px 26px 26px;background:rgba(7,29,23,.4)}
+.dialog.swapwin{width:420px;gap:14px}
+.swapwin .dhead{justify-content:flex-start}.swapwin .dhead>div{flex:1;min-width:0}.swapwin .dhead p{font-size:14.5px;color:var(--soft)}.swapwin .dhead .iso{flex:none}
 .inp .max{min-height:44px;padding:0 12px;margin-right:-8px;border:0;background:none;font-weight:700;color:var(--acc);text-decoration:underline;text-underline-offset:4px}
 .msg .ph{margin-top:1px}
 .msg p+.btn{margin-top:10px}
@@ -608,7 +620,7 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .fromto{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--well)}
 .fromto>span{display:flex;align-items:center;gap:9px;min-width:0}
 .fromto b,.fromto small{display:block;font-size:15px;line-height:1.3}
-.fromto small{font-size:13.5px;color:var(--soft);white-space:nowrap}
+.fromto small{font-size:13.5px;color:var(--soft)}
 .fromto>.ph{width:20px;height:20px;transform:scaleX(-1)}
 /* a dot on a menu line that needs a look */
 .needsyou{flex:none;width:10px;height:10px;border-radius:50%;background:#f6b178;box-shadow:0 0 0 3px rgba(246,177,120,.28)}
@@ -645,6 +657,8 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .panel.pairhead h2{margin:0;font:700 32px/1.15 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .panel.pairhead h2 small{font-size:18px;font-weight:600;letter-spacing:0;color:var(--soft)}
 .pairhead p{color:var(--soft)}
+.pairhead .minehere{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;padding-top:16px;border-top:1px solid var(--rule);color:var(--ink)}
+.minehere .btn{flex:none}.minehere[data-spot=out] b{color:var(--bad)}
 .pairhead dl{display:flex;gap:26px}
 .pairhead dl>div+div{padding-left:26px;border-left:1px solid var(--rule)}
 .pairhead dt{font-size:14.5px;color:var(--soft)}
@@ -664,10 +678,29 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .addrs{display:flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums}
 .iconbtn.mini{margin:0;color:var(--soft)}
 .iconbtn.mini .ph{width:18px;height:18px}
-.autosw{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--ctl);cursor:pointer}
-.autosw.off{cursor:default}
-.autosw :is(b,small){display:block}
-.autosw small{font-size:14.5px;line-height:1.4;color:var(--soft);margin-top:2px}
+/* Swipe right to hand it to Bulan, left to do it yourself. --x is where the moon is, from 0 to 1. */
+.swipe{display:grid;gap:8px}
+.swipe p{padding-inline:6px;font-size:14.5px;line-height:1.4;color:var(--soft)}
+.swipe a{color:var(--acc);font-weight:600}
+.swipetrack{container-type:inline-size;position:relative;display:block;width:100%;height:60px;padding:0;overflow:hidden;border:1.5px solid var(--rule2);border-radius:60px;background:var(--well);color:var(--ink);font:600 16.5px/1 var(--sans);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:--x .34s cubic-bezier(.2,.85,.25,1)}
+.swipetrack[data-held]{cursor:grabbing;transition:none}
+.swipetrack>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.swipeno{padding-left:58px}
+.swipeno i{display:inline-flex;color:var(--acc);animation:swipehint 2.4s ease-in-out infinite}
+.swipeno .ph{width:16px;height:16px;rotate:-90deg;margin-left:-7px}
+.swipeno .ph:first-child{margin-left:0;opacity:.45}
+.swipeyes{padding-right:58px;background:var(--acc);color:var(--onacc);clip-path:inset(0 calc((1 - var(--x))*100%) 0 0)}
+.swipeyes .ph{width:20px;height:20px}
+.swipetrack .swipeknob{inset:auto;top:2.5px;left:2.5px;width:52px;height:52px;border-radius:50%;background:#10372d;--mark:#ecd8b5;box-shadow:0 0 0 1.5px rgba(236,216,181,.55),0 3px 9px rgba(5,26,20,.38);transform:translateX(calc(var(--x)*(100cqw - 57px))) rotate(calc(var(--x)*360deg))}
+.swipe[data-off] .swipetrack{cursor:default;color:var(--soft);border-style:dashed}
+.swipe[data-off] :is(.swipeno i){display:none}
+.swipe[data-off] .swipeknob{opacity:.5}
+@media(hover:hover){.swipe:not([data-off]) .swipetrack:hover{border-color:var(--acc)}}
+@keyframes swipehint{0%,55%,to{translate:0}28%{translate:6px}}
+.flowbody .swipetrack{border-color:var(--line1)}
+.adjust{display:grid;gap:14px;padding-top:14px;border-top:1px solid var(--rule)}
+.adjust .field{margin:0}
+.adjust .kv{margin:0}
 .tag.spot{font-weight:600;border-color:transparent;background:var(--okbg);color:var(--good)}
 .tag.spot.edge{background:var(--warnbg);color:var(--care)}
 .tag.spot.out{background:var(--badbg);color:var(--badink)}
@@ -700,7 +733,7 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .posbtns .btn{flex:1 1 auto}
 .makepool .art{margin-right:-14px}}
 .posits{display:grid;gap:14px}
-.posits>li{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--ctl)}
+.posits>li{display:grid;align-content:start;gap:12px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--ctl)}
 .posthead{display:flex;align-items:center;gap:12px}
 .posthead>div{flex:1;min-width:0}
 .posthead b{display:block;font-size:20px;line-height:1.2}.posthead small{font-size:14px;color:var(--soft)}
@@ -789,6 +822,8 @@ html[data-menu=small] .sidefoot{grid-template-columns:minmax(0,1fr)}
 .poswhere s{position:absolute;top:21px;width:0;height:24px;border-left:2.5px solid var(--bad)}
 .poswhere.sold b{top:21px}
 .poswhere s span{top:-18px;color:var(--bad)}
+.poswhere u{position:absolute;top:21px;width:0;height:24px;border-left:2.5px dashed var(--warnline);text-decoration:none}
+.actkey::before{content:'';display:inline-block;width:0;height:13px;margin-right:8px;border-left:2.5px dashed var(--warnline);vertical-align:-1px}
 .risky{appearance:none;-webkit-appearance:none;background:none;cursor:pointer}
 .risky::-webkit-slider-runnable-track{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--bad) 0 var(--sold,0%),var(--rule2) var(--sold,0%))}
 .risky::-moz-range-track{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--bad) 0 var(--sold,0%),var(--rule2) var(--sold,0%))}
@@ -1103,6 +1138,8 @@ html[data-theme=dark] .dialog.flowbox{--line1:#050f0c;--edge1:#2d4a40}
 @keyframes stepnow{to{transform:translate(1.5px,-1.5px)}}
 .flowsteps :is(b,small){display:block}
 .flowsteps small{color:var(--soft);font-size:15px;line-height:1.4}
+/* Five steps or more: a smaller cover, so the buttons stay on the screen. */
+@media(min-width:621px){.dialog.flowbox:has(.flowsteps li:nth-child(5)) .flowhead{grid-template-columns:minmax(0,1fr) 170px;padding-bottom:6px}.dialog.flowbox:has(.flowsteps li:nth-child(5)) .flowwords{padding:8px 0}.dialog.flowbox:has(.flowsteps li:nth-child(5)) .flowwords h2{font-size:27px}.dialog.flowbox:has(.flowsteps li:nth-child(5)) .flowsteps li{padding:4px 0 9px}.dialog.flowbox:has(.flowsteps li:nth-child(5)) .flowbody{gap:12px}}
 .flowsteps.one{padding:0}.flowsteps.one li{padding:0}.flowsteps.one i{display:none}
 .knows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:12px 0 0;list-style:none;border-top:1px solid var(--rule)}
 .knows li{display:grid;align-content:start;gap:5px;padding:0 12px;border-left:1px solid var(--rule);font-size:14.5px;line-height:1.35;color:var(--soft)}
@@ -1227,7 +1264,8 @@ html[data-theme=dark] .moonfill{--mark:#ecd8b5}
 .lockscreen .msg{max-width:420px}
 .lockmoon{animation:lockin .7s cubic-bezier(.2,.8,.3,1.2)}
 @keyframes lockin{from{transform:rotateY(180deg) scale(.7);opacity:0}}
-html[data-locked] :is(.notes,.askfab){display:none}
+/* Nothing may stay on top of the lock but what it takes to open it: your wallet’s question and signing out. */
+html[data-locked] :is(.notes,.askfab,.scrim:not(.top1):not(.top2)){display:none}
 html[data-calm] .lockmoon{animation:none}
 @media(prefers-reduced-motion:reduce){.lockmoon{animation:none}}
 @media(max-width:1180px){.safehead{grid-template-columns:auto minmax(0,1fr)}.safebtns{grid-column:1/-1;grid-template-columns:repeat(3,1fr);min-width:0}}
@@ -1317,6 +1355,8 @@ body:has(.flowbox) .notes{z-index:49}
 .notes .news .btn{grid-column:2;justify-self:start}
 .notes .news[data-kind=warn]{border-color:var(--warnline)}
 body:has(.scrim) .notes .news{display:none}
+.notes .news small{display:none}
+@media(max-width:820px){.notes .news:has(~.news){display:none}.notes .news small{display:block;grid-column:2;grid-row:2;justify-self:end;align-self:center;font-size:14.5px;font-weight:600;color:var(--soft)}.notes .news .btn{grid-row:2}}
 /* loading, and signing in and out */
 .moonload{display:grid;place-items:center;align-content:center;gap:22px;min-height:min(56vh,460px);text-align:center;font-weight:600;font-size:18px}
 .moonring{position:relative;display:grid;place-items:center;width:132px;height:132px}
@@ -1331,7 +1371,7 @@ body:has(.scrim) .notes .news{display:none}
 @keyframes fadein{from{opacity:0}}
 @media(max-width:1240px){.page>.top{gap:9px}}
 @media(max-width:820px){.topic{order:5;width:44px;height:44px}.tabbar .iso{margin-bottom:-2px}.notes{right:10px;left:10px;bottom:96px;justify-items:center}
-.searchbtn{flex:1 1 calc(100% - 172px)}.searchbtn kbd{display:none}
+.searchbtn{flex:1 1 calc(100% - 172px)}.page>.top:has(.swapkey) .searchbtn{flex-basis:calc(100% - 226px)}.searchbtn kbd{display:none}
 .mainp .panel .setrow .seg button{flex:1 1 auto;padding-inline:6px}}
 .pcert .meter{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
 .pcert .meter i{background:linear-gradient(90deg,#ffe2a1,#f0a869)}
@@ -1459,11 +1499,11 @@ html[data-calm] :is(.btn,.askbtn,.topic,.lift,.act a,a.fund,.side a,.side-a,.sid
   .page>.top h1[data-long]{font-size:18.5px}}
 
 /* Any coin in: the coin you have, and the list to pick it from. */
-.coinpick{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:1px solid var(--field,var(--ink));border-radius:14px;background:var(--ctl2,var(--solid));color:var(--ink);text-align:left}
-.coinpick:hover:not(:disabled){background:var(--pale)}
-.coinpick b,.coinpick small{display:block;line-height:1.25}.coinpick b{font-size:18px}.coinpick small{color:var(--soft);font-size:15px}
-.coinpick em{margin-left:auto;font-style:normal;font-size:15px;color:var(--soft);white-space:nowrap}
-.coinpick+.chips{margin-top:10px}.chips button small{font-weight:400;font-size:14px;color:inherit;opacity:.78}
+button.coinpick{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:1px solid var(--field,var(--ink));border-radius:14px;background:var(--ctl2,var(--solid));color:var(--ink);text-align:left}
+button.coinpick:hover:not(:disabled){background:var(--pale)}
+button.coinpick b,button.coinpick small{display:block;line-height:1.25}button.coinpick b{font-size:18px}button.coinpick small{color:var(--soft);font-size:15px}
+button.coinpick em{margin-left:auto;font-style:normal;font-size:15px;color:var(--soft);white-space:nowrap}
+button.coinpick+.chips{margin-top:10px}.chips button small{font-weight:400;font-size:14px;color:inherit;opacity:.78}
 .dialog.picker{grid-template-rows:auto auto minmax(0,1fr) auto;height:min(720px,calc(100dvh - 40px));align-content:stretch}
 .coinlist{overflow-y:auto;overscroll-behavior:contain;margin-inline:-8px;padding-inline:8px;border-radius:12px}
 .coinlist h3{position:sticky;top:0;z-index:1;padding:8px 0 6px;font-size:15px;font-weight:600;color:var(--soft);background:var(--solid)}
@@ -1471,3 +1511,7 @@ html[data-calm] :is(.btn,.askbtn,.topic,.lift,.act a,a.fund,.side a,.side-a,.sid
 .coinlist li button:hover{background:var(--pale)}.coinlist li [aria-pressed=true]{background:var(--mint)}
 .coinlist li .num{margin-left:auto;color:var(--soft);font-size:15.5px}
 .lookbar .btn{flex:none;white-space:nowrap}
+.sidedot small{display:block;margin-left:19px;font-size:14px;font-weight:400;color:var(--soft)}
+@media(max-width:820px){.scrim.beside{justify-content:center;padding:14px 12px 24px}.dialog.swapwin{width:100%;max-width:480px}.goto a{min-height:44px;padding:0 16px}.stack td.goto{display:block}.stack td.goto::before{content:none}.stack .goto span{justify-content:flex-start;padding-top:4px}.underamt button{min-height:44px}}
+@media(max-width:420px){.searchbtn .orask{display:none}}
+@media(max-width:345px){.page>.top:has(.swapkey) .searchbtn{justify-content:center;padding:0}.page>.top:has(.swapkey) .searchbtn>span{display:none}}

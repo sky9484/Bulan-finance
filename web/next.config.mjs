@@ -8,6 +8,7 @@ const nextConfig = {
     { source: "/app/save", destination: "/app/lend", permanent: false },
     { source: "/app/borrow", destination: "/app/lend?do=borrow", permanent: false },
     { source: "/app/halal", destination: "/app/stocks?tab=halal", permanent: false },
+    { source: "/app/add", destination: "/app/money", permanent: false },
   ],
   headers: async () => [{
     source: "/:path*",

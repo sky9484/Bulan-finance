@@ -5,9 +5,12 @@ import { useAccount, usePublicClient } from "wagmi";
 import { useFill } from "@/lib/fill";
 import { fmtAmount, parseAmount } from "@/lib/format";
 import { checkFriend, cleanName, noteSent, useBook } from "@/lib/book";
+import { usePress } from "@/lib/look";
 import { useSafety } from "@/lib/safety";
 import { checkTo, isContract, mostOf, SENDABLE, SENDABLES, type Sendable, transferAbi } from "@/lib/sendOut";
+import { useSwap } from "@/lib/useSwap";
 import { useTx, type Step } from "@/lib/useTx";
+import { useVenus } from "@/lib/useVenus";
 import { CHAIN } from "@/lib/wagmi";
 import { FullAddr } from "./FullAddr";
 import { Icon } from "./icons";
@@ -17,9 +20,10 @@ import { AmountField, Choice, Mine, Msg, StatusTag } from "./ui";
 
 const plain = (v: bigint, d: number) => fmtAmount(v, d, d).replace(/,/g, "").replace(/\.?0+$/, "");
 
-/** From your own wallet to anywhere: an exchange, a friend, another wallet of yours. */
-export function SendOut({ held, onDone }: { held: Partial<Record<Sendable, bigint>>; onDone: () => void }) {
-  const { address } = useAccount(), client = usePublicClient({ chainId: CHAIN.id }), tx = useTx();
+/** The other half of Money: from your own wallet to a friend, or to another wallet of yours. */
+export function SendOut() {
+  const s = useSwap(), v = useVenus(), of = s.data?.held, held: Partial<Record<Sendable, bigint>> = { tBNB: of?.tBNB, tUSDT: of?.tUSDT, USDC: of?.USDC, USDT: v.ready ? v.markets.USDT.wallet : undefined };
+  const { address } = useAccount(), client = usePublicClient({ chainId: CHAIN.id }), tx = useTx(), press = usePress();
   const [coin, setCoin] = useState<Sendable>("tUSDT"), [text, setText] = useState(""), [who, setWho] = useState("");
   const { at, decimals } = SENDABLE[coin], have = held[coin], most = have === undefined ? undefined : mostOf(coin, have), amount = parseAmount(text, decimals);
   const show = (v: bigint) => fmtAmount(v, decimals, coin === "tBNB" ? 4 : 2), to = checkTo(who, address), okay = to && "to" in to ? to.to : null, bad = to && "problem" in to ? to.problem : null;
@@ -28,21 +32,21 @@ export function SendOut({ held, onDone }: { held: Partial<Record<Sendable, bigin
   const code = useQuery({ queryKey: ["code", okay], enabled: !!okay && !!client, staleTime: 60_000, queryFn: async () => isContract(await client!.getCode({ address: okay! })) });
   const short = amount && most !== undefined && amount > most ? (coin === "tBNB" ? `You can send ${show(most)} tBNB. A little stays for the network fee.` : `You have ${show(most)} ${coin}.`) : null;
   const edit = (f: () => void) => { f(); tx.reset(); };
-  useFill("/app/add", (f) => { const c = SENDABLES.find((x) => x === f.coin); if (c) setCoin(c); setText(f.amount ?? ""); setWho(f.who ?? ""); tx.reset(); });
+  useFill("/app/money/send", (f) => { const c = SENDABLES.find((x) => x === f.coin); if (c) setCoin(c); setText(f.amount ?? ""); setWho(f.who ?? ""); tx.reset(); });
 
   const go = async () => {
     if (!amount || !okay || says?.stop) return;
     const label = `Send ${plain(amount, decimals)} ${coin}`;
     const step: Step = { label, note: `To ${okay}. This can’t be undone.`, call: at ? { address: at, abi: transferAbi, functionName: "transfer", args: [okay, amount] } : { to: okay, value: amount } };
     if (await tx.runAll([step], { title: label, done: "Sent. It’s in their wallet." })) { if (address) noteSent(address, okay); setText(""); if (says?.friend) setWho(""); }
-    onDone();
+    void s.refetch(); void v.refetch();
   };
   return (
     <section className="panel sendout" data-form data-guide="send">
-      <div><div className="sh"><h2>Send money out</h2><StatusTag s="Testnet" /></div><p>Straight from your wallet to an exchange, a friend, or another wallet of yours.</p></div>
+      <div><div className="sh"><h2>From your wallet to theirs</h2><StatusTag s="Testnet" /></div><p>It goes straight there. These are test coins, so an exchange won’t take them.</p></div>
       <div className="gap s">
       <Choice label="Coin" value={coin} onChange={(c) => edit(() => { setCoin(c); setText(""); })} options={SENDABLES.map((c) => [c, c] as const)} />
-      <AmountField id="out-amt" label="Amount" unit={coin} value={text} onChange={(t) => edit(() => setText(t))} onMax={() => most !== undefined && edit(() => setText(plain(most, decimals)))} disabled={tx.busy} hint={have === undefined ? "Reading your balance…" : <Mine>In your wallet: {show(have)} {coin}</Mine>} />
+      <AmountField id="out-amt" label="Amount" unit={coin} value={text} onChange={(t) => edit(() => setText(t))} onPart={(p) => most !== undefined && edit(() => setText(plain((most * BigInt(p)) / 100n, decimals)))} disabled={tx.busy} hint={have === undefined ? "Reading your balance…" : <Mine>In your wallet: {show(have)} {coin}</Mine>} />
       </div>
       <div className="gap s">
       <div className="field">
@@ -61,7 +65,7 @@ export function SendOut({ held, onDone }: { held: Partial<Record<Sendable, bigin
       )}
       {okay && code.data && <Msg kind="warn" icon={<Icon name="Warning" />}>This address is a contract, not a plain wallet. Send there only if its owner gave it to you for this coin.</Msg>}
       {short && <Msg kind="err">{short}</Msg>}
-      <button type="button" className="btn full" disabled={!amount || !okay || !!says?.stop || !!short || most === undefined || tx.busy} onClick={go}><Icon name="Send" />{tx.busy ? "Working…" : "Send it"}</button>
+      <button type="button" className="btn full" {...press(!!amount && !!okay && !says?.stop && !short && most !== undefined && !tx.busy, go)}><Icon name="Send" />{tx.busy ? "Working…" : "Send it"}</button>
       <TxNote state={tx.state} success="Sent. It’s in their wallet." />
       </div>
     </section>

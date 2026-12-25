@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { cleanSeen, loanNews, NOTHING_SEEN, orderNews, type OrderNow, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
+import { describe, expect, it, vi } from "vitest";
+import { cleanSeen, doneByHand, justByHand, loanNews, type LoopNow, loopNews, NOTHING_SEEN, orderNews, type OrderNow, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
 
 const T = 1_800_000_000_000, r = (spot: RangeNow["spot"], more: Partial<RangeNow> = {}): RangeNow => ({ id: "7", pair: "BNB/USDT", spot, away: 1.234, helped: false, ...more });
 /** Looks at the same wallet again and again, a minute apart, and collects everything that was said. */
@@ -10,7 +10,7 @@ describe("watching private orders", () => {
   const said = (looks: OrderNow[][]) => { let seen: Seen = NOTHING_SEEN; return looks.flatMap((l) => { const x = orderNews(seen, l); seen = cleanSeen(JSON.parse(JSON.stringify(x.seen))); return x.news; }); };
   it("speaks once at each moment, and links straight to the batch", () => {
     const news = said([[], [o("close")], [o("close")], [o("collect")], [o("collect")], []]);
-    expect(news.map((n) => n.text)).toEqual(["Enough people are in. Your private Money Market Fund order can be closed now.", "The total is open. Your Money Market Fund units are ready to collect."]);
+    expect(news.map((n) => n.text)).toEqual(["Enough wallets are in. Your private Money Market Fund order can be closed now.", "The total is open. Your Money Market Fund units are ready to collect."]);
     expect(news.every((n) => n.href === "/app/funds/money-market?private" && n.kind === "good")).toBe(true);
   });
   it("knows a withdrawal from an order, and warns when one was called off", () => {
@@ -38,23 +38,55 @@ describe("watching price ranges", () => {
   });
   it("leaves the small things to the helper, and says when it has moved a range", () => {
     expect(watch([[r("in", { helped: true })], [r("edge", { helped: true })], [r("out", { helped: true })], [r("in", { id: "8", helped: true })]])).toEqual([
-      "BNB/USDT left your range. Bulan’s helper moves it when it can.",
+      "BNB/USDT left your range. Bulan moves it back when it can.",
       "Bulan moved your BNB/USDT range. It’s around today’s price again.",
     ]);
+    // Moving it yourself isn't Bulan's doing.
+    const { seen } = rangeNews(NOTHING_SEEN, [r("in", { helped: true })], T);
+    expect(rangeNews(seen, [r("in", { id: "8", helped: true })], T + 60_000, true).news).toEqual([]);
     // A second range in the same pair isn't a move.
     expect(watch([[r("in")], [r("in"), r("in", { id: "8", helped: true })]])).toEqual([]);
   });
   it("says once that the helper is waiting, because a move would cost too much", () => {
     const h = (spot: RangeNow["spot"], stuck = false) => [r(spot, { helped: true, stuck })];
     expect(watch([h("in"), h("out"), h("out", true), h("out", true), h("out"), h("out", true), h("in"), h("out", true)])).toEqual([
-      "BNB/USDT left your range. Bulan’s helper moves it when it can.",
-      "Moving your BNB/USDT range would cost more than your limit, so the helper is waiting.",
-      "Moving your BNB/USDT range would cost more than your limit, so the helper is waiting.",
+      "BNB/USDT left your range. Bulan moves it back when it can.",
+      "Moving your BNB/USDT range would cost more than your limit, so Bulan is waiting.",
+      "Moving your BNB/USDT range would cost more than your limit, so Bulan is waiting.",
       "BNB/USDT is back in your range, and earning.",
-      "BNB/USDT left your range. Bulan’s helper moves it when it can.",
+      "BNB/USDT left your range. Bulan moves it back when it can.",
     ]);
   });
   it("keeps each range's own story", () => expect(watch([[r("in"), r("in", { id: "9", pair: "BTC/BNB" })], [r("in"), r("out", { id: "9", pair: "BTC/BNB" })]])).toEqual(["BTC/BNB left your range, so it isn’t earning."]));
+});
+
+describe("watching a loop that Bulan looks after", () => {
+  const l = (at: LoopNow["at"], owed: number, times = 2): LoopNow => ({ coin: "BTC", times, owed, at });
+  const said = (looks: (LoopNow | null)[], byHand = false) => { let seen: Seen = NOTHING_SEEN; return looks.flatMap((x) => { const n = loopNews(seen, x, byHand); seen = cleanSeen(JSON.parse(JSON.stringify(n.seen))); return n.news.map((m) => m.text); }); };
+  const close = "BTC fell close to the price where Venus sells. Bulan makes your loop smaller when it can.";
+  it("says when it steps in, and when it has made the loop smaller, in one round or in several", () => {
+    expect(said([l("far", 50), l("close", 50, 2.7), l("close", 44, 2.3), l("close", 38, 2.1), l("far", 35, 2)])).toEqual([close, "Bulan made your BTC loop smaller. It’s 2.0× now."]);
+  });
+  it("doesn't take the credit when the price came back, or when they did it by hand", () => {
+    expect(said([l("close", 50, 2.7), l("far", 50.1)])).toEqual([close, "BTC is further from the price where Venus sells again."]);
+    expect(said([l("close", 50, 2.7), l("far", 35)], true)).toEqual([close]);
+  });
+  it("says nothing while all is well, or when there's nothing to look after", () => expect(said([l("far", 50), l("far", 20), null, l("far", 60)])).toEqual([]));
+  it("says when it can't help any more, once, and what to do then", () => {
+    expect(said([l("close", 50, 3), l("late", 50, 3.4), l("late", 50, 3.5), l("close", 50, 3), l("far", 50)])).toEqual([close, "Your BTC loop is too close to a sale for Bulan to help. Make it smaller yourself, or close it.", "BTC is further from the price where Venus sells again."]);
+    expect(said([l("late", 50, 3.4)])).toHaveLength(1);
+  });
+  it("leaves the plain loan note out, so one fall isn't told twice", () => {
+    expect(loanNews(NOTHING_SEEN, 85, T, true).news).toEqual([]);
+    expect(loanNews(NOTHING_SEEN, 85, T).news).toHaveLength(1);
+  });
+  it("knows what was done by hand until it has been read again, and a moment longer", async () => {
+    expect(justByHand()).toBe(false);
+    await doneByHand(async () => expect(justByHand()).toBe(true));
+    expect(justByHand()).toBe(true);
+    await expect(doneByHand(async () => { throw new Error("no"); })).rejects.toThrow("no");
+    vi.useFakeTimers({ now: Date.now() + 6_000 }); expect(justByHand()).toBe(false); vi.useRealTimers();
+  });
 });
 
 describe("watching loans, rates and prices", () => {
@@ -79,7 +111,7 @@ describe("watching loans, rates and prices", () => {
 
 describe("what it remembers", () => {
   it("survives being saved, and ignores anything odd", () => {
-    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" } };
+    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, loop: { coin: "BTC", owed: 41.5, at: "close" }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" } };
     expect(cleanSeen(JSON.parse(JSON.stringify(s)))).toEqual(s);
     for (const bad of [null, "x", 3, [], { ranges: [1], loan: "x", rate: "2", prices: null }, { ranges: { evil: { spot: "in", told: 1, pair: "a" }, "7": { spot: "moon", told: 1, pair: "a" } } }]) expect(cleanSeen(bad)).toEqual(NOTHING_SEEN);
   });

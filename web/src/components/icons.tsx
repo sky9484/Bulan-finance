@@ -53,6 +53,7 @@ import { RulerIcon } from "@phosphor-icons/react/dist/ssr/Ruler";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { NotebookIcon } from "@phosphor-icons/react/dist/ssr/Notebook";
 import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/ssr/SlidersHorizontal";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { PauseIcon } from "@phosphor-icons/react/dist/ssr/Pause";
@@ -115,6 +116,7 @@ const ICONS = {
   Text: TextTIcon,
   Trash: TrashIcon,
   Undo: ArrowCounterClockwiseIcon,
+  Tune: SlidersHorizontalIcon,
   Full: CornersOutIcon,
   Bracket: CrosshairIcon,
   Measure: RulerIcon,

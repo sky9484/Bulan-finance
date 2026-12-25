@@ -10,6 +10,7 @@ import { openGuides, setGuideOff, useGuideOff } from "@/lib/guideStore";
 import { dropSaved } from "@/lib/memory";
 import { DEFAULTS, setPrefs, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
+import { forgetPages } from "@/lib/recent";
 import { useDoor } from "@/lib/useDoor";
 import { useWallet } from "@/lib/useWallet";
 import { useMounted } from "@/lib/useMounted";
@@ -21,7 +22,7 @@ import { Sure } from "../Sure";
 import { useSignOut } from "../Twice";
 import { Choice, Kv, Row, Switch } from "../ui";
 import { WalletButton } from "../WalletButton";
-import { RangeRules } from "./RangeRules";
+import { AutoRules } from "./AutoRules";
 import { SafetyTab } from "./SafetyTab";
 
 const TABS = [["safety", "Safety"], ["alerts", "Alerts"], ["privacy", "Privacy"], ["look", "Look"], ["device", "This device"]] as const;
@@ -43,7 +44,7 @@ export function SettingsScreen() {
 const AlertsTab = () => (
   <div className="g2 even">
     <section className="panel"><div className="sethead"><Iso name="activity" size={48} /><h2>Tell me when</h2></div><AlertSwitches /></section>
-    <RangeRules />
+    <AutoRules />
   </div>
 );
 
@@ -107,8 +108,9 @@ function DeviceTab() {
       </section>
       <section className="panel gap s">
         <div className="sethead"><Iso name="tools" size={48} /><h2>Kept in this browser</h2></div>
-        <p>Your settings, address book, chart drawings and chat are saved here only. {SHORT} has no copy, so another device starts fresh.</p>
+        <p>Your settings, address book, chart drawings, chat and the last pages you opened are saved here only. {SHORT} has no copy, so another device starts fresh.</p>
         <Sure ask="Every line and note on your charts goes. You can’t get them back." yes="Clear them" onYes={clearDrawings}><Icon name="Trash" />Clear my chart drawings</Sure>
+        <button type="button" className="btn line full" onClick={() => { forgetPages(); say("The list of recent pages is empty"); }}><Icon name="Trash" />Forget the pages I opened</button>
         <Sure ask="Look, alerts and privacy go back to how they came. Your safety rules stay." yes="Yes, reset" onYes={() => { setPrefs(DEFAULTS); say("Settings are back to the start"); }}><Icon name="Undo" />Reset my settings</Sure>
       </section>
     </div>

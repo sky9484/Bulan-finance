@@ -10,11 +10,14 @@ import { shortAddr } from "@/lib/format";
 import { lessonAt } from "@/lib/guide";
 import { openGuides, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
-import { knowHelper, knowSide } from "@/lib/plainly";
+import { useHelper } from "@/lib/helpers";
+import { knowHelper, knowLoopHelper, knowSide } from "@/lib/plainly";
 import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, statusNow, TABS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
-import { useHelper } from "@/lib/usePool3";
+import { visited } from "@/lib/recent";
+import { useLoopAuto } from "@/lib/useOneClick";
+import { stayInside } from "@/lib/windows";
 import { useRangeTrouble } from "@/lib/useRanges";
 import { ApproveWindow } from "./Approve";
 import { Ask, AskButton } from "./Ask";
@@ -26,6 +29,7 @@ import { Mark, Wordmark } from "./Logo";
 import { Iso } from "./Marks";
 import { Lock } from "./Lock";
 import { NetworkGuard } from "./NetworkGuard";
+import { SwapButton, SwapWindow } from "./QuickSwap";
 import { Search } from "./Search";
 import { TermsGate } from "./Terms";
 import { TwiceWindow } from "./Twice";
@@ -43,7 +47,7 @@ function ThemeButton() {
 }
 
 /** A dot beside Pools when a price range needs a look. */
-const Trouble = ({ n }: { n: number }) => (n > 0 ? <i className="needsyou" role="img" aria-label={n === 1 ? "One price range needs a look" : `${n} price ranges need a look`} /> : null);
+const Trouble = ({ n }: { n: number }) => (n > 0 ? <i className="needsyou" role="img" aria-label={n === 1 ? "One thing needs a look" : `${n} things need a look`} /> : null);
 
 /** These two show nothing of yours, so they don’t wait for a wallet. On a phone, More is the way to Security and the guides. */
 const OPEN = [SETTINGS.href, "/app/more"];
@@ -51,13 +55,15 @@ const OPEN = [SETTINGS.href, "/app/more"];
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const small = usePrefs().menu === "small";
-  const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), helper = useHelper(), trouble = useRangeTrouble(), status = statusNow(screen, sealedSide);
-  const line = lineOf(here), lesson = lessonAt(here), { status: wallet, address } = useAccount(), looking = useLooking();
-  const tab = TABS.some((t) => t.href === here) ? here : "/app/more";
+  const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), helper = useHelper("ranges"), auto = useLoopAuto(), out = useRangeTrouble(), close = auto.live && (auto.look?.why === "Ready" || auto.look?.why === "TooLate") ? 1 : 0, trouble = out + close, status = statusNow(screen, sealedSide);
+  const line = lineOf(here), title = line?.whole ? line.label : screen.label, lesson = lessonAt(here), { status: wallet, address } = useAccount(), looking = useLooking();
+  const tab = TABS.find((t) => t.href === (line?.href ?? here))?.href ?? "/app/more";
   // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
   useEffect(() => knowSide(sealedSide), [sealedSide]);
-  useEffect(() => knowHelper(helper), [helper]);
+  useEffect(() => { knowHelper(helper); knowLoopHelper(auto.helper); }, [helper, auto.helper]);
   // Switching accounts happens inside the wallet, so we say which one is in use now. Signing in and out has news of its own.
+  useEffect(() => visited(path), [path]);
+  useEffect(() => { addEventListener("keydown", stayInside); return () => removeEventListener("keydown", stayInside); }, []);
   const using = useRef(address);
   useEffect(() => { if (using.current && address && using.current !== address) say(`You’re now using ${shortAddr(address)}`); using.current = address; }, [address]);
   // The landing page has one look, so your theme comes off again when you leave the app.
@@ -88,8 +94,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="page">
         <header className="top">
           <Link href="/" className="phonemark" aria-label={`${BRAND} home`}><Mark size={30} /></Link>
-          <h1 data-long={screen.label.length > 15 || undefined}>{screen.label}</h1>
+          <h1 data-long={title.length > 15 || undefined}>{title}</h1>
           <Search />
+          <SwapButton />
           <AskButton />
           <WalletButton main />
           <ThemeButton />
@@ -97,7 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         <main className="mainp">
           {line?.tabs && (
-            <nav className="doors" aria-label={line.label}>{line.tabs.map((t) => <Link key={t.href} href={t.href} aria-current={t.href === here ? "page" : undefined}><Iso name={t.art} size={36} />{t.label}{t.href === "/app/pools" && <Trouble n={trouble} />}</Link>)}</nav>
+            <nav className="doors" aria-label={line.label}>{line.tabs.map((t) => <Link key={t.href} href={t.href} aria-current={t.href === here ? "page" : undefined}><Iso name={t.art} size={36} />{t.label}{(t.href === "/app/pools" || t.href === "/app/loop") && <Trouble n={t.href === "/app/loop" ? close : out} />}</Link>)}</nav>
           )}
           <div className="intro"><p>{screen.what}{lesson && <> <button type="button" className="textbtn showme" onClick={() => startGuide([lesson.id], path, wallet !== "connected" && !looking && here !== SETTINGS.href)}>Show me how</button></>}</p><span className="tags">{status !== "Testnet" && <StatusTag s={status} />}<Tag>BNB testnet</Tag></span></div>
           {!isDeployed && <Msg kind="warn">The fund contracts aren’t deployed yet, so buying is off. Live rates still work.</Msg>}
@@ -112,6 +119,7 @@ export function Shell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <Ask />
+      <SwapWindow />
       <FlowWindow />
       <ApproveWindow />
       <SecurityWindow />

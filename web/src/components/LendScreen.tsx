@@ -12,6 +12,7 @@ import { approveStep, ASSET_OPTIONS, InterestNote, plain, PriceNote, TestTokenBu
 import { useFill } from "@/lib/fill";
 import { fmtPct, parseAmount } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
+import { usePress } from "@/lib/look";
 import { useTx, type Step } from "@/lib/useTx";
 import { useVenus } from "@/lib/useVenus";
 import { COMPTROLLER, comptrollerAbi, fromUsd, limitUsed, LOOP_IDS, ONE, toUsd, VENUS, VENUS_ASSETS, VENUS_DECIMALS, type VenusAsset } from "@/lib/venus";
@@ -35,7 +36,7 @@ export function LendScreen() {
   const [input, setInput] = useState("");
   const v = useVenus();
   const rates = useVenusRates();
-  const tx = useTx();
+  const tx = useTx(), press = usePress();
   const m = v.markets[asset];
   const loan = act === "borrow" || act === "repay";
   const coins = LOOP_IDS.reduce((t, c) => { const worth = toUsd(v.coins[c].supplied, v.coins[c].price); return worth > 10n ** 16n ? t + worth : t; }, 0n);
@@ -130,7 +131,7 @@ export function LendScreen() {
             <Msg>You need savings first. <button type="button" className="linkish" onClick={() => change(() => { setAct("save"); setAsset("USDC"); })}>Save some USDC</button>, then come back.</Msg>
           ) : (
             <>
-              <AmountField id="lend-amt" label="Amount" unit={asset} value={input} onChange={(x) => { setInput(x); tx.reset(); }} onMax={() => setInput(plain(most))} disabled={!v.ready || tx.busy}
+              <AmountField id="lend-amt" label="Amount" unit={asset} value={input} onChange={(x) => { setInput(x); tx.reset(); }} onPart={(p) => setInput(plain((most * BigInt(p)) / 100n))} disabled={!v.ready || tx.busy}
                 hint={!v.ready ? "Reading your balance…" : <Mine>{{ save: `In your wallet: ${units(m.wallet)} ${asset}`, out: `You can take out: ${units(most)} ${asset}`, borrow: `You can borrow: ${units(most)} ${asset}`, repay: `You owe ${units(m.debt)} and have ${units(m.wallet)} ${asset}` }[act]}</Mine>} />
               <Kv rows={[
                 act === "save" && ["Interest in a year, at today’s rate", year],
@@ -140,7 +141,7 @@ export function LendScreen() {
               ]} />
               <FromTo to="lend" name="Venus" back={act === "out" || act === "borrow"} />
               {problem && <Msg kind="err">{problem}</Msg>}
-              <button className="btn full" disabled={!v.ready || !amount || !!problem || tx.busy} onClick={go}><Icon name={loan ? "Borrow" : "Save"} />{tx.busy ? "Working…" : WORDS[act].button}</button>
+              <button className="btn full" {...press(!!v.ready && !!amount && !problem && !tx.busy, go)}><Icon name={loan ? "Borrow" : "Save"} />{tx.busy ? "Working…" : WORDS[act].button}</button>
             </>
           )}
           <TxNote state={tx.state} success={WORDS[act].done} />

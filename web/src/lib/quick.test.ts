@@ -130,7 +130,7 @@ describe("cards", () => {
   });
   it("fills in a payment, but only to an address they typed, and says it can't be undone", () => {
     const pay = (args: Record<string, unknown>, said = `pay ${A}`) => prepare({ name: "send_out", args: { coin: "USDC", amount: "5.1234567", person: A, ...args } }, { said, sealedOn: false });
-    expect(pay({})).toMatchObject({ href: "/app/add", fill: { coin: "USDC", amount: "5.123456", who: A }, note: expect.stringContaining("can’t be undone") });
+    expect(pay({})).toMatchObject({ href: "/app/money/send", fill: { coin: "USDC", amount: "5.123456", who: A }, note: expect.stringContaining("can’t be undone") });
     expect(pay({}, "pay my landlord")).toMatchObject({ problem: expect.stringContaining("full wallet address") });
     expect(pay({ amount: "" })).toMatchObject({ problem: expect.stringContaining("How much") });
     expect(pay({ coin: "DOGE" })).toMatchObject({ problem: expect.stringContaining("Which coin") });

@@ -27,6 +27,12 @@ async function setup() {
   return { me, other, anyone, cake, x, y, keeper, keeperAt, open, until, watched };
 }
 
+/** What a position is worth in the second coin, by the ordinary price sums. */
+function worthOf(size: bigint, at: number, lower: number, upper: number): number {
+  const root = (t: number) => 1.0001 ** (t / 2), lo = root(lower), hi = root(upper), s = Math.min(hi, Math.max(lo, root(at))), L = Number(size) / 1e18;
+  return L * (1 / s - 1 / hi) * 1.0001 ** at + L * (s - lo);
+}
+
 describe("RangeKeeper", () => {
   it("only takes a rule from the position's owner, and only within its limits", async () => {
     const { keeper, open, other, until } = await loadFixture(setup), id = await open(-1000, 1000);
@@ -136,6 +142,38 @@ describe("RangeKeeper", () => {
     expect(whys).to.deep.equal([BigInt(Why.TooSoon)]);
     expect((await keeper.rules(ids[0])).owner).to.equal(me.address);
     expect((await keeper.page(5, 10))[0]).to.deep.equal([]);
+  });
+
+  for (const [name, lower, upper, at] of [["wider, around the price", -3000, 3000, 0], ["narrower and off centre", -150, 1800, 0], ["after the price has left", 1200, 2600, 1500], ["all above the price", 500, 1500, 0], ["all below the price", -1500, -500, 0]] as const) {
+    it(`goes to the prices its owner picked: ${name}`, async () => {
+      const { keeper, keeperAt, cake, x, y, me, watched } = await loadFixture(setup), id = await watched();
+      await cake.earn(id, 3n * E, 2n * E);
+      await cake.set(at, at, false, 25);
+      const old = await cake.positions(id);
+      const had = await Promise.all([x, y].map((c) => c.balanceOf(me.address)));
+      await keeper.moveTo(id, lower, upper, 100);
+      const now = await cake.last(), p = await cake.positions(now);
+      expect([p[5], p[6]]).to.deep.equal([BigInt(lower), BigInt(upper)]);
+      expect(await cake.ownerOf(now)).to.equal(me.address);
+      expect((await keeper.rules(now)).owner).to.equal(me.address); // the rule came along
+      for (const c of [x, y]) { expect(await c.balanceOf(keeperAt)).to.equal(0); expect(await c.allowance(keeperAt, await cake.getAddress())).to.equal(0); }
+      // It swapped what this range needs and no more: what comes back as change is under 1% of the whole.
+      const price = 1.0001 ** at, change = await Promise.all([x, y].map(async (c, i) => Number((await c.balanceOf(me.address)) - had[i]) / 1e18)), whole = worthOf(old[7], at, -1000, 1000) + 3 * price + 2;
+      expect(change[0] * price + change[1]).to.be.lessThan(whole * 0.01);
+      expect(worthOf(p[7], at, lower, upper) + change[0] * price + change[1]).to.be.greaterThan(whole * 0.99);
+    });
+  }
+
+  it("only goes to picked prices for its owner, and never past what they allow", async () => {
+    const { keeper, cake, other, me, watched } = await loadFixture(setup), id = await watched();
+    await expect(keeper.connect(other).moveTo(id, -500, 500, 100)).to.be.revertedWithCustomError(keeper, "NotYours");
+    for (const bad of [[500, 500, 100], [500, -500, 100], [0, 0, 100], [-500, 500, 0], [-500, 500, 301]] as const) await expect(keeper.moveTo(id, ...bad)).to.be.revertedWithCustomError(keeper, "BadRule");
+    await cake.set(0, 0, false, 500);
+    await expect(keeper.moveTo(id, 100, 2000, 100)).to.be.revertedWithCustomError(keeper, "CostsTooMuch");
+    await cake.set(500, 0, false, 0);
+    await expect(keeper.moveTo(id, -500, 500, 100)).to.be.revertedWithCustomError(keeper, "NotNow").withArgs(Why.PriceJumping);
+    expect(await cake.ownerOf(id)).to.equal(me.address);
+    expect((await keeper.rules(id)).owner).to.equal(me.address); // nothing changed, the rule included
   });
 
   it("sends change home as plain BNB, or wrapped to a contract that won't take it", async () => {

@@ -26,7 +26,7 @@ import { FUND_INFO } from "@/lib/explain";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF } from "@/lib/products";
 import { toPlain, toSealed } from "@/lib/sealed";
-import { useWho } from "@/lib/look";
+import { usePress, useWho } from "@/lib/look";
 import { useWaiting } from "@/lib/useDesk";
 import { useFunds } from "@/lib/useFunds";
 import { useSealed } from "@/lib/useSealed";
@@ -51,7 +51,7 @@ export default function FundPage() {
   const [note, setNote] = useState("");
   const sealedSide = usePrivate()?.funds[key], hidden = !!sealedSide && who === "me";
   const mine = useSealed().held.find((h) => h.id === key), [slot, setSlot] = useState<HTMLDivElement | null>(null);
-  const tx = useTx();
+  const tx = useTx(), press = usePress();
   // An order of yours never looks lost: the page opens where it waits, unless a link or you picked something else.
   const waiting = useWaiting(sealedSide), touched = useRef(false);
   useEffect(() => { touched.current = false; }, [address]);
@@ -153,14 +153,14 @@ export default function FundPage() {
           <Choice label="Direction" value={mode} onChange={(x) => change({ mode: x })} options={[["buy", "Buy"], ["out", "Withdraw"]] as const} />
           {sealedSide && <Choice label="Who can see the amount" value={who} onChange={(x) => change({ who: x })} options={[["all", "Public"], ["me", "Private"]] as const} />}
           {mode === "buy" && s && s.nav !== undefined && s.stale && <Msg kind="warn" icon={<Icon name="Clock" />}><b>Buying is paused.</b> The unit price is more than {s.maxAge ? Math.round(s.maxAge / 86400) : 7} days old, and the contract refuses old prices. It opens again when the manager posts a new one on the <Link href="/app/manager">Manager desk</Link>. You can still withdraw.</Msg>}
-          {mode === "buy" && eligible === undefined && reads.isLoading ? <><Skel w={240} /><Skel w={180} /></> : mode === "buy" && eligible === false ? (
+          {mode === "buy" && eligible === undefined && reads.isLoading ? <><Skel w={240} /><Skel w={180} /></> : mode === "buy" && eligible === false && address ? (
             <>
               <p>Real funds check who you are once. On testnet it’s one button, and nobody asks for documents.</p>
               <button className="btn full" disabled={!selfCert || tx.busy} onClick={certify}><Icon name="Seal" />{tx.busy ? "Working…" : selfCert ? "Pass the demo check" : "The manager approves wallets"}</button>
             </>
           ) : hidden ? <PrivateOrder key={`${mode}${start}`} fund={fund} side={mode} slot={slot} start={start} onChange={refresh} /> : (
             <>
-              <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { touched.current = true; setInput(v); setNote(""); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={have === undefined || tx.busy}
+              <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { touched.current = true; setInput(v); setNote(""); tx.reset(); }} onPart={(p) => have !== undefined && setInput(plain18((have * BigInt(p)) / 100n))} disabled={have === undefined || tx.busy}
                 hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "buy" ? `In your wallet: ${fmtAmount(wallet)} test USDT` : `You hold: ${fmtAmount(s?.units, 18, 4)} units`}</Mine>} />
               {mode === "buy" ? (
                 <Kv rows={[
@@ -179,8 +179,8 @@ export default function FundPage() {
               <FromTo to={meta.emblem} name="The trustee" back={mode === "out"} />
               {problem && <Msg kind="err">{problem}</Msg>}
               {mode === "buy"
-                ? <button className="btn full" disabled={!amount || !!problem || !units || tx.busy} onClick={buy}>{tx.busy ? "Working…" : "Buy units"}</button>
-                : <button className="btn full" disabled={!amount || !!problem || tx.busy} onClick={withdraw}>{tx.busy ? "Working…" : "Ask to withdraw"}</button>}
+                ? <button className="btn full" {...press(!!amount && !problem && !!units && !tx.busy, buy)}>{tx.busy ? "Working…" : "Buy units"}</button>
+                : <button className="btn full" {...press(!!amount && !problem && !tx.busy, withdraw)}>{tx.busy ? "Working…" : "Ask to withdraw"}</button>}
             </>
           )}
           {note && <Msg kind="warn">{note}</Msg>}
@@ -193,7 +193,7 @@ export default function FundPage() {
       <section className="panel">
         <h2>How your money moves</h2>
         <div className="flow">
-          {((hidden ? [["seal", "You seal an amount", "Your browser encrypts it before it leaves."], ["batch", "Others join", "Orders wait until at least three people are in."], ["total", "One total opens", "The trustee is paid once, for everyone."], ["units", "Collect your units", "They arrive sealed, in your own wallet."]] : [["seal", "You sign", "You approve the exact amount, then buy."], ["total", "The trustee is paid", "It goes straight there. Our contract keeps nothing."], ["units", "Units arrive", "In your own wallet, at the price the manager signed."], ["batch", "Withdraw", "Units lock until the trustee pays. Cancel any time before."]]) as ["seal" | "batch" | "total" | "units", string, string][]).map(([d, t, p]) => (
+          {((hidden ? [["seal", "You seal an amount", "Your browser encrypts it before it leaves."], ["batch", "Others join", "Orders wait until at least three wallets are in."], ["total", "One total opens", "The trustee is paid once, for everyone."], ["units", "Collect your units", "They arrive sealed, in your own wallet."]] : [["seal", "You sign", "You approve the exact amount, then buy."], ["total", "The trustee is paid", "It goes straight there. Our contract keeps nothing."], ["units", "Units arrive", "In your own wallet, at the price the manager signed."], ["batch", "Withdraw", "Units lock until the trustee pays. Cancel any time before."]]) as ["seal" | "batch" | "total" | "units", string, string][]).map(([d, t, p]) => (
             <div key={t}><Drawing svg={Art.step[d]()} /><b>{t}</b><p>{p}</p></div>
           ))}
         </div>

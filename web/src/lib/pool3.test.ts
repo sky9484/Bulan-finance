@@ -2,8 +2,8 @@ import { decodeFunctionData, encodeFunctionData } from "viem";
 import { describe, expect, it } from "vitest";
 import { deployment } from "./deployment";
 import { knowHelper, plainCall } from "./plainly";
-import { bnbIn, coin3At, COINS3, evenOut, FEES, FIRST, heldFrom, learnCoin, MANAGER, managerAbi, moveCost, type Pair, pairName, pairOf, putIn, rangeOf, recentre, sameValue, shownPrice, snap, startAt, stepOf, swapCost, takeFees, takeOut, tickOf, ticksOf, tokensOf, trade, unpack, which } from "./pool3";
-import { amountsFor, around, beside, EVERY, fmtPrice, liquidityFor, sqrtAt } from "./range";
+import { addMore, bnbIn, coin3At, COINS3, evenOut, FEES, FIRST, fitTo, heldFrom, knowRanges, learnCoin, MANAGER, managerAbi, moveCost, needOf, type Pair, pairName, pairOf, putIn, rangeOf, recentre, sameValue, shownPrice, snap, startAt, stepOf, swapCost, takeFees, takeOut, tickOf, ticksOf, tokensOf, trade, unpack, which } from "./pool3";
+import { amountsFor, around, beside, EVERY, firstCoin, fmtPrice, liquidityFor, sqrtAt } from "./range";
 import { helperAbi, ruleFrom, spotOf, toEdge, untilWhen } from "./ranges";
 import { WBNB } from "./swap";
 
@@ -100,6 +100,35 @@ describe("putting in and taking out", () => {
       expect(moveCost(p, now, pool(1e9), { a: one.a, b: one.b })).toBe(0);
     }
   });
+  it("sells just enough for the prices someone picked", () => {
+    for (const p of [FIRST, pairOf(BTC, USDC, 500), pairOf(BTC, BNB, 500)]) for (const need of [0, 0.2, 0.5, 0.83, 1]) {
+      const price = 454, at = startAt(p, price), unit = (c: { decimals: number }) => 10n ** BigInt(c.decimals), has = { a: 3n * unit(p.a), b: 700n * unit(p.b) }, a = 3 * price, b = 700, x = evenOut(p, at, has, need)!;
+      const part = Number(x.amount) / Number(has[x.from]), after = x.from === "a" ? a * (1 - part) : a + b * part;
+      expect(after / (a + b)).toBeCloseTo(need, 5);
+    }
+    // What a range needs comes from the range itself: half around the price, one coin when the price is past it.
+    const now = startAt(FIRST, 454);
+    expect(needOf(FIRST, now)).toBe(0.5);
+    expect(needOf(FIRST, now, around(454, 20))).toBeCloseTo(0.5, 3);
+    expect([needOf(FIRST, now, { lo: 500, hi: 600 }), needOf(FIRST, now, { lo: 300, hi: 400 })]).toEqual([1, 0]);
+    expect(needOf(FIRST, now, { lo: 440, hi: 900 })).toBeGreaterThan(0.9);
+  });
+  it("still fits the picked prices once its own sale has nudged a thin pool", () => {
+    for (const p of [FIRST, pairOf(BTC, USDC, 500), pairOf(BTC, BNB, 2500)]) for (const deep of [3, 20, 5000]) for (const [lo, hi] of [[0.98, 1.5], [0.7, 1.02], [0.9, 1.1], [1.1, 1.3], [0.6, 0.9]] as const) {
+      const price = 454, now = startAt(p, price), to = { lo: price * lo, hi: price * hi }, unit = { a: 10 ** p.a.decimals, b: 10 ** p.b.decimals }, has = { a: 10n ** BigInt(p.a.decimals), b: 454n * 10n ** BigInt(p.b.decimals) };
+      // The pool as two piles of coins, x times y, this many times what the position holds. Worked out here on its own, not with the app's sum.
+      const s = Number(now) / 2 ** 96, first = tokensOf(p)[0] === p.a.address ? "a" : "b", L = deep * Number(has[first]) * s, x = fitTo(p, now, BigInt(Math.round(L)), has, to);
+      const pile = { x: L / s, y: L * s }, left = { a: Number(has.a), b: Number(has.b) };
+      let at = price;
+      if (x) {
+        const other = x.from === "a" ? "b" : "a", give = Number(x.amount), into = x.from === first ? "x" : "y", out = into === "x" ? "y" : "x", next = pile[into] + give * (1 - p.fee / 1e6), got = pile[out] - (pile.x * pile.y) / next;
+        pile[out] -= got; pile[into] = next; left[x.from] -= give; left[other] += got;
+        at = shownPrice(p, BigInt(Math.floor(Math.sqrt(pile.y / pile.x) * 2 ** 96)));
+      }
+      const a = (left.a / unit.a) * at, b = left.b / unit.b;
+      expect(a / (a + b), `${pairName(p)} ${deep} ${lo}-${hi}`).toBeCloseTo(firstCoin(to, at), 2);
+    }
+  });
   it("sells the right half, so both sides are worth the same", () => {
     for (const p of [FIRST, pairOf(BTC, USDC, 500), pairOf(BTC, BNB, 500)]) for (const price of [0.5, 454, 98_000]) {
       const at = startAt(p, price), unit = (c: { decimals: number }) => 10n ** BigInt(c.decimals), has = { a: 3n * unit(p.a), b: 7n * unit(p.b) }, x = evenOut(p, at, has)!;
@@ -162,6 +191,21 @@ describe("saying what a pool request does", () => {
     expect(say(takeOut({ me: ME, h, now: mid, slip: 1, until: 9n }))).toMatchObject({ action: "Take everything out of a pool", warn: undefined });
     expect(say(takeOut({ me: OTHER, h, now: mid, slip: 1, until: 9n })).warn).toBe("This goes to another wallet, not to yours.");
   });
+  it("reads adding to a range and taking some out, and only names coins for ranges that are yours", () => {
+    const more = addMore({ h: held, a: one / 10n, b: 45n * one, now, slip: 1, until: 9n }), part = takeOut({ me: ME, h: held, now, slip: 1, until: 9n, part: 25 });
+    knowRanges([]);
+    expect(say(more, one / 10n)).toMatchObject({ action: "Add to a position", lines: [["Position", "Number 7"], ["Also sends", "0.1 test BNB"]] });
+    expect(say(more, one / 10n).warn).toMatch(/may not get this back/);
+    knowRanges([held]);
+    expect(say(more, one / 10n)).toMatchObject({ action: "Add to your range", warn: undefined, lines: [["You put in up to", "0.1 test BNB and 45 USDT"], ["Position", "Number 7"]] });
+    expect(say(more, one).warn).toMatch(/isn’t the amount/);
+    expect(say([more[0]], one / 10n).warn).toMatch(/can’t tell/); // spare BNB wouldn't come back
+    expect(part.length).toBe(4); // not closed
+    expect(say(part)).toMatchObject({ action: "Take some out of a pool", warn: undefined });
+    expect(say(takeOut({ me: OTHER, h: held, now, slip: 1, until: 9n, part: 25 })).warn).toBe("This goes to another wallet, not to yours.");
+    const least = (d: readonly `0x${string}`[]) => (decodeFunctionData({ abi: managerAbi, data: d[0] }).args![0] as { liquidity: bigint }).liquidity;
+    expect([least(part), least(takeOut({ me: ME, h: held, now, slip: 1, until: 9n }))]).toEqual([held.liquidity / 4n, held.liquidity]);
+  });
   it("says so when the money would go to someone else", () => {
     expect(say(takeOut({ me: OTHER, h: held, now, slip: 1, until: 9n }))).toMatchObject({ warn: "This goes to another wallet, not to yours." });
     expect(say(putIn({ me: OTHER, pair: FIRST, a: one, b: one, now, open: true, range, slip: 1, until: 9n }), one).lines).toContainEqual(["Goes to", OTHER]);
@@ -189,6 +233,10 @@ describe("saying what a pool request does", () => {
     expect(single(HELP)).toMatchObject({ action: "Let a contract move one position", lines: [["Contract", "Range helper"], ["Position", "Number 7"]], warn: undefined });
     expect(single(OTHER).warn).toMatch(/take this position/);
     const watch = plainCall({ from: ME, to: HELP, data: encodeFunctionData({ abi: helperAbi, functionName: "watch", args: [7n, 1_800_000_000, 21_600, 100] }) });
+    knowRanges([held]);
+    const to = plainCall({ from: ME, to: HELP, data: encodeFunctionData({ abi: helperAbi, functionName: "moveTo", args: [7n, ...ticksOf(FIRST, range), 100] }) });
+    expect(to).toMatchObject({ action: "Move your range", place: "Range helper", warn: undefined });
+    expect(to.lines.slice(2)).toEqual([["New prices", `${fmtPrice(range.lo)} to ${fmtPrice(range.hi)} USDT`], ["It may cost up to", "1%"]]);
     expect(watch).toMatchObject({ action: "Keep a range in range", place: "Range helper", warn: undefined });
     expect(watch.lines).toEqual([["Position", "Number 7"], ["It may", "Move the range when the price leaves it"], ["Until", "15 Jan 2027"], ["At most once in", "6 hours"], ["One move may cost up to", "1%"]]);
   });

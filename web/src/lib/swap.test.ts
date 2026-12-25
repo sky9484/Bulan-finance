@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountOut, atLeast, bestRoute, COINS, fairMatch, pairKey, PAIRS, partner, poolPrice, type CoinId, type Pool } from "./swap";
+import { amountOut, atLeast, bestRoute, COINS, fairMatch, pairKey, PAIRS, partner, poolPrice, roomFor, TOO_BIG, type CoinId, type Pool } from "./swap";
 
 const E = 10n ** 18n, U = 10n ** 6n;
 const pool = (a: CoinId, b: CoinId, ra: bigint, rb: bigint): Pool => ({ a, b, ra, rb, address: "0x0000000000000000000000000000000000000001", supply: 1n, mine: 0n, allowance: 0n });
@@ -21,6 +21,16 @@ describe("swap", () => {
     expect(back.path).toEqual(["USDC", "tUSDT"]);
     expect(Number(back.out) / 1e18).toBeCloseTo(99.55, 1);
     expect(back.impact).toBeCloseTo(0.45, 1);
+  });
+  it("knows the most a small pool can take, and never more than you have", () => {
+    const small = [pool("tBNB", "tUSDT", E / 50n, 9n * E)], room = roomFor(small, "tBNB", "tUSDT", 5n * E);
+    expect(bestRoute(small, "tBNB", "tUSDT", room)!.impact).toBeLessThanOrEqual(TOO_BIG);
+    expect(bestRoute(small, "tBNB", "tUSDT", (room * 102n) / 100n)!.impact).toBeGreaterThan(TOO_BIG);
+    expect(room.toString()).toMatch(/^\d{1,3}0*$/);
+    // Enough room: all of it, to the last digit. Nothing held, or no pool: nothing.
+    expect(roomFor(small, "tBNB", "tUSDT", 123_456_789n)).toBe(123_456_789n);
+    expect(roomFor(small, "tBNB", "tUSDT", 0n)).toBe(0n);
+    expect(roomFor([], "tBNB", "tUSDT", 5n * E)).toBe(0n);
   });
   it("finds nothing when there's no pool, and says when your size is too big", () => {
     expect(bestRoute([], "tBNB", "BUSD", E)).toBeNull();

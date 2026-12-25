@@ -134,19 +134,27 @@ contract RangeKeeper is ReentrancyGuard {
         Rule memory r = rules[id];
         delete rules[id];
         _ids.remove(id);
-        newId = _move(id, r.owner, r.maxLoss);
+        newId = _move(id, r.owner, r.maxLoss, 0, 0);
         r.last = uint40(block.timestamp);
         rules[newId] = r;
         _ids.add(newId);
     }
 
-    /// @notice Move your own position now, in range or not. Your rule, if you have one, moves along with it.
-    function moveMine(uint256 id, uint16 maxLoss) external nonReentrant returns (uint256 newId) {
+    /// @notice Move your own position around today's price now, in range or not. Your rule, if you have one, moves along with it.
+    function moveMine(uint256 id, uint16 maxLoss) external nonReentrant returns (uint256) { return _mine(id, maxLoss, 0, 0); }
+
+    /// @notice Move your own position to prices you pick. It swaps only what the new range needs, and sends back the change.
+    function moveTo(uint256 id, int24 lower, int24 upper, uint16 maxLoss) external nonReentrant returns (uint256) {
+        if (lower >= upper) revert BadRule();
+        return _mine(id, maxLoss, lower, upper);
+    }
+
+    function _mine(uint256 id, uint16 maxLoss, int24 lower, int24 upper) private returns (uint256 newId) {
         if (positions.ownerOf(id) != msg.sender) revert NotYours();
         if (maxLoss == 0 || maxLoss > MOST_LOSS) revert BadRule();
         Rule memory r = rules[id];
         if (r.owner != address(0)) _forget(id);
-        newId = _move(id, msg.sender, maxLoss);
+        newId = _move(id, msg.sender, maxLoss, lower, upper);
         if (r.owner == msg.sender && r.until > block.timestamp) {
             r.last = uint40(block.timestamp);
             rules[newId] = r;
@@ -158,7 +166,8 @@ contract RangeKeeper is ReentrancyGuard {
     /// @dev What one move keeps track of. `a0` and `a1` are the coins in hand.
     struct Work { uint256 a0; uint256 a1; uint256 before; uint160 fair; int24 lower; int24 upper; uint128 filled; }
 
-    function _move(uint256 id, address owner, uint16 maxLoss) private returns (uint256 newId) {
+    /// @dev With `lower` and `upper` the same, it keeps the width and goes around today's price.
+    function _move(uint256 id, address owner, uint16 maxLoss, int24 lower, int24 upper) private returns (uint256 newId) {
         Place memory p = _place(id);
         if (p.liquidity == 0) revert NotNow(Why.Empty);
         IPricePool pool = IPricePool(pools.getPool(p.token0, p.token1, p.fee));
@@ -171,12 +180,15 @@ contract RangeKeeper is ReentrancyGuard {
         positions.burn(id);
         w.before = TickPrice.worth(w.a0, w.a1, w.fair);
 
-        // A range centred on the price needs the same value of both coins.
-        _even(p, w);
-
-        // The same width as before, around the price as it is after that swap.
-        (, int24 tick,,,,,) = pool.slot0();
-        (w.lower, w.upper) = around(tick, p.upper - p.lower, pool.tickSpacing());
+        if (lower == upper) {
+            // Half and half, then the same width as before around the price as it is after that swap.
+            _even(p, w, w.fair, 1, 1);
+            (, int24 tick,,,,,) = pool.slot0();
+            (w.lower, w.upper) = around(tick, p.upper - p.lower, pool.tickSpacing());
+        } else {
+            (w.lower, w.upper) = (lower, upper);
+            _fit(p, w, pool);
+        }
         newId = _open(p, w, owner);
 
         // What counts is what the new position is worth at the average price, plus the change you get back.
@@ -220,15 +232,30 @@ contract RangeKeeper is ReentrancyGuard {
         IERC20(coin).safeTransfer(owner, amount);
     }
 
-    function _even(Place memory p, Work memory w) private {
-        uint256 worth0 = TickPrice.worth(w.a0, 0, w.fair);
-        if (worth0 > w.a1) {
-            uint256 sell = Math.mulDiv(w.a0, (worth0 - w.a1) / 2, worth0);
-            if (sell > 0) (w.a0, w.a1) = (w.a0 - sell, w.a1 + _swap(p.token0, p.token1, p.fee, sell));
-        } else {
-            uint256 give = (w.a1 - worth0) / 2;
-            if (give > 0) (w.a1, w.a0) = (w.a1 - give, w.a0 + _swap(p.token1, p.token0, p.fee, give));
+    /// @dev Swaps what a picked range needs. A swap nudges the price, and near the end of a range that changes what it needs, so it
+    ///      looks again and puts right what's left. Each look has far less to do than the one before.
+    function _fit(Place memory p, Work memory w, IPricePool pool) private {
+        for (uint256 i; i < 4; ++i) {
+            (uint160 spot,,,,,,) = pool.slot0();
+            (uint256 h0, uint256 h1) = TickPrice.held(1 << 100, spot, TickPrice.sqrtAt(w.lower), TickPrice.sqrtAt(w.upper));
+            if (!_even(p, w, spot, TickPrice.worth(h0, 0, spot), h1)) return;
         }
+    }
+
+    /// @dev Swaps until the two coins are worth `part0` to `part1` at this price. False when they already are, to a thousandth.
+    function _even(Place memory p, Work memory w, uint160 at, uint256 part0, uint256 part1) private returns (bool) {
+        uint256 worth0 = TickPrice.worth(w.a0, 0, at);
+        uint256 all = worth0 + w.a1;
+        uint256 need = Math.mulDiv(all, part0, part0 + part1);
+        uint256 gap = worth0 > need ? worth0 - need : need - worth0;
+        if (gap <= all / 1000) return false;
+        if (worth0 > need) {
+            uint256 sell = Math.mulDiv(w.a0, gap, worth0);
+            (w.a0, w.a1) = (w.a0 - sell, w.a1 + _swap(p.token0, p.token1, p.fee, sell));
+        } else {
+            (w.a1, w.a0) = (w.a1 - gap, w.a0 + _swap(p.token1, p.token0, p.fee, gap));
+        }
+        return true;
     }
 
     /// @dev No least amount here: the check on what the whole move costs covers it, and it's stricter.

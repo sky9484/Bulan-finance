@@ -6,7 +6,7 @@ import helperCode from "@/config/range-helper.json";
 import { erc20Abi, mockUsdtAbi } from "./abi";
 import { deployment } from "./deployment";
 import { handMove, helpedMove, startWatching } from "./moveRange";
-import { bnbIn, COINS3, FACTORY3, factory3Abi, FIRST, type Held, heldFrom, isBnb, MANAGER, managerAbi, moveCost, newId, type Pair, pairOf, pool3Abi, putIn, ROUTER3, shownPrice, snap, startAt, takeFees, takeOut, ticksOf, tokensOf, trade, which } from "./pool3";
+import { addMore, bnbIn, COINS3, FACTORY3, factory3Abi, FIRST, type Held, heldFrom, isBnb, MANAGER, managerAbi, moveCost, newId, type Pair, pairOf, pool3Abi, putIn, ROUTER3, shownPrice, snap, startAt, takeFees, takeOut, ticksOf, tokensOf, trade, which } from "./pool3";
 import { around, beside, sqrtAt } from "./range";
 import { helperAbi, spotOf, WHY } from "./ranges";
 import { testTokenAbi } from "./venus";
@@ -49,6 +49,8 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     for (let i = 0; i < 12 && !until(await position(id, pair)); i++) { await allow(pair[from], ROUTER3, amount, crowd); await run(trade(pair, from, crowd.me, amount, 1n, await later()), crowd); }
     expect(until(await position(id, pair))).toBe(true);
   };
+  /** Everyone else's money at work in the pool, which is all a move can trade with once its own is out. */
+  const others = async (h: Held, pool: Hex) => (await read.readContract({ address: pool, abi: pool3Abi, functionName: "liquidity" })) - (h.inRange ? h.liquidity : 0n);
   const steps = async (list: ReturnType<typeof handMove>) => { let last: TransactionReceipt | null = null; for (const s of list) last = await run(typeof s.call === "function" ? await s.call(last) : s.call); return last!; };
   const wait = async (seconds: number) => { await test.increaseTime({ seconds }); await test.mine({ blocks: 1 }); };
 
@@ -98,7 +100,7 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     for (const from of ["a", "b"] as const) {
       const p = await open(FIRST, ONE / 5n, 454, 3), pool = await poolOf(FIRST);
       await push(FIRST, from, (h) => spotOf(h) === "out", p.id, from === "a" ? ONE / 4n : 110n * ONE);
-      const h = await position(p.id, FIRST), list = handMove({ client: read as never, me, h, pool, slip: 300, soon: () => BigInt(Math.floor(Date.now() / 1000) + 864_000) });
+      const h = await position(p.id, FIRST), list = handMove({ client: read as never, me, h, pool, others: await others(h, pool), slip: 300, soon: () => BigInt(Math.floor(Date.now() / 1000) + 864_000) });
       const guess = moveCost(FIRST, h.now, await read.readContract({ address: pool, abi: pool3Abi, functionName: "liquidity" }), { a: h.a + h.feeA, b: h.b + h.feeB }), had = { bnb: await holds(COINS3.BNB), usdt: await holds(COINS3.USDT) };
       spent = 0n;
       expect(list.map((s) => s.label)).toEqual(from === "a" ? ["Take it out", "Swap half to USDT", "Allow USDT", "Put it back in"] : ["Take it out", "Allow the swap of USDT", "Swap half to BNB", "Allow USDT", "Put it back in"]);
@@ -110,6 +112,33 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
       expect(Math.abs(1 - (total(n.a, n.b) + change) / total(h.a + h.feeA, h.b + h.feeB) - guess)).toBeLessThan(0.002);
       expect(guess).toBeGreaterThan(0.004);
       await bundle(takeOut({ me, h: n, now: n.now, slip: 3, until: await later() }));
+    }
+  }, 110_000);
+
+  it("adds more to a range, takes some out, and moves it by hand to prices you pick", async () => {
+    const p = await open(FIRST, ONE / 10n, 454, 20), h = await position(p.id, FIRST), more = { a: h.a / 2n, b: h.b / 2n };
+    await allow(FIRST.b, MANAGER, more.b);
+    await bundle(addMore({ h, ...more, now: h.now, slip: 1, until: await later() }), bnbIn(FIRST, more));
+    const bigger = await position(p.id, FIRST);
+    expect(Number(bigger.liquidity) / Number(h.liquidity)).toBeCloseTo(1.5, 4);
+    const usdt = await holds(COINS3.USDT);
+    await bundle(takeOut({ me, h: bigger, now: bigger.now, slip: 1, until: await later(), part: 25 }));
+    const left = await position(p.id, FIRST);
+    expect(Number(left.liquidity) / Number(bigger.liquidity)).toBeCloseTo(0.75, 6);
+    expect(Number((await holds(COINS3.USDT)) - usdt) / Number(bigger.b)).toBeCloseTo(0.25, 4);
+    const pool = await poolOf(FIRST), now = shownPrice(FIRST, left.now), s = snap(FIRST);
+    // Uneven, then all on one side of the price.
+    let id = p.id;
+    for (const [lo, hi, says] of [[0.98, 1.5, "Swap some to BNB"], [1.1, 1.3, "Swap some to BNB"], [0.6, 0.9, "Swap some to USDT"]] as const) {
+      const to = { lo: s(now * lo), hi: s(now * hi) }, was = await position(id, FIRST), had = { bnb: await holds(COINS3.BNB), usdt: await holds(COINS3.USDT) };
+      spent = 0n;
+      const list = handMove({ client: read as never, me, h: was, pool, others: await others(was, pool), slip: 300, soon: () => BigInt(Math.floor(Date.now() / 1000) + 864_000), to });
+      expect(list.map((x) => x.label)).toContain(says);
+      id = newId(await steps(list))!;
+      const n = await position(id, FIRST), worth = (a: bigint, b: bigint) => (Number(a) / 1e18) * now + Number(b) / 1e18, change = worth((await holds(COINS3.BNB)) + spent - had.bnb, (await holds(COINS3.USDT)) - had.usdt), all = worth(was.a + was.feeA, was.b + was.feeB);
+      expect([n.range.lo, n.range.hi]).toEqual([to.lo, to.hi]);
+      expect((worth(n.a, n.b) + change) / all).toBeGreaterThan(0.98);
+      expect(change / all).toBeLessThan(0.03); // no more was swapped than it needed
     }
   }, 110_000);
 
@@ -144,8 +173,18 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     await run({ address: helper, abi: helperAbi, functionName: "stop", args: [id] });
     await run({ address: MANAGER, abi: managerAbi, functionName: "setApprovalForAll", args: [helper, false] });
     await wait(400);
-    const byMe = newId(await steps(helpedMove(helper, id, false, 100)))!;
+    const byMe = newId(await steps(helpedMove(helper, { id, pair: FIRST }, false, 100)))!;
     expect(spotOf(await position(byMe, FIRST))).toBe("in");
+    // Or to go to prices they picked, which needs an uneven split.
+    await wait(400);
+    const at = shownPrice(FIRST, (await position(byMe, FIRST)).now), s = snap(FIRST), to = { lo: s(at * 0.97), hi: s(at * 1.4) }, old = await position(byMe, FIRST), purse = { bnb: await holds(COINS3.BNB), usdt: await holds(COINS3.USDT) };
+    spent = 0n;
+    const picked = await position(newId(await steps(helpedMove(helper, { id: byMe, pair: FIRST }, false, 100, to)))!, FIRST);
+    expect([picked.range.lo, picked.range.hi]).toEqual([to.lo, to.hi]);
+    const back = (Number((await holds(COINS3.BNB)) + spent - purse.bnb) / 1e18) * price + Number((await holds(COINS3.USDT)) - purse.usdt) / 1e18;
+    expect((worth(picked) + back) / worth(old)).toBeGreaterThan(0.985);
+    expect(back / worth(old)).toBeLessThan(0.02);
+    for (const c of tokensOf(FIRST)) expect(await read.readContract({ address: c, abi: erc20Abi, functionName: "balanceOf", args: [helper] })).toBe(0n);
     await expect(run({ address: helper, abi: helperAbi, functionName: "moveMine", args: [other.id, 100] })).rejects.toThrow();
   }, 110_000);
 });

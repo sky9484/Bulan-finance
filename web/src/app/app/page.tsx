@@ -14,13 +14,14 @@ import { units, usd } from "@/components/venusParts";
 import { erc20Abi } from "@/lib/abi";
 import type { IsoName } from "@/lib/art";
 import { deployment, isDeployed } from "@/lib/deployment";
+import { type Fill, MINE, sendFill } from "@/lib/fill";
 import { fmtAmount, fmtPct } from "@/lib/format";
 import { useAssets, useVenusRates } from "@/lib/live";
 import { useWho } from "@/lib/look";
-import { pairName } from "@/lib/pool3";
+import { pairName, pairPath } from "@/lib/pool3";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF, SIDES } from "@/lib/products";
-import { coins, SPOT, spotOf } from "@/lib/ranges";
+import { between, coins, SPOT, spotOf } from "@/lib/ranges";
 import { useFunds } from "@/lib/useFunds";
 import { useRangeWorth } from "@/lib/useRanges";
 import { useVault } from "@/lib/useVault";
@@ -32,13 +33,19 @@ function Shortcuts() {
   const rates = useVenusRates(), assets = useAssets(), { funds } = useFunds();
   const bnb = assets.data?.quotes.find((q) => q.ticker === "BNB")?.price, navs = funds.map((f) => f.nav).filter((n) => n !== undefined);
   const all: [string, string, IsoName, string][] = [
-    ["/app/add", "Add money", "add", "Free test coins, or your own"],
+    ["/app/money", "Money", "wallet", "Add it, or send it out"],
     ["/app/markets", "Buy a fund", "funds", navs.length ? `From $${fmtAmount(navs.reduce((a, b) => (a < b ? a : b)), 18, 2)} a unit` : "Three licensed funds"],
     ["/app/lend", "Lend and borrow", "lend", rates.data ? `USDT pays ${fmtPct(rates.data.USDT.supply)} a year` : "Interest on your coins"],
     ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
   ];
   return <nav className="act" aria-label="Quick actions" data-guide="quick">{all.map(([href, name, art, line]) => <Link key={href} href={href}><span><b>{name}</b><small>{line}</small></span><Iso name={art} size={92} /></Link>)}</nav>;
 }
+
+/** The two things people do with something they hold. The form on that page is already set to the one you press. */
+type Todo = readonly [name: string, href: string, fill?: Fill];
+const Go = ({ what, todo }: { what: string; todo: readonly Todo[] }) => (
+  <td className="goto"><span>{todo.map(([name, href, fill]) => <Link key={name} href={href} aria-label={`${name}: ${what}`} onClick={() => fill && sendFill(fill.act === "adjust" ? href + MINE : href, fill)}>{name}</Link>)}</span></td>
+);
 
 /** How everything you own is split between the two sides and plain cash. The figures under it say the same in words. */
 function Split({ parts }: { parts: (readonly [string, bigint])[] }) {
@@ -97,27 +104,26 @@ export default function PortfolioPage() {
       <Shortcuts />
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
       <SealedRows />
-      <RatePeek />
       <section className="panel" data-guide="held">
         <h2>What you hold</h2>
         <table className="stack">
-          <thead><tr><th>Holding</th><th>Type</th><th>Amount</th><th>Value</th></tr></thead>
+          <thead><tr><th>Holding</th><th>Type</th><th>Amount</th><th>Value</th><th><span className="sr">What you can do</span></th></tr></thead>
           <tbody>
             {mine.map(({ d, s, worth }) => (
-              <tr key={d.key}><th scope="row" className="sidedot tradfi"><Link href={`/app/funds/${d.key}`}>{d.name}</Link></th><td data-l="Type">{SHELF[fundMeta(d.key).shelf]}</td><td data-l="Amount" className="num"><Mine>{fmtAmount(s?.units, 18, 4)} units</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td></tr>
+              <tr key={d.key}><th scope="row" className="sidedot tradfi"><Link href={`/app/funds/${d.key}`}>{d.name}</Link></th><td data-l="Type">{SHELF[fundMeta(d.key).shelf]}</td><td data-l="Amount" className="num"><Mine>{fmtAmount(s?.units, 18, 4)} units</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td><Go what={d.name} todo={[["Buy more", `/app/funds/${d.key}`, { act: "buy" }], ["Take out", `/app/funds/${d.key}`, { act: "out" }]]} /></tr>
             ))}
-            {(vault.position ?? 0n) > 0n && <tr><th scope="row" className="sidedot"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(vault.position)} USDT</Mine></td><td data-l="Value" className="num"><Mine>{usd(vault.position!)}</Mine></td></tr>}
+            {(vault.position ?? 0n) > 0n && <tr><th scope="row" className="sidedot"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(vault.position)} USDT</Mine></td><td data-l="Value" className="num"><Mine>{usd(vault.position!)}</Mine></td><Go what="Stablecoin Vault" todo={[["Add", "/app/vault", { act: "in" }], ["Take out", "/app/vault", { act: "out" }]]} /></tr>}
             {ranges.all.map(({ h, worth }) => (
-              <tr key={String(h.id)}><th scope="row" className="sidedot"><Link href="/app/pools">{pairName(h.pair)} range</Link></th><td data-l="Type">{SPOT[spotOf(h)].tag}</td><td data-l="Amount" className="num"><Mine>{coins(h.a + h.feeA, h.pair.a)} {h.pair.a.sym}, {coins(h.b + h.feeB, h.pair.b)} {h.pair.b.sym}</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td></tr>
+              <tr key={String(h.id)}><th scope="row" className="sidedot"><Link href={pairPath(h.pair)}>{pairName(h.pair)} range</Link><small className="num">{between(h.range, h.pair.b.sym)}</small></th><td data-l="Type">{SPOT[spotOf(h)].tag}</td><td data-l="Amount" className="num"><Mine>{coins(h.a + h.feeA, h.pair.a)} {h.pair.a.sym}, {coins(h.b + h.feeB, h.pair.b)} {h.pair.b.sym}</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td><Go what={`${pairName(h.pair)} range, ${between(h.range, h.pair.b.sym)}`} todo={[["Adjust", pairPath(h.pair), { act: "adjust", id: String(h.id) }]]} /></tr>
             ))}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].supplied > 0n).map((a) => (
-              <tr key={a}><th scope="row" className="sidedot"><Link href="/app/lend">{a} saved on Venus</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].supplied)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].supplied, v.markets[a].price))}</Mine></td></tr>
+              <tr key={a}><th scope="row" className="sidedot"><Link href="/app/lend">{a} saved on Venus</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{units(v.markets[a].supplied)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(toUsd(v.markets[a].supplied, v.markets[a].price))}</Mine></td><Go what={`${a} saved on Venus`} todo={[["Add", "/app/lend", { act: "save", coin: a }], ["Take out", "/app/lend", { act: "out", coin: a }]]} /></tr>
             ))}
             {v.ready && LOOP_IDS.map((c) => ({ c, worth: toUsd(v.coins[c].supplied, v.coins[c].price) })).filter((x) => x.worth > 10n ** 16n).map(({ c, worth }) => (
-              <tr key={c}><th scope="row" className="sidedot"><Link href="/app/loop?side=conv">{c} from Multiply</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(v.coins[c].supplied, 18, c === "BTC" ? 8 : 4)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(worth)}</Mine></td></tr>
+              <tr key={c}><th scope="row" className="sidedot"><Link href="/app/loop?side=conv">{c} from Multiply</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(v.coins[c].supplied, 18, c === "BTC" ? 8 : 4)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(worth)}</Mine></td><Go what={`${c} loop`} todo={[["Adjust", "/app/loop", { act: "adjust" }]]} /></tr>
             ))}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].debt > 0n).map((a) => (
-              <tr key={`${a}-debt`}><th scope="row" className="sidedot"><Link href="/app/lend?do=borrow">{a} you owe</Link></th><td data-l="Type">Loan</td><td data-l="Amount" className="num"><Mine>−{units(v.markets[a].debt)}</Mine></td><td data-l="Value" className="num"><Mine>−{usd(toUsd(v.markets[a].debt, v.markets[a].price))}</Mine></td></tr>
+              <tr key={`${a}-debt`}><th scope="row" className="sidedot"><Link href="/app/lend?do=borrow">{a} you owe</Link></th><td data-l="Type">Loan</td><td data-l="Amount" className="num"><Mine>−{units(v.markets[a].debt)}</Mine></td><td data-l="Value" className="num"><Mine>−{usd(toUsd(v.markets[a].debt, v.markets[a].price))}</Mine></td><Go what={`${a} you owe`} todo={[["Pay back", "/app/lend", { act: "repay", coin: a }]]} /></tr>
             ))}
             {(wallet.data ?? 0n) > 0n && <tr><th scope="row">Test USDT for funds</th><td data-l="Type">Cash</td><td data-l="Amount" className="num"><Mine>{fmtAmount(wallet.data)}</Mine></td><td data-l="Value" className="num"><Mine>{usd(wallet.data!)}</Mine></td></tr>}
             {v.ready && VENUS_ASSETS.filter((a) => v.markets[a].wallet > 0n).map((a) => (
@@ -125,8 +131,9 @@ export default function PortfolioPage() {
             ))}
           </tbody>
         </table>
-        {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && vault.position === 0n && !ranges.all.length && <p>Nothing here yet. <Link href="/app/add">Get free test tokens</Link> to start.</p>}
+        {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && vault.position === 0n && !ranges.all.length && <p>Nothing here yet. <Link href="/app/money">Get free test tokens</Link> to start.</p>}
       </section>
+      <RatePeek />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { type Address, type Hex, zeroAddress } from "viem";
 import { useAccount, useReadContracts } from "wagmi";
 import { useFill } from "@/lib/fill";
 import { parseAmount, shortAddr } from "@/lib/format";
+import { usePress } from "@/lib/look";
 import { SEALED_DECIMALS, sealedAbi } from "@/lib/sealed";
 import { useOpened, useSealed, type Held } from "@/lib/useSealed";
 import { useTx } from "@/lib/useTx";
@@ -30,11 +31,11 @@ function useCertificates(books: Held[]) {
 }
 
 export function CertificatesScreen() {
-  const { address } = useAccount(), s = useSealed(), tx = useTx(), c = useCertificates(s.held);
+  const { address } = useAccount(), s = useSealed(), tx = useTx(), press = usePress(), c = useCertificates(s.held);
   const [tab, setTab] = useState<"mine" | "sent">("mine"), [pick, setPick] = useState("usdt"), [input, setInput] = useState(""), [to, setTo] = useState("");
   useFill("/app/certificates", (f) => { if (f.coin) setPick(f.coin); setInput(f.amount ?? ""); setTo(f.who ?? ""); tx.reset(); });
   const h = s.held.find((x) => x.id === pick) ?? s.held[0];
-  if (!h || !address) return null;
+  if (!h) return null;
   const figure = parseAmount(input, SEALED_DECIMALS), empty = !!h.handle && /^0x0+$/.test(h.handle);
   const issue = async () => {
     if (!figure || !isPerson(to, address)) return;
@@ -53,7 +54,7 @@ export function CertificatesScreen() {
           <PersonField id="cert-to" label="Who may read it" value={to} onChange={(v) => { setTo(v); tx.reset(); }} me={address} hint="A landlord, a lender or a partner. Only this wallet and you can open it." />
           {empty && <Msg kind="warn">You have nothing sealed here yet, so the answer would be no. <Link href="/app/sealed">Seal some first</Link></Msg>}
           {!empty && h.value !== undefined && figure && h.id === "usdt" && figure > h.value && <Msg kind="warn">You hold less than this, so the answer will be no.</Msg>}
-          <button type="button" className="btn full" disabled={!figure || !isPerson(to, address) || tx.busy} onClick={() => void issue()}><Icon name="Seal" />Issue the certificate</button>
+          <button type="button" className="btn full" {...press(!!figure && isPerson(to, address) && !tx.busy, issue)}><Icon name="Seal" />Issue the certificate</button>
           <TxNote state={tx.state} />
         </section>
         <section className="panel gap s">

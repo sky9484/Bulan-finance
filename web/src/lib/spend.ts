@@ -1,6 +1,6 @@
 import { type Abi, type Address, decodeFunctionData, type Hex, maxUint256 } from "viem";
 import { deployment } from "./deployment";
-import { coin3At, isBnb, MANAGER, managerAbi, ROUTER3, router3Abi } from "./pool3";
+import { coin3At, isBnb, MANAGER, managerAbi, myRange, ROUTER3, router3Abi, unpack } from "./pool3";
 import { COINS } from "./swap";
 import { LOOP_COINS, LOOP_IDS, VENUS, VENUS_ASSETS, VENUS_DECIMALS } from "./venus";
 
@@ -22,7 +22,7 @@ export function pricedAs(a: string): Coin | null {
 }
 const market = (a: string): Coin | null => { const x = low(a), usd = VENUS_ASSETS.find((v) => low(VENUS[v].vToken) === x), c = LOOP_IDS.find((v) => low(LOOP_COINS[v].vToken) === x); return usd ? { sym: "usd", decimals: VENUS_DECIMALS } : c ? { sym: c, decimals: 18 } : null; };
 
-const FREE = /^(approve|faucet|allocateTo|selfCertify|requestRedeem|cancelRedemption|redeem|redeemUnderlying|withdraw|borrow|repayBorrow|enterMarkets|removeLiquidity|removeLiquidityETH|updateDelegate|exitLeverage|exitSingleAssetLeverage|unwrap|finalizeUnwrap|issueCertificate|setApprovalForAll|watch|stop|move|moveMine|delegateForUserDecryption|revokeDelegationForUserDecryption|dispatchBatch|dispatchBatchCallback|claim|quit|save|forget|setExitDesk|submit)$/;
+const FREE = /^(approve|faucet|allocateTo|selfCertify|requestRedeem|cancelRedemption|redeem|redeemUnderlying|withdraw|borrow|repayBorrow|enterMarkets|removeLiquidity|removeLiquidityETH|updateDelegate|exitLeverage|exitSingleAssetLeverage|unwrap|finalizeUnwrap|issueCertificate|setApprovalForAll|watch|stop|move|moveMine|moveTo|delegateForUserDecryption|revokeDelegationForUserDecryption|dispatchBatch|dispatchBatchCallback|claim|quit|save|forget|setExitDesk|submit)$/;
 type Made = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint } | { bytecode: Hex } | { to: Address; value: bigint };
 
 /** Null when the request isn't one we can weigh. */
@@ -30,6 +30,11 @@ function leaves(me: Address, made: unknown): Out[] | null {
   const call = made as Made;
   if ("bytecode" in call) return [];
   if (!("functionName" in call)) return low(call.to) === low(me) ? [] : [[BNB, call.value]];
+  const out = asked(me, call), counted = (out ?? []).reduce((all, [c, n]) => (c?.sym === "BNB" ? all + n : all), 0n);
+  // BNB can ride along with a request. If the request doesn't account for all of it, nobody can say where the rest goes.
+  return (call.value ?? 0n) > counted ? null : out;
+}
+function asked(me: Address, call: Extract<Made, { functionName: string }>): Out[] | null {
   const a = call.args ?? [], n = (i: number) => a[i] as bigint, value = call.value ?? 0n, coin = pricedAs(call.address);
   switch (call.functionName) {
     case "transfer": return low(a[0] as string) === low(me) ? [] : [[coin, n(1)]];
@@ -52,18 +57,26 @@ function leaves(me: Address, made: unknown): Out[] | null {
     default: return FREE.test(call.functionName) && value === 0n ? [] : null;
   }
 }
-/** PancakeSwap's bundles. Putting coins in and trading take something. Taking out and collecting don't. */
+/** The parts of a PancakeSwap bundle that take nothing out of a wallet: opening a pool, taking coins out, and sending them home. */
+const HARMLESS = /^(createAndInitializePoolIfNecessary|decreaseLiquidity|collect|burn|refundETH|unwrapWETH9|sweepToken)$/;
+/** PancakeSwap's bundles. Putting coins in and trading take something. One part we don't know, and the whole bundle can't be weighed. */
 function bundled(to: Address, datas: readonly Hex[]): Out[] | null {
+  const out: Out[] = [];
   try {
-    if (low(to) !== low(MANAGER) && low(to) !== low(ROUTER3)) return null;
-    return datas.flatMap((data): Out[] => {
-      if (low(to) === low(ROUTER3)) { const c = decodeFunctionData({ abi: router3Abi, data }); if (c.functionName !== "exactInputSingle") return []; const t = c.args[0] as { tokenIn: Address; amountIn: bigint }; return [[pricedAs(t.tokenIn), t.amountIn]]; }
-      const c = decodeFunctionData({ abi: managerAbi, data });
-      if (c.functionName !== "mint") return [];
-      const m = c.args![0] as { token0: Address; token1: Address; amount0Desired: bigint; amount1Desired: bigint };
-      return [[pricedAs(m.token0), m.amount0Desired], [pricedAs(m.token1), m.amount1Desired]];
-    });
+    for (const data of datas) {
+      const c = low(to) === low(ROUTER3) ? decodeFunctionData({ abi: router3Abi, data }) : low(to) === low(MANAGER) ? decodeFunctionData({ abi: managerAbi, data }) : null;
+      if (!c) return null;
+      if (HARMLESS.test(c.functionName)) continue;
+      if (c.functionName === "exactInputSingle") { const t = c.args[0]; out.push([pricedAs(t.tokenIn), t.amountIn]); continue; }
+      if (c.functionName === "mint") { const m = c.args[0]; out.push([pricedAs(m.token0), m.amount0Desired], [pricedAs(m.token1), m.amount1Desired]); continue; }
+      // Adding to a position only names its number. We know which coins that means when it's one of theirs.
+      const p = c.functionName === "increaseLiquidity" ? myRange(c.args[0].tokenId) : undefined;
+      if (c.functionName !== "increaseLiquidity" || !p) return null;
+      const put = unpack(p, [c.args[0].amount0Desired, c.args[0].amount1Desired]);
+      out.push([pricedAs(p.a.address), put.a], [pricedAs(p.b.address), put.b]);
+    }
   } catch { return null; }
+  return out;
 }
 /** `price` gives dollars for one BNB, BTC and so on. Dollars themselves are never asked for. */
 export function dollarsOut(me: Address, made: unknown, price: (sym: string) => number | undefined): number | null {

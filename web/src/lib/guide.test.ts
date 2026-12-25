@@ -19,11 +19,11 @@ const walk = (ids: string[], there: (at: string) => boolean) => {
 };
 
 describe("the guide's lessons", () => {
-  it("starts with what a new person needs: what they own, adding money, activity, tools, the vault and pools", () => {
-    expect(BASICS).toEqual(["portfolio", "add", "activity", "tools", "vault", "pools"]);
+  it("starts with what a new person needs: what they own, money in and out, activity, tools, the vault and pools", () => {
+    expect(BASICS).toEqual(["portfolio", "money", "activity", "tools", "vault", "pools"]);
   });
   it("covers every screen but the fund manager's", () => {
-    const taught = new Set(LESSONS.map((l) => l.href));
+    const taught = new Set(LESSONS.flatMap((l) => [l.href, ...l.stops.map((x) => x.page)]));
     expect(SCREENS.filter((s) => !taught.has(s.href)).map((s) => s.href)).toEqual(["/app/manager"]);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
   });
@@ -35,7 +35,7 @@ describe("the guide's lessons", () => {
     const all = [...code("src/components"), ...code("src/app")].join("\n");
     const wanted = [...LESSONS, DOOR].flatMap((l) => l.stops).flatMap((s) => [...s.at.matchAll(/data-guide="([^"]+)"|#([a-z-]+)/g)].map((m) => m[1] ?? m[2]));
     expect(wanted.length).toBeGreaterThan(30);
-    expect(wanted.filter((w) => !new RegExp(`data-guide="${w}"|id="${w}"|data-guide=\\{[^}]*"${w}"`).test(all))).toEqual([]);
+    expect(wanted.filter((w) => !new RegExp(`guide="${w}"|id="${w}"|data-guide=\\{[^}]*"${w}"`).test(all))).toEqual([]);
   });
 });
 
@@ -45,20 +45,21 @@ describe("walking through it", () => {
     expect(all.length).toBe(BASICS.reduce((n, id) => n + lessonBy(id)!.stops.length, 0));
     expect(few.length).toBe(BASICS.reduce((n, id) => n + lessonBy(id)!.stops.filter((s) => !s.maybe).length, 0));
     expect(all[0]).toBe("portfolio:0");
-    expect(all.at(-1)).toBe("pools:5");
-    expect(few.at(-1)).toBe("pools:4");
+    expect(all.at(-1)).toBe("pools:6");
+    expect(few.at(-1)).toBe("pools:5");
   });
   it("sends people to a screen first, unless they're on it", () => {
-    expect(begin(["add"], "/app/add").stop).toBe(0);
-    expect(begin(["add"], "/app").stop).toBe(-1);
+    expect(begin(["money"], "/app/money").stop).toBe(0);
+    expect(begin(["money"], "/app").stop).toBe(-1);
     expect(begin(["ask"], "/app/pools").stop).toBe(0);
   });
   it("follows them when they press the real thing, or wander off", () => {
-    const t = begin(["add"], "/app");
+    const t = begin(["money"], "/app");
     expect(follow(t, "/app/more")).toBe(t);
-    expect(follow(t, "/app/add").stop).toBe(0);
+    expect(follow(t, "/app/money").stop).toBe(0);
     expect(follow({ ...t, stop: 2 }, "/app/swap").stop).toBe(-1);
-    expect(follow({ ...t, stop: 2 }, "/app/add").stop).toBe(2);
+    expect(follow({ ...t, stop: 2 }, "/app/money").stop).toBe(2);
+    expect(begin(["money"], "/app/money/send").stop).toBe(3);
   });
   it("carries one lesson over two pages, and back", () => {
     const list = "/app/pools", pair = "/app/pools/bnb-usdt", t: Tour = begin(["pools"], list);
@@ -87,16 +88,16 @@ describe("walking through it", () => {
   });
   it("goes back across screens without getting lost on the way", () => {
     const t: Tour = { ids: BASICS, at: 1, stop: 0 };
-    const b = back(t, "/app/add", no)!;
+    const b = back(t, "/app/money", no)!;
     expect(b).toEqual({ ids: BASICS, at: 0, stop: 2, to: "/app" });
-    expect(follow(b, "/app/add")).toBe(b);
+    expect(follow(b, "/app/money")).toBe(b);
     expect(follow(b, "/app")).toEqual({ ids: BASICS, at: 0, stop: 2 });
     expect(back({ ids: BASICS, at: 0, stop: 0 }, "/app", no)).toBeNull();
     expect(back({ ids: BASICS, at: 0, stop: 1 }, "/app", no)!.stop).toBe(0);
   });
   it("only picks up a saved tour that still makes sense", () => {
-    expect(cleanTour({ ids: ["add"], at: 0, stop: 1 })).toEqual({ ids: ["add"], at: 0, stop: 1 });
-    for (const bad of [null, {}, { ids: [] }, { ids: ["gone"], at: 0, stop: 0 }, { ids: ["add"], at: 3, stop: 0 }, { ids: ["add"], at: 0, stop: 99 }, { ids: ["add"], at: 0, stop: "1" }, "x"]) expect(cleanTour(bad)).toBeNull();
+    expect(cleanTour({ ids: ["money"], at: 0, stop: 1 })).toEqual({ ids: ["money"], at: 0, stop: 1 });
+    for (const bad of [null, {}, { ids: [] }, { ids: ["gone"], at: 0, stop: 0 }, { ids: ["money"], at: 3, stop: 0 }, { ids: ["money"], at: 0, stop: 99 }, { ids: ["money"], at: 0, stop: "1" }, "x"]) expect(cleanTour(bad)).toBeNull();
   });
 });
 

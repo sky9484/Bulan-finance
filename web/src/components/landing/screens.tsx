@@ -91,7 +91,7 @@ const manager: Shot = { id: "manager", art: "manager", tab: "Manager desk", stat
 
 /** In the same order as the app's own menu, in fewer groups. */
 export const SHOTS: { title: string; side?: "defi" | "tradfi"; items: Shot[] }[] = [
-  { title: "Your money", items: [portfolio, ask] },
+  { title: "Your wallet", items: [portfolio, ask] },
   { title: SIDES.defi.name, side: "defi", items: [multiply, pools] },
   { title: SIDES.tradfi.name, side: "tradfi", items: [funds, stocks] },
   { title: "Private", items: [access, manager] },

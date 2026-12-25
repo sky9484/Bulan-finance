@@ -39,16 +39,21 @@ export const Msg = ({ kind = "", icon, children }: { kind?: "" | "ok" | "warn" |
   <div className={`msg ${kind}`} role={kind === "err" ? "alert" : undefined}>{icon}<div>{children}</div></div>
 );
 
-export function AmountField({ id, label, unit, value, onChange, hint, onMax, disabled }: { id: string; label: string; unit: string; value: string; onChange: (v: string) => void; hint?: ReactNode; onMax?: () => void; disabled?: boolean }) {
+export function AmountField({ id, label, unit, value, onChange, hint, onPart, disabled }: { id: string; label: string; unit: string; value: string; onChange: (v: string) => void; hint?: ReactNode; /** Fills in this many percent of what may go in. */ onPart?: (percent: number) => void; disabled?: boolean }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="inp">
         <input id={id} inputMode="decimal" autoComplete="off" placeholder="0.00" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} />
         <b>{unit}</b>
-        {onMax && <button type="button" className="max" onClick={onMax} disabled={disabled}>Max</button>}
+        {onPart && <button type="button" className="max" onClick={() => onPart(100)} disabled={disabled}>Max</button>}
       </div>
-      {hint && <p className="note" id={`${id}-hint`}>{hint}</p>}
+      {(hint || onPart) && (
+        <div className="underamt">
+          {hint && <p className="note" id={`${id}-hint`}>{hint}</p>}
+          {onPart && <span>{[25, 50].map((p) => <button key={p} type="button" aria-label={`${p}% of it`} onClick={() => onPart(p)} disabled={disabled}>{p}%</button>)}</span>}
+        </div>
+      )}
     </div>
   );
 }

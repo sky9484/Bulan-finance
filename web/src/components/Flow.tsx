@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { answerFlow, closeFlow, dropNote, PLAIN, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
+import { MINE, sendFill } from "@/lib/fill";
+import { answerFlow, chooseFlow, closeFlow, dropNote, type Note, PLAIN, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
+import { nextAfter } from "@/lib/nav";
 import { explorer } from "@/lib/deployment";
 import { answerAsk, isAsking } from "@/lib/inapp";
 import { useAsk } from "@/lib/useDoor";
@@ -14,6 +16,7 @@ import { AskBody } from "./Approve";
 import { FlowHead, Knows, type Scene, Slip } from "./FlowHead";
 import { Icon } from "./icons";
 import { Mark } from "./Logo";
+import { Swipe } from "./Swipe";
 import { Msg } from "./ui";
 
 /** The moon, waiting. Used wherever a whole screen is still loading. */
@@ -52,10 +55,10 @@ export function FlowWindow() {
     return () => clearTimeout(t);
   }, [f?.phase, f?.at]);
   if (!f || !mounted) return null;
-  const many = f.steps.length > 1;
+  const many = f.steps.length > 1, next = nextAfter(path);
   const over = f.phase === "success" || f.phase === "error", broke = f.phase === "error" && /needs a little test BNB/.test(f.message ?? "");
-  // The step that matters: the last one before you start and once it's over, the one in hand while it runs.
-  const does = f.steps[f.phase === "review" || over ? f.steps.length - 1 : f.at]?.does;
+  // The step that matters: the main one before you start and once it's over, the one in hand while it runs.
+  const does = f.steps[f.phase === "review" || over ? f.main : f.at]?.does, ways = f.phase === "review" ? f.choice : undefined;
   const plain = f.steps[0].note === PLAIN && !!does;
   const link = f.hash ? <a href={`${explorer}/tx/${f.hash}`} target="_blank" rel="noreferrer">See it on BscScan</a> : null;
   return createPortal(
@@ -69,6 +72,7 @@ export function FlowWindow() {
         <div className="flowbody">
         {ask && <AskBody ask={ask} />}
         {!ask && does && f.phase !== "error" && <Slip does={does} />}
+        {ways && <Swipe on={ways.on} set={chooseFlow} name={ways.name} yes={ways.yes[0]} no={ways.no[0]}>{(ways.on ? ways.yes : ways.no)[1]}</Swipe>}
         {!ask && f.phase !== "success" && (many || !plain) && (
           <ol className={many ? "flowsteps" : "flowsteps one"}>
             {f.steps.map((s, i) => {
@@ -92,8 +96,9 @@ export function FlowWindow() {
         {over && (
           <div className={f.release ? "twobtn" : "gap s"}>
             {f.release && <button className="btn line" onClick={f.release}>It’s not there any more</button>}
-            {broke && <Link className="btn full" href="/app/add" onClick={closeFlow}>Open Add money</Link>}
+            {broke && <Link className="btn full" href="/app/money" onClick={closeFlow}>Get test BNB</Link>}
             <button className={broke ? "btn line full" : "btn full"} onClick={closeFlow}>{f.phase === "success" ? "Close" : "OK"}</button>
+            {f.phase === "success" && next && <Link className="btn line full" href={next.href} onClick={closeFlow}>{next.name}<Icon name="Next" /></Link>}
           </div>
         )}
         </div>
@@ -107,13 +112,18 @@ export function Notes() {
   const notes = useNotes();
   const mounted = useMounted();
   if (!mounted) return null;
+  // A phone shows the newest one, and how many wait behind it.
+  const news = notes.filter((n) => n.go), last = news.at(-1);
+  /** From a note about one range, straight to that range. */
+  const open = (n: Note) => { const id = /^range-(\d+)$/.exec(n.go!.key)?.[1]; if (id) sendFill(n.go!.href + MINE, { act: "see", id }); dropNote(n.id); };
   return createPortal(
     <div className="notes" role="status" aria-live="polite">
       {notes.map((n) => (n.go ? (
         <div key={n.id} className="news" data-kind={n.kind}>
           <Mark size={34} /><p>{n.text}</p>
           <button type="button" className="iconbtn" aria-label="Close" onClick={() => dropNote(n.id)}><Icon name="Close" /></button>
-          <Link className="btn sm" href={n.go.href} onClick={() => dropNote(n.id)}>{n.go.name}</Link>
+          <Link className="btn sm" href={n.go.href} onClick={() => open(n)}>{n.go.name}</Link>
+          {n === last && news.length > 1 && <small>{news.length - 1} more</small>}
         </div>
       ) : <p key={n.id} className={n.kind}><Icon name={n.kind === "good" ? "Seal" : "Warning"} />{n.text}</p>))}
     </div>, document.body);

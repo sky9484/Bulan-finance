@@ -4,6 +4,7 @@ import { zeroAddress, zeroHash, type Address, type Hex, type PublicClient } from
 import { useAccount, usePublicClient, useReadContracts, useWalletClient } from "wagmi";
 import { erc20Abi } from "./abi";
 import { deployment, fundByKey } from "./deployment";
+import { useWho } from "./look";
 import { usePrivate } from "./private";
 import { sealedAbi, type PrivateSide } from "./sealed";
 import { CHAIN } from "./wagmi";
@@ -75,14 +76,14 @@ export function useMine(desk: Address | undefined, handles: (Hex | undefined)[])
 export type Held = Book & { handle?: Hex; plainBalance?: bigint; allowance?: bigint; /** Undefined until you open it. Zero when nothing was ever sealed. */ value?: bigint };
 /** What you hold, sealed and plain. Once you've opened something, newer balances open by themselves. */
 export function useSealed() {
-  const { address } = useAccount(), side = usePrivate(), me = address ?? zeroAddress, books = useMemo(() => booksOf(side), [side]), seen = useOpened(), zama = useZama();
+  const who = useWho(), side = usePrivate(), me = who ?? zeroAddress, books = useMemo(() => booksOf(side), [side]), seen = useOpened(), zama = useZama();
   const q = useReadContracts({
     contracts: books.flatMap((b) => [
       { address: b.token, abi: sealedAbi, functionName: "confidentialBalanceOf", args: [me] } as const,
       { address: b.plain, abi: erc20Abi, functionName: "balanceOf", args: [me] } as const,
       { address: b.plain, abi: erc20Abi, functionName: "allowance", args: [me, b.token] } as const,
     ]),
-    query: { enabled: !!address && books.length > 0, refetchInterval: 15_000 },
+    query: { enabled: !!who && books.length > 0, refetchInterval: 15_000 },
   });
   const held: Held[] = books.map((b, i) => {
     const handle = q.data?.[i * 3]?.result as Hex | undefined;

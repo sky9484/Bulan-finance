@@ -12,7 +12,7 @@
     "let-post": "hardhat run scripts/let-post.ts --network bscTestnet",
     "keeper": "hardhat run scripts/keeper.ts --network bscTestnet",
     "settle": "hardhat run scripts/settle.ts --network bscTestnet",
-    "ranges": "hardhat run scripts/ranges.ts --network bscTestnet",
+    "helpers": "hardhat run scripts/helpers.ts --network bscTestnet",
     "export-web": "node scripts/export-web.mjs",
     "use-set": "hardhat run scripts/use-set.ts --network bscTestnet",
     "verify:testnet": "hardhat run scripts/verify.ts --network bscTestnet"

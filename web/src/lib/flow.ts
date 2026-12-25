@@ -12,11 +12,22 @@ export const PLAIN = "This is the step that does it.";
 /** `does` is read from the request itself. A private step only has it once it's made, just before it's signed. */
 /** `free` marks a step that's only a signature, so it leaves nothing behind if a later one fails. */
 export type FlowStep = { label: string; note: string; does?: Does; free?: boolean };
+/** What it says on the track, and what that means in a line or two. */
+export type Words = readonly [track: string, means: string];
+/** What a choice adds. `steps` come last when it's on. `first` goes before the rest when it's on, and `without` when it's off. */
+type Adds<S> = { steps: S[]; first?: S[]; without?: S[] };
+/** Something the window asks before anything is signed, with a swipe. */
+export type FlowChoice = { on: boolean; name: string; yes: Words; no: Words } & Adds<FlowStep>;
 export type Flow = {
   phase: "review" | "sealing" | "checking" | "signing" | "pending" | "success" | "error";
   title: string;
   steps: FlowStep[];
+  /** The steps that are there whatever they choose. */
+  base: FlowStep[];
   at: number;
+  /** Which step is the one all this is about. Those after it only follow from it. */
+  main: number;
+  choice?: FlowChoice;
   hash?: Hash;
   message?: string;
   done?: string;
@@ -30,9 +41,14 @@ const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((f) => f());
 
 export const useFlow = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => flow, () => null);
-export function startFlow(f: Pick<Flow, "title" | "steps" | "done">, ask: boolean): Promise<boolean> {
+/** Every step in the order it runs, and which one is the main one. */
+export function laid<S>(base: S[], c?: { on: boolean } & Adds<S>): { steps: S[]; main: number } {
+  const before = (c && (c.on ? c.first : c.without)) ?? [];
+  return { steps: [...before, ...base, ...(c?.on ? c.steps : [])], main: before.length + base.length - 1 };
+}
+export function startFlow(f: Pick<Flow, "title" | "steps" | "done" | "choice">, ask: boolean): Promise<boolean> {
   answer?.(false);
-  flow = { ...f, at: 0, phase: ask ? "review" : "checking", since: Date.now() };
+  flow = { ...f, base: f.steps, ...laid(f.steps, f.choice), at: 0, phase: ask ? "review" : "checking", since: Date.now() };
   tell();
   return ask ? new Promise((r) => { answer = r; }) : Promise.resolve(true);
 }
@@ -41,6 +57,14 @@ export function moveFlow(change: Partial<Flow>) {
   flow = { ...flow, ...change, since: change.phase && change.phase !== flow.phase ? Date.now() : flow.since };
   tell();
 }
+/** They swiped. The list of steps follows. */
+export function chooseFlow(on: boolean) {
+  if (!flow?.choice || flow.phase !== "review") return;
+  const choice = { ...flow.choice, on };
+  moveFlow({ choice, ...laid(flow.base, choice) });
+}
+/** What they left the swipe on. */
+export const flowChose = () => !!flow?.choice?.on;
 /** Fills in what a step does, once it's known. */
 export function knowStep(at: number, does: Does | undefined) {
   if (flow && does) moveFlow({ steps: flow.steps.map((s, i) => (i === at ? { ...s, does } : s)) });
@@ -72,7 +96,7 @@ export function say(text: string, kind: Note["kind"] = "good", go?: Note["go"]) 
   noteListeners.forEach((f) => f());
   // News waits under an open window, where it could cover a button, and is still there when the window closes.
   const over = (): unknown => (go && document.querySelector(".scrim") ? setTimeout(over, 10_000) : dropNote(id));
-  setTimeout(over, go ? 45_000 : 4200);
+  setTimeout(over, go ? 45_000 : Math.max(4200, text.length * 80));
 }
 export type Splash = "in" | "out" | null;
 let splash: Splash = null;

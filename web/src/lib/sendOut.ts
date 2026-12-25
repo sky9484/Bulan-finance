@@ -4,7 +4,7 @@ import { isKnown, nameOf } from "./plainly";
 import { FEE_ROOM } from "./swap";
 import { VENUS, VENUS_DECIMALS } from "./venus";
 
-/** The coins on the Add money page, and where each one lives. Test BNB has no contract: it's what fees are paid in. */
+/** The coins on the Money page, and where each one lives. Test BNB has no contract: it's what fees are paid in. */
 export const SENDABLE = {
   tBNB: { at: null, decimals: 18 },
   tUSDT: { at: deployment.stable, decimals: 18 },

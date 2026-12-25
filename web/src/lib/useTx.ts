@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, InsufficientFundsError, toEventSelector, type TransactionReceipt } from "viem";
+import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, HttpRequestError, InsufficientFundsError, TimeoutError, toEventSelector, type TransactionReceipt } from "viem";
 import { useAccount, useDeployContract, usePublicClient, useSendTransaction, useWriteContract } from "wagmi";
-import { closeFlow, knowStep, moveFlow, PLAIN, say, startFlow } from "./flow";
+import { closeFlow, flowChose, type FlowChoice, type FlowStep, knowStep, laid, moveFlow, PLAIN, say, startFlow } from "./flow";
 import { ASSETS_ASK, COINS_ASK } from "./live";
 import { askSignIn } from "./look";
 import { doesWhat } from "./plainly";
@@ -40,9 +40,11 @@ export type Sign = { sign: () => Promise<unknown> };
  * A private step has to be made just before it's signed, so `call` can be a function that gets the last step's receipt.
  * `wait` says what it's doing meanwhile. An empty one says nothing.
  */
-export type Step = { label: string; call: Call | Send | Sign | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string };
+export type Step = { label: string; call: Call | Send | Sign | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string; /** Can already be tried before the steps ahead of it, so nothing is signed for something that would be refused. */ early?: boolean };
+/** Something to ask in the window before anything is signed. `steps` run last if it's left on, `first` runs first if it's on, `without` if it's off. `picked` hears what they chose. */
+export type Choice = Omit<FlowChoice, "steps" | "first" | "without"> & { steps: Step[]; first?: Step[]; without?: Step[]; done?: string; picked?: (on: boolean) => void };
 /** `done` is what to say when it worked. `title` is the whole action in a few words. */
-export type Say = { title?: string; done?: string };
+export type Say = { title?: string; done?: string; choice?: Choice };
 
 const isSign = (c: Step["call"]): c is Sign => typeof c === "object" && "sign" in c;
 /** One plain line per step for the window that opens before your wallet does. */
@@ -62,7 +64,7 @@ const FRIENDLY: Record<string, string> = {
   NotPending: "This withdrawal is no longer waiting. It was paid or cancelled.",
   SelfCertifyDisabled: "You can't approve yourself here. The fund's compliance team does it.",
   ERC20InsufficientBalance: "Your wallet doesn't have enough of this token.",
-  TooFewOrders: "Not enough people are in this batch yet, so it stays shut. That protects the ones who are.",
+  TooFewOrders: "Not enough wallets are in this batch yet, so it stays shut. That protects the ones that are.",
   StillOpen: "This batch is still taking orders. Try again when its time is up.",
   LastBatchNotDone: "The batch before this one isn’t finished. Open its total first.",
   NothingToReturn: "You have nothing in this batch any more.",
@@ -74,10 +76,14 @@ const FRIENDLY: Record<string, string> = {
   InvalidUnwrapRequest: "This was already finished. The money is in the wallet it was meant for.",
   NotAnApprovedDelegate: "Venus hasn’t seen your permission yet. Wait a moment and press again.",
   SlippageExceeded: "The price moved while you were confirming. Nothing changed. Try again.",
+  // What Venus answers when it won't lend that much.
+  "math error": "Venus won’t lend that much right now. After a fast price move it counts your coins at their lowest recent price, so for a while it lends less. Try a smaller size, or wait a little.",
   InsufficientFundsToRepayFlashloan: "Selling your coin wouldn’t bring in enough to repay the loan. Nothing changed.",
   OperationCausesLiquidation: "This would put you over Venus’s limit, or another loan of yours needs this as backing. Nothing changed.",
   TokenSwapCallFailed: "Venus’s test swap couldn’t fill this. Try a smaller amount or another coin. Nothing changed.",
   "Price slippage check": "The pool’s price moved while you were confirming. Check the new amounts and try again.",
+  CostsTooMuch: "A move would cost more than your limit now, so nothing changed. Wait, or allow more in Settings.",
+  NotNow: "The pool’s price is jumping, so nothing changed. Try again in a few minutes.",
   STF: "PancakeSwap couldn’t take the coins. Check what’s in your wallet and try again.",
   "Transaction too old": "The pool refused this as too old. Check that this device’s clock is right, then try again.",
   BadSigner: "This wallet may not post this fund’s price.",
@@ -106,8 +112,10 @@ export function explain(e: unknown): string {
       if (/allowance/i.test(why)) return "This page was a moment behind your wallet. We’re reading it again, so press once more.";
       return FRIENDLY[why] ?? `BNB Chain refused this${why ? `: ${why.replace(/\.$/, "")}` : ""}.`;
     }
+    // Some contracts refuse without a word. It's nearly always a price that moved since the page last looked.
+    if (revert) return "BNB Chain refused this without saying why. The price may have just moved. Check the figures and press again.";
     if (/rejected|denied/i.test(e.shortMessage)) return "You declined it. Nothing was sent.";
-    if (/insufficient funds/i.test(e.shortMessage) || e.walk((x) => x instanceof InsufficientFundsError)) return "This wallet needs a little test BNB for the network fee. Add money shows how to get some.";
+    if (/insufficient funds/i.test(e.shortMessage) || e.walk((x) => x instanceof InsufficientFundsError)) return "This wallet needs a little test BNB for the network fee. The Money page shows how to get some.";
     if (/chain/i.test(e.name) && /match/i.test(e.shortMessage + e.name)) return OTHER_NET;
     return e.shortMessage;
   }
@@ -161,8 +169,12 @@ export function useTx() {
         const known = await Promise.all(steps.map((s) => (typeof s.call === "function" || isSign(s.call) ? 0 : weigh(qc, address, s.call))));
         if (!(await within(known.some((x) => x === null) ? null : known.reduce<number>((t, x) => t + x!, 0)))) { busy.current = false; return null; }
       }
-      const yes = await startFlow({ title, done: words.done, steps: steps.map((s) => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" || isSign(s.call) ? undefined : doesWhat(address, s.call), free: isSign(s.call) })) }, getPrefs().review);
+      const shown = (s: Step): FlowStep => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" || isSign(s.call) ? undefined : doesWhat(address, s.call), free: isSign(s.call) });
+      const { choice } = words, yes = await startFlow({ title, done: words.done, steps: steps.map(shown), choice: choice && { on: choice.on, name: choice.name, yes: choice.yes, no: choice.no, steps: choice.steps.map(shown), first: choice.first?.map(shown), without: choice.without?.map(shown) } }, getPrefs().review);
       if (!yes) { busy.current = false; return null; }
+      const chose = !!choice && flowChose(), all = laid(steps, choice && { ...choice, on: chose }).steps;
+      choice?.picked?.(chose);
+      if (chose && choice.done) moveFlow({ done: choice.done });
       let last: TransactionReceipt | null = null;
       // A browser wallet can hold a request after a reload, so we keep a note of it. The wallet inside Bulan can't, and always asks anyway.
       const keepNote = !inside;
@@ -177,8 +189,14 @@ export function useTx() {
           throw new Refused("Something was sent from this wallet after your last request here. Check your balance first, then press again if you still want this.");
         }
         let out = 0; // how many transactions this run has sent
-        for (const [i, s] of steps.entries()) {
-          const step = { at: i + 1, of: steps.length, label: s.label };
+        const ahead = all.find((s) => s.early);
+        if (ahead && ahead !== all[0] && !isSign(ahead.call)) {
+          moveFlow(ahead.wait ? { phase: "sealing", at: 0, hash: undefined, message: ahead.wait } : { phase: "checking", at: 0, hash: undefined });
+          const call = typeof ahead.call === "function" ? await ahead.call(null) : ahead.call;
+          if ("functionName" in call) await client.simulateContract({ ...call, account: address } as Parameters<typeof client.simulateContract>[0]);
+        }
+        for (const [i, s] of all.entries()) {
+          const step = { at: i + 1, of: all.length, label: s.label };
           setState({ status: "signing", step });
           // A wallet on another network refuses to sign for this one, in words only a developer would understand.
           if (isSign(s.call) && chainId !== CHAIN.id) throw new Refused(OTHER_NET);
@@ -195,7 +213,12 @@ export function useTx() {
           let gas: bigint | undefined;
           const dryRun = async () => {
             if ("bytecode" in call) { gas = gasFor(await client.estimateGas({ account: address, data: encodeDeployData(call) })); return; }
-            if (!("functionName" in call)) { await client.estimateGas({ account: address, to: (call as Send).to, value: call.value }); return; }
+            if (!("functionName" in call)) {
+              const to = (call as Send).to;
+              // Some contracts can't take plain BNB. A wallet always can, so this is the only thing it can be when the money and the network are fine.
+              await client.estimateGas({ account: address, to, value: call.value }).catch(async (e: unknown) => { throw e instanceof BaseError && !/insufficient funds/i.test(e.message) && !e.walk((x) => x instanceof HttpRequestError || x instanceof TimeoutError) && (await client.getCode({ address: to })) ? new Refused("That address is a contract that can’t take test BNB. Nothing was sent.") : e; });
+              return;
+            }
             const { result } = await client.simulateContract({ ...call, account: address } as Parameters<typeof client.simulateContract>[0]);
             const no = s.venus ? venusRefusal(result) : "";
             if (no) throw new Refused(no);

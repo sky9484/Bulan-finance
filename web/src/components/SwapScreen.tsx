@@ -5,77 +5,26 @@ import { useAccount } from "wagmi";
 import { erc20Abi } from "@/lib/abi";
 import { SHORT } from "@/lib/brand";
 import { explorer } from "@/lib/deployment";
-import { useFill } from "@/lib/fill";
-import { fmtAmount, parseAmount } from "@/lib/format";
+import { parseAmount } from "@/lib/format";
 import { useAssets } from "@/lib/live";
+import { usePress } from "@/lib/look";
 import { usePrefs } from "@/lib/prefs";
-import { atLeast, bestRoute, COIN_IDS, COINS, FEE_ROOM, HEAVY, inTwentyMinutes, PAIRS, partner, poolPrice, ROUTER, routerAbi, TOO_BIG, type CoinId, type Pool } from "@/lib/swap";
+import { atLeast, COINS, FEE_ROOM, inTwentyMinutes, PAIRS, partner, poolPrice, ROUTER, routerAbi, type CoinId, type Pool } from "@/lib/swap";
 import { useSwap } from "@/lib/useSwap";
 import { useTx, type Step } from "@/lib/useTx";
 import { Icon } from "./icons";
 import { Iso } from "./Marks";
+import { approve, num, show, SwapBox } from "./SwapBox";
 import { TxNote } from "./TxNote";
-import { AmountField, Kv, Mine, Msg, Skel } from "./ui";
-
-const show = (v: bigint, c: CoinId, d = v > 0n && v < 10n ** BigInt(COINS[c].decimals) ? 6 : 2) => fmtAmount(v, COINS[c].decimals, d);
-const plain = (v: bigint, c: CoinId) => fmtAmount(v, COINS[c].decimals, COINS[c].decimals).replace(/,/g, "").replace(/\.?0+$/, "");
-const num = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 6 });
-const approve = (c: CoinId, amount: bigint): Step => ({ label: `Approve ${show(amount, c)} ${c}`, call: { address: COINS[c].address, abi: erc20Abi, functionName: "approve", args: [ROUTER, amount] } });
+import { AmountField, Mine, Msg, Skel } from "./ui";
 
 export function SwapScreen() {
-  const { address } = useAccount(), { slip } = usePrefs(), s = useSwap(), assets = useAssets(), tx = useTx();
-  const [from, setFrom] = useState<CoinId>("tBNB"), [to, setTo] = useState<CoinId>("BUSD"), [input, setInput] = useState("");
-  const [start, setStart] = useState<string | null>(null);
-  const bnb = assets.data?.quotes.find((q) => q.ticker === "BNB")?.price ?? null;
-  const pools = s.data?.pools ?? [], held = s.data?.held[from] ?? 0n, amount = parseAmount(input, COINS[from].decimals);
-  const most = from === "tBNB" ? (held > FEE_ROOM ? held - FEE_ROOM : 0n) : held;
-  const route = amount ? bestRoute(pools, from, to, amount) : null;
-  const linked = !!bestRoute(pools, from, to, 10n ** BigInt(COINS[from].decimals - 3));
-  const floor = route ? atLeast(route.out, slip) : 0n;
-  const problem = !amount ? null : amount > most ? `You have ${show(held, from)} ${from}${from === "tBNB" ? ", and a little stays for the network fee" : ""}.` : route && route.impact > TOO_BIG ? "That’s too much for this small test pool. Try less." : null;
-  const each = route && amount ? (Number(route.out) / 10 ** COINS[to].decimals) / (Number(amount) / 10 ** COINS[from].decimals) : null;
-  const pick = (side: "from" | "to", c: CoinId) => {
-    if (side === "from") { if (c === to) setTo(from); setFrom(c); setInput(""); } else { if (c === from) { setFrom(to); setInput(""); } setTo(c); }
-  };
-
-  useFill("/app/swap", (f) => { const a = COIN_IDS.find((c) => c === f.coin), b = COIN_IDS.find((c) => c === f.into); if (a && b && a !== b) { setFrom(a); setTo(b); } setInput(f.amount ?? ""); tx.reset(); });
-
-  const swap = async () => {
-    if (!route || !amount || !address || floor === 0n) return;
-    const path = route.path.map((c) => COINS[c].address), by = inTwentyMinutes(), label = `Swap ${show(amount, from)} ${from} for ${to}`, note = `You get at least ${show(floor, to)} ${to}, or nothing happens.`;
-    const at = { address: ROUTER, abi: routerAbi } as const;
-    const go: Step = from === "tBNB"
-      ? { label, note, call: { ...at, functionName: "swapExactETHForTokens", args: [floor, path, address, by], value: amount } as unknown as Step["call"] }
-      : to === "tBNB"
-        ? { label, note, call: { ...at, functionName: "swapExactTokensForETH", args: [amount, floor, path, address, by] } }
-        : { label, note, call: { ...at, functionName: "swapExactTokensForTokens", args: [amount, floor, path, address, by] } };
-    if (await tx.runAll([...(from !== "tBNB" && (s.data?.allowed[from] ?? 0n) < amount ? [approve(from, amount)] : []), go], { title: label, done: `Swapped. Your ${to} is in your wallet.` })) setInput("");
-    void s.refetch();
-  };
-
+  const s = useSwap(), assets = useAssets(), [start, setStart] = useState<string | null>(null);
+  const bnb = assets.data?.quotes.find((q) => q.ticker === "BNB")?.price ?? null, pools = s.data?.pools ?? [];
   return (
     <div className="gap">
       <div className="g2 swapgrid">
-        <section className="panel gap s swapbox" data-form data-guide="swap-form">
-          <CoinField id="swap-in" label="You pay" coin={from} onCoin={(c) => pick("from", c)}>
-            <AmountField id="swap-in" label="You pay" unit={from} value={input} onChange={setInput} onMax={() => setInput(plain(most, from))} hint={<>In your wallet: <Mine>{s.data ? show(held, from) : <Skel w={50} />}</Mine> {from}</>} />
-          </CoinField>
-          <button type="button" className="swapturn" aria-label="Swap the two coins around" title="Swap the two coins around" onClick={() => { setFrom(to); setTo(from); setInput(route ? plain(route.out, to) : ""); }}><Icon name="Swap" /></button>
-          <CoinField id="swap-out" label="You get, about" coin={to} onCoin={(c) => pick("to", c)}>
-            <div className="field"><span className="fl">You get, about</span><div className="inp out" id="swap-out" aria-live="polite"><output>{route ? show(route.out, to) : "0.00"}</output><b>{to}</b></div></div>
-          </CoinField>
-          {!!amount && s.data && !linked && <Msg kind="warn" icon={<Icon name="Warning" />}>No pool joins {from} and {to} yet. Start one below, or pick another coin.</Msg>}
-          {problem && <Msg kind="err">{problem}</Msg>}
-          <Kv rows={[
-            ["Price", each ? `1 ${from} = ${num(each)} ${to}` : "—"],
-            ["You get at least", route ? `${show(floor, to)} ${to}` : "—"],
-            ["Fee and price effect", route ? <span key="i" className={route.impact > HEAVY ? "dn" : ""}>{route.impact.toFixed(2)}%</span> : "—"],
-            ["Path", route ? route.path.join(" → ") : "—"],
-          ]} />
-          <button type="button" className="btn full" disabled={!route || !!problem || tx.busy || !address || floor === 0n} onClick={swap}>{amount ? (route ? "Check and swap" : "No path yet") : "Enter an amount"}</button>
-          <TxNote state={tx.state} success={`Swapped. Your ${to} is in your wallet.`} />
-          <p className="note">If the price slips by more than {slip / 100}% before it lands, nothing happens. Change that in <Link href="/app/settings">Settings</Link>.</p>
-        </section>
+        <section className="panel gap s swapbox" data-form data-guide="swap-form"><SwapBox /></section>
         <div className="gap">
           <section className="panel gap s">
             <div className="sethead"><Iso name="pools" size={48} /><h2>The pools behind it</h2></div>
@@ -99,7 +48,7 @@ export function SwapScreen() {
           <section className="panel gap s">
             <h2>Need test coins?</h2>
             <p>tUSDT and USDC are free, and tBNB comes from the BNB faucet.</p>
-            <Link className="btn line full" href="/app/add"><Icon name="Add" />Add money</Link>
+            <Link className="btn line full" href="/app/money"><Icon name="Add" />Add money</Link>
           </section>
         </div>
       </div>
@@ -108,18 +57,9 @@ export function SwapScreen() {
   );
 }
 
-function CoinField({ id, label, coin, onCoin, children }: { id: string; label: string; coin: CoinId; onCoin: (c: CoinId) => void; children: React.ReactNode }) {
-  return (
-    <div className="coinfield">
-      {children}
-      <div className="coinpick" role="group" aria-label={`${label}: coin`} data-for={id}>{COIN_IDS.map((c) => <button key={c} type="button" aria-pressed={c === coin} title={COINS[c].what} onClick={() => onCoin(c)}>{c}</button>)}</div>
-    </div>
-  );
-}
-
 /** Puts money in a pool. The first person sets the price, so we start it at real prices. After that the pool sets it. */
 function FillPool({ a, b, p, bnb, held, allowed, onDone }: { a: CoinId; b: CoinId; p?: Pool; bnb: number | null; held?: Record<CoinId, bigint>; allowed?: Record<CoinId, bigint>; onDone: () => void }) {
-  const { address } = useAccount(), { slip } = usePrefs(), tx = useTx();
+  const { address } = useAccount(), { slip } = usePrefs(), tx = useTx(), press = usePress();
   const [input, setInput] = useState(a === "tBNB" ? "0.02" : "500");
   const x = parseAmount(input, COINS[a].decimals), y = x ? partner(a, b, x, bnb, p) : null;
   // Someone may trade between your click and the block, so an open pool needs a little room.
@@ -138,7 +78,7 @@ function FillPool({ a, b, p, bnb, held, allowed, onDone }: { a: CoinId; b: CoinI
     <div className="startpool gap s">
       <AmountField id={`start-${a}-${b}`} label={`Your ${a}`} unit={a} value={input} onChange={setInput} hint={y ? `With ${show(y, b)} ${b}, ${p ? "at this pool’s price" : "at real prices"}` : x ? "Waiting for BNB’s real price" : "Enter an amount"} />
       {short && <Msg kind="warn">You have <Mine>{show(held![short[0]], short[0])}</Mine> {short[0]}, and this needs {show(short[1], short[0])}.</Msg>}
-      <button type="button" className="btn full" disabled={!x || !y || !!short || !held || tx.busy} onClick={go}>{p ? "Add to this pool" : "Start this pool"}</button>
+      <button type="button" className="btn full" {...press(!!x && !!y && !short && !!held && !tx.busy, go)}>{p ? "Add to this pool" : "Start this pool"}</button>
       <TxNote state={tx.state} />
     </div>
   );

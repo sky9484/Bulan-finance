@@ -1,3 +1,51 @@
+# QA report · Auto-rebalance, Money and quick ways · 25 Dec 2026, 16:20
+
+Pools and Multiply can now look after themselves, and people can adjust both by hand. Adding and sending money share one page. Everything ran on this computer, or on private copies of BNB testnet with the real PancakeSwap and Venus contracts. We signed and sent nothing on the real testnet, and the two new contracts aren’t published there yet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| All contract tests | `npm test` in `contracts/` | 69 of 69. 19 are for the range helper and 15 for the loop helper |
+| **The real PancakeSwap contracts** | A private copy of BNB testnet: open, earn, collect, add, take out, move by hand, and let the helper move a range | 5 of 5 |
+| **The real Venus contracts** | A private copy: open at two times, go to other sizes and back, let the helper shrink a loop after a price fall | 5 of 5. 3.0 times became 2.0 in two rounds, about 980,000 gas each |
+| **Pools in a browser** | From the swipe in the form to a range the helper moved, then all out. Computer in light, phone in dark | 29 of 29 on the computer, 31 of 31 on the phone |
+| **Multiply in a browser** | The same for a BTC loop, with Venus’s price down 25% on the copy | 39 of 39 on both |
+| The server script | `npm run helpers`: no helper, a wrong address, looking without a key, a real move, an ended rule | 14 of 14. It only pays the network fee, and never prints the key |
+| Publishing both helpers | From the Publish page. The second one was declined once | 11 of 11. The first address was kept |
+| **Quick ways** | The swap window over a page, 25%, 50% and Max, search, every button beside what you hold, the next step after Done, the lock on top of it all | 49 checks on a computer and 38 on a phone, no misses |
+| Everything around it | The guide (every lesson, by keyboard, and as a visitor), sending money, the safety rules, the terms, Phantom, funds, the vault, lending, and a walk through every screen | All passed. 37 pages, and no broken link |
+| **The private side** | On a fresh local Zama chain: set up, seal, send, order, certificates, access, and leave. Then a batch of three new wallets | 64 of 64, and 27 of 27 |
+| A to Z | Every public step of the guide, with a brand-new wallet, on a private copy | 20 of 20 |
+| Unit tests | `npm test`, and a full build with types and lint | 608 passing, no errors. 10 more need a private copy, and ran there |
+
+## Found and fixed
+
+- **Venus lends less after a fast price move.** For a while it counts a coin at its lowest recent price, and it refused a bigger loop with “math error”. Bulan now tries that step before the first signature, and says it in plain words.
+- **An open window stayed visible above the lock screen.** The lock now covers every window.
+- After a swipe with a finger, the next key press on the auto-rebalance control did nothing. It does now.
+- Two notes covered half of a phone’s screen, and could cover the very buttons they were about. A phone shows one at a time, and on the page a note is about it’s a short line that goes away.
+- “Adjust” beside a price range led to the form for a new one. It now opens that range. Each range is listed with its prices, so two of them can be told apart.
+- The form to add money sat far below your own ranges. The two are side by side with the prices now, with one line on top about how your ranges are doing.
+- On the Swap page, a heavy dark box had appeared around the coin buttons.
+- A swap too big for its small test pool was only refused. Now the page says how much it can take.
+- A wrong link showed a bare default page. There’s a proper one now, readable in dark mode too.
+- **Someone who only looks around saw nothing on Sealed money, Certificates and Access.** They see the whole screen now, and every form’s main button asks them to sign in. The old walk passed because an empty page has no errors, so it now fails a page with nothing on it.
+- The batch card counted “people”. The contract can only count wallets, so it says wallets. It also shows the last finished batch to everyone: one total, and no single order.
+
+## Worth knowing
+
+- **Somebody has to press the helpers.** That’s `npm run helpers` on a server. Without it nothing moves by itself, and the app says so.
+- **A very fast fall can still be faster.** The loop helper steps in once half the distance to a forced sale is gone. A crash inside one minute can pass both.
+- Until both contracts are published, the app says “comes next” and everything works by hand.
+
+## Not tested here
+
+- The two helpers on the real testnet, and the real MetaMask for these steps.
+- A real phone.
+
+---
+
 # QA report · The first real private order · 25 Dec 2026, 11:50
 
 The owner ran the first private batch on the real BNB testnet, with three accounts in one MetaMask. This reads the result from the public record, then fixes what got in the way. We signed and sent nothing on the real testnet.

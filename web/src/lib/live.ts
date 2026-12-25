@@ -179,7 +179,7 @@ export const useFixed = (enabled = true) => useQuery({ queryKey: ["fixed"], enab
 export const useFloating = (enabled = true) => useQuery({ queryKey: ["floating"], enabled, queryFn: () => list<FloatingResult>("/api/floating"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const COINS_ASK = { queryKey: ["coins"], queryFn: () => loadPrices("/api/coins", COINS.map((c) => c.cg), parseCoins) } as const;
 export const useCoins = () => useQuery({ ...COINS_ASK, refetchInterval: 60_000 });
-export const usePools = () => useQuery({ queryKey: ["pools"], queryFn: () => list<PoolsResult>("/api/pools"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+export const usePools = (enabled = true) => useQuery({ queryKey: ["pools"], enabled, queryFn: () => list<PoolsResult>("/api/pools"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const usePoolDepth = (id: string | null) => useQuery({ queryKey: ["pool-depth", id], enabled: id !== null, queryFn: () => list<DepthResult>(`/api/pool-depth?id=${id}`), staleTime: 5 * 60_000 });
 /** The rates come first. Asking what each swap costs can take several seconds, so that follows in a second answer. */
 export function useMultiply() {

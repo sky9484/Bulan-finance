@@ -26,7 +26,7 @@ describe("Solana addresses", () => {
     for (const a of ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "So11111111111111111111111111111111111111112", "1".repeat(32)]) { expect(unbase58(a)).toHaveLength(32); expect(base58(unbase58(a)!)).toBe(a); }
   });
   it("knows an address from anything else", () => {
-    for (const no of ["", "0x3E8Eba9933f18077f35A5c60D988AA921c945170", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4w", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt0v", "l".repeat(44), "z".repeat(9999), null, 7]) expect(isSolana(no)).toBe(false);
+    for (const no of ["", "0x000000000000000000000000000000000000dEaD", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4w", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt0v", "l".repeat(44), "z".repeat(9999), null, 7]) expect(isSolana(no)).toBe(false);
     expect(isSolana("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v")).toBe(true);
   });
   it("checks signatures against the published examples", async () => {

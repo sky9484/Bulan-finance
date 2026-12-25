@@ -4,7 +4,7 @@ import { erc20Abi, routerAbi, vaultAbi } from "./abi";
 import { deployment } from "./deployment";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
 import { WORDS } from "./plainly";
-import { COINS3, FIRST, learnCoin, MANAGER, managerAbi, pairOf, putIn, ROUTER3, router3Abi, startAt, takeFees, trade } from "./pool3";
+import { addMore, COINS3, FIRST, knowRanges, learnCoin, MANAGER, managerAbi, pairOf, putIn, ROUTER3, router3Abi, startAt, takeFees, takeOut, ticksOf, trade } from "./pool3";
 import { around } from "./range";
 import { transferAbi } from "./sendOut";
 import { dollarsOut, needsPrices, pricedAs } from "./spend";
@@ -41,6 +41,23 @@ describe("what a request takes out of the wallet", () => {
     for (const from of ["a", "b"] as const) expect(out(trade(FIRST, from, ME, E18, 1n, soon))).toBe(from === "a" ? 450 : 1);
     expect(out(call(ROUTER3, router3Abi, "multicall", [["0x12345678"]]))).toBeNull();
     expect(out(call(YOU, managerAbi, "multicall", args))).toBeNull();
+  });
+  it("weighs what's added to a range, and only for one that's yours", () => {
+    const now = startAt(FIRST, 450), [lower, upper] = ticksOf(FIRST, around(450, 10)), h = { id: 7n, pair: FIRST, lower, upper, liquidity: 10n ** 20n };
+    const more = call(MANAGER, managerAbi, "multicall", [addMore({ h, a: E18, b: 450n * E18, now, slip: 1, until: soon })], E18);
+    knowRanges([]);
+    expect(out(more), "a number alone doesn't say which coins").toBeNull();
+    knowRanges([h]);
+    expect(out(more)).toBeCloseTo(900, 6);
+    expect(out(call(MANAGER, managerAbi, "multicall", [takeOut({ me: ME, h, now, slip: 1, until: soon, part: 50 })]))).toBe(0);
+    knowRanges([]);
+  });
+  it("can't be fooled by something hidden in a bundle", () => {
+    const fees = takeFees(ME, { id: 1n, pair: FIRST }), sneaky = encodeFunctionData({ abi: managerAbi, functionName: "setApprovalForAll", args: [YOU, true] });
+    expect(out(call(MANAGER, managerAbi, "multicall", [[...fees, sneaky]]))).toBeNull();
+    expect(out(call(MANAGER, managerAbi, "multicall", [fees], E18)), "BNB that nothing in there uses").toBeNull();
+    const usdc = trade(pairOf(COINS3.USDT, COINS3.USDC, 100), "a", ME, E18, 1n, soon);
+    expect(out(usdc)).toBe(1); expect(out({ ...usdc, value: 5n * E18 })).toBeNull();
   });
   it("counts permissions and money coming back as nothing", () => {
     for (const [a, abi, fn, args] of [[usdt, erc20Abi, "approve", [YOU, maxUint256]], [deployment.vault, vaultAbi, "withdraw", [E18, ME, ME]], [VENUS.USDT.vToken, vTokenAbi, "repayBorrow", [maxUint256]], [VENUS.USDT.vToken, vTokenAbi, "borrow", [5n]]] as const) expect(out(call(a, abi, fn, args)), fn).toBe(0);

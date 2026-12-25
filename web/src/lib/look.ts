@@ -31,4 +31,9 @@ export function useWho(): Address | undefined {
 
 /** Opens the sign-in window from anywhere, such as a button that needs a wallet. */
 export const askSignIn = () => dispatchEvent(new Event(SIGN_IN));
+/** The main button of a form. Someone who only looks around can always press it, and it asks them to sign in. For everyone else it waits until the form is ready. */
+export function usePress() {
+  const { address } = useAccount(), guest = useLooking() && !address;
+  return (ready: boolean, go: () => unknown) => ({ disabled: !guest && !ready, onClick: () => void (guest ? askSignIn() : go()) });
+}
 export const onAskSignIn = (f: () => void) => { addEventListener(SIGN_IN, f); return () => removeEventListener(SIGN_IN, f); };

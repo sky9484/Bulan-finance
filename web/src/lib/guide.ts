@@ -1,4 +1,4 @@
-import { activeHref, SCREENS } from "./nav";
+import { lineOf, activeHref, SCREENS } from "./nav";
 
 /** One thing to look at. `at` finds it on the page. `maybe` is for things not everyone has, like an open position. */
 export type Stop = { at: string; title: string; text: string; maybe?: boolean; /** The page it's on, when that isn't the lesson's own. */ page?: string };
@@ -7,7 +7,7 @@ export type Lesson = { id: string; href?: string; name: string; basic?: boolean;
 
 const G = (x: string) => `[data-guide="${x}"]`;
 const on = (href: string, basic: boolean, ...stops: [at: string, title: string, text: string, maybe?: boolean, page?: string][]): Lesson => ({
-  id: href === "/app" ? "portfolio" : href.split("/").at(-1)!, href, basic, name: SCREENS.find((s) => s.href === href)!.label,
+  id: href === "/app" ? "portfolio" : href.split("/").at(-1)!, href, basic, name: lineOf(href)?.whole ? lineOf(href)!.label : SCREENS.find((s) => s.href === href)!.label,
   stops: stops.map(([at, title, text, maybe, page]) => ({ at, title, text, ...(maybe && { maybe }), ...(page && { page }) })),
 });
 
@@ -24,11 +24,11 @@ export const LESSONS: Lesson[] = [
     [G("total"), "Your total", "Everything you own, less what you owe, in dollars."],
     [G("quick"), "Shortcuts", "What people do most. One press and you’re there."],
     [G("held"), "What you hold", "Each line is one thing you own. Press its name to open it."]),
-  on("/app/add", true,
+  on("/app/money", true,
     [G("address"), "This is your address", "Send BNB testnet coins here from anywhere. Copy it, never type it."],
     [G("get"), "Free test coins", "Press a button, then approve. Start with tUSDT. It buys funds and fills the vault."],
     [G("chains"), "Any coin, from any wallet", "See what your bitcoin, SOL or other coins would become here. Real deposits open on mainnet."],
-    [G("send"), "Sending money out", "What you hold is always in your own wallet. Send it to an exchange or a friend from here."]),
+    [G("send"), "Sending money out", "What you hold is always in your own wallet. Send it to a friend, or to another wallet of yours, from here.", false, "/app/money/send"]),
   on("/app/activity", true,
     [G("history"), "Every move you make", "What you bought, put in and took out. Each line links to the public record."]),
   on("/app/tools", true,
@@ -45,8 +45,9 @@ export const LESSONS: Lesson[] = [
     [`.rng`, "Choose your prices", "Drag either handle. You earn a fee on trades while the price is between them.", false, PAIR],
     [...FREE, PAIR],
     [G("pool-amount"), "Type one amount", "We work out the other, so both coins go in together.", false, PAIR],
+    [G("pool-auto"), "Let us keep it earning", "Swipe right for auto-rebalance, or left to do it by hand. You can change it any time.", true, PAIR],
     [G("pool-go"), "Then press this", "Your place in the pool goes to your own wallet. Collect fees or take it all out from this page.", false, PAIR],
-    [G("pool-mine"), "Your ranges", "Each one says if it’s earning. Move it or take it all out whenever you like.", true, PAIR]),
+    [G("pool-mine"), "Your ranges", "Each one says if it’s earning. Press Adjust for new prices, to add more or to take some out.", true, PAIR]),
   on("/app/yield", false,
     [G("yield-ways"), "Lock a rate, or let it float", "Fixed stays the same until a date. Floating changes every day."],
     [`.yieldgrid > .panel`, "What dollars earn today", "Real rates from many apps. Press a line to see what it would pay you."]),
@@ -57,7 +58,8 @@ export const LESSONS: Lesson[] = [
     [G("loop-try"), "One click, for real", "BTC, SOL or BNB, with free test coins. The list below it shows real rates on mainnet."],
     [`.field:has(#times), .field:has(#pairx)`, "How many times your money", "More times means bigger gains and bigger losses."],
     [`.field:has(#ifmove)`, "See it before you do it", "Slide the price. In the red part, the lender has already sold your coin.", true],
-    [G("loop-mine"), "Your loop", "It shows the price where Venus sells. Close it from here in one press.", true]),
+    [G("loop-auto"), "Let us look after it", "Swipe right and Bulan makes the loan smaller before Venus would sell. Swipe left to do it by hand.", true],
+    [G("loop-mine"), "Your loop", "It shows the price where Venus sells. Change its size with Adjust, or close it in one press.", true]),
   on("/app/swap", false,
     [G("swap-form"), "Change one coin for another", "Pick two coins and type an amount. You see the least you can get before you approve."]),
   on("/app/markets", false,
@@ -86,14 +88,16 @@ export const LESSONS: Lesson[] = [
 export const BASICS = LESSONS.filter((l) => l.basic).map((l) => l.id);
 export const lessonBy = (id: string): Lesson | undefined => (id === DOOR.id ? DOOR : LESSONS.find((l) => l.id === id));
 /** The lesson for the screen you're on, if it has one. */
-export const lessonAt = (href: string) => LESSONS.find((l) => l.href === href);
+export const lessonAt = (href: string) => LESSONS.find((l) => l.href === href) ?? LESSONS.find((l) => l.stops.some((s) => s.page === href));
 
 /** Where someone is in the guide. A stop of -1 means they're still on the way to the screen. `to` is a page we're opening for them. */
 export type Tour = { ids: string[]; at: number; stop: number; to?: string };
 const pageOf = (l: Lesson, stop: number) => l.stops[stop].page ?? l.href;
 /** The first thing this lesson has to show on this page. */
 const firstOn = (l: Lesson, path: string) => Math.max(0, l.stops.findIndex((_, i) => pageOf(l, i) === path));
-const arrive = (ids: string[], at: number, path: string): Tour => { const l = lessonBy(ids[at])!; return { ids, at, stop: !l.href ? 0 : l.href === activeHref(path) ? firstOn(l, path) : -1 }; };
+/** On its own screen, or on the other half of it, like sending on Money. */
+const isHere = (l: Lesson, path: string) => l.href === activeHref(path) || (l.href === lineOf(path)?.href && l.stops.some((s) => s.page === path));
+const arrive = (ids: string[], at: number, path: string): Tour => { const l = lessonBy(ids[at])!; return { ids, at, stop: !l.href ? 0 : isHere(l, path) ? firstOn(l, path) : -1 }; };
 /** A lesson can spread over two pages. This opens the other one when the next thing is there. */
 const go = (t: Tour, path: string): Tour => { const l = lessonBy(t.ids[t.at])!, page = pageOf(l, t.stop); return page && page !== path && l.stops.some((s) => s.page) ? { ...t, to: page } : t; };
 export const begin = (ids: string[], path: string): Tour => arrive(ids, 0, path);

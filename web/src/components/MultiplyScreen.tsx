@@ -5,6 +5,7 @@ import { openAsk } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
 import { useFill } from "@/lib/fill";
 import { ago, fmtPct, fmtUsdCompact } from "@/lib/format";
+import { useHelper } from "@/lib/helpers";
 import { type Play, PLAYS } from "@/lib/leverage";
 import { useMultiply } from "@/lib/live";
 import { breakEven, dropToSale, hardToBuy, HOLD, inDollars, type Pair } from "@/lib/multiply";
@@ -13,7 +14,8 @@ import { loopApy } from "@/lib/venus";
 import { Icon } from "./icons";
 import { Iso } from "./Marks";
 import { Flash } from "./motion";
-import { IfItMoves, MyLoop, OneClick, type PlayForm } from "./OneClick";
+import { MyLoop } from "./MyLoop";
+import { IfItMoves, OneClick, type PlayForm } from "./OneClick";
 import { Choice, Kv, Msg, Skel, StatusTag } from "./ui";
 import { InterestNote } from "./venusParts";
 
@@ -154,7 +156,7 @@ const NoLoan = () => (
 );
 
 function Loops() {
-  const { data, asking } = useMultiply(), panel = useRef<HTMLDivElement>(null);
+  const { data, asking } = useMultiply(), helper = useHelper("loops"), panel = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<Shown>("moves"), [id, setId] = useState(REAL), [play, setPlay] = useState<PlayForm>({ coin: "BTC", times: 2, text: "" });
   const picked = data?.pairs.find((p) => p.id === id);
   /** On a phone the panel is under the list, so picking something brings you to it. */
@@ -181,12 +183,14 @@ function Loops() {
             <li><b>It borrows</b><p>Venus lends the whole amount at once.</p></li>
             <li><b>It buys</b><p>At your price or better. If not, the whole thing is undone.</p></li>
             <li><b>It saves</b><p>What you bought backs the loan until you close it.</p></li>
+            <li><b>It changes size, or closes</b><p>In one go too. Closing sells the coin, repays the loan and sends you the rest.</p></li>
           </ol>
         </section>
         <div className="gap">
           <section className="panel gap s">
-            <div className="sh"><h2>A stop you choose</h2><StatusTag s="Coming next" /></div>
-            <p>It would close your loop before the lender can sell. That needs our own contract, and an outside audit first.</p>
+            <div className="sh"><h2>It can look after itself</h2><StatusTag s={helper ? "Testnet" : "Coming next"} /></div>
+            <p>With auto-rebalance on, {SHORT} steps in when half the distance to a sale is gone. It sells some of the coin and pays back part of the loan, so your loop is the size you chose again.</p>
+            <Kv rows={[["Can it borrow more?", "No"], ["Can it send your coins to anyone?", "No"], ["Can you turn it off?", "At any time"], ["Before real money", "An outside audit first"]]} />
           </section>
           <InterestNote />
         </div>

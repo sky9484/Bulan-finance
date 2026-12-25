@@ -15,9 +15,9 @@ One wallet holds both, and both run on BNB. Each product is marked **conventiona
 This is the testnet build behind `earn.splashz.xyz`. Its private orders are built with **Zama** for the BNB Privacy Hackathon.
 
 ```
-contracts/      the funds, vault and helper  Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     48 tests
+contracts/      the funds, vault and helper  Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     69 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            568 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            608 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -44,7 +44,8 @@ On top of the same encrypted balances:
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
 | Multiply (loops) | **Works on testnet** for BTC, SOL, BNB and USDC: borrow, buy and save in one transaction, through Venus's own one-click contract. Swap prices are signed by Venus's quote service, which is open but undocumented, so **we ask Venus before mainnet**. ETH is paused on Venus's testnet. |
 | Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. One row per pair, best first after costs. Anyone can paste a coin’s address and open a new pool. |
-| Watching your range | **Works on testnet.** A note says when the price is nearly out of your range, and when it’s out. Moving it by hand works today. A helper contract can do it for you, with a date it ends and the most a move may cost. **It’s written and tested, and waits to be published** from the Publish page: one confirmation, about 0.003 test BNB. |
+| Auto-rebalance | **On by default, and asked again before anything is signed**: swipe right to keep it, left to do it by hand. For a pool, it moves your price range back when the price leaves it. For a loop, it sells some of the coin and pays back part of the loan once half the distance to a forced sale is gone. You set when it ends and the most it may cost. Neither helper has an owner or a fee, neither can send your money to anyone else, and the loop one can’t borrow. **Both are written and tested, and wait to be published** from the Publish page: one confirmation each, about 0.003 test BNB. Someone then has to run `npm run helpers`. |
+| Adjusting by hand | **Works on testnet.** New prices for a range, more in or some out. A loop goes to any size in one transaction, with none of your own money going in. |
 | Security page | **Live.** It reads BNB testnet while you look: our 17 contracts still have the code we noted on 25 December 2026, the vault holds what it owes, prices are fresh or buying is paused, Venus and Zama answer. It also lists what isn’t done, starting with **no outside audit yet**. |
 | Money out | **Works on testnet.** A coin goes from the user's own wallet to any address. There is no Bulan account in the middle, in or out. |
 | New to Bulan? | A guide that points at the real buttons, one screen at a time, and a way to look around without signing in. |
@@ -117,7 +118,7 @@ The test USDT and everyone's sealed money stay as they are. The old funds stay o
 | `WALLET=0x… npm run let-post` | Lets another wallet post prices. Once is enough. That wallet then does it on the Manager desk, `/app/manager`, with **no key in any file** |
 | `npm run keeper` | Copies the live Venus rate and pays the vault an hour of interest. Run it hourly, or add the interest by hand on the Manager desk |
 | `ORDER=0x… FUND=money-market npm run settle` | The trustee pays one withdrawal. The Manager desk lists them all and pays them from a wallet |
-| `npm run ranges` | Moves the price ranges people put under the helper’s watch, once each one is out and the price is calm. `LOOK=1` only looks and needs no key. Run it every few minutes. Set `HELPER` and `KEEPER_PRIVATE_KEY`, a small wallet that only pays network fees |
+| `npm run helpers` | Auto-rebalance, for people who turned it on. It moves price ranges back around today’s price once they’re out and the price is calm, and makes loops smaller once a sale is close. `LOOK=1` only looks and needs no key. Run it every few minutes. Set `KEEPER_PRIVATE_KEY`, a small wallet that only pays network fees, and `HELPER` and `LOOP_HELPER` if they aren’t in `web/src/config/helpers.bscTestnet.json` |
 
 **Who can do what.** The wallet that publishes a set is its admin, manager, trustee and keeper by default. It can post prices (5% at most each time), pay withdrawals, add interest, change the fee (1% at most), the trustee and the limits on a price, and say who may invest. It can't print, take or burn fund units, and it can't take money out of the vault. `TreasuryLaunch` gives up the right to print units before its one transaction ends, and nobody can get it back. For anything beyond a demo, set `MANAGER_ADDRESS`, `TRUSTEE_ADDRESS` and `FEE_RECIPIENT` to separate wallets.
 

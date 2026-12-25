@@ -1,13 +1,12 @@
 "use client";
-import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { type Address, BaseError, ContractFunctionRevertedError, isAddress, type PublicClient, zeroAddress } from "viem";
 import { usePublicClient } from "wagmi";
 import { erc20Abi } from "./abi";
+import { useHelper } from "./helpers";
 import { useWho } from "./look";
-import { type Coin3, coin3At, FACTORY3, factory3Abi, FEES, type Held, heldFrom, isBnb, learnCoin, MANAGER, managerAbi, type Pair, pairOf, pool3Abi, tokensOf } from "./pool3";
-import { onThisComputer } from "./private";
-import { cleanHelper, HELPER, HELPER_SLOT, helperAbi, type Rule, ruleFrom, spotOf, WHY, type Why } from "./ranges";
+import { type Coin3, coin3At, FACTORY3, factory3Abi, FEES, type Held, heldFrom, isBnb, knowRanges, learnCoin, MANAGER, managerAbi, type Pair, pairOf, pool3Abi, tokensOf } from "./pool3";
+import { helperAbi, type Rule, ruleFrom, spotOf, WHY, type Why } from "./ranges";
 import { CHAIN } from "./wagmi";
 
 const MOST = 40, MAX128 = 2n ** 128n - 1n, ENOUGH = 2n ** 255n;
@@ -15,15 +14,6 @@ const metaAbi = [
   { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
   { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
 ] as const;
-
-/* ---------- the helper that can move a range ---------- */
-const listeners = new Set<() => void>();
-const helperNow = (): Address | null => {
-  if (HELPER || !onThisComputer()) return HELPER;
-  try { return cleanHelper(localStorage.getItem(HELPER_SLOT)); } catch { return null; }
-};
-export function saveHelper(a: Address) { try { localStorage.setItem(HELPER_SLOT, a); } catch { /* no storage */ } listeners.forEach((f) => f()); }
-export const useHelper = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, helperNow, () => HELPER);
 
 /* ---------- coins ---------- */
 /** What a coin calls itself. Anyone can call a coin anything, so a pasted one is never marked as known. */
@@ -99,7 +89,7 @@ async function whyWaits(c: PublicClient, helper: Address, id: bigint, who: Addre
 
 /** Every price range in this wallet, in any pool. It keeps reading while the tab is in the background, so the watcher can speak up. */
 export function useMyRanges() {
-  const me = useWho(), client = usePublicClient({ chainId: CHAIN.id }), helper = useHelper();
+  const me = useWho(), client = usePublicClient({ chainId: CHAIN.id }), helper = useHelper("ranges");
   return useQuery({
     queryKey: ["my-ranges", me, helper],
     enabled: !!client && !!me,
@@ -108,7 +98,7 @@ export function useMyRanges() {
     queryFn: async (): Promise<MyRanges> => {
       const c = client!, who = me!, manager = { address: MANAGER, abi: managerAbi } as const;
       const [count, allowed, bnb] = await Promise.all([c.readContract({ ...manager, functionName: "balanceOf", args: [who] }), helper ? c.readContract({ ...manager, functionName: "isApprovedForAll", args: [who, helper] }) : false, c.getBalance({ address: who })]);
-      if (count === 0n) return { all: [], allowed, bnb };
+      if (count === 0n) { knowRanges([]); return { all: [], allowed, bnb }; }
       // The newest first. Someone with hundreds of positions sees the last forty.
       const some = Array.from({ length: Math.min(MOST, Number(count)) }, (_, i) => count - 1n - BigInt(i));
       const ids = await c.multicall({ allowFailure: false, contracts: some.map((i) => ({ ...manager, functionName: "tokenOfOwnerByIndex", args: [who, i] }) as const) });
@@ -129,7 +119,9 @@ export function useMyRanges() {
           return { ...h, pool, liquidityAll, rule, waits: helper && rule && spotOf(h) === "out" ? await whyWaits(c, helper, id, who).catch(() => null) : null };
         } catch { return null; } // a coin that won't say what it is
       }));
-      return { all: all.filter((x) => x !== null), allowed, bnb };
+      const mine = all.filter((x) => x !== null);
+      knowRanges(mine);
+      return { all: mine, allowed, bnb };
     },
   });
 }

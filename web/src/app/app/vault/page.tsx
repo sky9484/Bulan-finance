@@ -18,6 +18,7 @@ import { deployment, explorer } from "@/lib/deployment";
 import { useFill } from "@/lib/fill";
 import { fmtAmount, fmtPct, parseAmount, shortAddr } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
+import { usePress } from "@/lib/look";
 import { useTx, type Step } from "@/lib/useTx";
 import { SHARE_DECIMALS, useVault } from "@/lib/useVault";
 
@@ -26,7 +27,7 @@ const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 
 const TIMES = [["1", "1 month"], ["6", "6 months"], ["12", "1 year"]] as const;
 
 export default function VaultPage() {
-  const { address } = useAccount();
+  const { address } = useAccount(), press = usePress();
   const v = useVault();
   const rates = useVenusRates();
   const tx = useTx();
@@ -88,14 +89,14 @@ export default function VaultPage() {
         <section className="panel gap s" data-form>
           <h2>{mode === "in" ? "Put USDT in" : "Take USDT out"}</h2>
           <div data-guide="vault-way"><Choice label="Direction" value={mode} onChange={(x) => change(() => setMode(x))} options={[["in", "Put in"], ["out", "Take out"]] as const} /></div>
-          <AmountField id="vault-amt" label="Amount" unit="USDT" value={input} onChange={(x) => { setInput(x); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={!v.ready || tx.busy}
+          <AmountField id="vault-amt" label="Amount" unit="USDT" value={input} onChange={(x) => { setInput(x); tx.reset(); }} onPart={(p) => have !== undefined && setInput(plain18((have * BigInt(p)) / 100n))} disabled={!v.ready || tx.busy}
             hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "in" ? `In your wallet: ${fmtAmount(v.wallet)} test USDT` : `In the vault: ${fmtAmount(v.position)} test USDT`}</Mine>} />
           <Kv rows={mode === "in"
             ? [["Shares you get, about", shares ? fmtAmount(shares, SHARE_DECIMALS, 2) : "—"], ["Fee", "None"], ["Take it out", "Any time"]]
             : [["Shares you give back, about", shares ? fmtAmount(shares, SHARE_DECIMALS, 2) : "—"], ["Fee", "None"], ["Arrives", "In the same transaction"]]} />
           <FromTo to="vault" name="The vault" back={mode === "out"} />
           {problem && <Msg kind="err">{problem}</Msg>}
-          <button className="btn full" data-guide="vault-go" disabled={!v.ready || !amount || !!problem || tx.busy} onClick={go}><Icon name="Vault" />{tx.busy ? "Working…" : mode === "in" ? "Put it in" : "Take it out"}</button>
+          <button className="btn full" data-guide="vault-go" {...press(!!v.ready && !!amount && !problem && !tx.busy, go)}><Icon name="Vault" />{tx.busy ? "Working…" : mode === "in" ? "Put it in" : "Take it out"}</button>
           <TxNote state={tx.state} success={mode === "in" ? "Done. The shares are in your wallet." : "It’s back in your wallet."} />
           {mode === "in" && <p className="note">You approve this exact amount, never an unlimited one.</p>}
           {mode === "in" && v.wallet === 0n && <FaucetButton onDone={() => v.refetch()} />}

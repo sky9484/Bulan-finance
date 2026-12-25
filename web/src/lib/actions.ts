@@ -3,7 +3,7 @@ import type { IsoName } from "./art";
 import { deployment } from "./deployment";
 import type { Fill } from "./fill";
 import { PLAYS } from "./leverage";
-import { LESSONS } from "./guide";
+import { lessonAt } from "./guide";
 import { SCREENS } from "./nav";
 import type { Prefs } from "./prefs";
 import { fundMeta, SHELF } from "./products";
@@ -137,10 +137,10 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
       if (!coin) return { problem: `Which coin: ${SENDABLES.join(", ")}?` };
       if (!amount) return ASK_AMOUNT;
       if (!to) return NO_PERSON;
-      return { title: `Send ${coin} out`, art: "add", rows: [["Amount", `${show(amount)} ${coin}`], ["To", short(to)], ["Who can see it", "Everyone. It’s a public payment"]], note: "It can’t be undone, so check the address.", yes: "Fill it in", href: "/app/add", fill: { coin, amount, who: to } };
+      return { title: `Send ${coin} out`, art: "send", rows: [["Amount", `${show(amount)} ${coin}`], ["To", short(to)], ["Who can see it", "Everyone. It’s a public payment"]], note: "It can’t be undone, so check the address.", yes: "Fill it in", href: "/app/money/send", fill: { coin, amount, who: to } };
     }
     case "show_around": {
-      const s = SCREENS.find((x) => x.label === a.screen), l = s && LESSONS.find((x) => x.href === s.href);
+      const s = SCREENS.find((x) => x.label === a.screen), l = s && lessonAt(s.href);
       return l ? { title: `Show me ${s.label}`, art: s.art, rows: [["You’ll see", "What it’s for, and where to press"], ["Steps", String(l.stops.length)]], yes: "Show me", guide: l.id }
         : { title: "Show me around", art: "more", rows: [["You’ll see", "Six screens, and where to press"], ["Takes", "About two minutes"]], yes: "Show me", guide: "all" };
     }

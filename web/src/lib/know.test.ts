@@ -25,7 +25,7 @@ describe("what the app knows by itself", () => {
   it("answers its own questions with their own answers", () => { for (const f of FAQ) expect([f.q, know(f.q)?.text]).toEqual([f.q, f.a]); });
   it("says where the money goes, and how to send it out", () => {
     for (const q of ["where does my money go when I withdraw?", "where do my funds go", "is there a middle account", "duit saya pergi mana"]) expect(know(q)?.text, q).toMatch(/no Bulan account in the middle|Tiada akaun Bulan/);
-    for (const q of ["how do I send money to an exchange?", "how can I send usdt to a friend", "how do I withdraw to my wallet on Binance"]) expect(know(q), q).toMatchObject({ text: expect.stringContaining("can’t be undone"), links: [{ href: "/app/add" }] });
+    for (const q of ["how do I send money to an exchange?", "how can I send usdt to a friend", "how do I withdraw to my wallet on Binance"]) expect(know(q), q).toMatchObject({ text: expect.stringContaining("can’t be undone"), links: [{ href: "/app/money/send" }] });
   });
   it("says it doesn't know, instead of answering something else", () => {
     for (const q of ["asdfgh", "what's the weather in Tawau", "who won the match last night", "write me a poem", "how tall is mount kinabalu", "what should I cook tonight with chicken"]) { expect([q, id(q)]).toEqual([q, null]); expect(quickAnswer(q, {}).text).toContain("don’t have an answer"); }

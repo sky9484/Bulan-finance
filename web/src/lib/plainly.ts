@@ -3,12 +3,13 @@ import { erc20Abi, mockUsdtAbi, oracleAbi, registryAbi, routerAbi, SHARE_DECIMAL
 import { deployment } from "./deployment";
 import { shortAddr } from "./format";
 import { ACL, aclAbi, deskAbi, memoryAbi, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi } from "./sealed";
-import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
+import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, myRange, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
 import { fmtPrice, isEvery } from "./range";
 import { BUNDLER, bundlerAbi, PRICE_NAMES, showPrice, type Update } from "./prices";
-import { HELPER, helperAbi } from "./ranges";
+import { between, HELPER, helperAbi } from "./ranges";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
+import { keeperAbi, LOOP_HELPER } from "./loopKeep";
 import { COMPTROLLER, comptrollerAbi, LOOP_COINS, LOOP_IDS, testTokenAbi, VENUS, VENUS_ASSETS, VENUS_DECIMALS, vTokenAbi } from "./venus";
 
 /**
@@ -67,6 +68,10 @@ knowSide(PUBLISHED);
 /** The helper that can move a price range. It's ours, but it has no owner and no way to send coins to anyone but you. */
 export const knowHelper = (a: Address | null) => { if (a) put(a, "Range helper", helperAbi as Abi); };
 knowHelper(HELPER);
+/** The one that can make a loop smaller. Venus's permission is wide, but this contract has no way to borrow or to pay anyone else. */
+export const knowLoopHelper = (a: Address | null) => { if (a) put(a, "Loop helper", keeperAbi as Abi); };
+knowLoopHelper(LOOP_HELPER);
+const isLoopHelper = (a: Address) => nameOf(a) === "Loop helper";
 /** A coin someone pasted. It gets a name here so amounts can be read, but never a clean bill of health. */
 export const knowCoin = (a: Address) => { const c = coin3At(a); if (c && !c.known) put(a, `${c.sym}, a pasted coin`, tokenAbi, { sym: c.sym, decimals: c.decimals }); };
 /** PancakeSwap makes a new contract for each pool, so the pool screen tells us which ones it found. */
@@ -106,9 +111,9 @@ export const WORDS: Record<string, string> = {
   subscribe: "Buy fund units", requestRedeem: "Ask to withdraw", cancelRedemption: "Cancel a withdrawal", deposit: "Put money in", redeem: "Take money out", withdraw: "Take money out",
   mint: "Save", redeemUnderlying: "Take savings out", borrow: "Borrow", repayBorrow: "Pay back a loan", enterMarkets: "Let savings back a loan",
   swapExactTokensForTokens: "Swap", swapExactETHForTokens: "Swap", swapExactTokensForETH: "Swap", addLiquidity: "Add to a pool", addLiquidityETH: "Add to a pool", removeLiquidity: "Take out of a pool", removeLiquidityETH: "Take out of a pool",
-  updateDelegate: "Let a contract act for you", enterLeverageFromBorrow: "Open a loop", enterSingleAssetLeverage: "Open a loop", exitLeverage: "Close your loop", exitSingleAssetLeverage: "Close your loop",
+  updateDelegate: "Let a contract act for you", enterLeverageFromBorrow: "Open a loop", enterSingleAssetLeverage: "Open a loop", exitLeverage: "Make your loop smaller, or close it", exitSingleAssetLeverage: "Make your loop smaller, or close it",
   wrap: "Seal money", unwrap: "Unseal money", finalizeUnwrap: "Finish unsealing", confidentialTransfer: "Send a sealed amount", confidentialTransferAndCall: "Send a sealed order", issueCertificate: "Make a certificate",
-  setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range",
+  setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range", moveTo: "Move your range",
   delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect units", quit: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
   submit: "Post a fund’s price", settleRedemption: "Pay a withdrawal", accrue: "Add interest to the vault", aggregate3: "Several things at once",
 };
@@ -143,12 +148,19 @@ function bundle(datas: readonly Hex[], value: bigint): Say {
       warn: bnbIn(p, put) !== value ? "The BNB it sends isn’t the amount it says." : ca.odd || cb.odd ? ODD_COIN : undefined,
     };
   }
-  const out = /^decreaseLiquidity collect( unwrapWETH9 sweepToken)? burn$/.test(names);
+  if (/^increaseLiquidity( refundETH)?$/.test(names)) {
+    const [m] = of<readonly [{ tokenId: bigint; amount0Desired: bigint; amount1Desired: bigint }]>("increaseLiquidity")!, p = myRange(m.tokenId), at: [string, string] = ["Position", `Number ${m.tokenId}`];
+    if (value > 0n && !names.endsWith("refundETH")) return odd;
+    if (!p) return { action: "Add to a position", lines: [at], warn: "We can’t see this position in your wallet, so you may not get this back. Decline unless you’re sure." };
+    const put = unpack(p, [m.amount0Desired, m.amount1Desired]), ca = poolCoin(p.a.address)!, cb = poolCoin(p.b.address)!;
+    return { action: "Add to your range", lines: [["You put in up to", [put.a > 0n && exact(put.a, ca), put.b > 0n && exact(put.b, cb)].filter(Boolean).join(" and ")], at], warn: bnbIn(p, put) !== value ? "The BNB it sends isn’t the amount it says." : ca.odd || cb.odd ? ODD_COIN : undefined };
+  }
+  const all = /^decreaseLiquidity collect( unwrapWETH9 sweepToken)? burn$/.test(names), out = all || /^decreaseLiquidity collect( unwrapWETH9 sweepToken)?$/.test(names);
   if (out || /^collect( unwrapWETH9 sweepToken)?$/.test(names)) {
     const wrapped = of<readonly [bigint, Address]>("unwrapWETH9"), swept = of<readonly [Address, bigint, Address]>("sweepToken"), [c] = of<readonly [{ tokenId: bigint; recipient: Address }]>("collect")!;
-    const same = !out || (of<readonly [{ tokenId: bigint }]>("decreaseLiquidity")![0].tokenId === c.tokenId && of<readonly [bigint]>("burn")![0] === c.tokenId);
+    const same = !out || (of<readonly [{ tokenId: bigint }]>("decreaseLiquidity")![0].tokenId === c.tokenId && (!all || of<readonly [bigint]>("burn")![0] === c.tokenId));
     if (!same || value > 0n) return odd;
-    const head: [string, string] = ["Position", `Number ${c.tokenId}`], action = out ? "Take everything out of a pool" : "Collect your fees";
+    const head: [string, string] = ["Position", `Number ${c.tokenId}`], action = all ? "Take everything out of a pool" : out ? "Take some out of a pool" : "Collect your fees";
     if (!wrapped || !swept) return c.recipient === zeroAddress ? odd : { action, goes: c.recipient, lines: [head, ["You get", out ? "Both coins, and your fees" : "All the fees it has earned so far"]] };
     const coin = poolCoin(swept[0]);
     if (low(wrapped[1]) !== low(swept[2]) || !coin || c.recipient !== zeroAddress) return odd;
@@ -182,7 +194,16 @@ const helperSays = (fn: string, a: readonly unknown[]): Say => {
   const id: [string, string] = ["Position", `Number ${a[0]}`];
   if (fn === "watch") return { lines: [id, ["It may", "Move the range when the price leaves it"], ["Until", day(BigInt(a[1] as number))], ["At most once in", `${Math.round((a[2] as number) / 3600)} hours`], ["One move may cost up to", `${(a[3] as number) / 100}%`]] };
   if (fn === "moveMine") return { lines: [id, ["What happens", "Out, half swapped, and back in around today’s price"], ["It may cost up to", `${(a[1] as number) / 100}%`]] };
+  if (fn === "moveTo") {
+    const p = myRange(a[0] as bigint);
+    return { lines: [id, ["What happens", "Out, swapped only as needed, and back in at new prices"], ...(p ? [["New prices", between(rangeOf(p, a[1] as number, a[2] as number), p.b.sym)] as [string, string]] : []), ["It may cost up to", `${(a[3] as number) / 100}%`]] };
+  }
   return { lines: [id] };
+};
+const loopHelperSays = (fn: string, a: readonly unknown[]): Say => {
+  if (fn !== "watch") return { action: "Turn off auto-rebalance", lines: [["What stops", "It won’t touch your loop any more"]] };
+  const [coin, loan] = [loopSide(a[0] as Address), loopSide(a[1] as Address)], far = (i: number) => `${(a[i] as number) / 100}%`;
+  return { action: "Turn on auto-rebalance", lines: [["It may sell", coin?.sym ?? "A coin we don’t know"], ["Only to pay back", `Your ${loan?.sym ?? "unknown"} loan`], ["It starts when a sale is", `A ${far(3)} fall away`], ["It stops when a sale is", `A ${far(4)} fall away`], ["One sale may lose up to", far(5)], ["Until", day(BigInt(a[2] as number))]], warn: listed(coin, loan) };
 };
 /** What each action's own figures mean. `goes` is where the money or units end up, when the request can choose. */
 function figures(fn: string, a: readonly unknown[], to: Address, value: bigint): Say {
@@ -214,11 +235,11 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
       const ours = nameOf(at(0)) === "Range helper";
       return { action: a[1] ? undefined : "Take back a permission", lines: [["Contract", who(at(0))], ["It may", a[1] ? "Move the positions you put under its watch" : "Do nothing with your positions any more"]], warn: a[1] && !ours ? "This would let a contract that isn’t on Bulan’s list take all your pool positions." : undefined };
     }
-    case "watch": case "stop": case "move": case "moveMine": return helperSays(fn, a);
+    case "watch": case "stop": case "move": case "moveMine": case "moveTo": return isLoopHelper(to) ? loopHelperSays(fn, a) : helperSays(fn, a);
     case "exactInputSingle": { const t = a[0] as Trade; return traded(t, t.recipient); }
-    case "updateDelegate": return { action: a[1] ? undefined : "Take back a permission", lines: [["Contract", who(at(0))], ["It may", a[1] ? "Borrow, repay and take out for you on Venus" : "Do nothing for you any more"]], warn: a[1] && low(at(0)) !== low(ONE_CLICK) ? "This would let a contract that isn’t on Bulan’s list borrow in your name." : undefined };
-    case "enterLeverageFromBorrow": { const c = loopSide(at(0)), l = loopSide(at(1)); return { lines: [["You put in", exact(n(2), l)], ["Venus lends you", exact(n(3), l)], ["It buys and saves at least", exact(n(4), c)]], warn: listed(c, l) }; }
-    case "enterSingleAssetLeverage": { const c = loopSide(at(0)); return { lines: [["You put in", exact(n(1), c)], ["Venus lends you", exact(n(2), c)], ["It saves", exact(n(1) + n(2), c)]], warn: listed(c) }; }
+    case "updateDelegate": return { action: a[1] ? undefined : "Take back a permission", lines: [["Contract", who(at(0))], ["It may", !a[1] ? "Do nothing for you any more" : isLoopHelper(at(0)) ? "Take out what you saved, only to pay back your loan" : "Borrow, repay and take out for you on Venus"]], warn: a[1] && low(at(0)) !== low(ONE_CLICK) && !isLoopHelper(at(0)) ? "This would let a contract that isn’t on Bulan’s list borrow in your name." : undefined };
+    case "enterLeverageFromBorrow": { const c = loopSide(at(0)), l = loopSide(at(1)); return { action: n(2) === 0n ? "Make your loop bigger" : undefined, lines: [...(n(2) > 0n ? [["You put in", exact(n(2), l)] as [string, string]] : []), ["Venus lends you", exact(n(3), l)], ["It buys and saves at least", exact(n(4), c)]], warn: listed(c, l) }; }
+    case "enterSingleAssetLeverage": { const c = loopSide(at(0)); return { action: n(1) === 0n ? "Make your loop bigger" : undefined, lines: [...(n(1) > 0n ? [["You put in", exact(n(1), c)] as [string, string]] : []), ["Venus lends you", exact(n(2), c)], ["It saves", exact(n(1) + n(2), c)]], warn: listed(c) }; }
     case "exitLeverage": { const c = loopSide(at(0)), l = loopSide(at(2)); return { lines: [["It sells", exact(n(1), c)], ["For at least", exact(n(4), l)], ["It repays up to", exact(n(3), l)], ["What’s left", "Comes to your wallet"]], warn: listed(c, l) }; }
     case "exitSingleAssetLeverage": { const c = loopSide(at(0)); return { lines: [["It repays up to", exact(n(1), c)], ["Paid from", "Your own savings on Venus"]], warn: listed(c) }; }
     case "submit": { const u = a[0] as Update; return { lines: [["One unit costs", exact(u.nav, usdt)], ["Dated", day(u.asOf)]] }; }

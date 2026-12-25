@@ -79,6 +79,15 @@ export function bestRoute(pools: readonly Pool[], from: CoinId, to: CoinId, amou
 export const atLeast = (out: bigint, slipBps: number) => (out * BigInt(10_000 - slipBps)) / 10_000n;
 /** Above this, your own trade moves the price too far, so we don't offer it. */
 export const TOO_BIG = 20, HEAVY = 3;
+/** The most you can swap in one go, up to what you have, before the price moves too far. A small pool's own limit is cut to three digits, so it's easy to read. */
+export function roomFor(pools: readonly Pool[], from: CoinId, to: CoinId, have: bigint): bigint {
+  const fits = (v: bigint) => { const r = bestRoute(pools, from, to, v); return !!r && r.impact <= TOO_BIG; };
+  if (have <= 0n || fits(have)) return have;
+  let lo = 0n, hi = have;
+  while (hi - lo > 1n && (lo === 0n || hi - lo > lo / 1000n)) { const mid = (lo + hi) / 2n; if (fits(mid)) lo = mid; else hi = mid; }
+  const cut = 10n ** BigInt(Math.max(0, lo.toString().length - 3));
+  return (lo / cut) * cut;
+}
 
 /** How much of `b` matches `amount` of `a` at real prices, for starting a pool fairly. `bnb` is BNB's price in dollars. */
 export function fairMatch(a: CoinId, b: CoinId, amount: bigint, bnb: number | null): bigint | null {

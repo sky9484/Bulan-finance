@@ -4,6 +4,7 @@ import { type Address } from "viem";
 import { useAccount, usePublicClient, useReadContracts } from "wagmi";
 import { useFill } from "@/lib/fill";
 import { shortAddr } from "@/lib/format";
+import { usePress } from "@/lib/look";
 import { ACL, aclAbi, sealedAbi } from "@/lib/sealed";
 import { useOpened, useSealed } from "@/lib/useSealed";
 import { useTx } from "@/lib/useTx";
@@ -20,7 +21,7 @@ const day = (unix: bigint) => new Date(Number(unix) * 1000).toLocaleDateString("
 
 /** Zama's own access list, on the chain. Our contracts and our servers have no part in it. */
 export function AccessScreen() {
-  const { address } = useAccount(), s = useSealed(), tx = useTx();
+  const { address } = useAccount(), s = useSealed(), tx = useTx(), press = usePress();
   const [pick, setPick] = useState("usdt"), [to, setTo] = useState(""), [days, setDays] = useState<(typeof DAYS)[number][0]>("30"), [known, setKnown] = useState<Address[]>([]);
   useEffect(() => { if (address) setKnown(people(address)); }, [address]);
   useFill("/app/access", (f) => { if (f.coin) setPick(f.coin); setTo(f.who ?? ""); const d = DAYS.find(([x]) => x === f.days)?.[0]; if (d) setDays(d); tx.reset(); });
@@ -29,9 +30,9 @@ export function AccessScreen() {
   const now = BigInt(Math.floor(Date.now() / 1000));
   const active = pairs.map((x, i) => ({ ...x, until: (live.data?.[i]?.result as bigint | undefined) ?? 0n })).filter((x) => x.until > now);
   const h = s.held.find((x) => x.id === pick) ?? s.held[0];
-  if (!h || !address) return null;
+  if (!h) return null;
   const give = async () => {
-    if (!isPerson(to, address)) return;
+    if (!address || !isPerson(to, address)) return;
     const who = to.trim() as Address, until = BigInt(Math.floor(Date.now() / 1000) + Number(days) * 86_400);
     if (await tx.run({ address: ACL, abi: aclAbi, functionName: "delegateForUserDecryption", args: [who, h.token, until] }, `Let ${shortAddr(who)} read your ${h.name.replace("Sealed", "sealed")}`, { done: `They can read it until ${day(until)}. They can’t move anything.` })) {
       const next = [...known.filter((x) => x.toLowerCase() !== who.toLowerCase()), who];
@@ -50,7 +51,7 @@ export function AccessScreen() {
           <PersonField id="read-to" label="Who" value={to} onChange={(v) => { setTo(v); tx.reset(); }} me={address} hint="Your accountant or auditor, for example." />
           <Choice label="For how long" value={days} options={DAYS} onChange={setDays} />
           <Kv rows={[["They can", "Read your balance and payments here"], ["They can’t", "Move it, or see your other money"], ["It ends", day(now + BigInt(days) * 86_400n)]]} />
-          <button type="button" className="btn full" disabled={!isPerson(to, address) || tx.busy} onClick={() => void give()}><Icon name="Key" />Give access</button>
+          <button type="button" className="btn full" {...press(isPerson(to, address) && !tx.busy, give)}><Icon name="Key" />Give access</button>
           <TxNote state={tx.state} />
         </section>
         <div className="gap">
@@ -69,7 +70,7 @@ export function AccessScreen() {
 }
 
 function ReadSomeone({ s }: { s: ReturnType<typeof useSealed> }) {
-  const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), seen = useOpened();
+  const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), seen = useOpened(), press = usePress();
   const [who, setWho] = useState(""), [busy, setBusy] = useState(false), [note, setNote] = useState<string | null>(null), [found, setFound] = useState<{ id: string; name: string; unit: string; handle: `0x${string}` }[]>([]);
   const look = async () => {
     if (!isPerson(who, address) || !reads || !address) return;
@@ -89,7 +90,7 @@ function ReadSomeone({ s }: { s: ReturnType<typeof useSealed> }) {
     <section className="panel gap s">
       <h2>Read what someone shared</h2>
       <PersonField id="read-from" label="Their wallet" value={who} onChange={(v) => { setWho(v); setNote(null); setFound([]); }} me={address} hint="They need to give your wallet access first." />
-      <button type="button" className="btn line full" disabled={!isPerson(who, address) || busy} onClick={() => void look()}><Icon name="Eye" />{busy ? "Opening…" : "Open their balance"}</button>
+      <button type="button" className="btn line full" {...press(isPerson(who, address) && !busy, look)}><Icon name="Eye" />{busy ? "Opening…" : "Open their balance"}</button>
       {found.length > 0 && <Kv rows={found.map((f) => [f.name, <Figure key={f.id} value={/^0x0+$/.test(f.handle) ? 0n : (seen[f.handle] as bigint | undefined)} unit={f.unit} />])} />}
       {(note ?? (!busy && !found.length ? s.zama.error : null)) && <Msg kind="warn">{note ?? s.zama.error}</Msg>}
     </section>

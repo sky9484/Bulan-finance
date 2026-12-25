@@ -1,5 +1,5 @@
 import { decodeEventLog, encodeFunctionData, parseAbi, zeroAddress, type Address, type Hex, type TransactionReceipt } from "viem";
-import { amountsFor, liquidityFor, MAX_TICK, priceAt, priceOf, sqrtAt, tickNear, type Range } from "./range";
+import { amountsFor, firstCoin, liquidityFor, MAX_TICK, priceAt, priceOf, sqrtAt, tickNear, type Range } from "./range";
 import { COINS, WBNB } from "./swap";
 import { LOOP_COINS } from "./venus";
 
@@ -37,6 +37,10 @@ export function learnCoin(c: Omit<Coin3, "known">): Coin3 {
   if (!book.has(key)) book.set(key, { ...c, like: undefined, known: false });
   return book.get(key)!;
 }
+/** The price ranges in this wallet, by number. A request only carries the number, so this is how we know which coins it means, and that it's theirs. */
+const myRanges = new Map<string, Pair>();
+export const knowRanges = (all: readonly { id: bigint; pair: Pair }[]) => { myRanges.clear(); all.forEach((r) => myRanges.set(String(r.id), r.pair)); };
+export const myRange = (id: bigint): Pair | undefined => myRanges.get(String(id));
 
 /** The four kinds of pool PancakeSwap has. `step` is how far apart usable prices are, in hundredths of a percent. */
 export const FEES = [
@@ -54,6 +58,8 @@ export function pairOf(x: Coin3, y: Coin3, fee: number): Pair {
   return rank(x) > rank(y) ? { a: y, b: x, fee } : { a: x, b: y, fee };
 }
 export const pairName = (p: Pair) => `${p.a.sym}/${p.b.sym}`;
+/** Where a pair has its page. */
+export const pairPath = (p: Pair) => `/app/pools/${pairName(p).toLowerCase().replace("/", "-")}`;
 /** Coins that should share a value need a much closer look. */
 export const sameValue = (p: Pair) => !!p.a.like && p.a.like === p.b.like;
 /** The pool people start with. Our own first position is in it. */
@@ -90,10 +96,12 @@ export const unpack = <T,>(p: Pair, [x, y]: readonly [T, T]) => (upright(p) ? { 
 export const managerAbi = parseAbi([
   "struct MintParams { address token0; address token1; uint24 fee; int24 tickLower; int24 tickUpper; uint256 amount0Desired; uint256 amount1Desired; uint256 amount0Min; uint256 amount1Min; address recipient; uint256 deadline; }",
   "struct DecreaseParams { uint256 tokenId; uint128 liquidity; uint256 amount0Min; uint256 amount1Min; uint256 deadline; }",
+  "struct IncreaseParams { uint256 tokenId; uint256 amount0Desired; uint256 amount1Desired; uint256 amount0Min; uint256 amount1Min; uint256 deadline; }",
   "struct CollectParams { uint256 tokenId; address recipient; uint128 amount0Max; uint128 amount1Max; }",
   "function multicall(bytes[] data) payable returns (bytes[] results)",
   "function createAndInitializePoolIfNecessary(address token0, address token1, uint24 fee, uint160 sqrtPriceX96) payable returns (address pool)",
   "function mint(MintParams params) payable returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1)",
+  "function increaseLiquidity(IncreaseParams params) payable returns (uint128 liquidity, uint256 amount0, uint256 amount1)",
   "function decreaseLiquidity(DecreaseParams params) payable returns (uint256 amount0, uint256 amount1)",
   "function collect(CollectParams params) payable returns (uint256 amount0, uint256 amount1)",
   "function burn(uint256 tokenId) payable",
@@ -121,23 +129,35 @@ const MAX128 = 2n ** 128n - 1n;
 
 /** The pool's price after it moves by this much, for working out the least someone should accept. */
 const moved = (sqrt: bigint, percent: number) => (sqrt * BigInt(Math.round(Math.sqrt(1 + percent / 100) * 1e12))) / 10n ** 12n;
-type ManagerCall = "createAndInitializePoolIfNecessary" | "mint" | "decreaseLiquidity" | "collect" | "burn" | "refundETH" | "unwrapWETH9" | "sweepToken";
+type ManagerCall = "createAndInitializePoolIfNecessary" | "mint" | "increaseLiquidity" | "decreaseLiquidity" | "collect" | "burn" | "refundETH" | "unwrapWETH9" | "sweepToken";
 const call = (functionName: ManagerCall, args: readonly unknown[] = []): Hex => encodeFunctionData({ abi: managerAbi, functionName, args } as Parameters<typeof encodeFunctionData>[0]);
 
 /** How much plain BNB goes along with these amounts. */
 export const bnbIn = (p: Pair, amt: { a: bigint; b: bigint }) => (isBnb(p.a) ? amt.a : isBnb(p.b) ? amt.b : 0n);
 
+/** What goes in, and the least that may, if the price moves a little before it lands. */
+function fill(x: { pair: Pair; a: bigint; b: bigint; now: bigint; slip: number }, lower: number, upper: number) {
+  const lo = sqrtAt(lower), hi = sqrtAt(upper), [amount0Desired, amount1Desired] = pack(x.pair, x.a, x.b), up = moved(x.now, x.slip), down = moved(x.now, -x.slip);
+  return {
+    amount0Desired, amount1Desired,
+    amount0Min: amountsFor(liquidityFor(amount0Desired, amount1Desired, up, lo, hi), up, lo, hi)[0],
+    amount1Min: amountsFor(liquidityFor(amount0Desired, amount1Desired, down, lo, hi), down, lo, hi)[1],
+  };
+}
 /** Everything needed to put money in, as one transaction: open the pool if nobody has, fill the range, send back spare BNB. */
 export function putIn(x: { me: Address; pair: Pair; a: bigint; b: bigint; now: bigint; open: boolean; range: Range; slip: number; until: bigint }): Hex[] {
-  const [lower, upper] = ticksOf(x.pair, x.range), lo = sqrtAt(lower), hi = sqrtAt(upper), [t0, t1] = tokensOf(x.pair), [d0, d1] = pack(x.pair, x.a, x.b);
-  const up = moved(x.now, x.slip), down = moved(x.now, -x.slip);
-  const amount0Min = amountsFor(liquidityFor(d0, d1, up, lo, hi), up, lo, hi)[0], amount1Min = amountsFor(liquidityFor(d0, d1, down, lo, hi), down, lo, hi)[1];
+  const [tickLower, tickUpper] = ticksOf(x.pair, x.range), [token0, token1] = tokensOf(x.pair), fee = x.pair.fee;
   return [
-    ...(x.open ? [] : [call("createAndInitializePoolIfNecessary", [t0, t1, x.pair.fee, x.now])]),
-    call("mint", [{ token0: t0, token1: t1, fee: x.pair.fee, tickLower: lower, tickUpper: upper, amount0Desired: d0, amount1Desired: d1, amount0Min, amount1Min, recipient: x.me, deadline: x.until }]),
+    ...(x.open ? [] : [call("createAndInitializePoolIfNecessary", [token0, token1, fee, x.now])]),
+    call("mint", [{ token0, token1, fee, tickLower, tickUpper, ...fill(x, tickLower, tickUpper), recipient: x.me, deadline: x.until }]),
     ...(bnbIn(x.pair, x) > 0n ? [call("refundETH")] : []),
   ];
 }
+/** More of both coins into a position you already have, at the prices it already has. */
+export const addMore = (x: { h: Pick<Held, "id" | "pair" | "lower" | "upper">; a: bigint; b: bigint; now: bigint; slip: number; until: bigint }): Hex[] => [
+  call("increaseLiquidity", [{ tokenId: x.h.id, ...fill({ ...x, pair: x.h.pair }, x.h.lower, x.h.upper), deadline: x.until }]),
+  ...(bnbIn(x.h.pair, x) > 0n ? [call("refundETH")] : []),
+];
 /** With BNB in the pair, coins wait in PancakeSwap's contract for a moment inside the same transaction, so wrapped BNB can go back to plain BNB. */
 function payOut(me: Address, p: Pair, id: bigint, least: { a: bigint; b: bigint }): Hex[] {
   const wrapped = isBnb(p.a) || isBnb(p.b), out = call("collect", [{ tokenId: id, recipient: wrapped ? zeroAddress : me, amount0Max: MAX128, amount1Max: MAX128 }]);
@@ -146,14 +166,14 @@ function payOut(me: Address, p: Pair, id: bigint, least: { a: bigint; b: bigint 
   return [out, call("unwrapWETH9", [bnb, me]), call("sweepToken", [coin.address, other, me])];
 }
 export const takeFees = (me: Address, h: Pick<Held, "id" | "pair">): Hex[] => payOut(me, h.pair, h.id, { a: 0n, b: 0n });
-/** Take everything out, fees included, and close the position. */
-export function takeOut(x: { me: Address; h: Pick<Held, "id" | "pair" | "lower" | "upper" | "liquidity">; now: bigint; slip: number; until: bigint }): Hex[] {
-  const { h } = x, lo = sqrtAt(h.lower), hi = sqrtAt(h.upper);
-  const amount0Min = amountsFor(h.liquidity, moved(x.now, x.slip), lo, hi)[0], amount1Min = amountsFor(h.liquidity, moved(x.now, -x.slip), lo, hi)[1];
+/** Take everything out, fees included, and close the position. With a `part` from 1 to 99, that much comes out and the rest goes on earning. */
+export function takeOut(x: { me: Address; h: Pick<Held, "id" | "pair" | "lower" | "upper" | "liquidity">; now: bigint; slip: number; until: bigint; part?: number }): Hex[] {
+  const { h, part = 100 } = x, liquidity = part >= 100 ? h.liquidity : (h.liquidity * BigInt(part)) / 100n, lo = sqrtAt(h.lower), hi = sqrtAt(h.upper);
+  const amount0Min = amountsFor(liquidity, moved(x.now, x.slip), lo, hi)[0], amount1Min = amountsFor(liquidity, moved(x.now, -x.slip), lo, hi)[1];
   return [
-    call("decreaseLiquidity", [{ tokenId: h.id, liquidity: h.liquidity, amount0Min, amount1Min, deadline: x.until }]),
+    call("decreaseLiquidity", [{ tokenId: h.id, liquidity, amount0Min, amount1Min, deadline: x.until }]),
     ...payOut(x.me, h.pair, h.id, unpack(h.pair, [amount0Min, amount1Min])),
-    call("burn", [h.id]),
+    ...(part >= 100 ? [call("burn", [h.id])] : []),
   ];
 }
 /** A trade through this very pool. BNB goes in and comes out as plain BNB. */
@@ -181,12 +201,13 @@ export function recentre(lower: number, upper: number, tick: number, fee: number
   const at = Math.max(-most, Math.min(most - wide, low)) + 0;
   return [at, at + wide];
 }
-/** Which coin to sell, and how much, so both halves are worth the same. A range centred on the price needs exactly that. */
-export function evenOut(p: Pair, now: bigint, has: { a: bigint; b: bigint }): { from: Side; amount: bigint } | null {
-  const price = shownPrice(p, now), worthA = (Number(has.a) / 10 ** p.a.decimals) * price, worthB = Number(has.b) / 10 ** p.b.decimals, gap = worthA - worthB;
-  if (!(Math.abs(gap) > (worthA + worthB) * 0.001)) return null;
-  const share = (amount: bigint, part: number) => (amount * BigInt(Math.round(part * 1e9))) / 10n ** 9n;
-  return gap > 0 ? { from: "a", amount: share(has.a, gap / 2 / worthA) } : { from: "b", amount: share(has.b, -gap / 2 / worthB) };
+type Plan = { from: Side; amount: bigint };
+/** Which coin to sell, and how much, so the first coin is this share of the whole. A range centred on the price needs half and half. */
+export function evenOut(p: Pair, now: bigint, has: { a: bigint; b: bigint }, need = 0.5): Plan | null {
+  const price = shownPrice(p, now), worthA = (Number(has.a) / 10 ** p.a.decimals) * price, worthB = Number(has.b) / 10 ** p.b.decimals, over = worthA - (worthA + worthB) * need;
+  if (!(Math.abs(over) > (worthA + worthB) * 0.0005)) return null;
+  const share = (amount: bigint, part: number) => (amount * BigInt(Math.round(Math.min(1, part) * 1e9))) / 10n ** 9n;
+  return over > 0 ? { from: "a", amount: share(has.a, over / worthA) } : { from: "b", amount: share(has.b, -over / worthB) };
 }
 
 /**
@@ -196,14 +217,38 @@ export function evenOut(p: Pair, now: bigint, has: { a: bigint; b: bigint }): { 
 export function swapCost(p: Pair, now: bigint, liquidity: bigint, from: Side, amount: bigint): number {
   if (amount <= 0n) return 0;
   if (liquidity <= 0n) return 1;
-  const s = Number(now) / 2 ** 96, L = Number(liquidity), all = Number(amount), x = all * (1 - p.fee / 1e6);
-  if (which(p, from) === 0) { const next = (L * s) / (L + x * s); return 1 - (L * (s - next)) / (all * s * s); }
-  const next = s + x / L;
-  return 1 - (L * (1 / s - 1 / next) * s * s) / all;
+  const s = Number(now) / 2 ** 96, all = Number(amount), { got } = sells(p, s, Number(liquidity), from, all);
+  return 1 - (which(p, from) === 0 ? got / (all * s * s) : (got * s * s) / all);
 }
-/** What putting a range back in the middle costs, as a share of everything in it. Only the half that gets swapped loses anything. */
-export function moveCost(p: Pair, now: bigint, liquidity: bigint, has: { a: bigint; b: bigint }): number {
-  const plan = evenOut(p, now, has);
+/** What a sale of this much brings in, and where it leaves the price. Both prices are roots, as the pool keeps them. */
+function sells(p: Pair, s: number, L: number, from: Side, amount: number): { next: number; got: number } {
+  const x = amount * (1 - p.fee / 1e6);
+  if (which(p, from) === 0) { const next = (L * s) / (L + x * s); return { next, got: L * (s - next) }; }
+  const next = s + x / L;
+  return { next, got: L * (1 / s - 1 / next) };
+}
+/** How much of a range is its first coin at today's price, from 0 to 1. Without a range, it's one centred on the price. */
+export const needOf = (p: Pair, now: bigint, to?: Range) => (to ? firstCoin(to, shownPrice(p, now)) : 0.5);
+/**
+ * Which coin to sell, and how much, before going into these prices. A sale nudges the price, and near the end of a range that changes
+ * what the range needs, so this looks for the amount that fits once the sale is done. The helper contract gets there by looking again.
+ */
+export function fitTo(p: Pair, now: bigint, liquidity: bigint, has: { a: bigint; b: bigint }, to?: Range): Plan | null {
+  const plan = evenOut(p, now, has, needOf(p, now, to));
+  if (!to || !plan || liquidity <= 0n) return plan;
+  const { from } = plan, s = Number(now) / 2 ** 96, unit = { a: 10 ** p.a.decimals, b: 10 ** p.b.decimals }, all = Number(has[from]);
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 44; i++) {
+    const part = (lo + hi) / 2, { next, got } = sells(p, s, Number(liquidity), from, all * part), price = shownPrice(p, BigInt(Math.floor(next * 2 ** 96)));
+    const a = ((Number(has.a) + (from === "a" ? -all * part : got)) / unit.a) * price, b = (Number(has.b) + (from === "b" ? -all * part : got)) / unit.b, over = a / (a + b) - firstCoin(to, price);
+    if (from === "a" ? over > 0 : over < 0) lo = part; else hi = part;
+  }
+  const amount = (has[from] * BigInt(Math.round(hi * 1e9))) / 10n ** 9n;
+  return hi < 0.0002 ? null : { from, amount };
+}
+/** What moving a range costs, as a share of everything in it. Only the part that gets swapped loses anything. */
+export function moveCost(p: Pair, now: bigint, liquidity: bigint, has: { a: bigint; b: bigint }, to?: Range): number {
+  const plan = fitTo(p, now, liquidity, has, to);
   if (!plan) return 0;
   const price = shownPrice(p, now), a = (Number(has.a) / 10 ** p.a.decimals) * price, b = Number(has.b) / 10 ** p.b.decimals, part = (Number(plan.amount) / Number(has[plan.from])) * (plan.from === "a" ? a : b);
   return (swapCost(p, now, liquidity, plan.from, plan.amount) * part) / (a + b);

@@ -14,10 +14,12 @@ import { usePrivate } from "@/lib/private";
 import { spotOf, toEdge } from "@/lib/ranges";
 import { holds, useDesk } from "@/lib/useDesk";
 import { useFunds } from "@/lib/useFunds";
+import { useLoop } from "@/lib/useLoop";
+import { useLoopAuto } from "@/lib/useOneClick";
 import { useMyRanges } from "@/lib/usePool3";
 import { useVenus } from "@/lib/useVenus";
 import { limitUsed } from "@/lib/venus";
-import { cleanSeen, loanNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
+import { cleanSeen, justByHand, loanNews, loopNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
 
 const SLOT = "bulan.watch.v1";
 const all = (): Record<string, unknown> => { try { const x: unknown = JSON.parse(localStorage.getItem(SLOT) ?? "{}"); return x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {}; } catch { return {}; } };
@@ -36,7 +38,10 @@ function useTell(me: Address) {
   return useCallback((look: (seen: Seen) => { news: News[]; seen: Seen }) => {
     const { news, seen } = look(cleanSeen(all()[me]));
     try { localStorage.setItem(SLOT, JSON.stringify({ ...all(), [me]: seen })); } catch { /* private window: it may repeat itself after a reload */ }
-    for (const n of news) { say(n.text, n.kind, { name: n.go, href: n.href, key: n.key }); outside(n, () => router.push(n.href)); }
+    // Two ranges of one pair often say the same thing. Once is enough.
+    // On the page that shows it already, a short line is enough: a button there would lead nowhere.
+    const at = location.pathname.replace(/\/$/, "");
+    for (const n of news.filter((x, i) => news.findIndex((y) => y.text === x.text) === i)) { say(n.text, n.kind, at === n.href.split("?")[0] || at === n.page ? undefined : { name: n.go, href: n.href, key: n.key }); outside(n, () => router.push(n.href)); }
   }, [me, router]);
 }
 
@@ -44,7 +49,7 @@ function useTell(me: Address) {
 export function Watch() {
   const { address } = useAccount(), p = usePrefs();
   if (!address) return null;
-  return <>{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <Loan key={`l${address}`} me={address} />}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}</>;
+  return <>{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}</>;
 }
 /** Each private desk is read on its own, and the notes are told together. Where the batch is already on screen, it speaks for itself. */
 function Orders({ me }: { me: Address }) {
@@ -71,13 +76,19 @@ function DeskWatch({ id, fund, way, desk, report }: { id: string; fund: string; 
 function Ranges({ me }: { me: Address }) {
   const { data, dataUpdatedAt } = useMyRanges(), tell = useTell(me);
   useEffect(() => {
-    if (data) tell((seen) => rangeNews(seen, data.all.map((h) => ({ id: String(h.id), pair: pairName(h.pair), spot: spotOf(h), away: toEdge(h, shownPrice(h.pair, h.now)), helped: !!h.rule && data.allowed, stuck: h.waits?.cost !== undefined })), Date.now()));
+    if (data) tell((seen) => rangeNews(seen, data.all.map((h) => ({ id: String(h.id), pair: pairName(h.pair), spot: spotOf(h), away: toEdge(h, shownPrice(h.pair, h.now)), helped: !!h.rule && data.allowed, stuck: h.waits?.cost !== undefined })), Date.now(), justByHand()));
   }, [data, dataUpdatedAt, tell]);
   return null;
 }
 function Loan({ me }: { me: Address }) {
-  const v = useVenus(true), tell = useTell(me), used = v.ready && v.debtUsd > 0n ? limitUsed(v.debtUsd, v.limitUsd + v.idleUsd) : null;
-  useEffect(() => { if (v.ready) tell((seen) => loanNews(seen, used, Date.now())); }, [v.ready, used, tell]);
+  const v = useVenus(true), { live, ready } = useLoopAuto(true), tell = useTell(me), used = v.ready && v.debtUsd > 0n ? limitUsed(v.debtUsd, v.limitUsd + v.idleUsd) : null;
+  useEffect(() => { if (v.ready && ready) tell((seen) => loanNews(seen, used, Date.now(), live)); }, [v.ready, ready, used, live, tell]);
+  return null;
+}
+function Loop({ me }: { me: Address }) {
+  const { v, open, worth, usdc } = useLoop(true), auto = useLoopAuto(true), tell = useTell(me), ready = v.ready && auto.ready && !!auto.helper;
+  const coin = open && open !== "USDC" ? open : null, mine = !!coin && auto.live && auto.rule!.coin === coin, has = coin ? Number(worth(coin)) / 1e18 : 0, owed = Math.round((Number(usdc.debt) * Number(usdc.price)) / 1e34) / 100, at = auto.look?.why === "Ready" ? "close" : auto.look?.why === "TooLate" ? "late" : "far";
+  useEffect(() => { if (ready) tell((seen) => loopNews(seen, mine ? { coin: coin!, times: has > owed ? has / (has - owed) : 0, owed, at } : null, justByHand())); }, [ready, mine, coin, has, owed, at, tell]);
   return null;
 }
 function Rate({ me }: { me: Address }) {

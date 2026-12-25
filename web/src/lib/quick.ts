@@ -70,9 +70,9 @@ const tells = (s: string, verbs: string) => new RegExp(`^${POLITE}${WANT}${POLIT
 
 /** Screens people call by other names. */
 const ALIAS: [string, string[]][] = [
-  ["Add money", ["add money", "top ?up", "faucet", "free (test )?tokens?", "test tokens?", "deposit address", "tambah (wang|duit)"]],
+  ["Send money out", ["send (money|coins?) ?(out|page)?", "hantar (wang|duit)"]], ["Add money", ["add money", "top ?up", "faucet", "free (test )?tokens?", "test tokens?", "deposit address", "tambah (wang|duit)"]],
   ["Lend and borrow", ["lend(ing)?( and borrow(ing)?)?", "borrow(ing)?", "savings?", "venus"]], ["Funds and bonds", ["funds?( and bonds?)?", "bonds?", "dana"]], ["Stablecoin Vault", ["(stablecoin )?vault", "peti"]],
-  ["Stocks", ["stocks?", "charts?", "halal check", "saham", "carta"]], ["Sealed money", ["sealed money", "private money"]], ["Settings", ["settings?", "tetapan"]], ["Portfolio", ["portfolio", "home", "dashboard", "my money", "balances?"]],
+  ["Stocks", ["stocks?", "charts?", "halal check", "saham", "carta"]], ["Sealed money", ["sealed money", "private money"]], ["Settings", ["settings?", "tetapan"]], ["Portfolio", ["portfolio", "home", "dashboard", "my money", "balances?"]], ["Add money", ["money( page)?"]],
   ["Multiply", ["multiply", "loops?", "looping"]], ["Pools", ["pools?"]], ["Yield", ["yields?", "rates"]], ["Swap", ["swaps?"]], ["Certificates", ["certificates?", "sijil"]], ["Access", ["access"]], ["Activity", ["activity", "history", "transactions?"]], ["Tools", ["tools?", "calculator"]], ["Manager desk", ["manager desk"]],
 ];
 const screenIn = (s: string) => ALIAS.find(([, names]) => has(s, ...names))?.[0] ?? SCREENS.find((x) => has(s, x.label.toLowerCase()))?.label;

@@ -7,7 +7,7 @@ export const STEPS: readonly FirstStep[] = [
   { id: "terms", title: "Agree to the terms", text: "Five short lines, signed once.", go: "Read them", href: "/app", art: "certificate" },
   { id: "word", title: "Pick a safety word", text: "It shows in every window you sign. A copy of this site can’t know it.", go: "Pick a word", href: "/app/settings", art: "access" },
   { id: "link", title: "Link a Solana wallet", text: "One profile for both. It moves no money.", go: "Link it", href: "/app/profile#wallets", art: "profile" },
-  { id: "coins", title: "Get free test coins", text: "They have no value, so you can try everything.", go: "Get some", href: "/app/add", art: "add" },
+  { id: "coins", title: "Get free test coins", text: "They have no value, so you can try everything.", go: "Get some", href: "/app/money", art: "add" },
   { id: "defi", title: "Earn on the DeFi side", text: "The vault, Venus or a pool. You choose.", go: "Put some in", href: "/app/vault", art: "vault" },
   { id: "fund", title: "Hold a licensed fund", text: "The TradFi side. Conventional or Shariah.", go: "Pick a fund", href: "/app/markets", art: "funds" },
   { id: "seal", title: "Seal an amount", text: "Only you can read it, even on BNB Chain.", go: "Seal some", href: "/app/sealed", art: "sealed" },

@@ -15,11 +15,10 @@ import { FaucetButton } from "./FaucetButton";
 import { Icon } from "./icons";
 import type { IsoName } from "@/lib/art";
 import { Iso } from "./Marks";
-import { SendOut } from "./SendOut";
 import { Mine, Msg, Skel, StatusTag } from "./ui";
 import { TestTokenButton, units } from "./venusParts";
 
-/** Your wallet is the account. This page shows its address, what's in it, and every way to fill it. */
+/** Your wallet is the account. This half of Money shows its address, what's in it, and every way to fill it. */
 export function AddScreen() {
   const { address } = useAccount(), s = useSwap(), v = useVenus(), inside = useInside();
   const held = s.data?.held;
@@ -49,7 +48,6 @@ export function AddScreen() {
         </section>
         <AnyCoin />
       </div>
-      <SendOut held={{ tBNB: held?.tBNB, tUSDT: held?.tUSDT, USDC: held?.USDC, USDT: v.ready ? v.markets.USDT.wallet : undefined }} onDone={fresh} />
     </div>
   );
 }

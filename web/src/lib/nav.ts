@@ -15,6 +15,8 @@ export type NavItem = {
   tabs?: NavItem[];
   /** What's behind that one line, in a few words. */
   under?: string;
+  /** Its tabs are two halves of one page, so the page carries the line's own name. */
+  whole?: boolean;
 };
 const item = (href: string, label: string, icon: IconName, art: IsoName, what: string, status: Status = "Testnet"): NavItem => ({ href, label, icon, art, what, status });
 const secret = (...a: Parameters<typeof item>): NavItem => ({ ...item(...a), status: "Coming next", sealed: true });
@@ -25,10 +27,13 @@ export const statusNow = (n: NavItem, side: PrivateSide | null): Status => (n.se
 /** Your own money first, then the two sides of the moon where it can earn. Twelve lines, so it fits a small screen without scrolling. */
 export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; note?: string; items: NavItem[] }[] = [
   {
-    title: "Your money",
+    title: "Your wallet",
     items: [
       item("/app", "Portfolio", "Portfolio", "portfolio", "Everything you own, less what you owe, in one place."),
-      item("/app/add", "Add money", "Add", "add", "Fill your wallet with coins, or send them out of it."),
+      { ...together("Money", "Wallet", "wallet", "Add or send out", [
+        item("/app/money", "Add money", "Add", "add", "Get free test coins, and see what any coin you have would become here."),
+        item("/app/money/send", "Send money out", "Send", "send", "From your wallet to a friend, or to another wallet of yours."),
+      ]), whole: true },
       item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap."),
       together("Private", "Lock", "sealed", "Sealed, proof, access", [
         secret("/app/sealed", "Sealed money", "Lock", "sealed", "Keep USDT and fund units where only you can read the amount."),
@@ -77,9 +82,13 @@ export const SCREENS: NavItem[] = ALL.flatMap((g) => g.items);
 export const lineOf = (href: string): NavItem | undefined => NAV.flatMap((g) => g.items).find((n) => n.href === href || n.tabs?.some((t) => t.href === href));
 const at = (href: string) => SCREENS.find((n) => n.href === href)!;
 export const MORE: NavItem = item("/app/more", "More", "More", "more", "Every other screen, and what it’s for.");
-export const TABS: NavItem[] = [at("/app"), at("/app/markets"), at("/app/vault"), at("/app/add"), MORE];
+export const TABS: NavItem[] = [at("/app"), at("/app/markets"), at("/app/vault"), lineOf("/app/money")!, MORE];
 /** What the phone's tab bar has room for. */
-export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/app/vault": "Vault", "/app/add": "Add" };
+export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/app/vault": "Vault" };
+
+/** Where people usually go once something is done: from free test coins to the vault, and from anything they earn with to their total. */
+export const nextAfter = (path: string): { name: string; href: string } | null =>
+  /^\/app\/money\/?$/.test(path) ? { name: "Open the vault", href: "/app/vault" } : /^\/app\/(vault|lend|loop|pools|markets|funds|swap|sealed|money\/send)/.test(path) ? { name: "See my total", href: "/app" } : null;
 
 /** A fund's page belongs to Funds and bonds, and a pair's page to Pools. */
 export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.startsWith("/app/pools") ? "/app/pools" : path.replace(/\/$/, ""));
