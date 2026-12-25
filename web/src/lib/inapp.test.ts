@@ -89,6 +89,13 @@ describe("saying what a request does, from the request alone", () => {
     expect(say(BUNDLER, carried(signed, () => ({ allowFailure: true }))).warn).toMatch(odd); expect(say(BUNDLER, carried(signed), 1n)).toMatchObject({ warn: expect.stringMatching(odd), lines: expect.arrayContaining([["Also sends", expect.any(String)]]) });
     expect(say(BUNDLER, carried(signed, (c) => (c.target === signed[2].oracle ? { target: deployment.stable, callData: approveFund() } : {}))).warn).toMatch(odd); expect(say(BUNDLER, carried([])).warn).toMatch(odd);
   });
+  it("reads the trustee’s payment and the vault’s interest", () => {
+    expect(say(fund.router, encodeFunctionData({ abi: routerAbi, functionName: "settleRedemption", args: [`0x${"ab".repeat(32)}`] }))).toEqual({ action: "Pay a withdrawal", place: fund.name, lines: [["You pay", "Today’s price for the units they gave back"], ["Never more than", "The amount you allowed before this"]], warn: undefined });
+    const interest = (from: string) => say(deployment.vault, encodeFunctionData({ abi: vaultAbi, functionName: "accrue", args: [3n * usdt, 312n, from] }));
+    expect(interest("DefiLlama 9f3a6015-5045-4471-ba65-ad3dc7c38269 @ 2026-12-25T06:00:00.000Z")).toMatchObject({ action: "Add interest to the vault", lines: [["You pay in", "3 USDT"], ["The rate it notes", "3.12% a year"], ["From", "DefiLlama, 25 Dec 2026"]] });
+    // Anything it doesn’t know by shape is shown as it is.
+    for (const odd of ["DefiLlama", "", "DefiLlama 9f3a6015-5045-4471-ba65-ad3dc7c38269 @ yesterday"]) expect(interest(odd)).toMatchObject({ lines: expect.arrayContaining([["From", odd]]) });
+  });
   it("never lets a contract that takes no coins look like a safe place to approve them", () => {
     for (const who of [BUNDLER, signed[0].oracle, deployment.registry]) expect(say(deployment.stable, approveFund(1n, who)).warn, who).toMatch(/never needs your coins/);
   });

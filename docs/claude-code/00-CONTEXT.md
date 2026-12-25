@@ -57,7 +57,7 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 9. **Secrets:**
    - Never read, print or commit `.env*` values.
    - Never handle private keys. Sebastian deploys with his own key.
-   - The private contracts can also be published from your own wallet at `/app/setup`, on localhost only, so no key is ever in a file.
+   - The funds, the vault and the private contracts can all be published from your own wallet at `/app/setup`, on localhost only, so no key is ever in a file.
 10. **Brand:** "Bulan", with a small "by Move Labs". Never "Bulan Finance". The name lives in `web/src/lib/brand.ts`. Older files in this folder still say Splashz: use Bulan. The logo is a full moon crossed by two rivers (24 Dec 2026, from the owner's drawing). It's one flat colour, set by `--mark`: sand on green, green on light. Never redraw it, outline it or put a face in it. The painting behind the front page's title shows a woman and the moon: call her "the woman in the moon", never a goddess, because the app is for people of every religion.
     **Two sides of the moon:** everything is either DeFi (open markets run by code, green) or TradFi (funds and bonds run by licensed managers, sand). `web/src/lib/products.ts` holds the names, and the menu, the front page and the portfolio all follow it. Conventional or Shariah is a choice inside a side, never a side of its own.
 11. **Colours:** green is the frame and Shariah, apricot is main buttons and conventional, sage is sealed, moon yellow is earning and certificates, sand is the logo and TradFi. No purple. One design only. Section grounds are white, pale green or deep green with one soft light and fine grain: no lines or grids behind content, and no apricot grounds. **The app is glass** (asked for on 24 Dec 2026): frosted white panels over a still, soft-lit green ground, one dark green card for the main total, a floating side menu and a glass top bar. Text always sits on at least 60% white. The landing page is not glass.
@@ -90,14 +90,18 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 35. **Fund prices come from a wallet** (`prices.ts`, `PriceDesk.tsx`, on the Manager desk). The price contract takes a price signed by a wallet with `MANAGER_ROLE`, and anyone may carry it there. So the desk asks for one free signature per fund and sends them all in one transaction through Multicall3. Its admin gives the right with `npm run let-post`. Never ask anyone to type a key. The date on a price is the chain’s, not the computer’s, because the contract refuses a price from the future.
 36. **A step can be a signature** (`{ sign }` in `useTx`). It says it’s free, and "the steps before this one did go through" appears only when a real transaction went through.
 37. **Permission to a contract that never takes coins is a trap.** `plainly.ts` warns "This contract never needs your coins. Decline it." for our price contracts and Multicall3. Add new contracts like that to the same check.
+38. **A set of funds is born in one transaction** (`TreasuryLaunch.sol`, `own.ts`, `OwnFunds.tsx`). It makes the investor list, the vault and every fund, at opening prices, and then gives up the right to print units for good. All or nothing, so a set is never half made. One transaction may use 16,777,216 gas on BNB Smart Chain testnet and the launch needs about 13 million, so **a fourth fund won't fit**: measure before adding one. MetaMask can add half to its own estimate, which would go over, so `gasFor()` sets the limit for big publishes.
+39. **Never use addresses the chain hasn't confirmed.** After publishing, `SET=… npm run use-set` in `contracts/` checks the code online against this folder's own build and writes the config, then `npm run note-code` in `web/`. A contract change after that makes the check fail, on purpose. After changing a fund contract, compile and run `npm run export-web`, because the Publish page uses `treasury-launch.json`.
+40. **Private contracts belong to one set of funds.** Publish them again for a new set. Sealed USDT and the assistant's memory don't depend on it, and stay.
+41. **The trustee and the keeper work on the Manager desk** (`payouts.ts`, `PayDesk.tsx`, `InterestDesk.tsx`). A withdrawal is paid at the price of that moment, so the desk asks permission for exactly that much and never pays at an old price. Interest is a payment from the keeper's own wallet. It's never printed, and never for more than 31 days at once.
 
 ## Repo map
 
 ```
 contracts/                Hardhat 2.22, solc 0.8.24 (solcjs), OpenZeppelin 5.1
-  contracts/              MockUSDT, InvestorRegistry, FundShare, NavOracle, SubscriptionRouter, StableVault, RangeKeeper
-  scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), post-nav.ts (today’s price for every fund), let-post.ts (lets another wallet post prices), keeper.ts, ranges.ts (moves ranges people put under watch), export-helper.mjs
-  test/                   40 tests
+  contracts/              TreasuryLaunch (publishes a whole set), MockUSDT, InvestorRegistry, FundShare, NavOracle, SubscriptionRouter, StableVault, RangeKeeper
+  scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), use-set.ts (checks a set published from a wallet, then writes the same files), post-nav.ts (today’s price for every fund), let-post.ts (lets another wallet post prices), keeper.ts + reference.ts (the vault’s interest and rate), settle.ts, ranges.ts (moves ranges people put under watch), export-web.mjs (what the Publish page needs)
+  test/                   48 tests
 confidential/             Hardhat 3, solc 0.8.28, Zama FHEVM, ERC-7984. Needs Node 22+
   contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook
   scripts/                publish.ts, deploy.ts, export.mjs (run it after a contract change)

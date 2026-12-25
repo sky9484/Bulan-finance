@@ -50,6 +50,8 @@ Both ways need a wallet with a little test BNB from https://www.bnbchain.org/en/
 npm run deploy       # writes web/src/config/private.bscTestnet.json
 ```
 
+**A new set of funds needs its own private contracts**, because they belong to one set. **Publish my own funds** on the same page does that for the Money Market Fund. Sealed USDT and the assistant's memory stay as they are.
+
 The publishing wallet becomes each fund's **registrar**, so it can read sealed fund units. Set `REGISTRAR` to name another wallet.
 
 Build the web app again afterwards. Every private screen, the landing page and the assistant switch from "Coming next" to "Testnet" by themselves.

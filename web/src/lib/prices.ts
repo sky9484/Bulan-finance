@@ -11,11 +11,11 @@ export const MANAGER_ROLE = keccak256(toBytes("MANAGER_ROLE"));
 export type Update = { nav: bigint; asOf: bigint; nonce: bigint };
 export type Signed = { oracle: Address; update: Update; signature: Hex };
 
-/** The name the price contracts were published with. It can't change, so it still says Splashz. */
-export const PRICE_DOMAIN = "SplashzNavOracle";
+/** The name a price is signed under. A contract keeps the one it was published with, so the set from November still has the old one. */
+export const PRICE_NAME = "Bulan fund price", PRICE_NAMES = [PRICE_NAME, "SplashzNavOracle"];
 const types = { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] } as const;
 /** The message a manager signs for one fund. */
-export const priceMessage = (chainId: number, oracle: Address, message: Update) => ({ domain: { name: PRICE_DOMAIN, version: "1", chainId, verifyingContract: oracle }, types, primaryType: "NavUpdate" as const, message });
+export const priceMessage = (chainId: number, oracle: Address, message: Update, name = PRICE_NAME) => ({ domain: { name, version: "1", chainId, verifyingContract: oracle }, types, primaryType: "NavUpdate" as const, message });
 
 /** A public contract that carries several calls in one transaction. It's the same one on nearly every chain. */
 export const BUNDLER: Address = bscTestnet.contracts.multicall3.address;

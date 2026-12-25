@@ -23,12 +23,13 @@ contract StableVault is ERC4626, AccessControl {
     event YieldReported(uint256 amount, uint256 totalAssetsAfter);
     event ReferenceApySet(uint256 apyBps, string source, uint64 at);
 
-    constructor(IERC20 asset_, address admin, address keeper)
-        ERC20("Splashz USDT Vault", "szUSDT")
+    constructor(IERC20 asset_, address admin, address keeper, uint256 apyBps, string memory source)
+        ERC20("Bulan Stablecoin Vault", "bulanUSDT")
         ERC4626(asset_)
     {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
         _grantRole(KEEPER_ROLE, keeper);
+        if (apyBps > 0) _setReference(apyBps, source);
     }
 
     /// @dev Virtual shares offset blunts the first-depositor inflation attack.
@@ -37,11 +38,26 @@ contract StableVault is ERC4626, AccessControl {
     }
 
     function reportYield(uint256 amount) external onlyRole(KEEPER_ROLE) {
+        _payIn(amount);
+    }
+
+    function setReferenceApy(uint256 apyBps, string calldata source) external onlyRole(KEEPER_ROLE) {
+        _setReference(apyBps, source);
+    }
+
+    /// @notice Pays in what was earned since the last note, and notes today's rate, in one go. Done apart, stopping halfway
+    ///         would either lose that interest or pay it twice.
+    function accrue(uint256 amount, uint256 apyBps, string calldata source) external onlyRole(KEEPER_ROLE) {
+        if (amount > 0) _payIn(amount);
+        _setReference(apyBps, source);
+    }
+
+    function _payIn(uint256 amount) private {
         IERC20(asset()).safeTransferFrom(msg.sender, address(this), amount);
         emit YieldReported(amount, totalAssets());
     }
 
-    function setReferenceApy(uint256 apyBps, string calldata source) external onlyRole(KEEPER_ROLE) {
+    function _setReference(uint256 apyBps, string memory source) private {
         referenceApyBps = apyBps;
         referenceSource = source;
         referenceUpdatedAt = uint64(block.timestamp);

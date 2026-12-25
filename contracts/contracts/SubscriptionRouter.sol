@@ -46,6 +46,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
     mapping(bytes32 => bool) public orderUsed;
     mapping(bytes32 => Redemption) public redemptions;
     mapping(address => EnumerableSet.Bytes32Set) private _open;
+    EnumerableSet.Bytes32Set private _waiting;
 
     event Subscribed(
         bytes32 indexed orderId,
@@ -107,6 +108,15 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         return _open[investor].values();
     }
 
+    /// @notice Every redemption that still has to be paid, for the trustee's desk. `from` and `max` page through a long list.
+    function pendingRedemptions(uint256 from, uint256 max) external view returns (bytes32[] memory page, uint256 total) {
+        total = _waiting.length();
+        uint256 n = from >= total ? 0 : total - from;
+        if (n > max) n = max;
+        page = new bytes32[](n);
+        for (uint256 i = 0; i < n; ++i) page[i] = _waiting.at(from + i);
+    }
+
     function subscribe(uint256 amount, uint256 minShares, bytes32 orderId) external nonReentrant returns (uint256 shares) {
         if (amount == 0) revert ZeroAmount();
         if (!registry.isEligible(msg.sender)) revert NotEligible(msg.sender);
@@ -132,6 +142,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         share.escrow(msg.sender, shares);
         redemptions[orderId] = Redemption(msg.sender, shares, uint64(block.timestamp), Status.Pending);
         _open[msg.sender].add(orderId);
+        _waiting.add(orderId);
         emit RedemptionRequested(orderId, msg.sender, shares);
     }
 
@@ -142,6 +153,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         if (r.status != Status.Pending) revert NotPending(orderId);
         r.status = Status.Settled;
         _open[r.investor].remove(orderId);
+        _waiting.remove(orderId);
         uint256 navNow = oracle.latestNav();
         payout = (r.shares * navNow) / 1e18;
         share.burn(address(this), r.shares);
@@ -155,6 +167,7 @@ contract SubscriptionRouter is AccessControl, ReentrancyGuard {
         if (r.investor != msg.sender && !hasRole(SETTLER_ROLE, msg.sender)) revert NotInvestor(orderId);
         r.status = Status.Cancelled;
         _open[r.investor].remove(orderId);
+        _waiting.remove(orderId);
         IERC20(address(share)).safeTransfer(r.investor, r.shares);
         emit RedemptionCancelled(orderId, r.investor, r.shares);
     }

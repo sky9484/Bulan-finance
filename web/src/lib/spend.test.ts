@@ -51,6 +51,10 @@ describe("what a request takes out of the wallet", () => {
     expect(out(submitCall(signed[0]))).toBe(0); expect(out(all)).toBe(0); expect(out({ ...all, value: 1n })).toBeNull();
     expect(out({ ...all, args: [[...calls, { ...calls[0], target: usdt }]] })).toBeNull();
   });
+  it("weighs what the owner of the funds pays out", () => {
+    expect(out(call(deployment.vault, vaultAbi, "accrue", [3n * E18, 312n, "DefiLlama"]))).toBe(3);
+    expect(out(call(deployment.funds[0].router, routerAbi, "settleRedemption", ["0x"])), "the request names an order, not an amount").toBeNull();
+  });
   it("says it can't tell, and never guesses low", () => {
     const odd = learnCoin({ sym: "ODD", address: "0x3333333333333333333333333333333333333333", decimals: 18 });
     expect(pricedAs(odd.address)).toBeNull();
@@ -67,7 +71,7 @@ describe("what a request takes out of the wallet", () => {
   });
   it("has an answer for every action the app can put into words", () => {
     // These two are sealed on purpose, and the rest of the list needs real figures, which the tests above give.
-    const needs = ["transfer", "subscribe", "deposit", "mint", "swapExactTokensForTokens", "swapExactETHForTokens", "swapExactTokensForETH", "addLiquidity", "addLiquidityETH", "enterLeverageFromBorrow", "enterSingleAssetLeverage", "wrap", "confidentialTransfer", "confidentialTransferAndCall", "aggregate3"];
+    const needs = ["settleRedemption", "accrue", "transfer", "subscribe", "deposit", "mint", "swapExactTokensForTokens", "swapExactETHForTokens", "swapExactTokensForETH", "addLiquidity", "addLiquidityETH", "enterLeverageFromBorrow", "enterSingleAssetLeverage", "wrap", "confidentialTransfer", "confidentialTransferAndCall", "aggregate3"];
     for (const fn of Object.keys(WORDS).filter((x) => !needs.includes(x))) expect(out(call(usdt, [], fn, [])), fn).toBe(0);
   });
   it("encodes what it weighed", () => expect(encodeFunctionData({ abi: transferAbi, functionName: "transfer", args: [YOU, 1n] })).toMatch(/^0xa9059cbb/));

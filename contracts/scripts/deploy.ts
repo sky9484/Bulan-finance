@@ -1,16 +1,19 @@
 import { ethers, network } from "hardhat";
 import fs from "fs";
 import path from "path";
+import { referenceRate } from "./reference";
 
 /**
- * Deploys the Splashz treasury demo to the selected network.
+ * Publishes the whole demo from the key in contracts/.env: test USDT, then the investor list, the vault and every fund in one
+ * transaction. The app's Publish page does the same from a browser wallet, with no key in any file.
  *   npx hardhat run scripts/deploy.ts --network bscTestnet
  * Writes deployments/<network>.json and ../web/src/config/deployment.<network>.json
  *
- * Roles (set via env, default = deployer for a solo testnet demo):
- *   MANAGER_ADDRESS  signs NAV updates (fund administrator)
+ * Set via env. Every role is the deployer unless you say otherwise, which suits a solo testnet demo:
+ *   STABLE           keeps an existing test USDT instead of publishing a new one
+ *   MANAGER_ADDRESS  signs unit prices (fund administrator)
  *   TRUSTEE_ADDRESS  receives subscriptions, settles redemptions
- *   FEE_RECIPIENT    receives the Splashz platform fee
+ *   FEE_RECIPIENT    receives the platform fee
  */
 const FUNDS = [
   { key: "shariah-income", name: "Shariah Income Fund", symbol: "SIF", navE18: "1.0250", market: "Malaysia", ccy: "USD (testnet)" },
@@ -21,62 +24,42 @@ const FUNDS = [
 async function main() {
   // First block of this deployment, so receipts never scan history before the contracts existed.
   const deployBlock = await ethers.provider.getBlockNumber();
-  const [deployer] = await ethers.getSigners();
-  const manager = process.env.MANAGER_ADDRESS || deployer.address;
-  const trustee = process.env.TRUSTEE_ADDRESS || deployer.address;
-  const feeRecipient = process.env.FEE_RECIPIENT || deployer.address;
-  const feeBps = Number(process.env.FEE_BPS || 25);
-  console.log(`network=${network.name} deployer=${deployer.address}`);
+  const [deployer] = await ethers.getSigners(), me = deployer.address;
+  const manager = process.env.MANAGER_ADDRESS || me, trustee = process.env.TRUSTEE_ADDRESS || me, feeRecipient = process.env.FEE_RECIPIENT || me;
+  const feeBps = Number(process.env.FEE_BPS || 25), maxAge = 7 * 24 * 3600, maxDeltaBps = 500;
+  console.log(`network=${network.name} deployer=${me}`);
 
   // Constructor args of every contract, so scripts/verify.ts can verify without guessing.
-  type VerifyArg = string | number | boolean;
-  const verify: { name: string; contract: string; address: string; args: VerifyArg[] }[] = [];
-  const record = async (name: string, file: string, c: { getAddress(): Promise<string> }, args: VerifyArg[]) =>
-    verify.push({ name, contract: `contracts/${file}.sol:${file}`, address: await c.getAddress(), args });
+  const verify: { name: string; contract: string; address: string; args: unknown[] }[] = [];
+  const record = (name: string, file: string, address: string, args: unknown[]) => verify.push({ name, contract: `contracts/${file}.sol:${file}`, address, args });
 
-  const usdt = await (await ethers.getContractFactory("MockUSDT")).deploy(deployer.address);
-  await usdt.waitForDeployment();
-  await record("MockUSDT", "MockUSDT", usdt, [deployer.address]);
-  const registry = await (await ethers.getContractFactory("InvestorRegistry")).deploy(deployer.address, true);
-  await registry.waitForDeployment();
-  await record("InvestorRegistry", "InvestorRegistry", registry, [deployer.address, true]);
-
-  const funds: Record<string, unknown>[] = [];
-  for (const f of FUNDS) {
-    const share = await (await ethers.getContractFactory("FundShare")).deploy(f.name, f.symbol, await registry.getAddress(), deployer.address);
-    await share.waitForDeployment();
-    await record(`FundShare ${f.key}`, "FundShare", share, [f.name, f.symbol, await registry.getAddress(), deployer.address]);
-    const oracle = await (await ethers.getContractFactory("NavOracle")).deploy(deployer.address, manager, 7 * 24 * 3600, 500);
-    await oracle.waitForDeployment();
-    await record(`NavOracle ${f.key}`, "NavOracle", oracle, [deployer.address, manager, 7 * 24 * 3600, 500]);
-    const routerArgs = [
-      await usdt.getAddress(), await share.getAddress(), await oracle.getAddress(), await registry.getAddress(),
-      trustee, feeRecipient, feeBps, deployer.address,
-    ] as const;
-    const router = await (await ethers.getContractFactory("SubscriptionRouter")).deploy(...routerArgs);
-    await router.waitForDeployment();
-    await record(`SubscriptionRouter ${f.key}`, "SubscriptionRouter", router, [...routerArgs]);
-    await (await share.grantRole(await share.ROUTER_ROLE(), await router.getAddress())).wait();
-
-    // First NAV: only possible here when the deployer is also the manager. Otherwise run scripts/post-nav.ts.
-    if (manager.toLowerCase() === deployer.address.toLowerCase()) {
-      const { chainId } = await ethers.provider.getNetwork();
-      const nav = ethers.parseUnits(f.navE18, 18);
-      const value = { nav, asOf: Math.floor(Date.now() / 1000) - 60, nonce: 0 };
-      const sig = await deployer.signTypedData(
-        { name: "SplashzNavOracle", version: "1", chainId, verifyingContract: await oracle.getAddress() },
-        { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] },
-        value,
-      );
-      await (await oracle.submit(value, sig)).wait();
-    }
-    funds.push({ ...f, share: await share.getAddress(), oracle: await oracle.getAddress(), router: await router.getAddress() });
-    console.log(`fund ${f.key}: router=${await router.getAddress()}`);
+  let stable = process.env.STABLE ?? "";
+  if (!stable) {
+    const usdt = await (await ethers.getContractFactory("MockUSDT")).deploy(me);
+    await usdt.waitForDeployment();
+    stable = await usdt.getAddress();
+    record("MockUSDT", "MockUSDT", stable, [me]);
   }
 
-  const vault = await (await ethers.getContractFactory("StableVault")).deploy(await usdt.getAddress(), deployer.address, deployer.address);
-  await vault.waitForDeployment();
-  await record("StableVault", "StableVault", vault, [await usdt.getAddress(), deployer.address, deployer.address]);
+  // Without a rate the vault still opens. It just shows none until the keeper's first run.
+  const rate = await referenceRate().catch((e: Error) => { console.log(`No live rate yet (${e.message}).`); return { bps: 0, source: "" }; });
+  const terms = { stable, owner: me, manager, trustee, feeRecipient, keeper: me, feeBps, maxAge, maxDeltaBps, selfCertify: true, vaultApyBps: rate.bps, vaultSource: rate.source };
+  const opening = FUNDS.map((f) => ({ name: f.name, symbol: f.symbol, openingNav: ethers.parseUnits(f.navE18, 18) }));
+  const launch = await (await ethers.getContractFactory("TreasuryLaunch")).deploy(terms, opening);
+  const at = await launch.getAddress(), logs = (await launch.deploymentTransaction()!.wait())!.logs.flatMap((l) => launch.interface.parseLog(l) ?? []);
+  record("TreasuryLaunch", "TreasuryLaunch", at, [Object.values(terms), opening.map((f) => [f.name, f.symbol, f.openingNav.toString()])]);
+
+  const [registry, vault] = logs.find((l) => l.name === "Launched")!.args as unknown as [string, string];
+  record("InvestorRegistry", "InvestorRegistry", registry, [me, true]);
+  record("StableVault", "StableVault", vault, [stable, me, me, rate.bps, rate.source]);
+  const funds = FUNDS.map((f, i) => {
+    const { share, oracle, router } = logs.find((l) => l.name === "FundLaunched" && Number(l.args.index) === i)!.args as unknown as Record<"share" | "oracle" | "router", string>;
+    record(`FundShare ${f.key}`, "FundShare", share, [f.name, f.symbol, registry, at]);
+    record(`NavOracle ${f.key}`, "NavOracle", oracle, [me, manager, maxAge, maxDeltaBps, opening[i].openingNav.toString()]);
+    record(`SubscriptionRouter ${f.key}`, "SubscriptionRouter", router, [stable, share, oracle, registry, trustee, feeRecipient, feeBps, me]);
+    console.log(`fund ${f.key}: router=${router}`);
+    return { ...f, share, oracle, router };
+  });
 
   const out = {
     network: network.name,
@@ -84,10 +67,10 @@ async function main() {
     deployedAt: new Date().toISOString(),
     deployBlock,
     explorer: "https://testnet.bscscan.com",
-    roles: { deployer: deployer.address, manager, trustee, feeRecipient, feeBps },
-    stable: await usdt.getAddress(),
-    registry: await registry.getAddress(),
-    vault: await vault.getAddress(),
+    roles: { deployer: me, manager, trustee, feeRecipient, keeper: me, feeBps },
+    stable,
+    registry,
+    vault,
     funds,
     verify,
   };

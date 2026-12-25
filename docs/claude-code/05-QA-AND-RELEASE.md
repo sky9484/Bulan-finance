@@ -31,12 +31,14 @@ A verifiable release of earn.splashz.xyz on BSC testnet, with an honest QA repor
 
 ## Deploy checklist (Sebastian)
 
-- [ ] `contracts/.env` holds a funded `DEPLOYER_PRIVATE_KEY` and never leaves the machine.
-- [ ] `npm run deploy:testnet`, then `npm run verify:testnet`.
-- [ ] Commit `web/src/config/deployment.bscTestnet.json`.
-- [ ] `npm run post-nav` dates every fund today. Run it at least weekly (oracle `maxAge` is 7 days), or let another wallet do it on the Manager desk: `WALLET=0x… npm run let-post`, once.
-- [ ] `npm run keeper` once. Set the keeper cron to hourly.
-- [ ] Rehearse one subscribe and one redemption, then settle.
+- [ ] Publish the funds, one of two ways:
+  - **From a wallet:** `/app/setup` on localhost, **Publish my own funds**, copy the addresses, `SET=own-set.json npm run use-set` in `contracts/`.
+  - **From a terminal:** `contracts/.env` holds a funded `DEPLOYER_PRIVATE_KEY` and never leaves the machine. `npm run deploy:testnet`, then publish the private contracts again.
+- [ ] `npm run verify:testnet`, then `npm run note-code` in `web/`.
+- [ ] Commit `deployment`, `private` and `code.bscTestnet.json` in `web/src/config/` together.
+- [ ] `npm run post-nav` dates every fund today. Run it at least weekly (oracle `maxAge` is 7 days), or do it on the Manager desk. A wallet that didn’t publish the funds needs `WALLET=0x… npm run let-post`, once.
+- [ ] Add the vault’s interest on the Manager desk about once a day, or set `npm run keeper` to run hourly.
+- [ ] Rehearse one subscribe and one redemption, then pay it on the Manager desk.
 - [ ] Web host env:
   - `NEXT_PUBLIC_BSC_TESTNET_RPC` (a private RPC is recommended for demo day)
   - `NEXT_PUBLIC_THEME`

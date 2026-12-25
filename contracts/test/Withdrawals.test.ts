@@ -10,7 +10,7 @@ async function fixture() {
   const usdt = await (await ethers.getContractFactory("MockUSDT")).deploy(admin.address);
   const registry = await (await ethers.getContractFactory("InvestorRegistry")).deploy(admin.address, true);
   const share = await (await ethers.getContractFactory("FundShare")).deploy("Money Market Fund", "MMF", await registry.getAddress(), admin.address);
-  const oracle = await (await ethers.getContractFactory("NavOracle")).deploy(admin.address, manager.address, 7 * 24 * 3600, 500);
+  const oracle = await (await ethers.getContractFactory("NavOracle")).deploy(admin.address, manager.address, 7 * 24 * 3600, 500, 0);
   const router = await (await ethers.getContractFactory("SubscriptionRouter")).deploy(
     await usdt.getAddress(), await share.getAddress(), await oracle.getAddress(), await registry.getAddress(),
     trustee.address, feeTo.address, 25, admin.address,
@@ -20,7 +20,7 @@ async function fixture() {
   const { chainId } = await ethers.provider.getNetwork();
   const value = { nav: E18, asOf: await time.latest(), nonce: 0 };
   const sig = await manager.signTypedData(
-    { name: "SplashzNavOracle", version: "1", chainId, verifyingContract: await oracle.getAddress() },
+    { name: "Bulan fund price", version: "1", chainId, verifyingContract: await oracle.getAddress() },
     { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] },
     value,
   );
@@ -51,6 +51,20 @@ describe("Withdrawals: an investor can always find their open requests", () => {
     await router.connect(alice).cancelRedemption(id("a3"));
     expect([...(await router.openRedemptions(alice.address))]).to.deep.equal([id("a2")]);
     expect([...(await router.openRedemptions(bob.address))]).to.deep.equal([id("b1")]);
+  });
+
+  it("shows the trustee everything still to be paid, a page at a time", async () => {
+    const { trustee, alice, bob, router } = await loadFixture(fixture);
+    const list = async (from: number, max: number) => { const { page, total } = await router.pendingRedemptions(from, max); return { page: [...page].sort(), total: Number(total) }; };
+    expect(await list(0, 50)).to.deep.equal({ page: [], total: 0 });
+    for (const [who, order] of [[alice, "r1"], [bob, "r2"], [alice, "r3"]] as const) await router.connect(who).requestRedeem(10n * E18, id(order));
+    expect(await list(0, 50)).to.deep.equal({ page: [id("r1"), id("r2"), id("r3")].sort(), total: 3 });
+    const pages = [...(await list(0, 2)).page, ...(await list(2, 2)).page];
+    expect(pages.sort()).to.deep.equal([id("r1"), id("r2"), id("r3")].sort());
+    expect(await list(3, 2)).to.deep.equal({ page: [], total: 3 });
+    await router.connect(trustee).settleRedemption(id("r2"));
+    await router.connect(alice).cancelRedemption(id("r1"));
+    expect(await list(0, 50)).to.deep.equal({ page: [id("r3")], total: 1 });
   });
 
   it("keeps a request open when the trustee cannot pay", async () => {

@@ -19,9 +19,10 @@ async function main() {
   for (const fund of funds) {
     const oracle = await ethers.getContractAt("NavOracle", fund.oracle), last = await oracle.nav(), nav = NAV ? ethers.parseUnits(NAV, 18) : last;
     if (!(await oracle.hasRole(await oracle.MANAGER_ROLE(), signer.address))) throw new Error(`${signer.address} may not post prices for ${fund.key}. The funds' admin can let it in with npm run let-post.`);
+    const { name, version } = await oracle.eip712Domain(); // an older contract was published under another name
     const value = { nav, asOf: Math.floor(Date.now() / 1000) - 30, nonce: Number(await oracle.nextNonce()) };
     const sig = await signer.signTypedData(
-      { name: "SplashzNavOracle", version: "1", chainId, verifyingContract: fund.oracle },
+      { name, version, chainId, verifyingContract: fund.oracle },
       { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] },
       value,
     );

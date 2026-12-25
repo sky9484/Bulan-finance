@@ -5,7 +5,7 @@ import { shortAddr } from "./format";
 import { ACL, aclAbi, deskAbi, memoryAbi, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi } from "./sealed";
 import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
 import { fmtPrice, isEvery } from "./range";
-import { BUNDLER, bundlerAbi, PRICE_DOMAIN, showPrice, type Update } from "./prices";
+import { BUNDLER, bundlerAbi, PRICE_NAMES, showPrice, type Update } from "./prices";
 import { HELPER, helperAbi } from "./ranges";
 import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
@@ -97,6 +97,8 @@ const who = (a: string) => book.get(low(a))?.name ?? a;
 /** The coin behind a Venus market. Undefined for a market that isn't on the list. */
 const loopSide = (market: string): Coin | undefined => { const usd = VENUS_ASSETS.find((x) => low(VENUS[x].vToken) === low(market)), c = LOOP_IDS.find((x) => low(LOOP_COINS[x].vToken) === low(market)); return usd ? { sym: usd, decimals: VENUS_DECIMALS } : c ? { sym: c, decimals: 18 } : undefined; };
 const listed = (...coins: (Coin | undefined)[]) => (coins.every(Boolean) ? undefined : "One of these coins isn’t on Bulan’s list.");
+/** On the chain, a rate’s source has its pool’s long ID and the exact time. People need the name and the day. */
+const source = (s: string) => { const m = /^(\w+) [0-9a-f-]{36} @ (\S+)$/.exec(s), at = m ? Date.parse(m[2]) : NaN; return m && at ? `${m[1]}, ${day(BigInt(Math.floor(at / 1000)))}` : s; };
 const day = (s: bigint) => new Date(Number(s) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export const WORDS: Record<string, string> = {
@@ -108,7 +110,7 @@ export const WORDS: Record<string, string> = {
   wrap: "Seal money", unwrap: "Unseal money", finalizeUnwrap: "Finish unsealing", confidentialTransfer: "Send a sealed amount", confidentialTransferAndCall: "Send a sealed order", issueCertificate: "Make a certificate",
   setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range",
   delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect units", quit: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
-  submit: "Post a fund’s price", aggregate3: "Several things at once",
+  submit: "Post a fund’s price", settleRedemption: "Pay a withdrawal", accrue: "Add interest to the vault", aggregate3: "Several things at once",
 };
 const SEALED = "Sealed. Nobody can read it, not even this window";
 type Say = { lines: [string, string][]; goes?: Address; warn?: string; /** When the request is a bundle, what the bundle does. */ action?: string };
@@ -220,6 +222,8 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "exitLeverage": { const c = loopSide(at(0)), l = loopSide(at(2)); return { lines: [["It sells", exact(n(1), c)], ["For at least", exact(n(4), l)], ["It repays up to", exact(n(3), l)], ["What’s left", "Comes to your wallet"]], warn: listed(c, l) }; }
     case "exitSingleAssetLeverage": { const c = loopSide(at(0)); return { lines: [["It repays up to", exact(n(1), c)], ["Paid from", "Your own savings on Venus"]], warn: listed(c) }; }
     case "submit": { const u = a[0] as Update; return { lines: [["One unit costs", exact(u.nav, usdt)], ["Dated", day(u.asOf)]] }; }
+    case "settleRedemption": return { lines: [["You pay", "Today’s price for the units they gave back"], ["Never more than", "The amount you allowed before this"]] };
+    case "accrue": return { lines: [["You pay in", exact(n(0), usdt)], ["The rate it notes", `${Number(n(1)) / 100}% a year`], ["From", source(String(a[2]))]] };
     case "aggregate3": return priceBundle(a[0] as Parameters<typeof priceBundle>[0], value);
     case "wrap": return { lines: [["You seal", exact(n(1), { sym: mine?.sym ?? "", decimals: 18 })]], goes: at(0) };
     case "unwrap": return { lines: [["Amount", SEALED]], goes: at(1) };
@@ -278,7 +282,7 @@ export function doesWhat(from: Address, made: unknown, sent = 0): Does | undefin
 
 /** The two kinds of message this wallet signs: Zama's permission to read your own sealed amounts, and a fund's unit price from its manager. Null for anything else, which is refused. */
 export function plainTyped(d: Typed): Plain | null {
-  if (d.domain?.name === PRICE_DOMAIN && d.primaryType === "NavUpdate") {
+  if (d.domain && PRICE_NAMES.includes(d.domain.name ?? "") && d.primaryType === "NavUpdate") {
     const fund = deployment.funds.find((f) => low(f.oracle) === low(d.domain?.verifyingContract ?? "")), m = d.message as { nav: string | bigint; asOf: string | bigint };
     return fund && Number(d.domain.chainId) === deployment.chainId ? { action: "Sign a fund’s unit price", place: fund.name, lines: [["One unit costs", exact(BigInt(m.nav), { sym: "USDT", decimals: 18 })], ["Dated", day(BigInt(m.asOf))]] } : null;
   }

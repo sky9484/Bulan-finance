@@ -17,7 +17,7 @@ import { TxNote } from "./TxNote";
 import { Msg, Skel, StatusTag } from "./ui";
 
 /** How many things we read for each fund. */
-const PARTS = 6;
+const PARTS = 7;
 
 /** Each fund's unit price, and the place to post a new one. The boxes show only for a wallet the price contracts accept. */
 export function PriceDesk() {
@@ -31,6 +31,7 @@ export function PriceDesk() {
       { address: f.oracle, abi: oracleAbi, functionName: "maxDeltaBps" } as const,
       { address: f.oracle, abi: oracleAbi, functionName: "hasRole", args: [MANAGER_ROLE, address ?? zeroAddress] } as const,
       { address: f.share, abi: erc20Abi, functionName: "totalSupply" } as const,
+      { address: f.oracle, abi: oracleAbi, functionName: "eip712Domain" } as const,
     ]),
     query: { enabled: isDeployed, refetchInterval: 30_000 },
   });
@@ -38,20 +39,20 @@ export function PriceDesk() {
   const rows = deployment.funds.map((f, i) => {
     const at = (j: number) => q.data?.[i * PARTS + j]?.result, num = (j: number) => (at(j) === undefined ? undefined : Number(at(j)));
     const nav = at(0) as bigint | undefined, asOf = num(1), maxAge = num(2), most = num(3) ?? 0, may = at(4) === true, text = typed[f.key] ?? (nav ? showPrice(nav) : "");
-    return { f, nav, asOf, maxAge, most, may, text, units: at(5) as bigint | undefined, read: readPrice(text, nav, most), open: nav === undefined || asOf === undefined || maxAge === undefined ? undefined : nav > 0n && now <= asOf + maxAge };
+    return { f, nav, asOf, maxAge, most, may, text, name: (at(6) as readonly string[] | undefined)?.[1], units: at(5) as bigint | undefined, read: readPrice(text, nav, most), open: nav === undefined || asOf === undefined || maxAge === undefined ? undefined : nav > 0n && now <= asOf + maxAge };
   });
   const mine = rows.filter((r) => r.may), wrong = mine.flatMap((r) => ("why" in r.read ? [`${r.f.name}: ${r.read.why}`] : []));
   const n = mine.length, oneGo = n > 1 && bundles(CHAIN.id), days = Math.round((mine[0]?.maxAge ?? 0) / 86_400);
 
   const post = async () => {
     if (!client || !address) return;
-    const made = new Map<string, Signed>(), all = mine.flatMap((r) => ("value" in r.read ? [{ f: r.f, nav: r.read.value }] : []));
-    const signs = all.map(({ f, nav }): Step => ({
+    const made = new Map<string, Signed>(), all = mine.flatMap((r) => ("value" in r.read ? [{ f: r.f, nav: r.read.value, name: r.name }] : []));
+    const signs = all.map(({ f, nav, name }): Step => ({
       label: `Sign ${f.name} at ${showPrice(nav)}`,
       call: { sign: async () => {
         // The date comes from the chain, so a wrong clock on this device can't spoil a price.
         const [block, nonce] = await Promise.all([client.getBlock(), client.readContract({ address: f.oracle, abi: oracleAbi, functionName: "nextNonce" })]), update = { nav, asOf: block.timestamp, nonce };
-        made.set(f.key, { oracle: f.oracle, update, signature: await signTypedDataAsync({ ...priceMessage(CHAIN.id, f.oracle, update), account: address }) });
+        made.set(f.key, { oracle: f.oracle, update, signature: await signTypedDataAsync({ ...priceMessage(CHAIN.id, f.oracle, update, name), account: address }) });
       } },
     }));
     const note = "The contract checks who signed, the date and the size of the move.";

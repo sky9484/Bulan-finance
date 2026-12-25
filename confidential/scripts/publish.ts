@@ -1,6 +1,6 @@
 import type { Address } from "viem";
 
-/** The rules every private desk is born with. Nobody can change them later. Keep in step with SetupScreen.tsx. */
+/** The rules every private desk is born with. Nobody can change them later. Keep in step with publishing.ts in the app. */
 export const RULES = { window: 300, patience: 86_400, minOrders: 3, minOrder: 1_000_000n };
 export type Fund = { key: string; name: string; symbol: string; router: Address };
 

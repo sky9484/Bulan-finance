@@ -33,7 +33,7 @@ function leaves(me: Address, made: unknown): Out[] | null {
   const a = call.args ?? [], n = (i: number) => a[i] as bigint, value = call.value ?? 0n, coin = pricedAs(call.address);
   switch (call.functionName) {
     case "transfer": return low(a[0] as string) === low(me) ? [] : [[coin, n(1)]];
-    case "deposit": case "subscribe": return [[USDT, n(0)]];
+    case "deposit": case "subscribe": case "accrue": return [[USDT, n(0)]];
     case "mint": return [[market(call.address), n(0)]];
     case "wrap": return low(a[0] as string) === low(me) ? [] : [[low(call.address) === low(deployment.stable) ? USDT : null, n(1)]];
     case "swapExactTokensForTokens": case "swapExactTokensForETH": return [[pricedAs((a[2] as Address[])[0]), n(0)]];
@@ -46,6 +46,8 @@ function leaves(me: Address, made: unknown): Out[] | null {
     case "multicall": return bundled(call.address, a[0] as readonly Hex[]);
     // A bundle of fund prices moves no money. Any other bundle is something we can't weigh.
     case "aggregate3": return value === 0n && (a[0] as readonly { target: Address }[]).every((c) => deployment.funds.some((f) => low(f.oracle) === low(c.target))) ? [] : null;
+    // Paying a withdrawal: the request names the order, not the amount.
+    case "settleRedemption": return null;
     // Anything new has to be added here on purpose. Until then nobody can say what it takes.
     default: return FREE.test(call.functionName) && value === 0n ? [] : null;
   }

@@ -1,5 +1,6 @@
 import { ethers } from "hardhat";
 import { readDeployment } from "./deployment";
+import { referenceRate } from "./reference";
 
 /**
  * Testnet keeper: mirrors a live mainnet stablecoin rate into StableVault.
@@ -8,31 +9,24 @@ import { readDeployment } from "./deployment";
  *  3. Pays in one hour of yield at that rate on current assets (reportYield).
  * Run hourly:  npx hardhat run scripts/keeper.ts --network bscTestnet
  */
-const POOL = process.env.REFERENCE_POOL_ID || "9f3a6015-5045-4471-ba65-ad3dc7c38269";
-const LLAMA = process.env.DEFILLAMA_YIELDS_URL || "https://yields.llama.fi";
-
 async function main() {
   const dep = readDeployment();
-  const res = await fetch(`${LLAMA}/chart/${POOL}`);
-  if (!res.ok) throw new Error(`DefiLlama ${res.status}`);
-  const body = (await res.json()) as { data: { apy: number; timestamp: string }[] };
-  const last = body.data.at(-1);
-  if (!last || typeof last.apy !== "number") throw new Error("No APY in DefiLlama response");
-  const apyBps = Math.round(last.apy * 100);
+  const { apy, bps: apyBps, source } = await referenceRate();
 
   const vault = await ethers.getContractAt("StableVault", dep.vault);
   const usdt = await ethers.getContractAt("MockUSDT", dep.stable);
-  await (await vault.setReferenceApy(apyBps, `DefiLlama ${POOL} @ ${last.timestamp}`)).wait();
+  await (await vault.setReferenceApy(apyBps, source)).wait();
 
   const assets = await vault.totalAssets();
   const hourly = (assets * BigInt(apyBps)) / 10_000n / (365n * 24n);
   if (hourly > 0n) {
     const [keeper] = await ethers.getSigners();
-    await (await usdt.mint(keeper.address, hourly)).wait();
+    // Only the maker of the test USDT can print it. Anyone else pays from what they have.
+    if ((await usdt.owner()) === keeper.address) await (await usdt.mint(keeper.address, hourly)).wait();
     await (await usdt.approve(dep.vault, hourly)).wait();
     await (await vault.reportYield(hourly)).wait();
   }
-  console.log(`reference APY ${last.apy.toFixed(2)}% (${apyBps} bps); yield paid ${ethers.formatUnits(hourly, 18)} tUSDT`);
+  console.log(`reference APY ${apy.toFixed(2)}% (${apyBps} bps); yield paid ${ethers.formatUnits(hourly, 18)} tUSDT`);
 }
 
 main().catch((e) => {

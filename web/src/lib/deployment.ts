@@ -20,7 +20,9 @@ export type Deployment = {
   vault: Address;
   funds: FundDeployment[];
   /** Who was given what when the funds were published. */
-  roles?: { manager: Address };
+  roles?: { deployer?: Address; manager: Address; trustee?: Address; /** Only a set that can note its interest in one go has this. */ keeper?: Address };
+  /** What BscScan needs to show each contract’s source. */
+  verify?: { name: string; address: string; args: unknown[] }[];
 };
 
 const ZERO = "0x0000000000000000000000000000000000000000";

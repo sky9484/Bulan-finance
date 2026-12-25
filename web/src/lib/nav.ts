@@ -91,7 +91,7 @@ export function screenAt(path: string): NavItem {
   const clean = path.replace(/\/$/, "");
   const fund = deployment.funds.find((f) => clean === `/app/funds/${f.key}`);
   if (fund) return item(clean, fund.name, "Certificate", "funds", `Buy or withdraw units. ${fund.market}, licensed fund manager.`);
-  if (clean === "/app/setup") return item(clean, "Publish", "Key", "settings", "Put the private contracts on testnet from your own wallet.");
+  if (clean === "/app/setup") return item(clean, "Publish", "Key", "settings", "Put our contracts on testnet from your own wallet.");
   if (clean === "/app/pools/new") return item(clean, "Create a pool", "Pools", "pools", "Pick two coins, a fee and your own price range.");
   if (clean.startsWith("/app/pools/")) return item(clean, pairOfPath(clean.slice(11)), "Pools", "pools", "Pick your prices, put both coins in, and earn a fee on every trade between them.", "Live rates");
   if (clean.startsWith("/app/funds/")) return item(clean, "Fund not found", "Certificate", "funds", "This fund isn’t part of the testnet.");

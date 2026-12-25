@@ -7,6 +7,7 @@ import { closeFlow, knowStep, moveFlow, PLAIN, say, startFlow } from "./flow";
 import { ASSETS_ASK, COINS_ASK } from "./live";
 import { askSignIn } from "./look";
 import { doesWhat } from "./plainly";
+import { gasFor } from "./own";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { getSafety, movedToday, noteMoved, overLimit } from "./safety";
@@ -191,8 +192,9 @@ export function useTx() {
           const takes = limited ? await weigh(qc, address, call) : 0;
           if (!(await within(takes))) throw new Refused("You stopped it at your own limit. Nothing more was sent.");
           moveFlow({ phase: "checking", at: i, hash: undefined });
+          let gas: bigint | undefined;
           const dryRun = async () => {
-            if ("bytecode" in call) { await client.estimateGas({ account: address, data: encodeDeployData(call) }); return; }
+            if ("bytecode" in call) { gas = gasFor(await client.estimateGas({ account: address, data: encodeDeployData(call) })); return; }
             if (!("functionName" in call)) { await client.estimateGas({ account: address, to: (call as Send).to, value: call.value }); return; }
             const { result } = await client.simulateContract({ ...call, account: address } as Parameters<typeof client.simulateContract>[0]);
             const no = s.venus ? venusRefusal(result) : "";
@@ -210,7 +212,7 @@ export function useTx() {
           }
           if (address && keepNote) note = noteRequest(address, sent + out);
           moveFlow({ phase: "signing" });
-          const hash = "bytecode" in call ? await deployContractAsync({ ...call, chainId: CHAIN.id }) : !("functionName" in call) ? await sendTransactionAsync({ to: (call as Send).to, value: call.value, chainId: CHAIN.id }) : await writeContractAsync({ ...call, chainId: CHAIN.id } as Call);
+          const hash = "bytecode" in call ? await deployContractAsync({ ...call, chainId: CHAIN.id, gas }) : !("functionName" in call) ? await sendTransactionAsync({ to: (call as Send).to, value: call.value, chainId: CHAIN.id }) : await writeContractAsync({ ...call, chainId: CHAIN.id } as Call);
           setState({ status: "pending", hash, step });
           moveFlow({ phase: "pending", hash });
           last = await client.waitForTransactionReceipt({ hash });

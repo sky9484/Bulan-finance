@@ -30,7 +30,7 @@ export async function setup({ window = 600, patience = DAY, minOrders = 3, nav =
   const usdt = await viem.deployContract(`${live}/MockUSDT.sol:MockUSDT` as "MockUSDT", [admin.account.address]);
   const registry = await viem.deployContract(`${live}/InvestorRegistry.sol:InvestorRegistry` as "InvestorRegistry", [admin.account.address, selfCertify]);
   const share = await viem.deployContract(`${live}/FundShare.sol:FundShare` as "FundShare", ["Shariah Income Fund", "SIF", registry.address, admin.account.address]);
-  const oracle = await viem.deployContract(`${live}/NavOracle.sol:NavOracle` as "NavOracle", [admin.account.address, manager.account.address, BigInt(7 * DAY), 500]);
+  const oracle = await viem.deployContract(`${live}/NavOracle.sol:NavOracle` as "NavOracle", [admin.account.address, manager.account.address, BigInt(7 * DAY), 500, 0n]);
   const router = await viem.deployContract(`${live}/SubscriptionRouter.sol:SubscriptionRouter` as "SubscriptionRouter", [usdt.address, share.address, oracle.address, registry.address, trustee.account.address, fees.account.address, feeBps, admin.account.address]);
   await share.write.grantRole([await share.read.ROUTER_ROLE(), router.address]);
   await usdt.write.approve([router.address, 2n ** 256n - 1n], { account: trustee.account });
@@ -39,7 +39,7 @@ export async function setup({ window = 600, patience = DAY, minOrders = 3, nav =
   const postPrice = async (price: bigint) => {
     const message = { nav: price, asOf: BigInt(await now()), nonce: await oracle.read.nextNonce() };
     const signature = await manager.signTypedData({
-      domain: { name: "SplashzNavOracle", version: "1", chainId: await reads.getChainId(), verifyingContract: oracle.address },
+      domain: { name: "Bulan fund price", version: "1", chainId: await reads.getChainId(), verifyingContract: oracle.address },
       types: { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] },
       primaryType: "NavUpdate", message,
     });

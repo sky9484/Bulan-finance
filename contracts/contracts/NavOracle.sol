@@ -8,6 +8,7 @@ import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 /// @title NavOracle — net asset value per share, signed off-chain by the fund administrator.
 /// @notice Anyone may relay a signed update; only a MANAGER_ROLE signature is accepted.
 ///         Reads revert when the NAV is stale, so no subscription prices off an old value.
+///         A fund may be published with its opening price, so it is never on the chain without one.
 contract NavOracle is AccessControl, EIP712 {
     bytes32 public constant MANAGER_ROLE = keccak256("MANAGER_ROLE");
     bytes32 private constant NAV_TYPEHASH = keccak256("NavUpdate(uint256 nav,uint64 asOf,uint64 nonce)");
@@ -36,13 +37,17 @@ contract NavOracle is AccessControl, EIP712 {
     error NoNav();
     error ZeroNav();
 
-    constructor(address admin, address manager, uint64 maxAge_, uint16 maxDeltaBps_)
-        EIP712("SplashzNavOracle", "1")
+    constructor(address admin, address manager, uint64 maxAge_, uint16 maxDeltaBps_, uint256 openingNav)
+        EIP712("Bulan fund price", "1")
     {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
         _grantRole(MANAGER_ROLE, manager);
         maxAge = maxAge_;
         maxDeltaBps = maxDeltaBps_;
+        if (openingNav == 0) return;
+        // The one price nobody signs. Whoever publishes the fund chooses it, just as they choose the manager.
+        (nav, asOf, nextNonce) = (openingNav, uint64(block.timestamp), 1);
+        emit NavUpdated(openingNav, uint64(block.timestamp), 0, admin);
     }
 
     function digest(NavUpdate calldata u) public view returns (bytes32) {

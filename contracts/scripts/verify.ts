@@ -1,20 +1,17 @@
-import hre, { network } from "hardhat";
-import fs from "fs";
-import path from "path";
+import hre from "hardhat";
 import { Etherscan } from "@nomicfoundation/hardhat-verify/etherscan";
+import { deploymentFile, readDeployment } from "./deployment";
 
 /**
- * Verifies every contract in deployments/<network>.json on BscScan (Etherscan API V2).
+ * Verifies every contract of the set that's in use on BscScan (Etherscan API V2).
  *   npx hardhat run scripts/verify.ts --network bscTestnet
  * Needs ETHERSCAN_API_KEY in .env. Contracts that are already verified are skipped.
  */
-type Entry = { name: string; contract: string; address: string; args: (string | number | boolean)[] };
+type Entry = { name: string; contract: string; address: string; args: unknown[] };
 
 async function main() {
-  const file = path.join(__dirname, "..", "deployments", `${network.name}.json`);
-  const dep = JSON.parse(fs.readFileSync(file, "utf8"));
-  const entries: Entry[] = dep.verify ?? [];
-  if (entries.length === 0) throw new Error(`${file} has no "verify" block. Redeploy with the current scripts/deploy.ts.`);
+  const entries: Entry[] = readDeployment().verify ?? [];
+  if (entries.length === 0) throw new Error(`${deploymentFile()} has no "verify" block. Redeploy with the current scripts/deploy.ts.`);
   const apiKey = process.env.ETHERSCAN_API_KEY;
   if (!apiKey) throw new Error("Set ETHERSCAN_API_KEY in contracts/.env (an Etherscan V2 key works for BscScan).");
 

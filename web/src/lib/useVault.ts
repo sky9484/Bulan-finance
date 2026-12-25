@@ -32,9 +32,9 @@ export function useVault() {
     ready: total !== undefined && shares !== undefined && wallet !== undefined && position !== undefined,
     isError: q.isError || worth.isError || (q.data ?? []).some((r) => r.status === "failure"),
     total, shares, price, position, wallet, allowance: allowance ?? 0n,
-    /** Percent a year, as our script last wrote it. */
+    /** Percent a year, as our team last noted it. */
     rate: rateBps !== undefined && rateBps > 0n ? Number(rateBps) / 100 : null,
-    /** The script is meant to run every hour. After two quiet days we say interest has stopped. */
+    /** Interest is meant to be added every day. After two quiet days we say it has stopped. */
     quiet: rateAt === undefined ? null : Date.now() / 1000 - Number(rateAt) > 2 * 86_400,
     rateAt: rateAt !== undefined && rateAt > 0n ? Number(rateAt) : null,
     refetch: async () => { await q.refetch(); await worth.refetch(); },

@@ -8,7 +8,7 @@ const id = (s: string) => ethers.id(s);
 
 async function signNav(oracle: any, signer: HardhatEthersSigner, nav: bigint, asOf: number, nonce: number) {
   const { chainId } = await ethers.provider.getNetwork();
-  const domain = { name: "SplashzNavOracle", version: "1", chainId, verifyingContract: await oracle.getAddress() };
+  const domain = { name: "Bulan fund price", version: "1", chainId, verifyingContract: await oracle.getAddress() };
   const types = { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] };
   const value = { nav, asOf, nonce };
   return { value, sig: await signer.signTypedData(domain, types, value) };
@@ -25,7 +25,7 @@ async function fixture() {
   const usdt = await (await ethers.getContractFactory("MockUSDT")).deploy(admin.address);
   const registry = await (await ethers.getContractFactory("InvestorRegistry")).deploy(admin.address, true);
   const share = await (await ethers.getContractFactory("FundShare")).deploy("Money Market Fund", "MMF", await registry.getAddress(), admin.address);
-  const oracle = await (await ethers.getContractFactory("NavOracle")).deploy(admin.address, manager.address, 7 * 24 * 3600, 500);
+  const oracle = await (await ethers.getContractFactory("NavOracle")).deploy(admin.address, manager.address, 7 * 24 * 3600, 500, 0);
   const router = await (await ethers.getContractFactory("SubscriptionRouter")).deploy(
     await usdt.getAddress(), await share.getAddress(), await oracle.getAddress(), await registry.getAddress(),
     trustee.address, feeTo.address, 25, admin.address,

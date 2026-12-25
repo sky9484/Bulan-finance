@@ -8,7 +8,7 @@ const id = (s: string) => ethers.id(s);
 
 async function signNav(oracle: any, signer: HardhatEthersSigner, nav: bigint, asOf: number, nonce: number) {
   const { chainId } = await ethers.provider.getNetwork();
-  const domain = { name: "SplashzNavOracle", version: "1", chainId, verifyingContract: await oracle.getAddress() };
+  const domain = { name: "Bulan fund price", version: "1", chainId, verifyingContract: await oracle.getAddress() };
   const types = { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] };
   const value = { nav, asOf, nonce };
   return { value, sig: await signer.signTypedData(domain, types, value) };
@@ -19,13 +19,13 @@ async function deploy() {
   const usdt = await (await ethers.getContractFactory("MockUSDT")).deploy(admin.address);
   const registry = await (await ethers.getContractFactory("InvestorRegistry")).deploy(admin.address, true);
   const share = await (await ethers.getContractFactory("FundShare")).deploy("Shariah Income Fund", "SIF", await registry.getAddress(), admin.address);
-  const oracle = await (await ethers.getContractFactory("NavOracle")).deploy(admin.address, manager.address, 3 * 24 * 3600, 500);
+  const oracle = await (await ethers.getContractFactory("NavOracle")).deploy(admin.address, manager.address, 3 * 24 * 3600, 500, 0);
   const router = await (await ethers.getContractFactory("SubscriptionRouter")).deploy(
     await usdt.getAddress(), await share.getAddress(), await oracle.getAddress(), await registry.getAddress(),
     trustee.address, feeTo.address, 25, admin.address,
   );
   await share.grantRole(await share.ROUTER_ROLE(), await router.getAddress());
-  const vault = await (await ethers.getContractFactory("StableVault")).deploy(await usdt.getAddress(), admin.address, admin.address);
+  const vault = await (await ethers.getContractFactory("StableVault")).deploy(await usdt.getAddress(), admin.address, admin.address, 0, "");
 
   const now = await time.latest();
   const first = await signNav(oracle, manager, (1025n * E18) / 1000n, now, 0); // NAV 1.025
@@ -204,8 +204,23 @@ describe("StableVault", () => {
     expect(await usdt.balanceOf(alice.address)).to.be.gt(10_000n * E18 - 1n);
   });
 
+  it("adds interest and notes its rate together, or not at all", async () => {
+    const { usdt, vault, alice, admin } = await deploy(), at = await vault.getAddress(), read = async () => [await vault.totalAssets(), await vault.referenceApyBps(), await vault.referenceSource()];
+    await usdt.connect(alice).approve(at, 1000n * E18);
+    await vault.connect(alice).deposit(1000n * E18, alice.address);
+    await vault.setReferenceApy(300, "Monday");
+    await expect(vault.accrue(5n * E18, 320, "Tuesday")).to.be.reverted; // nothing allowed yet, so the rate must not move either
+    expect(await read()).to.deep.equal([1000n * E18, 300n, "Monday"]);
+    await usdt.connect(admin).faucet();
+    await usdt.connect(admin).approve(at, 5n * E18);
+    await expect(vault.accrue(5n * E18, 320, "Tuesday")).to.emit(vault, "YieldReported").withArgs(5n * E18, 1005n * E18);
+    expect(await read()).to.deep.equal([1005n * E18, 320n, "Tuesday"]);
+    await expect(vault.accrue(0, 310, "Wednesday")).not.to.emit(vault, "YieldReported");
+    expect(await read()).to.deep.equal([1005n * E18, 310n, "Wednesday"]);
+  });
+
   it("only the keeper reports yield", async () => {
     const { vault, mallory } = await deploy();
-    await expect(vault.connect(mallory).reportYield(1n)).to.be.revertedWithCustomError(vault, "AccessControlUnauthorizedAccount");
+    for (const call of [vault.connect(mallory).reportYield(1n), vault.connect(mallory).setReferenceApy(1, ""), vault.connect(mallory).accrue(0, 1, "")]) await expect(call).to.be.revertedWithCustomError(vault, "AccessControlUnauthorizedAccount");
   });
 });

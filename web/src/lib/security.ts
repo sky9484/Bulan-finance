@@ -62,12 +62,15 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 619, on: "25 December 2026" };
+export const TESTED = { count: 646, on: "25 December 2026" };
+
+/** Our launch contract gives up the right to print units before it ends. Funds published one by one, like the first set, kept it. */
+const NOBODY_PRINTS = deployment.verify?.some((v) => v.name === "TreasuryLaunch") ?? false;
 
 /** How it's built. Each line is something the code does, so anyone can look it up. */
 export const PARTS: { art: "wallet" | "cover" | "shield" | "card" | "chain" | "ask"; title: string; points: string[]; next?: boolean }[] = [
   { art: "wallet", title: "Your wallet decides", points: ["We show each step in plain words, then your wallet asks again.", "Each approval is for the exact amount, never unlimited.", "You can add your own limits, a lock and a safety word."] },
-  { art: "chain", title: "Contracts that can’t change", points: ["There’s no upgrade switch. What’s published stays.", "Nothing in the vault’s code lets us take money out.", "The fund fee is 0.25%, and the code stops it at 1%."] },
+  { art: "chain", title: "Contracts that can’t change", points: [NOBODY_PRINTS ? "No upgrade switch, and nobody can print fund units." : "There’s no upgrade switch. What’s published stays.", "Nothing in the vault’s code lets us take money out.", "The fund fee is 0.25%, and the code stops it at 1%."] },
   { art: "card", title: "Prices with a guard", points: ["Only the fund manager’s signature is accepted.", "A jump of more than 5% is refused.", "After 7 days without a new price, buying stops by itself."] },
   { art: "cover", title: "Amounts you can seal", next: !LIVE, points: ["Your browser encrypts the amount before it leaves.", "You pick who can read it, and until when.", "Zama splits the key between 13 operators, so none can open it alone."] },
   { art: "ask", title: "An assistant that can’t sign", points: ["It fills in forms. Only you can approve them.", "It never sees your wallet address or a sealed amount.", "An address must be one you typed yourself."] },
@@ -80,8 +83,8 @@ export const NOT_YET: [string, string][] = [
   ["Paid bug hunting", "There’s no reward for finding a fault yet."],
   ["Insurance", "Nothing here is insured."],
   ["A team on watch", "The checks run when somebody looks. Nobody is on call at night."],
-  ["Newest fund contracts", "The units and orders contracts online are an older version. The new one also refuses units sent to the wrong place."],
-  ["A real fund manager", `For now our own wallet plays the manager and the trustee. It can change the fee up to 1%, the trustee and who may invest.`],
+  ...(NOBODY_PRINTS ? [] : [["Newest fund contracts", "The funds online are the first version. The wallet that published them could still let itself print units. In the new one, nobody can."]] as [string, string][]),
+  ["A real fund manager", `For now our own wallet plays the manager and the trustee. It can change the fee up to 1%, the trustee, the limits on a price and who may invest.`],
 ];
 
 /** Every contract we published, and what it's for. */

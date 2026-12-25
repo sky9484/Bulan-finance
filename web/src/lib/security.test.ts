@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { brief, checks, CONTRACTS, type Facts, NOTED, overall, PARTS, span, TESTED } from "./security";
+import { deployment } from "./deployment";
+import { brief, checks, CONTRACTS, type Facts, NOT_YET, NOTED, overall, PARTS, span, TESTED } from "./security";
 
 const at = Date.UTC(2026, 11, 24, 8, 0, 0), now = at / 1000, day = 86_400;
 const fine: Facts = { at, chain: { block: "150307354", time: now - 2 }, code: { same: 12, of: 12 }, vault: { holds: 2100, owes: 2100 }, prices: [{ asOf: now - 7200, maxAge: 7 * day }, { asOf: now - 3 * day, maxAge: 7 * day }], venus: true, zama: true };
@@ -43,6 +44,11 @@ describe("what the security page says", () => {
   it("covers every contract we published, once", () => {
     expect(new Set(CONTRACTS.map((c) => c[2].toLowerCase())).size).toBe(CONTRACTS.length);
     expect(CONTRACTS.map((c) => c[2].toLowerCase()).sort()).toEqual(Object.keys(NOTED).map((a) => a.toLowerCase()).sort());
+  });
+  it("says who could still print fund units, for the set that’s online", () => {
+    const launched = !!deployment.verify?.some((v) => v.name === "TreasuryLaunch");
+    expect(NOT_YET.some(([, text]) => /could still let itself print units/.test(text))).toBe(!launched);
+    expect(PARTS.some((p) => p.points.some((x) => /nobody can print fund units/.test(x)))).toBe(launched);
   });
   it("has a real test count, and says times in words", () => {
     expect(TESTED.count).toBeGreaterThan(400);

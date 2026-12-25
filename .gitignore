@@ -16,3 +16,6 @@ web/src/config/deployment.localhost.json
 *.log
 .DS_Store
 .next-dev/
+
+# addresses copied from the Publish page, before use-set checks them
+contracts/own-set*.json

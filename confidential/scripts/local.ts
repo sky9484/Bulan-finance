@@ -15,20 +15,14 @@ const at = (n: string) => `splashz-treasury-contracts/contracts/${n}.sol:${n}` a
 const any = viem as any;
 
 const usdt = await any.deployContract(at("MockUSDT"), [me]);
-const registry = await any.deployContract(at("InvestorRegistry"), [me, true]);
-const funds = [];
-for (const [key, name, symbol, price] of [["shariah-income", "Shariah Income Fund", "SIF", "1.0254"], ["money-market", "Money Market Fund", "MMF", "1.0004"]] as const) {
-  const share = await any.deployContract(at("FundShare"), [name, symbol, registry.address, me]);
-  const oracle = await any.deployContract(at("NavOracle"), [me, me, BigInt(7 * 86_400), 500]);
-  const router = await any.deployContract(at("SubscriptionRouter"), [usdt.address, share.address, oracle.address, registry.address, me, me, 25, me]);
-  await share.write.grantRole([await share.read.ROUTER_ROLE(), router.address]);
-  await usdt.write.approve([router.address, 2n ** 256n - 1n]);
-  const message = { nav: parseEther(price), asOf: (await reads.getBlock()).timestamp, nonce: await oracle.read.nextNonce() };
-  const signature = await admin.signTypedData({ domain: { name: "SplashzNavOracle", version: "1", chainId: await reads.getChainId(), verifyingContract: oracle.address }, types: { NavUpdate: [{ name: "nav", type: "uint256" }, { name: "asOf", type: "uint64" }, { name: "nonce", type: "uint64" }] }, primaryType: "NavUpdate", message });
-  await oracle.write.submit([message, signature]);
-  funds.push({ key, name, symbol, navE18: price, market: "Malaysia", ccy: "USD (testnet)", share: share.address, oracle: oracle.address, router: router.address });
-}
-const deployment = { network: "local", chainId: 31337, deployedAt: new Date().toISOString(), deployBlock: 0, explorer: "https://testnet.bscscan.com", roles: { deployer: me, manager: me, trustee: me, feeRecipient: me, feeBps: 25 }, stable: usdt.address, registry: registry.address, vault: usdt.address, funds, liveFeeds: [], dvp: null };
+const list = [["shariah-income", "Shariah Income Fund", "SIF", "1.0254"], ["money-market", "Money Market Fund", "MMF", "1.0004"]] as const;
+const terms = { stable: usdt.address, owner: me, manager: me, trustee: me, feeRecipient: me, keeper: me, feeBps: 25, maxAge: BigInt(7 * 86_400), maxDeltaBps: 500, selfCertify: true, vaultApyBps: 300n, vaultSource: "Made up, for a local test" };
+const launch = await any.deployContract(at("TreasuryLaunch"), [terms, list.map(([, name, symbol, price]) => ({ name, symbol, openingNav: parseEther(price) }))]);
+const said = async (eventName: string) => (await reads.getContractEvents({ address: launch.address, abi: launch.abi, eventName, fromBlock: 0n } as any)).map((l: any) => l.args);
+const [{ registry, vault }] = await said("Launched"), made = await said("FundLaunched");
+const funds = list.map(([key, name, symbol, price], i) => ({ key, name, symbol, navE18: price, market: "Malaysia", ccy: "USD (testnet)", share: made[i].share, oracle: made[i].oracle, router: made[i].router }));
+for (const f of funds) await usdt.write.approve([f.router, 2n ** 256n - 1n]); // the trustee pays withdrawals from this wallet
+const deployment = { network: "local", chainId: 31337, deployedAt: new Date().toISOString(), deployBlock: 0, explorer: "https://testnet.bscscan.com", roles: { deployer: me, manager: me, trustee: me, feeRecipient: me, keeper: me, feeBps: 25 }, stable: usdt.address, registry, vault, funds, liveFeeds: [], dvp: null };
 const side = process.env.WITH_PRIVATE ? await publish(viem, usdt.address, funds, me) : null;
 writeFileSync(file, JSON.stringify({ deployment, private: side }));
 console.log("Wrote", file);

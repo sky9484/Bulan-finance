@@ -13,7 +13,8 @@
     "keeper": "hardhat run scripts/keeper.ts --network bscTestnet",
     "settle": "hardhat run scripts/settle.ts --network bscTestnet",
     "ranges": "hardhat run scripts/ranges.ts --network bscTestnet",
-    "export-helper": "node scripts/export-helper.mjs",
+    "export-web": "node scripts/export-web.mjs",
+    "use-set": "hardhat run scripts/use-set.ts --network bscTestnet",
     "verify:testnet": "hardhat run scripts/verify.ts --network bscTestnet"
   },
   "keywords": [],

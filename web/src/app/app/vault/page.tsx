@@ -80,7 +80,7 @@ export default function VaultPage() {
             </dl>
           </div></div>
           {v.quiet && (
-            <Msg kind="warn" icon={<Icon name="Clock" />}><b>No interest is being added right now.</b> {ran ? `Our script last ran on ${ran}, at ${fmtPct(v.rate)} a year.` : "Our script hasn’t run yet."} You can still put test USDT in and take it out.</Msg>
+            <Msg kind="warn" icon={<Icon name="Clock" />}><b>No interest is being added right now.</b> {ran ? `Our team last added it on ${ran}, at ${fmtPct(v.rate)} a year.` : "Our team hasn’t added any yet."} You can still put test USDT in and take it out.</Msg>
           )}
           <section className="panel later"><h2>What Venus has paid for USDT</h2><RateChart h={340} /></section>
         </div>
@@ -117,17 +117,17 @@ export default function VaultPage() {
           <h2>Who can do what</h2>
           <Kv rows={[
             ["You", "Put in, take out and send your shares"],
-            ["Our team’s script", "Add interest and record a rate. It can’t take deposits out"],
+            ["Our team", "Add interest and note a rate. They can’t take deposits out"],
             [SHORT, "No way to move your deposit. The code can’t be changed"],
             ["Outside audit", "Not yet"],
-            ["Share token", "szUSDT, a standard ERC-4626 share"],
+            ["Your shares", "A standard ERC-4626 share, in your own wallet"],
             ["Contract", <a key="c" href={`${explorer}/address/${deployment.vault}`} target="_blank" rel="noreferrer">{shortAddr(deployment.vault)} on BscScan</a>],
           ]} />
         </section>
         <section className="panel gap s">
           <h2>Before real money</h2>
           <ul className="does">
-            <li><b>Lend on Venus</b><p>The vault earns the real rate, with no script.</p></li>
+            <li><b>Lend on Venus</b><p>The vault earns the real rate by itself.</p></li>
             <li><b>Seal every share</b><p>The public sees the total, not your part.</p></li>
             <li><b>Outside audit</b><p>Someone else checks the contract.</p></li>
             <li><b>Legal check</b><p>A pooled vault may count as a fund under local law.</p></li>

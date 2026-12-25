@@ -15,9 +15,9 @@ One wallet holds both, and both run on BNB. Each product is marked **conventiona
 This is the testnet build behind `earn.splashz.xyz`. Its private orders are built with **Zama** for the BNB Privacy Hackathon.
 
 ```
-contracts/      the funds, vault and helper  Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     40 tests
+contracts/      the funds, vault and helper  Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     48 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            549 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            568 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -57,7 +57,7 @@ On top of the same encrypted balances:
 | Asking twice | Everything that moves money, signs you out or loosens a limit asks once here and once in your wallet. |
 | Profile | A name, a linked Solana wallet proved by a signature, and eight first steps. No points and no prizes. |
 | Bitcoin ETF, Shariah side of Multiply | **Planned.** Each needs an agreement with a licensed manager. |
-| Manager desk | **Works on testnet.** The manager signs the day's prices in their own wallet, and sees one total per private batch. A register of holders is **coming next.** |
+| Manager desk | **Works on testnet.** From their own wallet, the manager signs the day's prices, the trustee pays withdrawals, and whoever runs the vault adds its interest. Everyone sees one total per private batch. A register of holders is **coming next.** |
 | Limit orders | **Coming next.** |
 | Ask Bulan | Chats, answers, and prepares steps that you approve. Without a key it answers by itself. With `AI_API_KEY` set, an AI model answers, Qwen by default. |
 | Activity | Read from contract events on the chain, back to the first day. There's no database. |
@@ -96,26 +96,36 @@ cd web          && npm run typecheck && npm test
 
 A fund’s price is signed by a wallet with the right to post it. Whoever holds the deploy key can give that right to other wallets, so the key isn’t needed every week.
 
-**1. The funds and the vault** are already on testnet. To publish them again, put `DEPLOYER_PRIVATE_KEY` in `contracts/.env` (never commit it) and run these from `contracts/`:
+**1. The funds and the vault** are already on testnet. There are two ways to publish a set of your own.
+
+**From MetaMask, with no key in any file.** Run the site on your own computer, open `http://localhost:3000/app/setup` and press **Publish my own funds**. The investor list, the vault and all three funds go out in one transaction, all or nothing, at the prices the funds have now. Then the Money Market Fund gets its private orders. That's 6 confirmations at most and about 0.025 test BNB. If you stop halfway, press it again later. Then:
+
+1. Press **Copy the addresses** and save the text as `contracts/own-set.json`.
+2. In `contracts/`, run `SET=own-set.json npm run use-set`. It checks that the code online is this folder's own code, byte for byte, that one wallet runs it, and that every part belongs to the same set. Only then does it write the two files the site reads. In PowerShell: `$env:SET="own-set.json"; npm run use-set`.
+3. In `web/`, run `npm run note-code`, then build the site again.
+
+The test USDT and everyone's sealed money stay as they are. The old funds stay on the chain, because nothing can be deleted from it, but the site stops using them.
+
+**From a terminal.** Put `DEPLOYER_PRIVATE_KEY` in `contracts/.env` (never commit it) and run these from `contracts/`:
 
 | Command | What it does |
 |---|---|
-| `npm run deploy:testnet` | Deploys all 12 contracts and writes `web/src/config/deployment.bscTestnet.json` |
+| `npm run deploy:testnet` | Publishes the same set in one transaction and writes `web/src/config/deployment.bscTestnet.json`. `STABLE=0x…` keeps a test USDT that's already there |
 | `npm run verify:testnet` | Verifies them on BscScan. Skips ones already verified |
 | `npm run post-nav` | Signs and posts today’s price for every fund, at its last price. **Buying pauses when a price is older than 7 days**, so run it weekly, for example from cron |
 | `FUND=money-market NAV=1.0006 npm run post-nav` | Gives one fund a new price. It can move 5% at most. In PowerShell: `$env:FUND="money-market"; $env:NAV="1.0006"; npm run post-nav` |
 | `WALLET=0x… npm run let-post` | Lets another wallet post prices. Once is enough. That wallet then does it on the Manager desk, `/app/manager`, with **no key in any file** |
-| `npm run keeper` | Copies the live Venus rate and pays the vault an hour of interest. Run it hourly |
-| `ORDER=0x… FUND=money-market npm run settle` | The trustee pays one withdrawal |
+| `npm run keeper` | Copies the live Venus rate and pays the vault an hour of interest. Run it hourly, or add the interest by hand on the Manager desk |
+| `ORDER=0x… FUND=money-market npm run settle` | The trustee pays one withdrawal. The Manager desk lists them all and pays them from a wallet |
 | `npm run ranges` | Moves the price ranges people put under the helper’s watch, once each one is out and the price is calm. `LOOK=1` only looks and needs no key. Run it every few minutes. Set `HELPER` and `KEEPER_PRIVATE_KEY`, a small wallet that only pays network fees |
 
-The deploy key is the contracts' admin, manager and trustee by default. For anything beyond a demo, set `MANAGER_ADDRESS`, `TRUSTEE_ADDRESS` and `FEE_RECIPIENT` to separate wallets.
+**Who can do what.** The wallet that publishes a set is its admin, manager, trustee and keeper by default. It can post prices (5% at most each time), pay withdrawals, add interest, change the fee (1% at most), the trustee and the limits on a price, and say who may invest. It can't print, take or burn fund units, and it can't take money out of the vault. `TreasuryLaunch` gives up the right to print units before its one transaction ends, and nobody can get it back. For anything beyond a demo, set `MANAGER_ADDRESS`, `TRUSTEE_ADDRESS` and `FEE_RECIPIENT` to separate wallets.
 
 **2. The private contracts:** see [confidential/README.md](confidential/README.md). It can be done from MetaMask, with no key in any file.
 
 **3. The site:** any Node host. Set the same settings there. The site sends headers that let Chrome and Edge use several processor cores for encrypting, and that stop other sites from framing it. Don't strip them.
 
-**The fund contracts on testnet are older than this code.** The new router lists a wallet's open withdrawals on the chain, and units can always go back to an investor. The app works with both.
+**The fund contracts on testnet are older than this code.** They were published one by one, so the wallet that did it could still let itself print units. A set published with `TreasuryLaunch` can't. The new router also lists open withdrawals on the chain, and units can always go back to an investor. The app works with both, and its Security page says which one is online.
 
 ## How live data stays live
 
@@ -148,6 +158,6 @@ The name lives in one file, `web/src/lib/brand.ts`. The logo is a full moon cros
 | Moon yellow | Earning and certificates |
 | Sand | The logo, and the TradFi side |
 
-Three old names stay on purpose: the `earn.splashz.xyz` address until a new domain is live, the browser keys that remember a tester's open orders, and the vault token's on-chain name `szUSDT`.
+Three old names stay on purpose: the `earn.splashz.xyz` address until a new domain is live, the browser keys that remember a tester's open orders, and the vault token's on-chain name `szUSDT`, until a new set is published. New ones say `bulanUSDT`.
 
 To keep building with Claude Code, start with `docs/claude-code/00-CONTEXT.md`.

@@ -3,7 +3,7 @@ import { type Address, concat, decodeFunctionData, encodeAbiParameters, hashType
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { oracleAbi } from "./abi";
 import { deployment } from "./deployment";
-import { BUNDLER, bundlerAbi, bundles, priceMessage, readPrice, showChange, showPrice, type Signed, submitCall, together } from "./prices";
+import { BUNDLER, bundlerAbi, bundles, PRICE_NAME, PRICE_NAMES, priceMessage, readPrice, showChange, showPrice, type Signed, submitCall, together } from "./prices";
 
 const at = (x: string) => BigInt(Math.round(Number(x) * 1e4)) * 10n ** 14n, FIVE = 500;
 const why = (r: ReturnType<typeof readPrice>) => ("why" in r ? r.why : "");
@@ -33,13 +33,17 @@ describe("a price someone typed", () => {
 describe("signing a price", () => {
   const fund = deployment.funds[1], update = { nav: at("1.0004"), asOf: 1_798_000_000n, nonce: 6n }, me = privateKeyToAccount(generatePrivateKey());
   /** The same sum, the long way, from the words in NavOracle.sol. */
-  const byHand = (oracle: Address, chainId: bigint): Hex => {
+  const byHand = (oracle: Address, chainId: bigint, name = PRICE_NAME): Hex => {
     const word = (t: string) => keccak256(toBytes(t));
-    const domain = keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }, { type: "bytes32" }, { type: "uint256" }, { type: "address" }], [word("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"), word("SplashzNavOracle"), word("1"), chainId, oracle]));
+    const domain = keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }, { type: "bytes32" }, { type: "uint256" }, { type: "address" }], [word("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"), word(name), word("1"), chainId, oracle]));
     const body = keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "uint256" }, { type: "uint64" }, { type: "uint64" }], [word("NavUpdate(uint256 nav,uint64 asOf,uint64 nonce)"), update.nav, update.asOf, update.nonce]));
     return keccak256(concat(["0x1901", domain, body]));
   };
-  it("makes the fingerprint the contract checks", () => expect(hashTypedData(priceMessage(97, fund.oracle, update))).toBe(byHand(fund.oracle, 97n)));
+  it("makes the fingerprint the contract checks, under the name that contract was published with", () => {
+    expect(PRICE_NAMES[0]).toBe("Bulan fund price");
+    expect(hashTypedData(priceMessage(97, fund.oracle, update))).toBe(byHand(fund.oracle, 97n));
+    for (const name of PRICE_NAMES) expect(hashTypedData(priceMessage(97, fund.oracle, update, name))).toBe(byHand(fund.oracle, 97n, name));
+  });
   it("counts for one fund on one network only", async () => {
     const signature = await me.signTypedData(priceMessage(97, fund.oracle, update)), who = (chain: number, oracle: Address) => recoverTypedDataAddress({ ...priceMessage(chain, oracle, update), signature });
     expect(await who(97, fund.oracle)).toBe(me.address); expect(await who(56, fund.oracle)).not.toBe(me.address); expect(await who(97, deployment.funds[0].oracle)).not.toBe(me.address);

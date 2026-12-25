@@ -26,9 +26,9 @@ export const FUND_INFO: Record<string, FundInfo> = {
 export type Stage = { name: string; art: "seal" | "batch" | "total" | "units" | "put" | "vault" | "save" | "out"; happens: string; hold: string; public: string; wrong: string };
 export const VAULT_TOUR: Record<"today" | "next", Stage[]> = {
   today: [
-    { name: "You put USDT in", art: "put", happens: "You approve the amount, then deposit it.", hold: "Vault shares (szUSDT) in your own wallet.", public: "Your wallet and the amount.", wrong: "If a step fails, your USDT stays where it was." },
+    { name: "You put USDT in", art: "put", happens: "You approve the amount, then deposit it.", hold: "Vault shares in your own wallet.", public: "Your wallet and the amount.", wrong: "If a step fails, your USDT stays where it was." },
     { name: "The vault keeps it", art: "vault", happens: "It sits in the vault’s contract. On testnet it isn’t lent out.", hold: "The same shares. Only they can take it out.", public: "The total, and every holder’s shares.", wrong: "The contract could have a fault. No outside audit yet." },
-    { name: "Interest is added", art: "save", happens: "Our script pays in test USDT, at the rate Venus pays.", hold: "The same shares, each worth a little more.", public: "Every payment, and the rate behind it.", wrong: "The script can stop. Then your shares earn nothing." },
+    { name: "Interest is added", art: "save", happens: "Our team pays in test USDT, at the rate Venus pays.", hold: "The same shares, each worth a little more.", public: "Every payment, and the rate behind it.", wrong: "Our team can stop. Then your shares earn nothing." },
     { name: "You take it out", art: "out", happens: "You give shares back and get USDT at once.", hold: "USDT in your wallet.", public: "Your wallet and the amount.", wrong: "Only the network fee applies. There’s no exit fee." },
   ],
   next: [
@@ -44,7 +44,7 @@ export const COMPARE = {
   cols: ["Funds", "Stablecoin Vault", "Save"],
   rows: [
     ["You own", "Fund units", "Vault shares", "A Venus receipt"],
-    ["You earn from", "What the fund holds", "Interest at the Venus rate, added by our script on testnet", "Interest from Venus borrowers"],
+    ["You earn from", "What the fund holds", "Interest at the Venus rate, added by our team on testnet", "Interest from Venus borrowers"],
     ["Taking it out", "The trustee pays you after you ask", "Any time", "Any time, while Venus has cash"],
     ["Can back a loan", "No", "No", "Yes"],
     ["Identity check", "Once, for real funds", "None on testnet", "None from us"],
