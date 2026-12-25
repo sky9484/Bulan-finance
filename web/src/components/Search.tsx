@@ -6,6 +6,7 @@ import { useAccount } from "wagmi";
 import { day, openAsk } from "@/lib/ask";
 import { SHORT } from "@/lib/brand";
 import { deployment } from "@/lib/deployment";
+import { RUN_BY } from "@/lib/products";
 import { FAQ } from "@/lib/faq";
 import { fmtPct } from "@/lib/format";
 import { lockNow } from "@/lib/lock";
@@ -72,7 +73,7 @@ export function Search() {
       ...SCREENS.filter((s) => !todo.some((t) => t.key === s.href)).map((s) => page(s)),
       ...sortPairs(pairsOf(pools.data?.pools ?? []), "best").map((r): Hit => ({ key: `p-${r.slug}`, group: "Pools", icon: "Pools", title: r.name, sub: `${r.pools.length === 1 ? "1 pool" : `${r.pools.length} pools`} on PancakeSwap`, end: fmtPct(r.fees), go: to(`/app/pools/${r.slug}`) })),
       { key: "security", group: "Screens", icon: "Shield", title: "Security", sub: SECURITY_WHAT, go: () => { close(); openSecurity(); } },
-      ...deployment.funds.map((f): Hit => ({ key: f.key, group: "Funds", icon: "Certificate", title: f.name, sub: `${f.market}. Licensed fund manager`, go: to(`/app/funds/${f.key}`) })),
+      ...deployment.funds.map((f): Hit => ({ key: f.key, group: "Funds", icon: "Certificate", title: f.name, sub: `${f.market}. ${RUN_BY}`, go: to(`/app/funds/${f.key}`) })),
       ...(fixed.data?.markets ?? []).map((m): Hit => ({ key: m.id, group: "Fixed rates", icon: "Yield", title: m.name, sub: `${m.by} on ${m.chain}, until ${day(m.ends)}`, end: fmtPct(m.fixed), go: to(`/app/yield?m=${m.id}`) })),
       ...(floating.data?.pools ?? []).map((p): Hit => ({ key: p.id, group: "Floating rates", icon: "Yield", title: `${p.where} ${p.symbol}`, sub: `On ${p.chain}${p.note ? `, ${p.note}` : ""}`, end: fmtPct(p.rate), go: to("/app/yield?tab=floating") })),
       ...STOCKS.map((s): Hit => ({ key: s.ticker, group: "Stocks", icon: "Stocks", title: s.ticker, sub: s.name, go: to("/app/stocks") })),

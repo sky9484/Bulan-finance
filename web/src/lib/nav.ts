@@ -3,7 +3,7 @@ import type { Status } from "@/components/ui";
 import type { IsoName } from "./art";
 import { deployment } from "./deployment";
 import { SYMBOLS } from "./pools";
-import { SIDES, type Side } from "./products";
+import { RUN_BY, SIDES, type Side } from "./products";
 import type { PrivateSide } from "./sealed";
 
 /** `what` is the one line that explains a screen. It shows at the top of the page, in search and before you connect. */
@@ -36,7 +36,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
       ]), whole: true },
       item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap."),
       together("Private", "Lock", "sealed", "Sealed, proof, access", [
-        secret("/app/sealed", "Sealed money", "Lock", "sealed", "Keep USDT and fund units where only you can read the amount."),
+        secret("/app/sealed", "Sealed money", "Lock", "sealed", "Keep USDT and fund units where the public can’t read the amount."),
         secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
         secret("/app/access", "Access", "Key", "access", "Let one person, like your accountant, read your amounts until a date you pick."),
       ]),
@@ -62,7 +62,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
   {
     title: SIDES.tradfi.name,
     side: "tradfi",
-    note: "Licensed funds",
+    note: "Traditional markets",
     items: [
       item("/app/markets", "Funds and bonds", "Markets", "funds", "Buy units of a fund. You earn when the unit price rises."),
       item("/app/stocks", "Stocks", "Stocks", "stocks", "Open a chart, draw on it, and check a coin’s official Shariah status.", "Live prices"),
@@ -104,7 +104,7 @@ const pairOfPath = (slug: string) => slug.split("-").map((x) => SYMBOLS.find((s)
 export function screenAt(path: string): NavItem {
   const clean = path.replace(/\/$/, "");
   const fund = deployment.funds.find((f) => clean === `/app/funds/${f.key}`);
-  if (fund) return item(clean, fund.name, "Certificate", "funds", `Buy or withdraw units. ${fund.market}, licensed fund manager.`);
+  if (fund) return item(clean, fund.name, "Certificate", "funds", `Buy or withdraw units. ${RUN_BY}.`);
   if (clean === "/app/setup") return item(clean, "Publish", "Key", "settings", "Put our contracts on testnet from your own wallet.");
   if (clean === "/app/pools/new") return item(clean, "Create a pool", "Pools", "pools", "Pick two coins, a fee and your own price range.");
   if (clean.startsWith("/app/pools/")) return item(clean, pairOfPath(clean.slice(11)), "Pools", "pools", "Pick your prices, put both coins in, and earn a fee on every trade between them.", "Live rates");

@@ -24,7 +24,7 @@ import { buyOrderId, clearBuyOrder, newOrderId, rememberWithdrawal } from "@/lib
 import { SHORT } from "@/lib/brand";
 import { FUND_INFO } from "@/lib/explain";
 import { usePrivate } from "@/lib/private";
-import { fundMeta, SHELF } from "@/lib/products";
+import { fundMeta, RUN_BY, SHELF } from "@/lib/products";
 import { toPlain, toSealed } from "@/lib/sealed";
 import { usePress, useWho } from "@/lib/look";
 import { useWaiting } from "@/lib/useDesk";
@@ -122,7 +122,7 @@ export default function FundPage() {
             <Moonlight />
             <div>
               <Iso name={meta.emblem} size={92} />
-              <p>{fund.market}. Licensed fund manager.</p>
+              <p>{fund.market}. {RUN_BY}.</p>
               <p className="d h34">Your certificate</p>
               <p className="tags"><StatusTag s="Testnet" /><Tag kind={meta.shelf}>{SHELF[meta.shelf]}</Tag><Tag>{meta.kind}</Tag><Tag>Demo prices</Tag></p>
             </div>
@@ -185,7 +185,7 @@ export default function FundPage() {
           )}
           {note && <Msg kind="warn">{note}</Msg>}
           {!hidden && <TxNote state={tx.state} success={mode === "buy" ? "Done. The units are in your wallet." : "Sent. It shows as waiting until the trustee pays."} />}
-          {hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. The fund’s own manager can read who holds its units, because a fund has to keep that list.</Msg>
+          {hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. The fund’s manager can read how many units you hold, because a fund has to keep that list. On testnet that’s us.</Msg>
             : <Msg icon={<Icon name="Eye" />}>This order is public: anyone can see your wallet and the amount. {sealedSide ? "Pick Private to seal it." : "Private orders come next."}</Msg>}
           {mode === "buy" && !hidden && wallet === 0n && <FaucetButton onDone={() => reads.refetch()} />}
         </section>

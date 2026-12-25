@@ -11,7 +11,7 @@ import { deployment, isDeployed } from "@/lib/deployment";
 import { fmtAmount, fmtPct } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
 import { usePrefs } from "@/lib/prefs";
-import { fundMeta, SHELF, type Shelf } from "@/lib/products";
+import { fundMeta, RUN_BY, SHELF, type Shelf } from "@/lib/products";
 import { useFunds } from "@/lib/useFunds";
 import { useVault } from "@/lib/useVault";
 import { Compare } from "@/components/Compare";
@@ -50,7 +50,7 @@ export default function MarketsPage() {
               return (
                 <Link key={f.key} className="cert fund" href={`/app/funds/${f.key}`}><div className="in">
                   <Iso name={m.emblem} size={92} />
-                  <span className="d h25">{f.name}</span><span className="note">{f.market}. Licensed fund manager.</span>
+                  <span className="d h25">{f.name}</span><span className="note">{f.market}. {RUN_BY}.</span>
                   <span className="tags"><StatusTag s="Testnet" /><Tag kind={m.shelf}>{m.kind}</Tag></span>
                   <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"], ["Yours", s?.units !== undefined ? <Mine key="m">{fmtAmount(s.units, 18, 2)} units</Mine> : "—"]]} />
                 </div></Link>

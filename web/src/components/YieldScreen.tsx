@@ -11,7 +11,7 @@ import { usePrefs } from "@/lib/prefs";
 import { atRate, HIGH, QUOTE_SIZES, THIN, type FixedMarket, type Kind, type Sort, yearly } from "@/lib/fixed";
 import { ago, fmtAmount, fmtPct, fmtUsdCompact } from "@/lib/format";
 import { useFixed, useFixedQuote, useFloating, useVenusRates } from "@/lib/live";
-import { fundMeta } from "@/lib/products";
+import { fundMeta, RUN_BY } from "@/lib/products";
 import { useFunds } from "@/lib/useFunds";
 import { loopApy } from "@/lib/venus";
 import { Icon } from "./icons";
@@ -262,7 +262,7 @@ function ShariahSide() {
       <div className="g2 even">
         {fund && (
           <Link className="cert fund" href={`/app/funds/${fund.key}`}><div className="in">
-            <Iso name="shariah" size={92} /><span className="d h25">{fund.name}</span><span className="note">{fund.market}. Licensed fund manager.</span>
+            <Iso name="shariah" size={92} /><span className="d h25">{fund.name}</span><span className="note">{fund.market}. {RUN_BY}.</span>
             <span className="tags"><StatusTag s="Testnet" /><Tag kind="shariah">Shariah</Tag></span>
             <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["How you earn", "The unit price rises"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"]]} />
           </div></Link>
@@ -306,7 +306,7 @@ export function YieldScreen() {
       <section className="panel why"><h2>Why look here and not on each app?</h2>
         <ul className="reasons">
           <li><Icon name="Eye" /><span><b>What you’d get back, first</b>We quote the real amount after fees. If you’d lose money getting in, we say so.</span></li>
-          <li><Icon name="Merge" /><span><b>One list, nine chains</b>Fixed, floating and licensed funds side by side, with Shariah kept apart.</span></li>
+          <li><Icon name="Merge" /><span><b>One list, nine chains</b>Fixed rates, floating rates and funds side by side, with Shariah kept apart.</span></li>
           <li><Icon name="Lock" /><span><b>Your amounts, sealed</b>{LIVE ? "For USDT and fund units, so nobody can follow your money." : "Coming next for USDT and fund units, so nobody can follow your money."}</span></li>
         </ul>
         <WhyTable />

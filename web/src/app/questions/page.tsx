@@ -14,8 +14,8 @@ export const metadata: Metadata = { title: `Questions and privacy: ${BRAND}`, de
 
 const JOBS: [IconName, string, string][] = [
   ["Wallet", "You", "Open the wallet. Approve every move."],
-  ["Manager", "Fund manager", "Licensed. Runs the fund."],
-  ["Bank", "Trustee", "Keeps the fund’s assets."],
+  ["Manager", "Fund manager", "Runs the fund. On testnet, that’s us."],
+  ["Bank", "Trustee", "Keeps the fund’s assets. On testnet, that’s us too."],
   ["Tools", SHORT, "Writes the software. Holds nothing."],
 ];
 /** Two columns, each its own stack, so opening a question never moves the ones beside it. On a phone they’re read in the order above. */

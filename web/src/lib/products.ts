@@ -8,6 +8,12 @@ export const SIDES: Record<Side, { name: string; what: string; art: IsoName }> =
   tradfi: { name: "TradFi", what: "Traditional finance, held in the same wallet.", art: "bank" },
 };
 
+/** Who runs the demo funds today. The day a licensed manager signs, change it here and every card follows. */
+export const RUN_BY = "Demo fund, run by us";
+
+/** Who can read a sealed amount. A fund has to know who holds how much, so its manager can read units, and nobody can read USDT. */
+export const readers = (id: string) => (id === "usdt" ? "Only you can read this" : "You and the fund’s manager can read this");
+
 export type Shelf = "shariah" | "conv";
 export const SHELF: Record<Shelf, string> = { shariah: "Shariah", conv: "Conventional" };
 

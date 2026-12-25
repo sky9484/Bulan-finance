@@ -35,7 +35,7 @@ function Shortcuts() {
   const bnb = assets.data?.quotes.find((q) => q.ticker === "BNB")?.price, navs = funds.map((f) => f.nav).filter((n) => n !== undefined);
   const all: [string, string, IsoName, string][] = [
     ["/app/money", "Money", "wallet", "Add it, or send it out"],
-    ["/app/markets", "Buy a fund", "funds", navs.length ? `From $${fmtAmount(navs.reduce((a, b) => (a < b ? a : b)), 18, 2)} a unit` : "Three licensed funds"],
+    ["/app/markets", "Buy a fund", "funds", navs.length ? `From $${fmtAmount(navs.reduce((a, b) => (a < b ? a : b)), 18, 2)} a unit` : "Three demo funds"],
     ["/app/lend", "Lend and borrow", "lend", rates.data ? `USDT pays ${fmtPct(rates.data.USDT.supply)} a year` : "Interest on your coins"],
     ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
   ];

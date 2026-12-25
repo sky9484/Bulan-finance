@@ -12,6 +12,7 @@ import { sealedAbi, SEALED_DECIMALS, toPlain, toSealed } from "@/lib/sealed";
 import { useSealed, type Held } from "@/lib/useSealed";
 import { useTx, type Step } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
+import { readers } from "@/lib/products";
 import { FaucetButton } from "../FaucetButton";
 import { Icon } from "../icons";
 import { Iso } from "../Marks";
@@ -94,14 +95,14 @@ export function SealedScreen() {
         <div className="gap">
           <Cert className="pcert">
             <Iso name="sealed" size={92} />
-            <p>Only you can read this</p>
+            <p>{readers(h.id)}</p>
             <p className="d h34"><Figure value={h.value} unit={h.unit} w={190} /></p>
             <p className="tags"><StatusTag s="Testnet" /></p>
             <Kv rows={[["What everyone else sees", <Cipher key="c" handle={h.handle} />], ["Plain, in your wallet", plain === undefined ? "—" : <Mine key="p">{fmtAmount(h.plainBalance)} {h.unit}</Mine>]]} />
             <OpenBar s={s} />
             {!!h.value && (h.id === "usdt" ? first && <Link className="btn line full" href={`/app/funds/${first}?private`}>Buy a fund in private</Link> : <Link className="btn line full" href={`/app/funds/${h.id}?private&do=out`}>Withdraw in private</Link>)}
           </Cert>
-          <Msg icon={<Icon name="Lock" />}>Zama encrypts the amounts. {SHORT} never sees them and can’t open them. These are test coins with no value.</Msg>
+          <Msg icon={<Icon name="Lock" />}>Zama encrypts the amounts. {h.id === "usdt" ? `${SHORT} never sees them and can’t open them.` : "The fund’s manager can open them too, because a fund has to know who holds how much. On testnet that’s us."} These are test coins with no value.</Msg>
           {waiting.length > 0 && (
             <section className="panel gap s">
               <h2>Not collected yet</h2>

@@ -1,0 +1,80 @@
+# For judges of the Zama track
+
+**Buy a tokenized fund without showing how much.** Orders are encrypted in the browser and added up while they stay encrypted. Only the total opens. Everything here runs on BNB Smart Chain testnet, with test money.
+
+## One minute, no wallet
+
+1. Open the app. Press **No, I know my way**, then **Look around first**.
+2. Go to **Funds and bonds**, open the **Money Market Fund** and pick **Private**. The page reads the chain while you look. Batch 1 is finished: its total was 1,620 USDT, from 3 wallets.
+3. Open [the transaction that revealed that total](https://testnet.bscscan.com/tx/0x0640a3da2d32a38d9cca93b943eeb69a882e90926188fbea7e4a805c2a4e05b8) and look for what any one person ordered. It isn't there.
+
+## Five minutes, one wallet
+
+You need MetaMask and a little test BNB, from [BNB Chain](https://www.bnbchain.org/en/testnet-faucet), [QuickNode](https://faucet.quicknode.com/binance-smart-chain/bnb-testnet) or [Chainstack](https://faucet.chainstack.com/bnb-testnet-faucet).
+
+1. **Seal.** Open **Private**, press **Get 10,000 test USDT**, then seal 1,000. That amount shows once, because plain coins move. From then on everyone else sees code where your balance is.
+2. **Certificate.** Prove you hold at least 500, to a second address of yours. Switch to it and open **Sent to you**. It says yes. It never says 1,000.
+3. **Access.** Let that address read your balance for a week, then stop it.
+4. **Private order.** On the Money Market Fund, send a sealed order. A batch needs three different wallets. If two are waiting already, yours is the third and you can close it at once. If not, you can take your order back.
+
+The first encryption downloads about 5 MB from Zama and takes around 15 seconds in Chrome or Edge. After that it takes about 5.
+
+## Would it break if the data were public?
+
+Yes. A fund has to receive a real payment, and a payment shows its size. So somebody has to add up the orders first. On a server, that somebody reads every amount. Here a contract adds them without reading them. With public amounts there's no reason to wait for others and share one total, and a certificate that says "holds at least 500" proves nothing new.
+
+## Who can open what
+
+| | Who |
+|---|---|
+| Your order | You |
+| Your sealed USDT | You, and anyone you name until a date you pick |
+| Your sealed fund units | You, anyone you name, and the fund's registrar. **On testnet the registrar is a wallet of ours** |
+| How many orders were big enough to count | Nobody |
+| A certificate's figure, and its yes or no | The two wallets on it |
+| The batch's total | Everyone, once it opens |
+
+Wallet addresses, times, which fund, and amounts at the moment of sealing are public. [PRIVACY.md](PRIVACY.md) has the whole list, with what an attacker could still work out.
+
+## The hard part
+
+OpenZeppelin's `BatcherConfidential` lets anyone close a batch at any time, and its notes tell builders to add their own limits. With one order inside, the "total" would be that person's amount. [`PrivateDesk`](../confidential/contracts/PrivateDesk.sol) adds three:
+
+1. A batch stays open for 5 minutes after its first order.
+2. It needs 3 different wallets.
+3. It counts only orders of at least 1 USDT, and it counts them while they're encrypted. So nobody can use empty orders to expose somebody: if fewer than 3 are real, the total opens as zero and everyone can take their money back.
+
+The desks have no owner, so nobody can loosen this while orders wait.
+
+**The fund never changed.** [`BuyDesk`](../confidential/contracts/BuyDesk.sol) pays the fund's ordinary router once, at the price its manager signed. The fund contracts in `contracts/` have no encryption in them, so the same desks could sit in front of other tokenized funds.
+
+## What has run where
+
+| | Public testnet | A local Zama chain, in a real browser |
+|---|---|---|
+| Sealing USDT | Yes | Yes |
+| Buying in private | Yes, on 25 December 2026: 3 wallets, 4 orders, 1 total. All three wallets were ours | Yes |
+| Taking an order back | Yes | Yes |
+| Withdrawing in private, to the money | Live, not used yet | Yes |
+| Sending sealed USDT to someone, certificates, and the assistant's memory | Live, not used yet | Yes |
+
+Tests: 30 for the private contracts, 69 for the fund contracts and 616 for the app. All 715 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+
+## Old and new
+
+**From before the hackathon:** the fund, price, router and vault contracts, and a first site, shown in November as Splashz Treasury. Nothing in it was encrypted.
+
+**Built during it:** everything in [`confidential/`](../confidential), the private screens, the certificates, the assistant's sealed memory, and the app around them. The first encrypted code went in on 24 December, and the first batch ran 30 hours later.
+
+## What we don't claim
+
+- The funds hold no assets, their prices are demo values, and a wallet of ours plays manager, trustee and registrar.
+- Nothing has been audited from outside.
+- Three wallets are a small crowd. Someone who controls the other two can work out the third. On testnet people approve themselves, so that's easy to do. On mainnet a fund checks each investor.
+- The Money Market Fund has private orders. The other two funds follow.
+
+## What comes next
+
+Zama plans BNB mainnet for the first quarter of 2027. Before real money, Bulan needs an outside audit, a licensed fund manager as registrar, and bigger batches that close once a day.
+
+**Then a ringgit coin.** On 1 December 2026 Bank Negara Malaysia, the central bank, [asked for views on rules for ringgit stablecoins](https://www.bnm.gov.my/news-publications/all-news/discussion-paper-on-regulatory-approach-to-malaysian-ringgit-denominated-stablecoins/). It proposes that at first only approved wallets may hold one, and that its issuer keeps sight of the transactions. [`SealedUnits`](../confidential/contracts/SealedUnits.sol) already works like that: approved wallets only, amounts encrypted, one named registrar who can read balances. We plan to apply to issue a ringgit coin built the same way, starting with institutions, as the paper suggests. It's a proposal, open for comments until 14 March 2027, and nobody has given us permission.

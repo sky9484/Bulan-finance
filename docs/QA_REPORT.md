@@ -1,3 +1,29 @@
+# QA report · Every line a judge could check · 26 Dec 2026, 04:06
+
+We read the app the way a strict judge would, and changed every line that said more than is true today. Two kinds of claim were wrong. We signed and sent nothing on the real testnet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **What has really run** | Every event of the five private contracts on BNB testnet, up to block 150,594,004 | 39 events in 17 transactions: sealing, one full private purchase by three wallets, and two orders waiting or taken back. **No certificate, no private withdrawal to the end, and no sealed payment to somebody else yet.** [JUDGES.md](JUDGES.md) says so |
+| **The private side** | On a fresh local Zama chain, with the new words: set up, seal, order, certificates, access, leave. Then a batch of three new wallets | 64 of 64, and 27 of 27 |
+| Looking around without a wallet | Funds, a private order, sealed money, access and search | The new lines are there. No page errors |
+| Unit tests | `npm test`, and types | 616 passing, no errors. 10 more need a private copy |
+
+## Found and fixed
+
+- **Eleven places in the app called the demo funds licensed.** A wallet of ours plays their manager, so they say "Demo fund, run by us" now.
+- **"Only you can read this" stood next to fund units too.** A fund's manager can read its holders' units, and on testnet that's us. The app, the questions and [PRIVACY.md](PRIVACY.md) say it now. Sealed USDT is still yours alone.
+- **The terms people sign said that others run the funds.** They're corrected and have a new date, so every wallet is asked once more.
+
+## Not tested here
+
+- A real phone, Safari and Firefox.
+- Certificates and private withdrawals on the real testnet.
+
+---
+
 # QA report · The daylight look: solid blocks · 25 Dec 2026, 20:46
 
 Light mode has a new look, picked by the owner out of five drawings: white blocks with a dark line and a solid edge. Green edges are DeFi, sand edges are TradFi, sage edges are simply yours. Dark mode didn’t change. Everything ran on this computer, or on private copies of BNB testnet. We signed and sent nothing on the real testnet.

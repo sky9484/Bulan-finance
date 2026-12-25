@@ -56,7 +56,7 @@ function PrivacyTab() {
       <section className="panel">
         <div className="sethead"><Iso name="sealed" size={48} /><h2>On your screen</h2></div>
         <Switch title="Cover my balances" text="Hides your amounts on screen. It doesn’t hide them on BNB Chain." on={p.hide} set={(hide) => setPrefs({ hide })} />
-        <div className="setrow"><div><b>Hide an amount for real</b><p>Seal it, and only you can read it on BNB Chain too.</p></div><Link className="btn line sm" href="/app/sealed">Seal some money</Link></div>
+        <div className="setrow"><div><b>Hide an amount for real</b><p>Seal some USDT, and only you can read it on BNB Chain too.</p></div><Link className="btn line sm" href="/app/sealed">Seal some money</Link></div>
         {mounted && isConnected && sealed && <div className="setrow"><div><b>Sealed amounts are open here</b><p>Once you’ve opened them, this browser can read them for a while.</p></div><button type="button" className="btn line sm" disabled={!zama.ready} onClick={() => void shut()}><Icon name="Lock" />Close them now</button></div>}
       </section>
       <section className="panel">

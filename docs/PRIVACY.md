@@ -2,7 +2,9 @@
 
 Bulan uses [Zama](https://www.zama.org)'s fully homomorphic encryption on BNB Smart Chain testnet. In plain words: amounts are encrypted in your browser, the contracts add and compare them **while they stay encrypted**, and only the wallets on a value's access list can ever open it.
 
-Nobody at Bulan has a key. There is no Bulan server in this path: your browser talks to Zama and to the chain directly.
+We hold no key that opens them, and there is no Bulan server in this path: your browser talks to Zama and to the chain directly.
+
+**One exception, on testnet only.** A fund has a registrar who can read its units, and for now that's a wallet of ours. So we can read who holds how many units of the Money Market Fund, the way its manager would. We can't open an order or sealed USDT, although units do tell a registrar roughly what somebody ordered.
 
 ## Who can open what
 

@@ -3,10 +3,10 @@ import { DOOR_OPEN } from "./door";
 import { LIVE } from "./sealed";
 
 /** One set of answers for the page and for search engines. Each answer stands on its own and is true today. */
-export const UPDATED = { iso: "2026-12-24", text: "24 December 2026" };
+export const UPDATED = { iso: "2026-12-26", text: "26 December 2026" };
 
 export const OVERVIEW =
-  `${BRAND} is a wallet app on BNB with two sides: open DeFi markets, and licensed funds and bonds. You can pick conventional products, Shariah ones or both. It runs on testnet today, with tokens that have no value. Fund units, vault shares and savings receipts stay in your own wallet.`;
+  `${BRAND} is a wallet app on BNB with two sides: open DeFi markets, and funds and bonds. You can pick conventional products, Shariah ones or both. It runs on testnet today, with demo funds and tokens that have no value. Fund units, vault shares and savings receipts stay in your own wallet.`;
 
 export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "real-money", q: `Is ${BRAND} live with real money?`, a: `No. ${BRAND} runs on BNB testnet, and its test tokens have no value. The Move Labs team posts the fund prices, so you can try every step. The lending rates, stock prices and cross-chain quotes come from real markets.` },
@@ -20,7 +20,7 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "funds", q: `What are the funds in ${BRAND}?`, a: "There are three: a money market fund and a Shariah income fund for Malaysia, and a government bond fund for Indonesia. On testnet they’re demos that hold no assets, and one of our own wallets plays the manager and the trustee. Real funds need a licensed fund manager and an independent trustee." },
   { id: "price", q: "How is a fund’s unit price set?", a: "The fund’s manager signs each unit price, and a contract checks it before any order. The contract refuses a price that’s too old, repeated or moves too far. If the price is too old, buying pauses until a new one arrives." },
   { id: "withdraw", q: "How do I get my money out of a fund?", a: "Ask to withdraw, and your units lock until the fund’s trustee pays you at that day’s unit price. You can cancel before you’re paid and get your units back. Withdrawals stay open even when buying is paused." },
-  { id: "privacy", q: "Can other people see my amounts?", a: LIVE ? "Not if you pick Private. Your amount is encrypted with Zama, orders are added up while they’re sealed, and only the total opens. People can still see that your wallet took part. Public orders, savings, loans and swaps show their amounts." : "Yes, today. Anyone who knows your wallet address can look up its orders on BNB. Private orders, coming next, will hide each amount and show only the total. Your wallet address will still be visible." },
+  { id: "privacy", q: "Can other people see my amounts?", a: LIVE ? "Not if you pick Private. Zama encrypts your amount, orders are added up while they’re sealed, and only the total opens. People still see that your wallet took part, and a fund’s manager can read its holders’ units. Public orders, savings, loans and swaps show their amounts." : "Yes, today. Anyone who knows your wallet address can look up its orders on BNB. Private orders, coming next, will hide each amount and show only the total. Your wallet address will still be visible." },
   { id: "identity", q: "Do I need an identity check?", a: `Not on testnet, where one button marks your wallet as approved. Real funds check each investor once, and the fund manager does it. ${SHORT} never sees your documents. Saving and borrowing need no check from us.` },
   { id: "shariah", q: `Is ${BRAND} Shariah compliant?`, a: "Only some products are meant to be. A fund goes on the Shariah side when its licensed manager and Shariah adviser say so. The Stablecoin Vault, Save, Borrow and Multiply involve interest, so they’re on the conventional side." },
   { id: "everyone", q: `Who is ${SHORT} for?`, a: "Everyone. Some people want interest, some want Shariah funds, and some want both. Every product says which side it’s on, and you decide what to see first in Settings. You can change your mind at any time." },

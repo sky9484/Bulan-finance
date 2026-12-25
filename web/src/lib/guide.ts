@@ -69,7 +69,7 @@ export const LESSONS: Lesson[] = [
     [G("stock-list"), "Pick a stock", "Its chart opens. You can draw on it, and your lines stay on this device.", true],
     [G("stock-ways"), "Halal check", "The second tab shows each coin’s official Shariah status, with the meeting and date."]),
   on("/app/sealed", false,
-    [`main .cert, main .panel`, "Money only you can count", "Seal USDT or fund units, and nobody else can read the amount. Who you send to, and when, still shows."],
+    [`main .cert, main .panel`, "Money the public can’t count", "Seal USDT or fund units, and only a fund’s own manager can still count its units. Who you send to, and when, still shows."],
     [`[aria-label="Who can see the amount"]`, "Then buy a fund with it", "Pick Private here. Your order waits with at least two others, and only the total opens.", false, "/app/funds/money-market"]),
   on("/app/certificates", false,
     [`main .cert, main .panel`, "Prove it without showing it", "Pick a person and a figure. They learn yes or no, never your balance."]),

@@ -3,11 +3,11 @@ import { useSyncExternalStore } from "react";
 import type { Address, Hex } from "viem";
 
 /** Change the date whenever the words below change, and everyone is asked again. */
-export const TERMS_DATE = "25 Dec 2026";
+export const TERMS_DATE = "26 Dec 2026";
 export const STATEMENTS = [
   { title: "Where I am", text: "I’m not a US person, and I’m not in a country or territory under sanctions." },
   { title: "Risk", text: "I can lose money. Rates and past results aren’t promises, and some funds are for sophisticated investors only." },
-  { title: "Who runs what", text: "Bulan shows what others run: licensed fund managers and open protocols. Code can fail, and a loan can be sold off when prices fall." },
+  { title: "Who runs what", text: "Others run the open protocols, and Bulan’s own team runs the demo funds. Code can fail, and a loan can be sold off when prices fall." },
   { title: "My wallet", text: "Only I control my wallet. Bulan never holds my money, and nobody can bring back money I send to the wrong address." },
   { title: "This is a test", text: "Everything here runs on a test network. Test coins have no value, and nothing here is an offer." },
 ] as const;

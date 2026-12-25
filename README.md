@@ -1,12 +1,12 @@
 # Bulan · by Move Labs
 
-**Earn on both sides.** DeFi and licensed funds in one wallet, on BNB Smart Chain. *Bulan* means moon in Malay.
+**Earn on both sides.** DeFi and tokenized funds in one wallet, on BNB Smart Chain. *Bulan* means moon in Malay.
 
 Like the moon, it has **two sides**:
 
 | | DeFi | TradFi |
 |---|---|---|
-| What it is | Open markets, run by code | Funds and bonds, run by licensed managers |
+| What it is | Open markets, run by code | Funds and bonds. Demo funds that we run for now. Real ones need a licensed manager |
 | Who can join | Anyone with a wallet | Approved investors |
 | What's there | Vault, yield, lending, multiply, pools, swap | Money market, government bond and Shariah income funds, stock charts |
 
@@ -20,6 +20,8 @@ confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zam
 web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            616 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
+
+**Judging the Zama track?** [Start here](docs/JUDGES.md): one minute without a wallet, five minutes with one.
 
 Start with [what stays encrypted, and who can open it](docs/PRIVACY.md), then [how signing in works](docs/SIGN_IN.md), [what the assistant can and can't do](docs/AI_SAFETY.md) and [what was tested](docs/QA_REPORT.md).
 
@@ -153,7 +155,7 @@ The name lives in one file, `web/src/lib/brand.ts`. The logo is a full moon cros
 |---|---|
 | Green | The frame of the app, and Shariah products |
 | Apricot | Main buttons, and conventional products |
-| Sage | Anything sealed, so only you can read it |
+| Sage | Anything sealed, so the public can't read it |
 | Moon yellow | Earning and certificates |
 | Sand | The logo, and the TradFi side |
 
