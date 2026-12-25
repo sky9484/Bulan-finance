@@ -34,9 +34,11 @@ Published on 25 December 2026 from the owner's MetaMask. Each one was created wi
 |---|---|
 | Sealed USDT | [`0x6F316CAE2cdceeEe26c878EfC5C304084A3C3475`](https://testnet.bscscan.com/address/0x6F316CAE2cdceeEe26c878EfC5C304084A3C3475) |
 | Assistant's memory | [`0x8dEE7460D2a26572A2078ee5bC4618E26D6CfDb1`](https://testnet.bscscan.com/address/0x8dEE7460D2a26572A2078ee5bC4618E26D6CfDb1) |
-| Money Market Fund, sealed units | [`0xf4551C148113F14aab787e48A4A9A963daC750ac`](https://testnet.bscscan.com/address/0xf4551C148113F14aab787e48A4A9A963daC750ac) |
-| Money Market Fund, buying desk | [`0x44b0ec57E05CbD4988471448e44aC5680AAD7607`](https://testnet.bscscan.com/address/0x44b0ec57E05CbD4988471448e44aC5680AAD7607) |
-| Money Market Fund, withdrawal desk | [`0xFFC0Ff19c8bE53aC38Aea2F146264ee9CB49052f`](https://testnet.bscscan.com/address/0xFFC0Ff19c8bE53aC38Aea2F146264ee9CB49052f) |
+| Money Market Fund, sealed units | [`0xe991d6d93450c21418a430d36d70FEFF10C7022E`](https://testnet.bscscan.com/address/0xe991d6d93450c21418a430d36d70FEFF10C7022E) |
+| Money Market Fund, buying desk | [`0xe8782F088165F07266D82187e87edCd01512FCE4`](https://testnet.bscscan.com/address/0xe8782F088165F07266D82187e87edCd01512FCE4) |
+| Money Market Fund, withdrawal desk | [`0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8`](https://testnet.bscscan.com/address/0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8) |
+
+The three Money Market contracts belong to the set of funds published the same morning. The three made before them belonged to the first set, and nothing uses them.
 
 ## Publish on BNB testnet
 

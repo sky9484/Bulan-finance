@@ -196,6 +196,7 @@ html[data-hide] .livemoon .cut{display:none}
 .side [aria-current=page],.side .it.on{background:#fff;color:var(--ink)}
 .g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
 .g2>.gap{align-content:start}
+.g2.pairup>[data-form]{align-self:start}
 .g2>.gap>.pcert:only-child{height:100%}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .gap{display:grid;gap:20px}

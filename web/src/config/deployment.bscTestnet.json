@@ -1,52 +1,53 @@
 {
   "network": "bscTestnet",
   "chainId": 97,
-  "deployedAt": "2026-11-26T14:22:56.816Z",
-  "deployBlock": 144994814,
+  "deployedAt": "2026-12-25T01:43:08.000Z",
+  "deployBlock": 150449257,
   "explorer": "https://testnet.bscscan.com",
   "roles": {
-    "deployer": "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-    "manager": "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-    "trustee": "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-    "feeRecipient": "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
+    "deployer": "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+    "manager": "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+    "trustee": "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+    "feeRecipient": "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+    "keeper": "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
     "feeBps": 25
   },
   "stable": "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
-  "registry": "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
-  "vault": "0x950bb201764561b07278a49c80eF929b416F1596",
+  "registry": "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
+  "vault": "0x2F241Df944AFfAf99CA102767806855Ecb3E9200",
   "funds": [
     {
       "key": "shariah-income",
       "name": "Shariah Income Fund",
       "symbol": "SIF",
-      "navE18": "1.0250",
+      "navE18": "1.0254",
       "market": "Malaysia",
       "ccy": "USD (testnet)",
-      "share": "0x19A2989bE47b6223eDdeecc9F25028f42394e459",
-      "oracle": "0x6AF1cb2886714a264eD5AFfE586f929D3527BF54",
-      "router": "0x02dD721dE1dE1e77176F9E8E83aD806Ee9D06477"
+      "share": "0xCD47F477d0667FfE8571E2E985506FF2f3d207Dc",
+      "oracle": "0x16D1e542ab67cd99B46aECB80D8e768A39808c8A",
+      "router": "0x6e6FB8200117915F71d15b1473F3B90F900E792F"
     },
     {
       "key": "money-market",
       "name": "Money Market Fund",
       "symbol": "MMF",
-      "navE18": "1.0000",
+      "navE18": "1.0004",
       "market": "Malaysia",
       "ccy": "USD (testnet)",
-      "share": "0x017204B1A6F28B240963cbff8a0588dD0ffF0b04",
-      "oracle": "0xC4A924B4102874FFF9de67aEF350373498A9Dc03",
-      "router": "0x694BfEa5451D84383a5e87D6C1543410C551B6fb"
+      "share": "0xf4ccBFF79a56a09320463226840B810F9C952693",
+      "oracle": "0xA209A49182835b8ace6E68e69520644F7F341d2A",
+      "router": "0x505bE47f39367156A9efdF0215FDF2858d3179b1"
     },
     {
       "key": "govt-bond",
       "name": "Government Bond Fund",
       "symbol": "GBF",
-      "navE18": "0.9850",
+      "navE18": "0.9853",
       "market": "Indonesia",
       "ccy": "USD (testnet)",
-      "share": "0xE22C18f078D54a7Ea426968a445Da0e557d3b554",
-      "oracle": "0x4E4aB1DE6694261c5f122b008406F64762Cc1E1A",
-      "router": "0x2df7A9cF0aCCCCf51caa50b4B5664C1895139220"
+      "share": "0x39224711D547CFcD53701f60701988Cb81054287",
+      "oracle": "0x521E3A1Be92a38973cd3E98c2079016eacBA87a5",
+      "router": "0x74184A4e89eC0407cc7B00197E3ed1fb7921bB2E"
     }
   ],
   "verify": [
@@ -59,133 +60,176 @@
       ]
     },
     {
+      "name": "TreasuryLaunch",
+      "contract": "contracts/TreasuryLaunch.sol:TreasuryLaunch",
+      "address": "0x46Df2c251cb1D5aA286ef65c47da4f94776b0eCA",
+      "args": [
+        [
+          "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
+          "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+          "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+          "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+          "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+          "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+          25,
+          604800,
+          500,
+          true,
+          236,
+          "DefiLlama 9f3a6015-5045-4471-ba65-ad3dc7c38269 @ 2026-12-25T00:03:37.222Z"
+        ],
+        [
+          [
+            "Shariah Income Fund",
+            "SIF",
+            "1025400000000000000"
+          ],
+          [
+            "Money Market Fund",
+            "MMF",
+            "1000400000000000000"
+          ],
+          [
+            "Government Bond Fund",
+            "GBF",
+            "985300000000000000"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "InvestorRegistry",
       "contract": "contracts/InvestorRegistry.sol:InvestorRegistry",
-      "address": "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
+      "address": "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
       "args": [
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
         true
-      ]
-    },
-    {
-      "name": "FundShare shariah-income",
-      "contract": "contracts/FundShare.sol:FundShare",
-      "address": "0x19A2989bE47b6223eDdeecc9F25028f42394e459",
-      "args": [
-        "Shariah Income Fund",
-        "SIF",
-        "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3"
-      ]
-    },
-    {
-      "name": "NavOracle shariah-income",
-      "contract": "contracts/NavOracle.sol:NavOracle",
-      "address": "0x6AF1cb2886714a264eD5AFfE586f929D3527BF54",
-      "args": [
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        604800,
-        500
-      ]
-    },
-    {
-      "name": "SubscriptionRouter shariah-income",
-      "contract": "contracts/SubscriptionRouter.sol:SubscriptionRouter",
-      "address": "0x02dD721dE1dE1e77176F9E8E83aD806Ee9D06477",
-      "args": [
-        "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
-        "0x19A2989bE47b6223eDdeecc9F25028f42394e459",
-        "0x6AF1cb2886714a264eD5AFfE586f929D3527BF54",
-        "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        25,
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3"
-      ]
-    },
-    {
-      "name": "FundShare money-market",
-      "contract": "contracts/FundShare.sol:FundShare",
-      "address": "0x017204B1A6F28B240963cbff8a0588dD0ffF0b04",
-      "args": [
-        "Money Market Fund",
-        "MMF",
-        "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3"
-      ]
-    },
-    {
-      "name": "NavOracle money-market",
-      "contract": "contracts/NavOracle.sol:NavOracle",
-      "address": "0xC4A924B4102874FFF9de67aEF350373498A9Dc03",
-      "args": [
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        604800,
-        500
-      ]
-    },
-    {
-      "name": "SubscriptionRouter money-market",
-      "contract": "contracts/SubscriptionRouter.sol:SubscriptionRouter",
-      "address": "0x694BfEa5451D84383a5e87D6C1543410C551B6fb",
-      "args": [
-        "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
-        "0x017204B1A6F28B240963cbff8a0588dD0ffF0b04",
-        "0xC4A924B4102874FFF9de67aEF350373498A9Dc03",
-        "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        25,
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3"
-      ]
-    },
-    {
-      "name": "FundShare govt-bond",
-      "contract": "contracts/FundShare.sol:FundShare",
-      "address": "0xE22C18f078D54a7Ea426968a445Da0e557d3b554",
-      "args": [
-        "Government Bond Fund",
-        "GBF",
-        "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3"
-      ]
-    },
-    {
-      "name": "NavOracle govt-bond",
-      "contract": "contracts/NavOracle.sol:NavOracle",
-      "address": "0x4E4aB1DE6694261c5f122b008406F64762Cc1E1A",
-      "args": [
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        604800,
-        500
-      ]
-    },
-    {
-      "name": "SubscriptionRouter govt-bond",
-      "contract": "contracts/SubscriptionRouter.sol:SubscriptionRouter",
-      "address": "0x2df7A9cF0aCCCCf51caa50b4B5664C1895139220",
-      "args": [
-        "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
-        "0xE22C18f078D54a7Ea426968a445Da0e557d3b554",
-        "0x4E4aB1DE6694261c5f122b008406F64762Cc1E1A",
-        "0xD0D8F0A816a5f122a1ECe1E28F95cB4009ba4A0F",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        25,
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3"
       ]
     },
     {
       "name": "StableVault",
       "contract": "contracts/StableVault.sol:StableVault",
-      "address": "0x950bb201764561b07278a49c80eF929b416F1596",
+      "address": "0x2F241Df944AFfAf99CA102767806855Ecb3E9200",
       "args": [
         "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3",
-        "0xD97da366c3E7825C2dCbC8d30e294be4817d99D3"
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        236,
+        "DefiLlama 9f3a6015-5045-4471-ba65-ad3dc7c38269 @ 2026-12-25T00:03:37.222Z"
+      ]
+    },
+    {
+      "name": "FundShare shariah-income",
+      "contract": "contracts/FundShare.sol:FundShare",
+      "address": "0xCD47F477d0667FfE8571E2E985506FF2f3d207Dc",
+      "args": [
+        "Shariah Income Fund",
+        "SIF",
+        "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
+        "0x46Df2c251cb1D5aA286ef65c47da4f94776b0eCA"
+      ]
+    },
+    {
+      "name": "NavOracle shariah-income",
+      "contract": "contracts/NavOracle.sol:NavOracle",
+      "address": "0x16D1e542ab67cd99B46aECB80D8e768A39808c8A",
+      "args": [
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        604800,
+        500,
+        "1025400000000000000"
+      ]
+    },
+    {
+      "name": "SubscriptionRouter shariah-income",
+      "contract": "contracts/SubscriptionRouter.sol:SubscriptionRouter",
+      "address": "0x6e6FB8200117915F71d15b1473F3B90F900E792F",
+      "args": [
+        "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
+        "0xCD47F477d0667FfE8571E2E985506FF2f3d207Dc",
+        "0x16D1e542ab67cd99B46aECB80D8e768A39808c8A",
+        "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        25,
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170"
+      ]
+    },
+    {
+      "name": "FundShare money-market",
+      "contract": "contracts/FundShare.sol:FundShare",
+      "address": "0xf4ccBFF79a56a09320463226840B810F9C952693",
+      "args": [
+        "Money Market Fund",
+        "MMF",
+        "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
+        "0x46Df2c251cb1D5aA286ef65c47da4f94776b0eCA"
+      ]
+    },
+    {
+      "name": "NavOracle money-market",
+      "contract": "contracts/NavOracle.sol:NavOracle",
+      "address": "0xA209A49182835b8ace6E68e69520644F7F341d2A",
+      "args": [
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        604800,
+        500,
+        "1000400000000000000"
+      ]
+    },
+    {
+      "name": "SubscriptionRouter money-market",
+      "contract": "contracts/SubscriptionRouter.sol:SubscriptionRouter",
+      "address": "0x505bE47f39367156A9efdF0215FDF2858d3179b1",
+      "args": [
+        "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
+        "0xf4ccBFF79a56a09320463226840B810F9C952693",
+        "0xA209A49182835b8ace6E68e69520644F7F341d2A",
+        "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        25,
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170"
+      ]
+    },
+    {
+      "name": "FundShare govt-bond",
+      "contract": "contracts/FundShare.sol:FundShare",
+      "address": "0x39224711D547CFcD53701f60701988Cb81054287",
+      "args": [
+        "Government Bond Fund",
+        "GBF",
+        "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
+        "0x46Df2c251cb1D5aA286ef65c47da4f94776b0eCA"
+      ]
+    },
+    {
+      "name": "NavOracle govt-bond",
+      "contract": "contracts/NavOracle.sol:NavOracle",
+      "address": "0x521E3A1Be92a38973cd3E98c2079016eacBA87a5",
+      "args": [
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        604800,
+        500,
+        "985300000000000000"
+      ]
+    },
+    {
+      "name": "SubscriptionRouter govt-bond",
+      "contract": "contracts/SubscriptionRouter.sol:SubscriptionRouter",
+      "address": "0x74184A4e89eC0407cc7B00197E3ed1fb7921bB2E",
+      "args": [
+        "0x2644B6647d31675FCA9de0A980aCE6fa933327A8",
+        "0x39224711D547CFcD53701f60701988Cb81054287",
+        "0x521E3A1Be92a38973cd3E98c2079016eacBA87a5",
+        "0x7208509d3033761481A055076F93d8D9bBDfDA9e",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170",
+        25,
+        "0x3E8Eba9933f18077f35A5c60D988AA921c945170"
       ]
     }
   ]

@@ -5,9 +5,9 @@
   "memory": "0x8dEE7460D2a26572A2078ee5bC4618E26D6CfDb1",
   "funds": {
     "money-market": {
-      "units": "0xf4551C148113F14aab787e48A4A9A963daC750ac",
-      "buy": "0x44b0ec57E05CbD4988471448e44aC5680AAD7607",
-      "exit": "0xFFC0Ff19c8bE53aC38Aea2F146264ee9CB49052f"
+      "units": "0xe991d6d93450c21418a430d36d70FEFF10C7022E",
+      "buy": "0xe8782F088165F07266D82187e87edCd01512FCE4",
+      "exit": "0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8"
     }
   }
 }

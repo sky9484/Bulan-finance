@@ -11,7 +11,7 @@ The live site (earn.splashz.xyz) was built from code that is **not on GitHub**. 
 3. Create the branch `fund-details` from that commit and do all work below on it.
 4. Merge back to `main` only after the acceptance criteria pass.
 
-Live deployment (do not redeploy):
+**The first set of funds, used from 26 November to 25 December 2026.** The site no longer uses it. It's kept here for anyone who still holds its units. Today's addresses are in `web/src/config/deployment.bscTestnet.json`.
 
 | Contract | Address |
 |---|---|
@@ -26,7 +26,6 @@ Live deployment (do not redeploy):
 | govt-bond | `0xE22C18f078D54a7Ea426968a445Da0e557d3b554` | `0x4E4aB1DE6694261c5f122b008406F64762Cc1E1A` | `0x2df7A9cF0aCCCCf51caa50b4B5664C1895139220` |
 
 - `deployBlock` is 144994814.
-- One key, `0xD97da366c3E7825C2dCbC8d30e294be4817d99D3`, holds all four roles: deployer, manager, trustee and fee recipient.
 
 ## Goal
 

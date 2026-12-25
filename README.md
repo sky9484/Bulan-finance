@@ -96,7 +96,7 @@ cd web          && npm run typecheck && npm test
 
 A fund’s price is signed by a wallet with the right to post it. Whoever holds the deploy key can give that right to other wallets, so the key isn’t needed every week.
 
-**1. The funds and the vault** are already on testnet. There are two ways to publish a set of your own.
+**1. The funds and the vault** are already on testnet, published on 25 December 2026 from the owner's MetaMask with `TreasuryLaunch`. Nobody can print or take their units. The code online is exactly the code in this folder, so don't change anything in `contracts/contracts/`, not even a comment, unless you publish again. There are two ways to publish a set of your own.
 
 **From MetaMask, with no key in any file.** Run the site on your own computer, open `http://localhost:3000/app/setup` and press **Publish my own funds**. The investor list, the vault and all three funds go out in one transaction, all or nothing, at the prices the funds have now. Then the Money Market Fund gets its private orders. That's 6 confirmations at most and about 0.025 test BNB. If you stop halfway, press it again later. Then:
 
@@ -124,8 +124,6 @@ The test USDT and everyone's sealed money stay as they are. The old funds stay o
 **2. The private contracts:** see [confidential/README.md](confidential/README.md). It can be done from MetaMask, with no key in any file.
 
 **3. The site:** any Node host. Set the same settings there. The site sends headers that let Chrome and Edge use several processor cores for encrypting, and that stop other sites from framing it. Don't strip them.
-
-**The fund contracts on testnet are older than this code.** They were published one by one, so the wallet that did it could still let itself print units. A set published with `TreasuryLaunch` can't. The new router also lists open withdrawals on the chain, and units can always go back to an investor. The app works with both, and its Security page says which one is online.
 
 ## How live data stays live
 
@@ -158,6 +156,6 @@ The name lives in one file, `web/src/lib/brand.ts`. The logo is a full moon cros
 | Moon yellow | Earning and certificates |
 | Sand | The logo, and the TradFi side |
 
-Three old names stay on purpose: the `earn.splashz.xyz` address until a new domain is live, the browser keys that remember a tester's open orders, and the vault token's on-chain name `szUSDT`, until a new set is published. New ones say `bulanUSDT`.
+Two old names stay on purpose: the `earn.splashz.xyz` address until a new domain is live, and the browser keys that remember a tester's open orders.
 
 To keep building with Claude Code, start with `docs/claude-code/00-CONTEXT.md`.

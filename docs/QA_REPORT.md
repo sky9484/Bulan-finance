@@ -1,3 +1,34 @@
+# QA report · The owner's own set is in the app · 25 Dec 2026, midday
+
+At 09:43 (UTC+8) the owner published the investor list, the vault, three funds and the Money Market Fund's private orders from MetaMask: six confirmations, 24 seconds from first to last, 0.0229 test BNB. This checks the real contracts, then every money flow on private copies of BNB testnet that contain them.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **Is it our code?** | `npm run use-set`, and the creation data of the three private contracts compared with our build. Reading only | Byte for byte, all of it. Private orders need 3 people, stay open 5 minutes and give money back after a day |
+| What BscScan will need | Every contract rebuilt from its noted details and compared with the chain | 11 of 11 match |
+| **Who can do what** | Seven rights asked on all eleven contracts, for the owner, the first set's publisher, the launch contract and a stranger | Only the owner has any. Nobody can print or take units, the owner included |
+| Opening prices | Read from the chain | 1.0254, 1.0004 and 0.9853, dated the moment of the launch, so buying is open |
+| Unit tests, types and contract tests | `npm test`, a full build with types and lint, and the fund contracts' own tests | 568 and 28 passing, no errors |
+| **The Manager desk on the owner's set** | Pay one withdrawal, then three at once, too little money, interest, old and new prices. Computer and phone, light and dark | 21 of 21 each time |
+| Posting prices | From a wallet with the right, and from one without. Computer and phone | 22 of 22 |
+| Funds and the vault | Demo check, buy, withdraw, cancel, put in, take out. Computer and phone | 19 of 19 and 15 of 15 |
+| Lending beside them | Save, borrow, repay, take out | 18 of 18 |
+| Our scripts on it | `post-nav`, `let-post`, `keeper`, `settle` | 9 of 9 and 4 of 4 |
+| **The owner's own browser** | Their address on the real testnet, in a browser that still remembers the first private contracts. Reading only. Computer and phone | It uses the new ones and none of the old. The Publish page says the funds are theirs |
+| Every page and link | Every menu line on a computer and a phone, 35 pages, 46 links | 61 and 71 checks, nothing broken |
+
+## Found and fixed
+
+- **The "Buy units" box was mostly empty** for anyone who hasn't passed the demo check, which is everyone on a new set. It now ends where its content ends.
+
+## Not tested here
+
+- The desk's own buttons with the real MetaMask.
+- A private order on the real testnet with three real wallets.
+
+
 # QA report · A set of our own, published from a wallet · 25 Dec 2026, midday
 
 Covers publishing a fresh investor list, vault and three funds from MetaMask, two new jobs on the Manager desk, and the scripts around them. The fund contracts changed, so everything that uses them ran again. Nothing was published on the real testnet: the owner does that with their own wallet.

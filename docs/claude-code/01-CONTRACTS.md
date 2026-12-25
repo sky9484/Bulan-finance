@@ -26,7 +26,8 @@ The six contracts in `contracts/contracts/` are correct, fully tested and deploy
 - Only `ROUTER_ROLE` may `mint`, `burn` and `escrow`.
 - `_update` blocks any transfer to a non-eligible address. The router is exempt.
 
-**`NavOracle` (EIP-712 domain "SplashzNavOracle", version 1)**
+**`NavOracle` (EIP-712 domain "Bulan fund price", version 1)**
+- Can open with a first price, dated the moment it's published.
 - Accepts `NavUpdate{nav, asOf, nonce}` only when signed by `MANAGER_ROLE`.
 - Rejects:
   - a reused nonce
