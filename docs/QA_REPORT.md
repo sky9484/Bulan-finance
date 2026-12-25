@@ -1,4 +1,4 @@
-# QA report · The owner's own set is in the app · 25 Dec 2026, midday
+# QA report · The owner's own set is in the app · 25 Dec 2026, 10:00
 
 At 09:43 (UTC+8) the owner published the investor list, the vault, three funds and the Money Market Fund's private orders from MetaMask: six confirmations, 24 seconds from first to last, 0.0229 test BNB. This checks the real contracts, then every money flow on private copies of BNB testnet that contain them.
 
@@ -8,7 +8,7 @@ At 09:43 (UTC+8) the owner published the investor list, the vault, three funds a
 |---|---|---|
 | **Is it our code?** | `npm run use-set`, and the creation data of the three private contracts compared with our build. Reading only | Byte for byte, all of it. Private orders need 3 people, stay open 5 minutes and give money back after a day |
 | What BscScan will need | Every contract rebuilt from its noted details and compared with the chain | 11 of 11 match |
-| **Who can do what** | Seven rights asked on all eleven contracts, for the owner, the first set's publisher, the launch contract and a stranger | Only the owner has any. Nobody can print or take units, the owner included |
+| **Who can do what** | Every right the launch gave or took back, read from its own record, then asked again live | 19 rights are left. 16 are the owner's. The other 3 let each fund's own order contract make and burn that fund's units. Nobody else has any, so nobody can print units by hand |
 | Opening prices | Read from the chain | 1.0254, 1.0004 and 0.9853, dated the moment of the launch, so buying is open |
 | Unit tests, types and contract tests | `npm test`, a full build with types and lint, and the fund contracts' own tests | 568 and 28 passing, no errors |
 | **The Manager desk on the owner's set** | Pay one withdrawal, then three at once, too little money, interest, old and new prices. Computer and phone, light and dark | 21 of 21 each time |
@@ -29,7 +29,7 @@ At 09:43 (UTC+8) the owner published the investor list, the vault, three funds a
 - A private order on the real testnet with three real wallets.
 
 
-# QA report · A set of our own, published from a wallet · 25 Dec 2026, midday
+# QA report · A set of our own, published from a wallet · 25 Dec 2026, 09:20
 
 Covers publishing a fresh investor list, vault and three funds from MetaMask, two new jobs on the Manager desk, and the scripts around them. The fund contracts changed, so everything that uses them ran again. Nothing was published on the real testnet: the owner does that with their own wallet.
 
