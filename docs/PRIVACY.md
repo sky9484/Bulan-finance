@@ -39,6 +39,19 @@ sequenceDiagram
   You->>Desk: Collect your share, sealed again
 ```
 
+### The first batch on the real testnet
+
+25 December 2026, Money Market Fund, times in UTC+8. Anyone can check it on [the desk’s page at BscScan](https://testnet.bscscan.com/address/0xe8782F088165F07266D82187e87edCd01512FCE4).
+
+| Time | What happened | What the public could read |
+|---|---|---|
+| 11:14:57 to 11:19:28 | Three wallets sent four sealed orders | Who joined, and when. No amounts |
+| 11:22:06 | One of them closed the batch | Three people were in |
+| 11:22:25 | Zama opened the total, 19 seconds later | **1,620.00 USDT**, and nothing else |
+| 11:22:57 to 11:23:27 | All three collected their units | That they collected. No amounts |
+
+The fund saw one ordinary order, took its 0.25% fee and issued 1,615.30 units. One lesson from it: a wallet that sealed 1,500 USDT in public ordered again 36 seconds later, so that part was easy to guess. The app says to seal early and more than you need, and this is why.
+
 Withdrawing works the same way in reverse: sealed units go in, the trustee pays once for the total, and everyone collects sealed USDT.
 
 **Why a batch?** A fund's trustee has to receive a real payment, and a payment shows its size. If your order were paid alone, everyone would learn your amount. So orders are added up first, and the fund sees one payment.

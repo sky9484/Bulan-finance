@@ -33,7 +33,7 @@ export const LESSONS: Lesson[] = [
     [G("history"), "Every move you make", "What you bought, put in and took out. Each line links to the public record."]),
   on("/app/tools", true,
     [G("calc"), "Try an amount", "Type one and see what a year of saving could earn at today’s rate."],
-    [G("alerts"), "Let us keep an eye on it", "Bulan speaks up when a price range or a loan needs you. Choose what it tells you about."]),
+    [G("alerts"), "Let us keep an eye on it", "Bulan speaks up when an order, a price range or a loan needs you. Choose what it tells you about."]),
   on("/app/vault", true,
     [G("vault-way"), "Put in, or take out", "Choose one here. It starts on Put in."],
     FREE,
@@ -67,7 +67,8 @@ export const LESSONS: Lesson[] = [
     [G("stock-list"), "Pick a stock", "Its chart opens. You can draw on it, and your lines stay on this device.", true],
     [G("stock-ways"), "Halal check", "The second tab shows each coin’s official Shariah status, with the meeting and date."]),
   on("/app/sealed", false,
-    [`main .cert, main .panel`, "Money only you can count", "Seal USDT or fund units, and nobody else can read the amount. Who you send to, and when, still shows."]),
+    [`main .cert, main .panel`, "Money only you can count", "Seal USDT or fund units, and nobody else can read the amount. Who you send to, and when, still shows."],
+    [`[aria-label="Who can see the amount"]`, "Then buy a fund with it", "Pick Private here. Your order waits with at least two others, and only the total opens.", false, "/app/funds/money-market"]),
   on("/app/certificates", false,
     [`main .cert, main .panel`, "Prove it without showing it", "Pick a person and a figure. They learn yes or no, never your balance."]),
   on("/app/access", false,
@@ -111,7 +112,8 @@ export function back(t: Tour, path: string, there: (at: string) => boolean): Tou
 }
 /** Pressing the real thing changes the page. This keeps the guide in step with wherever they are now. */
 export function follow(t: Tour, path: string): Tour {
-  const l = lessonBy(t.ids[t.at])!, here = l.href === activeHref(path);
+  // Its second page can live under another line of the menu, like a fund that Sealed money leads to.
+  const l = lessonBy(t.ids[t.at])!, here = l.href === activeHref(path) || l.stops.some((s) => s.page === path);
   if (t.to) return t.to === path ? { ids: t.ids, at: t.at, stop: t.stop } : t;
   if (!l.href) return t;
   if (t.stop < 0) return here ? { ...t, stop: firstOn(l, path) } : t;

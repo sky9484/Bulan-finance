@@ -10,8 +10,9 @@ export type Seen = {
   loan: { high: boolean; told: number } | null;
   rate: number | null;
   prices: Record<string, string>;
+  orders: Record<string, OrderNow["state"]>;
 };
-export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, rate: null, prices: {} };
+export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, rate: null, prices: {}, orders: {} };
 export const QUIET = 30 * 60_000;
 /** Venus can sell at 100%, so 70% leaves time to act. The same line the loan page draws. */
 export const LOAN_LINE = 70;
@@ -55,7 +56,19 @@ export function priceNews(seen: Seen, prices: readonly { key: string; name: stri
   return { news, seen: { ...seen, prices: Object.fromEntries(prices.map((p) => [p.key, p.price])) } };
 }
 
-const SPOTS = ["in", "edge", "out"];
+export type OrderNow = { id: string; fund: string; name: string; way: "buy" | "out"; /** The batch can close, your share is ready, or it was called off. */ state: "close" | "collect" | "back" };
+/** A private order needs you at three moments. The rest of the time it only waits for other people. */
+export function orderNews(seen: Seen, now: readonly OrderNow[]): { news: News[]; seen: Seen } {
+  const news = now.filter((o) => seen.orders[o.id] !== o.state).map((o): News => ({
+    key: `order-${o.id}`, kind: o.state === "back" ? "warn" : "good", href: `/app/funds/${o.fund}?private${o.way === "out" ? "&do=out" : ""}`,
+    ...(o.state === "close" ? { text: `Enough people are in. Your private ${o.name} order can be closed now.`, go: "Close it" }
+      : o.state === "collect" ? { text: `The total is open. Your ${o.way === "buy" ? `${o.name} units are` : "USDT is"} ready to collect.`, go: "Collect" }
+      : { text: `Your private ${o.name} order didn’t go through. Your money is waiting for you.`, go: "Take it back" }),
+  }));
+  return { news, seen: { ...seen, orders: Object.fromEntries(now.map((o) => [o.id, o.state])) } };
+}
+
+const SPOTS = ["in", "edge", "out"], STATES = ["close", "collect", "back"];
 /** An old or edited save starts again from nothing. */
 export function cleanSeen(x: unknown): Seen {
   const s = (x ?? {}) as Partial<Seen>, ok = (o: unknown): o is Record<string, unknown> => !!o && typeof o === "object" && !Array.isArray(o);
@@ -65,5 +78,6 @@ export function cleanSeen(x: unknown): Seen {
     loan: ok(s.loan) && typeof s.loan.high === "boolean" && typeof s.loan.told === "number" ? { high: s.loan.high, told: s.loan.told } : null,
     rate: typeof s.rate === "number" && Number.isFinite(s.rate) ? s.rate : null,
     prices: ok(s.prices) ? (Object.fromEntries(Object.entries(s.prices).filter(([, v]) => typeof v === "string").slice(0, 20)) as Record<string, string>) : {},
+    orders: ok(s.orders) ? (Object.fromEntries(Object.entries(s.orders).filter(([, v]) => STATES.includes(String(v))).slice(0, 40)) as Seen["orders"]) : {},
   };
 }

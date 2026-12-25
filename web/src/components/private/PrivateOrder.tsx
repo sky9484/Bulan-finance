@@ -48,7 +48,7 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   const send = async () => {
     if (!amount || problem || have === undefined) return;
     if (await tx.runAll([{ label: "Send your sealed order", note: "Everyone can see that you took part. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
-      { title: way === "buy" ? `Buy ${fund.name} in private` : `Withdraw from ${fund.name} in private`, done: "Your sealed order is in. Come back when the batch has closed." })) setInput("");
+      { title: way === "buy" ? `Buy ${fund.name} in private` : `Withdraw from ${fund.name} in private`, done: `Your sealed order is in. Anyone can close the batch once ${need} people are in and ${Math.round(Number(d.window ?? 300n) / 60)} minutes have passed.` })) setInput("");
     await again();
   };
   const openStep = (id: bigint, label = "Open the total"): Step => ({

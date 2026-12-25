@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { cleanSeen, loanNews, NOTHING_SEEN, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
+import { cleanSeen, loanNews, NOTHING_SEEN, orderNews, type OrderNow, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
 
 const T = 1_800_000_000_000, r = (spot: RangeNow["spot"], more: Partial<RangeNow> = {}): RangeNow => ({ id: "7", pair: "BNB/USDT", spot, away: 1.234, helped: false, ...more });
 /** Looks at the same wallet again and again, a minute apart, and collects everything that was said. */
 const watch = (looks: RangeNow[][], gap = 60_000, seen: Seen = NOTHING_SEEN) => { const said: string[] = []; looks.forEach((l, i) => { const x = rangeNews(seen, l, T + i * gap); seen = x.seen; said.push(...x.news.map((n) => n.text)); }); return said; };
+
+describe("watching private orders", () => {
+  const o = (state: OrderNow["state"], more: Partial<OrderNow> = {}): OrderNow => ({ id: "money-market-buy-1", fund: "money-market", name: "Money Market Fund", way: "buy", state, ...more });
+  const said = (looks: OrderNow[][]) => { let seen: Seen = NOTHING_SEEN; return looks.flatMap((l) => { const x = orderNews(seen, l); seen = cleanSeen(JSON.parse(JSON.stringify(x.seen))); return x.news; }); };
+  it("speaks once at each moment, and links straight to the batch", () => {
+    const news = said([[], [o("close")], [o("close")], [o("collect")], [o("collect")], []]);
+    expect(news.map((n) => n.text)).toEqual(["Enough people are in. Your private Money Market Fund order can be closed now.", "The total is open. Your Money Market Fund units are ready to collect."]);
+    expect(news.every((n) => n.href === "/app/funds/money-market?private" && n.kind === "good")).toBe(true);
+  });
+  it("knows a withdrawal from an order, and warns when one was called off", () => {
+    expect(said([[o("collect", { way: "out", id: "money-market-out-1" })]])[0]).toMatchObject({ text: "The total is open. Your USDT is ready to collect.", href: "/app/funds/money-market?private&do=out" });
+    expect(said([[o("back")]])[0]).toMatchObject({ kind: "warn", go: "Take it back" });
+  });
+  it("forgets a finished batch, and speaks again about the next one", () => expect(said([[o("collect")], [], [o("collect", { id: "money-market-buy-2" })]])).toHaveLength(2));
+  it("starts again from nothing after a broken save", () => expect(cleanSeen({ orders: { a: "nonsense", b: "close" } }).orders).toEqual({ b: "close" }));
+});
 
 describe("watching price ranges", () => {
   it("says nothing while everything earns", () => expect(watch([[r("in")], [r("in")], []])).toEqual([]));
@@ -63,7 +79,7 @@ describe("watching loans, rates and prices", () => {
 
 describe("what it remembers", () => {
   it("survives being saved, and ignores anything odd", () => {
-    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, rate: 2.5, prices: { x: "1.02" } };
+    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" } };
     expect(cleanSeen(JSON.parse(JSON.stringify(s)))).toEqual(s);
     for (const bad of [null, "x", 3, [], { ranges: [1], loan: "x", rate: "2", prices: null }, { ranges: { evil: { spot: "in", told: 1, pair: "a" }, "7": { spot: "moon", told: 1, pair: "a" } } }]) expect(cleanSeen(bad)).toEqual(NOTHING_SEEN);
   });

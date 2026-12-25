@@ -73,6 +73,18 @@ describe("walking through it", () => {
     // Someone who asks for the guide on the pair's own page starts there.
     expect(begin(["pools"], pair).stop).toBe(1);
   });
+  it("goes on to a page under another line of the menu, and stays there", () => {
+    const sealed = "/app/sealed", fund = "/app/funds/money-market", t: Tour = begin(["sealed"], sealed), on = next(t, sealed, no)!;
+    expect(on).toEqual({ ids: ["sealed"], at: 0, stop: 1, to: fund });
+    expect(follow(on, sealed)).toBe(on);
+    const there = follow(on, fund);
+    expect(there).toEqual({ ids: ["sealed"], at: 0, stop: 1 });
+    expect(follow(there, fund)).toBe(there);
+    // Pressing the button on the card gets them to the same place. Any other page doesn't.
+    expect(follow(t, fund)).toEqual({ ids: ["sealed"], at: 0, stop: 1 });
+    expect(follow(there, "/app/vault").stop).toBe(-1);
+    expect(back(there, fund, no)).toEqual({ ids: ["sealed"], at: 0, stop: 0, to: sealed });
+  });
   it("goes back across screens without getting lost on the way", () => {
     const t: Tour = { ids: BASICS, at: 1, stop: 0 };
     const b = back(t, "/app/add", no)!;

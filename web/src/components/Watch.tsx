@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import { useAccount } from "wagmi";
 import { SHORT } from "@/lib/brand";
@@ -10,12 +10,14 @@ import { fmtAmount } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
 import { pairName, shownPrice } from "@/lib/pool3";
 import { getPrefs, usePrefs } from "@/lib/prefs";
+import { usePrivate } from "@/lib/private";
 import { spotOf, toEdge } from "@/lib/ranges";
+import { holds, useDesk } from "@/lib/useDesk";
 import { useFunds } from "@/lib/useFunds";
 import { useMyRanges } from "@/lib/usePool3";
 import { useVenus } from "@/lib/useVenus";
 import { limitUsed } from "@/lib/venus";
-import { cleanSeen, loanNews, type News, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
+import { cleanSeen, loanNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
 
 const SLOT = "bulan.watch.v1";
 const all = (): Record<string, unknown> => { try { const x: unknown = JSON.parse(localStorage.getItem(SLOT) ?? "{}"); return x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {}; } catch { return {}; } };
@@ -42,7 +44,29 @@ function useTell(me: Address) {
 export function Watch() {
   const { address } = useAccount(), p = usePrefs();
   if (!address) return null;
-  return <>{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <Loan key={`l${address}`} me={address} />}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}</>;
+  return <>{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <Loan key={`l${address}`} me={address} />}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}</>;
+}
+/** Each private desk is read on its own, and the notes are told together. Where the batch is already on screen, it speaks for itself. */
+function Orders({ me }: { me: Address }) {
+  const side = usePrivate(), tell = useTell(me), [found, set] = useState<Record<string, OrderNow[]>>({});
+  const desks = Object.entries(side?.funds ?? {}).flatMap(([fund, f]) => (["buy", "out"] as const).map((way) => ({ id: `${fund}-${way}`, fund, way, desk: way === "buy" ? f.buy : f.exit })));
+  const ready = desks.length > 0 && desks.every((d) => found[d.id]);
+  const report = useCallback((id: string, list: OrderNow[]) => set((x) => (JSON.stringify(x[id]) === JSON.stringify(list) ? x : { ...x, [id]: list })), []);
+  useEffect(() => { if (ready) tell((seen) => { const x = orderNews(seen, Object.values(found).flat()); return { seen: x.seen, news: x.news.filter((n) => n.href !== location.pathname + location.search) }; }); }, [ready, found, tell]);
+  return <>{desks.map((d) => <DeskWatch key={d.id} {...d} report={report} />)}</>;
+}
+function DeskWatch({ id, fund, way, desk, report }: { id: string; fund: string; way: "buy" | "out"; desk: Address; report: (id: string, list: OrderNow[]) => void }) {
+  // With nothing in it, a look a minute is plenty. With an order in it, we also look while Bulan is behind another tab.
+  const [mine, setMine] = useState(false), d = useDesk(desk, mine ? 15_000 : 60_000, mine), b = d.now, name = deployment.funds.find((f) => f.key === fund)?.name ?? "fund", closes = b?.isIn ? b.closesAt : 0, [, wake] = useState(0);
+  // Nothing changes on the chain when the waiting time ends, so we look again at that moment.
+  useEffect(() => { const left = closes * 1000 - Date.now(); if (left <= 0 || left > 864e5) return; const t = setTimeout(() => wake((x) => x + 1), left + 500); return () => clearTimeout(t); }, [closes]);
+  useEffect(() => {
+    if (!b) return;
+    setMine(holds(d));
+    const one = (n: bigint, state: OrderNow["state"]): OrderNow => ({ id: `${id}-${n}`, fund, name, way, state }), late = b.closesAt > 0 && Date.now() / 1000 >= b.closesAt;
+    report(id, [...(b.isIn && late && b.wallets >= (d.minOrders ?? 3) ? [one(b.id, "close")] : []), ...d.past.filter((x) => x.isIn && x.state !== "closing").map((x) => one(x.id, x.state === "done" ? "collect" : "back"))]);
+  });
+  return null;
 }
 function Ranges({ me }: { me: Address }) {
   const { data, dataUpdatedAt } = useMyRanges(), tell = useTell(me);

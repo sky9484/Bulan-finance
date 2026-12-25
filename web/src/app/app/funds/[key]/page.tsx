@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, usePublicClient, useReadContract, useReadContracts } from "wagmi";
 import type { PublicClient } from "viem";
@@ -27,6 +27,7 @@ import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF } from "@/lib/products";
 import { toPlain, toSealed } from "@/lib/sealed";
 import { useWho } from "@/lib/look";
+import { useWaiting } from "@/lib/useDesk";
 import { useFunds } from "@/lib/useFunds";
 import { useSealed } from "@/lib/useSealed";
 import { useTx, type Step } from "@/lib/useTx";
@@ -43,12 +44,19 @@ export default function FundPage() {
   const qc = useQueryClient();
   const { funds, isError, refetch } = useFunds();
   const s = funds.find((f) => f.key === key);
-  const [mode, setMode] = useState<"buy" | "out">("buy");
+  // What you picked lives in the page's address, so a refresh keeps it and other pages can link straight to it.
+  const asked = useSearchParams(), mode = asked.get("do") === "out" ? "out" : "buy", who = asked.has("private") ? "me" : "all";
+  const go = (to: { mode?: "buy" | "out"; who?: "all" | "me" }) => { const q = [(to.who ?? who) === "me" && "private", (to.mode ?? mode) === "out" && "do=out"].filter(Boolean).join("&"); history.replaceState(null, "", location.pathname + (q && `?${q}`)); };
   const [input, setInput] = useState("");
   const [note, setNote] = useState("");
-  const sealedSide = usePrivate()?.funds[key], [who, setWho] = useState<"all" | "me">("all"), hidden = !!sealedSide && who === "me";
+  const sealedSide = usePrivate()?.funds[key], hidden = !!sealedSide && who === "me";
   const mine = useSealed().held.find((h) => h.id === key), [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const tx = useTx();
+  // An order of yours never looks lost: the page opens where it waits, unless a link or you picked something else.
+  const waiting = useWaiting(sealedSide), touched = useRef(false);
+  useEffect(() => { touched.current = false; }, [address]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (waiting && !touched.current && !asked.toString()) go({ who: "me", mode: waiting }); }, [waiting, address]);
 
   const reads = useReadContracts({
     contracts: [
@@ -63,7 +71,7 @@ export default function FundPage() {
   const [eligible, selfCert, wallet, allowance, supply] = (reads.data ?? []).map((r) => r.result) as [boolean?, boolean?, bigint?, bigint?, bigint?];
 
   const [start, setStart] = useState("");
-  useFill(`/app/funds/${key}`, (f) => { setMode(f.act === "out" ? "out" : "buy"); setWho(f.hidden ? "me" : "all"); setInput(f.hidden ? "" : (f.amount ?? "")); setStart(f.hidden ? (f.amount ?? "") : ""); setNote(""); tx.reset(); });
+  useFill(`/app/funds/${key}`, (f) => { touched.current = true; go({ mode: f.act === "out" ? "out" : "buy", who: f.hidden ? "me" : "all" }); setInput(f.hidden ? "" : (f.amount ?? "")); setStart(f.hidden ? (f.amount ?? "") : ""); setNote(""); tx.reset(); });
   const amount = parseAmount(input);
   const buyable = mode === "buy" && !!amount && !!s && !s.stale;
   const quote = useReadContract({ address: fund?.router, abi: routerAbi, functionName: "quote", args: [amount ?? 0n], query: { enabled: isDeployed && !!fund && buyable } });
@@ -78,7 +86,7 @@ export default function FundPage() {
   const have = mode === "buy" ? wallet : s?.units;
   const problem = amount && have !== undefined && amount > have ? (mode === "buy" ? `You have ${fmtAmount(wallet)} test USDT.` : `You hold ${fmtAmount(s?.units, 18, 4)} units.`) : null;
   const worth = s?.units !== undefined && s.nav ? (s.units * s.nav) / 10n ** 18n : undefined;
-  const change = (f: () => void) => { f(); setInput(""); setNote(""); tx.reset(); };
+  const change = (to: Parameters<typeof go>[0]) => { touched.current = true; go(to); setInput(""); setNote(""); tx.reset(); };
   const refresh = async () => { await Promise.all([reads.refetch(), refetch(), qc.invalidateQueries({ queryKey: ["withdrawals"] }), qc.invalidateQueries({ queryKey: ["receipts"] })]); };
 
   const certify = async () => {
@@ -142,8 +150,8 @@ export default function FundPage() {
         </div>
         <section className="panel gap s" data-form>
           <h2>{mode === "buy" ? "Buy units" : "Withdraw"}</h2>
-          <Choice label="Direction" value={mode} onChange={(x) => change(() => setMode(x))} options={[["buy", "Buy"], ["out", "Withdraw"]] as const} />
-          {sealedSide && <Choice label="Who can see the amount" value={who} onChange={(x) => change(() => setWho(x))} options={[["all", "Public"], ["me", "Private"]] as const} />}
+          <Choice label="Direction" value={mode} onChange={(x) => change({ mode: x })} options={[["buy", "Buy"], ["out", "Withdraw"]] as const} />
+          {sealedSide && <Choice label="Who can see the amount" value={who} onChange={(x) => change({ who: x })} options={[["all", "Public"], ["me", "Private"]] as const} />}
           {mode === "buy" && s && s.nav !== undefined && s.stale && <Msg kind="warn" icon={<Icon name="Clock" />}><b>Buying is paused.</b> The unit price is more than {s.maxAge ? Math.round(s.maxAge / 86400) : 7} days old, and the contract refuses old prices. It opens again when the manager posts a new one on the <Link href="/app/manager">Manager desk</Link>. You can still withdraw.</Msg>}
           {mode === "buy" && eligible === undefined && reads.isLoading ? <><Skel w={240} /><Skel w={180} /></> : mode === "buy" && eligible === false ? (
             <>
@@ -152,7 +160,7 @@ export default function FundPage() {
             </>
           ) : hidden ? <PrivateOrder key={`${mode}${start}`} fund={fund} side={mode} slot={slot} start={start} onChange={refresh} /> : (
             <>
-              <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { setInput(v); setNote(""); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={have === undefined || tx.busy}
+              <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { touched.current = true; setInput(v); setNote(""); tx.reset(); }} onMax={() => have !== undefined && setInput(plain18(have))} disabled={have === undefined || tx.busy}
                 hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "buy" ? `In your wallet: ${fmtAmount(wallet)} test USDT` : `You hold: ${fmtAmount(s?.units, 18, 4)} units`}</Mine>} />
               {mode === "buy" ? (
                 <Kv rows={[

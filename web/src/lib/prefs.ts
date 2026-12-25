@@ -23,6 +23,8 @@ export type Prefs = {
   keepChat: boolean;
   /** Say when a price range is nearly out, or out. */
   rangeAlerts: boolean;
+  /** Say when a private order can be closed, collected or taken back. */
+  orderAlerts: boolean;
   /** Say when a loan uses a lot of its limit, when the savings rate moves, and when a fund they hold has a new price. */
   loanAlerts: boolean; rateAlerts: boolean; priceAlerts: boolean;
   /** Say it as a note from the browser too, for when Bulan is in another tab. */
@@ -34,7 +36,7 @@ export type Prefs = {
   /** Show the next of the eight first steps on the Portfolio. */
   firstSteps: boolean;
 };
-export const DEFAULTS: Prefs = { theme: "system", menu: "open", review: true, hide: false, slip: 100, side: "all", calm: false, readChart: true, seeWallet: false, keepChat: true, rangeAlerts: true, loanAlerts: true, rateAlerts: false, priceAlerts: false, browserNotes: false, autoRange: false, rangeCost: 100, firstSteps: true };
+export const DEFAULTS: Prefs = { theme: "system", menu: "open", review: true, hide: false, slip: 100, side: "all", calm: false, readChart: true, seeWallet: false, keepChat: true, orderAlerts: true, rangeAlerts: true, loanAlerts: true, rateAlerts: false, priceAlerts: false, browserNotes: false, autoRange: false, rangeCost: 100, firstSteps: true };
 export const SLIPS = [50, 100, 300] as const;
 export const MOVE_COSTS = [50, 100, 200] as const;
 
@@ -44,7 +46,7 @@ export function cleanPrefs(raw: unknown): Prefs {
   const pick = <K extends keyof Prefs>(k: K, ok: readonly Prefs[K][]): Prefs[K] => (ok.includes(r[k] as Prefs[K]) ? (r[k] as Prefs[K]) : DEFAULTS[k]);
   const bool = [true, false] as const;
   return { theme: pick("theme", ["light", "dark", "system"]), menu: pick("menu", ["open", "small"]), review: pick("review", bool), hide: pick("hide", bool), slip: pick("slip", SLIPS), side: pick("side", ["all", "conv", "shariah"]), calm: pick("calm", bool), readChart: pick("readChart", bool), seeWallet: pick("seeWallet", bool), keepChat: pick("keepChat", bool),
-    rangeAlerts: pick("rangeAlerts", bool), loanAlerts: pick("loanAlerts", bool), rateAlerts: pick("rateAlerts", bool), priceAlerts: pick("priceAlerts", bool), browserNotes: pick("browserNotes", bool), autoRange: pick("autoRange", bool), rangeCost: pick("rangeCost", MOVE_COSTS), firstSteps: pick("firstSteps", bool) };
+    orderAlerts: pick("orderAlerts", bool), rangeAlerts: pick("rangeAlerts", bool), loanAlerts: pick("loanAlerts", bool), rateAlerts: pick("rateAlerts", bool), priceAlerts: pick("priceAlerts", bool), browserNotes: pick("browserNotes", bool), autoRange: pick("autoRange", bool), rangeCost: pick("rangeCost", MOVE_COSTS), firstSteps: pick("firstSteps", bool) };
 }
 
 let now: Prefs = DEFAULTS, loaded = false;

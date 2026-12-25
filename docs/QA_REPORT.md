@@ -1,4 +1,47 @@
-# QA report · The first private order, rehearsed · 25 Dec 2026, 11:00
+# QA report · The first real private order · 25 Dec 2026, 11:50
+
+The owner ran the first private batch on the real BNB testnet, with three accounts in one MetaMask. This reads the result from the public record, then fixes what got in the way. We signed and sent nothing on the real testnet.
+
+## What happened, from the public record
+
+| Time (UTC+8) | What | Result |
+|---|---|---|
+| 11:14:24 to 11:16:17 | Two new accounts passed the demo check | Both went through |
+| 11:14:57 to 11:19:28 | Three accounts sent four sealed orders | Batch 1 showed three people and no amounts |
+| 11:22:06 | One of them closed the batch | Too early was refused before 11:19:57, and allowed after |
+| **11:22:25** | **Zama opened the total, 19 seconds later** | **1,620.00 USDT, and no single amount** |
+| 11:22:57 to 11:23:27 | All three collected | 1,615.30 units issued, all held for the sealed units. That is 1,620 less the 0.25% fee, at 1.0004 |
+| 11:26:04 | The owner opened a price range, and with it the first 0.25% pool for our test USDT and BNB | 8.94 USDT and 0.02 BNB went in. It’s in range |
+| 11:26:49 | A swap of 0.01 BNB through that pool | 4.47 USDT came out, inside the limit it promised |
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **The whole private order again, with the fixes** | One browser, one MetaMask, three accounts, on a local Zama chain. A small computer in dark, a big one in light, and a phone | 27 of 27 each time |
+| The whole private side | Publishing it, sealing, orders, certificates, access and withdrawals, on a clean local Zama chain | 64 of 64 |
+| Everything around it | Terms, every safety rule and every page. Computer and phone | 16 of 16, 30 of 30, 61 of 61 and 71 of 71 |
+| The owner’s own view | Their address on the real testnet. Reading only | 9 of 9 |
+| Unit tests | `npm test`, and a full build with types and lint | 573 passing, no errors |
+
+## Found and fixed
+
+- **A refresh hid the batch.** The fund’s page went back to Public, and the order seemed gone. The page now opens where your order waits, and what you pick stays in the page’s address, so a refresh keeps it.
+- **Sealed money led nowhere.** Once your amount is open, it now has a button straight to a private order, or to a private withdrawal for fund units. “Show me how” takes you there too.
+- **Nobody told you when to come back.** Bulan now says when your batch can close, when your units are ready, and when money comes back. You can turn that off under Alerts.
+- After an order, the window said “Come back when the batch has closed”, but somebody has to close it. It now says when anyone can.
+
+## Worth knowing
+
+- **Seal well before you order.** One account sealed 1,500 USDT in public and ordered 36 seconds later, so that amount was easy to guess.
+- A new pool is thin. The 0.01 BNB swap moved its price by about 7%. Put more in before showing swaps to anyone.
+
+## Not tested here
+
+- A private withdrawal on the real testnet.
+
+
+# QA report · The first private order, rehearsed · 25 Dec 2026, 10:46
 
 The private Money Market Fund needs three people, and the first test on the real network will use three accounts in one MetaMask. Earlier tests gave each person a browser of their own, so this walks the real path. Nothing was signed or sent on the real testnet.
 

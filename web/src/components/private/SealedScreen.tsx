@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { parseEventLogs, zeroAddress, type Hex } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
@@ -32,6 +33,8 @@ export function SealedScreen() {
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   useEffect(() => { if (address) setWaiting(readWaiting(address)); }, [address]);
   useFill("/app/sealed", (f) => { if (f.coin) setPick(f.coin); const a = ACTS.find(([x]) => x === f.act)?.[0]; if (a) setAct(a); setInput(f.amount ?? ""); setTo(f.who ?? ""); tx.reset(); });
+  // The way on from here. Money Market first: it is the plainest fund we have.
+  const funds = s.side?.funds ?? {}, first = "money-market" in funds ? "money-market" : Object.keys(funds)[0];
   const h: Held | undefined = s.held.find((x) => x.id === pick) ?? s.held[0];
   if (!h || !address) return null;
   const plain = h.plainBalance === undefined ? undefined : toSealed(h.plainBalance);
@@ -94,6 +97,7 @@ export function SealedScreen() {
             <p className="tags"><StatusTag s="Testnet" /></p>
             <Kv rows={[["What everyone else sees", <Cipher key="c" handle={h.handle} />], ["Plain, in your wallet", plain === undefined ? "—" : <Mine key="p">{fmtAmount(h.plainBalance)} {h.unit}</Mine>]]} />
             <OpenBar s={s} />
+            {!!h.value && (h.id === "usdt" ? first && <Link className="btn line full" href={`/app/funds/${first}?private`}>Buy a fund in private</Link> : <Link className="btn line full" href={`/app/funds/${h.id}?private&do=out`}>Withdraw in private</Link>)}
           </Cert>
           <Msg icon={<Icon name="Lock" />}>Zama encrypts the amounts. {SHORT} never sees them and can’t open them. These are test coins with no value.</Msg>
           {waiting.length > 0 && (
