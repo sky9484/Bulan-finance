@@ -1,9 +1,12 @@
 import type { Spot } from "./ranges";
+import { privateLink } from "./sealed";
 
 /**
  * What Bulan speaks up about while it's open, in any tab. Each thing is said once when it changes, and not again for half an hour,
  * so a price that dances around a line doesn't fill the screen. Nothing here can move money: a note only says where to look.
  */
+/** What can be said about one question from an auditor, in the order it can happen. */
+const TOLD = ["asked", "last day", "opened"] as const;
 export type News = { key: string; kind: "warn" | "good"; text: string; go: string; href: string; /** Another page that already shows it. */ page?: string };
 export type Seen = {
   ranges: Record<string, { pair: string; spot: Spot; told: number; /** The helper can't move it within the limit, and they know. */ stuck?: true }>;
@@ -13,10 +16,12 @@ export type Seen = {
   rate: number | null;
   prices: Record<string, string>;
   orders: Record<string, OrderNow["state"]>;
+  /** Auditors who asked this wallet to share, and what we said about it. */
+  audits: Record<string, (typeof TOLD)[number]>;
   /** Only for a wallet that signs the funds' prices. */
   desk: { state: "soon" | "out"; told: number } | null;
 };
-export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, loop: null, rate: null, prices: {}, orders: {}, desk: null };
+export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, loop: null, rate: null, prices: {}, orders: {}, audits: {}, desk: null };
 export const QUIET = 30 * 60_000;
 /** Venus can sell at 100%, so 70% leaves time to act. The same line the loan page draws. */
 export const LOAN_LINE = 70;
@@ -87,19 +92,38 @@ export function deskNews(seen: Seen, left: number, at: number): { news: News[]; 
   return { news: [{ key: "desk", kind: "warn", text: state === "out" ? "Your fund prices ran out, so nobody can buy. Sign new ones to open buying again." : `Your fund prices run out in about ${span}. Sign new ones so buying stays open.`, go: "Sign them", href: "/app/manager" }], seen: { ...seen, desk: { state, told: at } } };
 }
 
-export type OrderNow = { id: string; /** A fund, or "vault". */ fund: string; name: string; way: "buy" | "out"; /** The batch can close, your share is ready, or it was called off. */ state: "close" | "collect" | "back"; /** Set when it brings both shares and USDT. */ both?: boolean };
-/** A private order needs you at three moments. The rest of the time it only waits for other people. */
-export function orderNews(seen: Seen, now: readonly OrderNow[]): { news: News[]; seen: Seen } {
-  const news = now.filter((o) => seen.orders[o.id] !== o.state).map((o): News => ({
-    key: `order-${o.id}`, kind: o.state === "back" ? "warn" : "good", href: `${o.fund === "vault" ? "/app/vault" : `/app/funds/${o.fund}`}?private${o.way === "out" ? "&do=out" : ""}`,
+export type OrderNow = { id: string; /** A fund, or "vault". */ fund: string; name: string; /** The vault's own dollar, when it isn't USDT. */ coin?: "USDC"; way: "buy" | "out"; /** It waits for others, the batch can close, your share is ready, it was called off, or it's all over. */ state: "in" | "close" | "collect" | "back" | "paid"; /** Set when it brings both shares and USDT. */ both?: boolean };
+/**
+ * A private order needs you at two or three moments. The rest of the time it only waits for other people. `byHand` is true when they
+ * just did something themselves, so nobody is told what they already know.
+ */
+export function orderNews(seen: Seen, now: readonly OrderNow[], byHand = false): { news: News[]; seen: Seen } {
+  // Over, and nothing of theirs is left at the desk: somebody handed it to them. We only say so for an order we knew about.
+  const paid = now.filter((o) => o.state === "paid" && seen.orders[o.id] && !byHand), live = now.filter((o) => o.state !== "paid");
+  const over = paid.map((o): News => ({ key: `order-${o.id}`, kind: "good", text: `Your private ${o.name} order is finished. What it brought is in your sealed balance.`, go: "See it", href: "/app/sealed" }));
+  const news = live.filter((o) => o.state !== "in" && seen.orders[o.id] !== o.state).map((o): News => ({
+    key: `order-${o.id}`, kind: o.state === "back" ? "warn" : "good", href: o.fund === "vault" ? privateLink(o.coin ?? "USDT", o.way === "out") : `/app/funds/${o.fund}?private${o.way === "out" ? "&do=out" : ""}`,
     ...(o.state === "close" ? { text: `Enough wallets are in. Your private ${o.name} order can be closed now.`, go: "Close it" }
-      : o.state === "collect" ? { text: `Your batch is finished. Your ${o.both ? "shares and USDT are" : o.way === "buy" ? `${o.name} ${o.fund === "vault" ? "shares" : "units"} are` : "USDT is"} ready to collect.`, go: "Collect" }
+      : o.state === "collect" ? { text: `Your batch is finished. Your ${o.both ? `shares and ${o.coin ?? "USDT"} are` : o.way === "buy" ? `${o.name} ${o.fund === "vault" ? "shares" : "units"} are` : `${o.coin ?? "USDT"} is`} ready to collect.`, go: "Collect" }
       : { text: `Your private ${o.name} order didn’t go through. Your money is waiting for you.`, go: "Take it back" }),
   }));
-  return { news, seen: { ...seen, orders: Object.fromEntries(now.map((o) => [o.id, o.state])) } };
+  return { news: [...over, ...news], seen: { ...seen, orders: Object.fromEntries(live.map((o) => [o.id, o.state])) } };
 }
 
-const SPOTS = ["in", "edge", "out"], STATES = ["close", "collect", "back"];
+export type AuditNow = { id: string; /** The auditor's name. */ who: string; waiting: boolean; /** They looked, and could still look. */ opened: boolean; /** In milliseconds. */ answerBy: number };
+/** An auditor asked. Said once when it comes, once more on the last day, and once when they've looked, because then it can stop. */
+export function auditNews(seen: Seen, now: readonly AuditNow[], time: number): { news: News[]; seen: Seen } {
+  const say = (a: AuditNow): (typeof TOLD)[number] | null => (a.opened ? "opened" : !a.waiting || a.answerBy <= time ? null : a.answerBy - time < 864e5 ? "last day" : "asked");
+  // What was said stays said while the question is on their list. Stopping it brings the question back, but not the note.
+  const fresh = now.flatMap((a) => { const s = say(a), had = seen.audits[a.id] as (typeof TOLD)[number] | undefined; return s && TOLD.indexOf(s) > (had ? TOLD.indexOf(had) : -1) ? [{ ...a, say: s, had }] : []; });
+  const news = fresh.map((a): News => ({
+    key: `audit-${a.id}`, kind: a.say === "opened" ? "good" : "warn", go: a.say === "opened" ? "Stop it" : "Answer", href: "/app/access",
+    text: a.say === "opened" ? `${a.who} opened what you shared. If that was all, you can stop it now.` : a.had ? `${a.who} is still waiting for your answer. Today is the last day.` : `${a.who} asks to see some of your sealed amounts. You decide.`,
+  }));
+  return { news, seen: { ...seen, audits: { ...Object.fromEntries(Object.entries(seen.audits).filter(([id]) => now.some((a) => a.id === id))), ...Object.fromEntries(fresh.map((a) => [a.id, a.say])) } } };
+}
+
+const SPOTS = ["in", "edge", "out"], STATES = ["in", "close", "collect", "back"];
 /** An old or edited save starts again from nothing. */
 export function cleanSeen(x: unknown): Seen {
   const s = (x ?? {}) as Partial<Seen>, ok = (o: unknown): o is Record<string, unknown> => !!o && typeof o === "object" && !Array.isArray(o);
@@ -111,6 +135,7 @@ export function cleanSeen(x: unknown): Seen {
     rate: typeof s.rate === "number" && Number.isFinite(s.rate) ? s.rate : null,
     prices: ok(s.prices) ? (Object.fromEntries(Object.entries(s.prices).filter(([, v]) => typeof v === "string").slice(0, 20)) as Record<string, string>) : {},
     orders: ok(s.orders) ? (Object.fromEntries(Object.entries(s.orders).filter(([, v]) => STATES.includes(String(v))).slice(0, 40)) as Seen["orders"]) : {},
+    audits: ok(s.audits) ? (Object.fromEntries(Object.entries(s.audits).filter(([id, v]) => /^\d{1,30}$/.test(id) && (TOLD as readonly unknown[]).includes(v)).slice(0, 40)) as Seen["audits"]) : {},
     desk: ok(s.desk) && (s.desk.state === "soon" || s.desk.state === "out") && typeof s.desk.told === "number" ? { state: s.desk.state, told: s.desk.told } : null,
   };
 }

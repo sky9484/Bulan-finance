@@ -7,16 +7,19 @@ import { useAccount, usePublicClient, useReadContract, useReadContracts } from "
 import { routerAbi } from "@/lib/abi";
 import type { FundDeployment } from "@/lib/deployment";
 import { parseAmount } from "@/lib/format";
+import { openAndPay, payTheRest } from "@/lib/handout";
 import { usePress } from "@/lib/look";
 import { deskAbi, sealedAbi, SEALED_DECIMALS, toPlain, toSealed } from "@/lib/sealed";
 import { useDesk, type Batch } from "@/lib/useDesk";
+import { useHandout } from "@/lib/useHandout";
 import { useMine, useOpened, useSealed } from "@/lib/useSealed";
-import { useTx, type Step } from "@/lib/useTx";
+import { type Call, type Say, useTx, type Step } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
+import { doneByHand } from "@/lib/watch";
 import { Icon } from "../icons";
 import { TxNote } from "../TxNote";
 import { AmountField, Kv, Mine, Msg, Skel } from "../ui";
-import { Figure, money, OpenBar, plainMoney, span, useNow } from "./parts";
+import { Figure, money, OpenBar, plainMoney, Rest, span, useNow } from "./parts";
 
 /** Seal an order, wait for a crowd, open one total, collect your share. Nobody learns what you put in. `slot` is where the batches go. */
 export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { fund: FundDeployment; side: "buy" | "out"; slot: HTMLElement | null; /** An amount the assistant filled in. */ start?: string; /** The page has public numbers of its own, such as all units issued. */ onChange?: () => Promise<unknown> }) {
@@ -32,36 +35,44 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   // The desk buys through the same contract as everyone else, so the fee and the price are the ones it quotes.
   const quote = useReadContract({ address: fund.router, abi: routerAbi, functionName: "quote", args: [toPlain(amount ?? 0n)], query: { enabled: way === "buy" && !!amount } });
   useMine(desk, [d.now, ...d.past].map((x) => (x?.isIn ? x.mine : undefined)));
+  const b = d.now, need = d.minOrders ?? 3, full = !!b && b.wallets >= need, over = !!b && b.closesAt > 0 && now >= b.closesAt, blocked = d.past[0]?.state === "closing";
+  // The last finished one shows for everybody. It proves the point: one total opened, and no order ever did.
+  const last = d.past.find((x) => x.state === "done" && x.total > 0n), next = waitingFor[0] ?? (full && over ? b : undefined);
+  // Whoever opens a batch hands everyone their part at the same time, so nobody has to come back.
+  const crowd = useHandout("fund", desk, next, !!next), rest = useHandout("fund", desk, last, !!last);
   if (!desk || !from || !to) return null;
 
   const have = from.value, unit = from.unit, about = amount ? (quote.data as readonly bigint[] | undefined)?.[0] : undefined;
   const small = !!amount && d.minOrder !== undefined && amount < d.minOrder;
   const problem = !amount ? null : small ? `The smallest order that counts is ${money(d.minOrder!)} ${unit}.` : have !== undefined && amount > have ? `You have ${money(have)} ${unit} sealed.` : null;
-  const again = async () => { await Promise.all([d.refetch(), s.refetch(), onChange?.()]); };
+  const again = async () => { await Promise.all([d.refetch(), s.refetch(), rest.refetch(), onChange?.()]); };
+  /** Everything done at the desk goes through here, so the bell stays quiet about what they just did themselves. */
+  const run = (steps: Step[], words: Say) => doneByHand(async () => { const ok = await tx.runAll(steps, words); await again(); return ok; });
   const send = async () => {
     if (!amount || problem || have === undefined) return;
     if (await tx.runAll([{ label: "Send your sealed order", note: "Everyone can see that you took part. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
       { title: way === "buy" ? `Buy ${fund.name} in private` : `Withdraw from ${fund.name} in private`, done: `Your sealed order is in. Anyone can close the batch once ${need} wallets are in and ${Math.round(Number(d.window ?? 300n) / 60)} minutes have passed.` })) setInput("");
     await again();
   };
-  const openStep = (id: bigint, label = "Open the total"): Step => ({
-    label, note: "Only the sum of all orders opens. Zama signs a proof, and the contract checks it.", wait: "Zama is opening the total, and only the total. This takes up to a minute.",
-    call: async () => {
+  /** A withdrawal goes to the trustee first, so there's nothing to hand out until they've answered. `refused` means they said no, or never paid. */
+  const openStep = (id: bigint, { label = "Open the total", answered = way === "buy", refused = false } = {}): Step => ({
+    label: answered && crowd.people?.length ? `${label}, and hand everyone their part` : label,
+    note: `Only the sum of all orders opens. Zama signs a proof, and the contract checks it.${answered && crowd.people?.length ? " Then each wallet gets its own part, still sealed." : ""}`, wait: "Zama is opening the total, and only the total. This takes up to a minute.",
+    ...openAndPay(reads!, address!, { kind: "fund", desk, id }, answered ? crowd.people : null, async () => {
       const request = await reads!.readContract({ address: desk, abi: deskAbi, functionName: "unwrapRequestId", args: [id] });
       const handle = await reads!.readContract({ address: from.token, abi: sealedAbi, functionName: "unwrapAmount", args: [request] });
       const { value, proof } = await s.zama.total(handle);
-      return { address: desk, abi: deskAbi, functionName: "dispatchBatchCallback", args: [id, value, proof] };
-    },
+      return { call: { address: desk, abi: deskAbi, functionName: "dispatchBatchCallback", args: [id, value, proof] } as unknown as Call, off: refused || value === 0n };
+    }),
   });
-  const close = async (b: Batch) => { await tx.runAll([{ label: "Close the batch", note: "Adds up every order while they’re still sealed.", call: { address: desk, abi: deskAbi, functionName: "dispatchBatch" } }, openStep(b.id)], { title: `Close batch ${b.id}`, done: way === "buy" ? "Bought as one order. Everyone can collect their units." : "The total went to the trustee. Everyone gets paid after that." }); await again(); };
-  const finish = async (b: Batch, label?: string) => { await tx.runAll([openStep(b.id, label)], { title: label ?? `Open the total of batch ${b.id}`, done: "Done. Look below for your share." }); await again(); };
-  const collect = async (b: Batch) => { if (!address) return; await tx.run({ address: desk, abi: deskAbi, functionName: "claim", args: [b.id, address] }, `Collect your ${to.unit === "units" ? "units" : "USDT"}`, { done: "Collected. It’s in your sealed balance." }); await again(); };
-  const back = async (b: Batch) => { await tx.run({ address: desk, abi: deskAbi, functionName: "quit", args: [b.id] }, "Take your order back", { done: "It’s back in your sealed balance." }); await again(); };
+  const close = (b: Batch) => run([{ label: "Close the batch", note: "Adds up every order while they’re still sealed.", call: { address: desk, abi: deskAbi, functionName: "dispatchBatch" } }, openStep(b.id)], { title: `Close batch ${b.id}`, done: way === "buy" ? "Bought as one order. Everyone can collect their units." : "The total went to the trustee. Everyone gets paid after that." });
+  const finish = (b: Batch, end?: { refused: boolean }) => run([openStep(b.id, end && { label: "Finish the batch", answered: true, ...end })], { title: end ? "Finish the batch" : `Open the total of batch ${b.id}`, done: "Done. Look below for your share." });
+  const handRest = (b: Batch) => run([{ label: "Hand everyone their part", note: "Each wallet gets what its own order bought, still sealed. Nobody else can be paid.", wait: "Looking up who’s still waiting.", ...payTheRest(reads!, { kind: "fund", desk, id: b.id }, rest.people ?? []) }], { title: `Hand out batch ${b.id}` });
+  const collect = async (b: Batch) => { if (address) await run([{ label: `Collect your ${to.unit === "units" ? "units" : "USDT"}`, call: { address: desk, abi: deskAbi, functionName: "claim", args: [b.id, address] } as unknown as Call }], { done: "Collected. It’s in your sealed balance." }); };
+  const back = (b: Batch) => run([{ label: "Take your order back", call: { address: desk, abi: deskAbi, functionName: "quit", args: [b.id] } as unknown as Call }], { done: "It’s back in your sealed balance." });
 
-  const b = d.now, need = d.minOrders ?? 3, full = !!b && b.wallets >= need, over = !!b && b.closesAt > 0 && now >= b.closesAt, blocked = d.past[0]?.state === "closing";
   const mineIn = (x: Batch) => <Figure value={x.mine ? (opened[x.mine] as bigint | undefined) : undefined} unit={unit} w={80} />;
-  // The last finished one shows for everybody. It proves the point: one total opened, and no order ever did.
-  const last = d.past.find((x) => x.state === "done" && x.total > 0n), show = d.past.filter((x) => x.isIn || x.state === "closing" || x === last).slice(0, 4);
+  const show = d.past.filter((x) => x.isIn || x.state === "closing" || x === last).slice(0, 4);
   const batches = (
     <>
       <section className="batch" aria-label="This batch">
@@ -92,8 +103,9 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
               {x.state === "done" && x.isIn && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void collect(x)}>Collect my {to.unit === "units" ? "units" : "USDT"}</button>}
               {x.state === "off" && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void back(x)}>Take my money back</button>}
               {x.state === "closing" && !sent && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void finish(x)}>Open the total</button>}
-              {x.state === "closing" && sent && (status !== 1 || late) && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void finish(x, "Finish the batch")}>Finish the batch</button>}
+              {x.state === "closing" && sent && (status !== 1 || late) && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void finish(x, { refused: status !== 2 })}>Finish the batch</button>}
             </div>}
+            {x === last && <Rest owed={rest.owed} me={address} busy={tx.busy} pay={() => void handRest(x)} />}
           </section>
         );
       })}

@@ -1,11 +1,11 @@
 import helpers from "@/config/helpers.bscTestnet.json";
 import { BRAND, SHORT } from "./brand";
 import { DOOR_OPEN } from "./door";
-import { LIVE, VAULT_LIVE } from "./sealed";
+import { LIVE, PUBLISHED, VAULT_LIVE } from "./sealed";
 import { ALL_OPEN } from "./vaults";
 
 /** One set of answers for the page and for search engines. Each answer stands on its own and is true today. */
-export const UPDATED = { iso: "2026-12-26", text: "26 December 2026" };
+export const UPDATED = { iso: "2026-12-27", text: "27 December 2026" };
 
 export const OVERVIEW =
   `${BRAND} is a wallet app on BNB with two sides: open DeFi markets, and funds and bonds. You can pick conventional products, Shariah ones or both. It runs on testnet today, with demo funds and tokens that have no value. Fund units, vault shares and savings receipts stay in your own wallet.`;
@@ -14,7 +14,7 @@ export const OVERVIEW =
 const BOTH_LIVE = !!helpers.both;
 export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "real-money", q: `Is ${BRAND} live with real money?`, a: `No. ${BRAND} runs on BNB testnet, and its test tokens have no value. The Move Labs team posts the fund prices, so you can try every step. The lending rates, stock prices and cross-chain quotes come from real markets.` },
-  { id: "today", q: `What works in ${BRAND} today?`, a: "You can buy and withdraw fund units, use a vault, and save, borrow or multiply on Venus. You can also swap coins, join a pool with your own price range, and send money out. " + (LIVE ? `Private orders${VAULT_LIVE ? " for a fund and the vault" : ""}, sealed USDT, certificates and access for an auditor work too, encrypted with Zama.` : "Private orders, certificates and auditor access come next.") },
+  { id: "today", q: `What works in ${BRAND} today?`, a: "You can buy and withdraw fund units, use a vault, and save, borrow or multiply on Venus. You can also swap coins, join a pool with your own price range, and send money out. " + (LIVE ? `Private orders${VAULT_LIVE ? " for a fund and the vault" : ""}, sealed ${PUBLISHED?.usdc ? "USDT and USDC" : "USDT"}${PUBLISHED?.book ? ", certificates and sharing with an auditor" : " and certificates"} work too, encrypted with Zama.` : "Private orders, certificates and auditor access come next.") },
   { id: "sides", q: `What are the two sides of ${BRAND}?`, a: "DeFi and TradFi, like two sides of the moon. DeFi is open markets run by code: vaults, lending, pools and swaps. TradFi is traditional finance on a blockchain: funds and bonds run by licensed managers, for approved investors. One wallet holds both, and each product is marked conventional or Shariah." },
   { id: "custody", q: `Does ${SHORT} hold my money?`, a: "No. Fund units, vault shares and savings receipts stay in your own wallet. Money for a fund goes straight to its trustee. Money in a vault belongs to its shares, and only your shares can take your part out." },
   { id: "path", q: "Where does my money go, and how does it come back?", a: "Straight from your wallet to a vault, fund, pool or lender you pick, and straight back to your wallet. There’s no Bulan account in the middle. From your wallet you can send it anywhere, on the Money page." },
@@ -26,7 +26,9 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "price", q: "How is a fund’s unit price set?", a: "The fund’s manager signs each unit price, and a contract checks it before any order. The contract refuses a price that’s too old, repeated or moves too far. If the price is too old, buying pauses until a new one arrives." },
   { id: "withdraw", q: "How do I get my money out of a fund?", a: "Ask to withdraw, and your units lock until the fund’s trustee pays you at that day’s unit price. You can cancel before you’re paid and get your units back. Withdrawals stay open even when buying is paused." },
   { id: "privacy", q: "Can other people see my amounts?", a: LIVE ? "Not if you pick Private. Zama encrypts your amount, orders are added up while they’re sealed, and only the total opens. People still see that your wallet took part, and a fund’s manager can read its holders’ units. Public orders, savings, loans and swaps show their amounts." : "Yes, today. Anyone who knows your wallet address can look up its orders on BNB. Private orders, coming next, will hide each amount and show only the total. Your wallet address will still be visible." },
-  ...(VAULT_LIVE ? [{ id: "private-vault", q: "Can I earn in private?", a: "Yes, in the Stablecoin Vault. Pick Private and Zama seals your amount. People going in and people coming out meet while their orders are still sealed, so only the difference opens. Sealed shares earn the same as plain ones. Everyone can still see that your wallet took part, and which way." }] : []),
+  ...(VAULT_LIVE ? [{ id: "private-vault", q: "Can I earn in private?", a: `Yes, in the Stablecoin Vault${PUBLISHED?.usdc?.desk ? " and the USDC Vault" : ""}. Pick Private and Zama seals your amount. People going in and people coming out meet while their orders are still sealed, so only the difference opens. Sealed shares earn the same as plain ones. Everyone can still see that your wallet took part, and which way.` }] : []),
+  ...(LIVE ? [{ id: "door", q: "Can I bring in money that’s sealed in another app?", a: `Not while it’s sealed. Unseal it there, send it as ordinary money, and seal it again in ${SHORT}. Our contracts take only our own sealed coins, so money always comes in where everyone can see it. Inside, your amounts are private again.` }] : []),
+  ...(PUBLISHED?.book ? [{ id: "auditor", q: "Who can ask to see my sealed amounts?", a: "Only an auditor on our list, and only by asking you. You see who asks, what they need and why, and you press Share or No. We can’t say yes for you, and we can’t open the amounts ourselves. A yes ends by itself, after a month at most." }] : []),
   ...(LIVE ? [{ id: "no-wallet", q: "Can I try a private order without a wallet?", a: "Yes, on the Try page. Your browser seals a real amount with Zama, our live contracts run your order as a rehearsal, and you can ask Zama to open other people’s orders. It costs nothing, and nothing is saved." }] : []),
   { id: "identity", q: "Do I need an identity check?", a: `Not on testnet, where one button marks your wallet as approved. Real funds check each investor once, and the fund manager does it. ${SHORT} never sees your documents. Saving and borrowing need no check from us.` },
   { id: "shariah", q: `Is ${BRAND} Shariah compliant?`, a: "Only some products are meant to be. A fund goes on the Shariah side when its licensed manager and Shariah adviser say so. The vaults, Save, Borrow and Multiply involve interest, so they’re on the conventional side." },
@@ -62,7 +64,7 @@ export const GROUPS: [string, string[]][] = [
   ["Start here", ["real-money", "today", "sides", "path", "everyone", "why", "wallets", "signin", "no-wallet", "chains", "name"]],
   ["Funds and vault", ["both", "funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
   ["Rates, pools and Multiply", ["fixed", "rates", "picks", "pools", "multiply"]],
-  ["Safety and privacy", ["custody", "privacy", "private-vault", "identity", "shariah", "halal", "assistant", "memory", "audit", "risk"]],
+  ["Safety and privacy", ["custody", "privacy", "private-vault", "door", "auditor", "identity", "shariah", "halal", "assistant", "memory", "audit", "risk"]],
 ];
 export const faqData = () => ({
   "@context": "https://schema.org", "@type": "FAQPage", dateModified: UPDATED.iso,

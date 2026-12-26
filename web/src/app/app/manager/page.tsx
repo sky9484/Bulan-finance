@@ -1,6 +1,7 @@
 import { InterestDesk } from "@/components/InterestDesk";
 import { PayDesk } from "@/components/PayDesk";
 import { PriceDesk } from "@/components/PriceDesk";
+import { AuditorList } from "@/components/private/AuditorList";
 import { BatchTable } from "@/components/private/BatchTable";
 import { Cert, Drawing, StatusTag } from "@/components/ui";
 import { Art } from "@/lib/art";
@@ -22,6 +23,7 @@ export default function ManagerPage() {
       <PayDesk />
       <InterestDesk />
       <BatchTable />
+      <AuditorList />
       <div className="g2">
         <Cert><Drawing svg={Art.step.batch()} className="next-art" /><h2 className="h34">Many sealed orders. One total opens.</h2></Cert>
         <section className="panel gap s">

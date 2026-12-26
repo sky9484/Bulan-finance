@@ -8,6 +8,16 @@
       "units": "0xe991d6d93450c21418a430d36d70FEFF10C7022E",
       "buy": "0xe8782F088165F07266D82187e87edCd01512FCE4",
       "exit": "0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8"
+    },
+    "shariah-income": {
+      "units": "0x0D7BdC935631D8760dc683Df9Acb8624426a13Cb",
+      "buy": "0x3bBaAe231Acbfd601d66A3a39063A2d83A0504C8",
+      "exit": "0x30299b4c8A0107E37d2F3172a1785Bc9D7AF6710"
+    },
+    "govt-bond": {
+      "units": "0xB72FE84804F3D560b3b08B92921f7B30CD266fc7",
+      "buy": "0x82AA88447A6428F95a3441eF8986C58D619550ed",
+      "exit": "0xc0FC11D395f84d6b98389a5ABa1c9f471f8E6BF2"
     }
   },
   "vault": {

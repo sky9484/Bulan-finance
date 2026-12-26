@@ -89,7 +89,8 @@ export function splitIn(q: string): { defi: number; rest: string } | null {
 }
 
 /** Which vault someone means: by its name, or by the coin they put in. */
-const vaultCoin = (s: string): string | undefined => { const m = /\b(stablecoin|usdt|usdc|bitcoin|btc|bnb|solana|sol) vault\b|\bpeti (usdt|usdc|bitcoin|btc|bnb|solana|sol)\b|\d\s?(?:test )?(usdt|usdc|bitcoin|btc|bnb|tbnb|solana|sol)\b/.exec(s), c = m?.[1] ?? m?.[2] ?? m?.[3]; return c && ({ stablecoin: "USDT", usdt: "USDT", usdc: "USDC", bitcoin: "BTC", btc: "BTC", bnb: "BNB", tbnb: "BNB", solana: "SOL", sol: "SOL" } as Record<string, string>)[c]; };
+/** The vault they name, or else the vault for the coin the amount is in. */
+const vaultCoin = (s: string): string | undefined => { const m = /\b(stablecoin|usdt|usdc|bitcoin|btc|bnb|solana|sol) vault\b|\bpeti (usdt|usdc|bitcoin|btc|bnb|solana|sol)\b/.exec(s) ?? /\d\s?(?:test )?(usdt|usdc|bitcoin|btc|bnb|tbnb|solana|sol)\b/.exec(s), c = m?.[1] ?? m?.[2]; return c && ({ stablecoin: "USDT", usdt: "USDT", usdc: "USDC", bitcoin: "BTC", btc: "BTC", bnb: "BNB", tbnb: "BNB", solana: "SOL", sol: "SOL" } as Record<string, string>)[c]; };
 
 const POLITE = "(?:(?:please|pls|plz|tolong|bulan|hey bulan|hi bulan|ok|okay|now|and|then|so|just)\\s+)*";
 const WANT = "(?:(?:can|could|would|will) (?:you|u) (?:please )?|help me (?:to )?|i (?:want|need|would like|wanna) (?:to )?|i'd like to |i wanna |let'?s |let me |(?:saya |aku )?(?:nak|mahu|ingin) |boleh(?:kah)? (?:tolong )?(?:awak |kamu |anda )?)?";
@@ -110,9 +111,44 @@ const stockIn = (s: string) => STOCKS.find((x) => has(s, x.ticker.toLowerCase(),
 const act = (name: string, args: Args): Heard => ({ act: { name, args } });
 const ask = (question: string, name: string, args: Args, missing: string): Heard => ({ ask: question, need: { name, args }, missing });
 
-export function hear(q: string): Heard | null {
+/** Coins and currencies people name. What we can't use is here too, because it must never quietly turn into something we can. */
+const NAMED: [string, string][] = [
+  ["USDT", "t?usdt|tether"], ["USDC", "usdc"], ["BUSD", "busd"], ["BTC", "w?btcb?|bitcoins?"], ["BNB", "[tw]?bnb"], ["SOL", "sol|solana"], ["ETH", "w?eth|ether|ethereum"],
+  ["USDG", "usdg"], ["USD1", "usd1"], ["FDUSD", "fdusd"], ["USDe", "s?usde"], ["lisUSD", "lisusd"], ["DAI", "dai"], ["PYUSD", "pyusd"], ["TUSD", "tusd"], ["USDD", "s?usdd"], ["USDY", "usdy"], ["USYC", "usyc"],
+  ["MYRC", "myrc"], ["ringgit", "ringgit|myr|rm"], ["rupiah", "rupiah|idr|rp"], ["euros", "eurc?|euros?"], ["Singapore dollars", "sgd"], ["baht", "baht|thb"], ["gold", "gold|emas|paxg|xaut"], ["XRP", "xrp"], ["DOGE", "doge(?:coin)?"], ["SUI", "sui"], ["CAKE", "cake"], ["TRX", "trx|tron"],
+];
+/** The coin an amount is in: "100 fdusd", "5 of my eth", "RM 500". */
+const unitIn = (s: string) => {
+  const after = /(?:^|[^\w.])\d[\d,.]*\s?(?:k|thousand|ribu)?\s?(?:(?:of|worth of|my|test) )*([a-z][a-z0-9]*)/.exec(s)?.[1], before = /(?:^|\W)(rm|myr|rp|idr|sgd|thb|eur)\s?\d/.exec(s)?.[1];
+  return NAMED.find(([, w]) => [before, after].some((x) => x && new RegExp(`^(?:${w})$`).test(x)))?.[0];
+};
+/** What an action can be in, and what else may be named beside it. Null when it isn't about a coin. */
+function takes({ name, args }: Act): { amount: string[]; beside?: string[] } | null {
+  switch (name) {
+    case "vault": return { amount: [String(args.coin ?? "USDT")] };
+    case "where": return { amount: ["USDT", "USDC", "BTC", "BNB", "SOL"] };
+    case "both_sides": return args.move === "in" ? { amount: ["USDT"] } : null;
+    case "buy_fund": return { amount: ["USDT"] };
+    case "lend_or_borrow": return { amount: ["USDT", "USDC"] };
+    case "send_out": return { amount: ["USDT", "USDC", "BNB"] };
+    case "swap": return { amount: ["USDT", "USDC", "BNB", "BUSD"] };
+    case "multiply": return { amount: ["USDC"], beside: ["BTC", "SOL", "BNB"] };
+    case "sealed_money": case "make_certificate": return args.kind === "usdt" ? { amount: ["USDT"] } : args.kind === "usdc" ? { amount: ["USDC"] } : null;
+    default: return null;
+  }
+}
+/** The same request, unless it names a coin the action can't use. Then the answer says so, and nothing is filled in. */
+function sameCoin(q: string, h: Heard | null): Heard | null {
+  const to = h && ("act" in h ? h.act : h.need), ok = to && takes(to);
+  if (!to || !ok) return h;
+  const s = tidy(q), all = NAMED.filter(([, w]) => has(s, w)).map(([c]) => c), unit = unitIn(s), may = [...ok.amount, ...(ok.beside ?? [])];
+  const odd = to.name === "swap" ? all.find((c) => !may.includes(c)) : unit ? (ok.amount.includes(unit) ? undefined : unit) : all.some((c) => may.includes(c)) ? undefined : all[0];
+  return odd ? act(to.name, { ...to.args, cant: odd }) : h;
+}
+export const hear = (q: string): Heard | null => sameCoin(q, listen(q));
+function listen(q: string): Heard | null {
   const s = tidy(q), n = numberIn(q), who = ADDRESS.exec(q)?.[0], coins = coinsIn(q), fund = fundIn(s);
-  const shares = has(s, "shares?", "vault", "peti") && !stockIn(s), kind = fund && has(s, "units?", "fund", "dana") ? fund : shares ? "vault" : "usdt", money = (o: Args, key = "amount") => ({ ...o, ...(n && { [key]: n }) });
+  const shares = has(s, "shares?", "vault", "peti") && !stockIn(s), usdc = coins.includes("USDC"), kind = fund && has(s, "units?", "fund", "dana") ? fund : shares ? (usdc ? "usdc-vault" : "vault") : usdc ? "usdc" : "usdt", money = (o: Args, key = "amount") => ({ ...o, ...(n && { [key]: n }) });
   const needs = (name: string, args: Args, key = "amount", question = "How much?"): Heard => (n ? act(name, args) : ask(question, name, args, key));
 
   // "Save 3 months, which is better?" and "invest 500 a month for 5 years" ask something. They don't tell us to do it.
@@ -131,10 +167,10 @@ export function hear(q: string): Heard | null {
   if (tells(s, "(forget|delete|clear|lupakan|padam) (everything|it all|all|my notes?|your notes?|semua)")) return act("forget_notes", {});
   // private
   if (tells(s, "prove|(make|issue|create|buat) .*(certificate|sijil)")) return n ? act("make_certificate", { kind, at_least: n, person: who }) : ask("At least how much should it prove?", "make_certificate", { kind, person: who }, "at_least");
-  if (tells(s, "(give|grant|beri|let) .*(access|read|akses)")) return act("give_access", { kind, person: who, days: has(s, "week", "minggu") ? "7" : has(s, "3 months?", "three months?") ? "90" : has(s, "year", "tahun") ? "365" : "30" });
+  if (tells(s, "(give|grant|beri|let) .*(access|read|akses)")) return act("give_access", {});
   if (tells(s, "unseal|un-seal")) return needs("sealed_money", money({ move: "unseal", kind }));
   // "Seal 100 in the vault" puts money in. "Seal my vault shares" hides what's there already.
-  if (tells(s, "seal") && /\bin(to)? (the |my |a )?(stablecoin )?vault\b/.test(s) && !has(s, "shares?")) return vaultSealed() ? needs("vault", money({ move: "in", hidden: true }), "amount", "How much sealed USDT should go in?") : act("vault", { move: "in", hidden: true });
+  if (tells(s, "seal") && /\bin(to)? (the |my |a )?(stablecoin |usdc )?vault\b/.test(s) && !has(s, "shares?")) { const coin = usdc ? { coin: "USDC" } : {}; return vaultSealed(usdc ? "USDC" : "USDT") ? needs("vault", money({ move: "in", ...coin, hidden: true }), "amount", `How much sealed ${usdc ? "USDC" : "USDT"} should go in?`) : act("vault", { move: "in", ...coin, hidden: true }); }
   if (tells(s, "seal|make .*private|sembunyikan")) return needs("sealed_money", money({ move: "seal", kind }));
   if (tells(s, "send|transfer|hantar|pay") && who && !fund && !has(s, "sealed", "private(ly)?") && !(shares && has(s, "shares?"))) { const c = coins.find((x) => x !== "BUSD") ?? "tUSDT"; return needs("send_out", money({ coin: c, person: who }), "amount", `How much ${c}?`); }
   if (tells(s, "send|transfer|hantar") && (who || has(s, "sealed", "private(ly)?"))) return needs("sealed_money", money({ move: "send", kind, person: who }));
@@ -164,7 +200,7 @@ export function hear(q: string): Heard | null {
     const from = s.slice(s.search(/\b(?:from|out of|dari(?:pada)?)\b/)), first = (names: string) => { const i = from.search(new RegExp(`\\b(?:${names})\\b`)); return i < 0 ? 1e9 : i; };
     if (first(TRADFI) < first(DEFI) && fund) return ask("How many units should come out? The trustee pays your wallet first, and then you can put it in the vault.", "withdraw_fund", { fund }, "units");
   }
-  if (has(s, "vault", "peti") && tells(s, `${IN}|${OUT}`)) { const move = tells(s, OUT) ? "out" : "in", c = vaultCoin(s), sym = c ?? "USDT", hidden = inSecret(s); if (hidden && !vaultSealed()) return act("vault", { move, ...(c && { coin: c }), hidden }); return needs("vault", money({ move, ...(c && { coin: c }), ...(hidden && { hidden }) }), "amount", hidden ? (move === "in" ? "How much sealed USDT should go in?" : "How many sealed shares should come out?") : `How much test ${sym} should ${move === "in" ? "go in" : "come out"}?`); }
+  if (has(s, "vault", "peti") && tells(s, `${IN}|${OUT}`)) { const move = tells(s, OUT) ? "out" : "in", c = vaultCoin(s), sym = c ?? "USDT", hidden = inSecret(s); if (hidden && !vaultSealed(sym)) return act("vault", { move, ...(c && { coin: c }), hidden }); return needs("vault", money({ move, ...(c && { coin: c }), ...(hidden && { hidden }) }), "amount", hidden ? (move === "in" ? `How much sealed ${sym} should go in?` : "How many sealed shares should come out?") : `How much test ${sym} should ${move === "in" ? "go in" : "come out"}?`); }
   if (fund && tells(s, OUT)) return needs("withdraw_fund", money({ fund }, "units"), "units", "How many units?");
   if (fund && tells(s, IN)) return needs("buy_fund", { ...money({ fund }), ...(inSecret(s) && { hidden: true }) }, "amount", "For how much test USDT?");
   if (has(s, "savings?", "saved", "venus", "simpanan") && tells(s, OUT)) return needs("lend_or_borrow", money({ move: "take_out", coin: coin ?? "USDC" }), "amount", "How much do you want to take out?");
@@ -174,7 +210,8 @@ export function hear(q: string): Heard | null {
   // "deposit" or "withdraw", with no word about where
   if (s.split(" ").length <= 6 && tells(s, "deposit|invest|withdraw|cash out|labur(kan)?|masukkan (duit|wang)|keluarkan (duit|wang)")) {
     const move = tells(s, "deposit|invest|labur(kan)?|masukkan (duit|wang)") ? "in" : "out";
-    return ask(move === "in" ? "Where should it go: the vault, a fund or savings?" : "From where: the vault, a fund or savings?", "where", money({ move }), "where");
+    const unit = unitIn(s);
+    return ask(move === "in" ? "Where should it go: the vault, a fund or savings?" : "From where: the vault, a fund or savings?", "where", money({ move, ...(unit && unit !== "USDT" && { coin: unit }) }), "where");
   }
   // the guide
   if (/^(?:(?:hi|hello|hey),? )?(?:i'?m|i am|saya) (?:new|baru)(?: here| to (?:this|bulan|crypto)| di sini)?$/.test(s) || tells(s, "(show|walk|guide|bawa) (me|saya) (around|through( it| the app| this)?|the app|keliling)|(give me |take |start |open )?(a|the) (tour|guides?)|teach me how to use (this|it|the app|bulan)")) return act("show_around", {});
@@ -189,14 +226,17 @@ export function hear(q: string): Heard | null {
 }
 
 /** The missing piece of our last question, when the reply is just that piece. It may lead to one more question. */
-export function complete(need: Act, missing: string, q: string): Heard | null {
+export const complete = (need: Act, missing: string, q: string): Heard | null => sameCoin(q, fillIn(need, missing, q));
+function fillIn(need: Act, missing: string, q: string): Heard | null {
   const s = tidy(q), n = numberIn(q), coins = coinsIn(q);
   if (s.split(" ").length > 8) return null;
   if (missing === "where") {
-    const { move, amount } = need.args, a: Args = amount || n ? { amount: n ?? amount } : {}, fund = fundIn(s), out = move === "out";
+    const { move, amount } = need.args, coin = typeof need.args.coin === "string" ? need.args.coin : undefined, a: Args = amount || n ? { amount: n ?? amount } : {}, fund = fundIn(s), out = move === "out";
     const next = (name: string, args: Args, key: string, question: string) => (args[key] ? act(name, args) : ask(question, name, args, key));
+    // They said which coin before we asked where. Only the vaults take all of them.
+    if (coin && !has(s, "vault", "peti") && !(coin === "USDC" && has(s, "savings?", "save", "venus", "lend(ing)?", "simpanan"))) return act(has(s, "savings?", "save", "venus", "lend(ing)?", "simpanan") ? "lend_or_borrow" : has(s, "both( sides?)?", "(ke)?dua-dua(nya)?") ? "both_sides" : "buy_fund", { move, cant: coin });
     if (has(s, "both( sides?)?", "(ke)?dua-dua(nya)?")) return out ? act("both_sides", { move }) : next("both_sides", { move, ...a }, "amount", "How much test USDT in all?");
-    if (has(s, "vault", "peti")) return next("vault", { move, ...a }, "amount", "How much test USDT?");
+    if (has(s, "vault", "peti")) return next("vault", { move, ...(coin && { coin }), ...a }, "amount", `How much test ${coin ?? "USDT"}?`);
     if (has(s, "savings?", "save", "venus", "lend(ing)?", "simpanan")) return next("lend_or_borrow", { move: out ? "take_out" : "save", coin: coins.includes("tUSDT") ? "USDT" : "USDC", ...a }, "amount", "How much?");
     if (!fund && !has(s, "funds?", "dana", "units?")) return null;
     const name = out ? "withdraw_fund" : "buy_fund", args: Args = out && a.amount ? { units: a.amount } : a, key = out ? "units" : "amount";
@@ -230,7 +270,7 @@ export function hearAll(q: string, plain = false): Plan | null {
   const parts = q.split(/\s*(?:[;,]\s+(?:and then|then|and|lepas tu|kemudian|dan)\s+|;|\band then\b|\bthen\b|\blepas tu\b|\bkemudian\b|\band\b(?=\s+(?:also\s+)?(?:put|deposit|buy|save|lend|swap|borrow|repay|take|sell|withdraw|seal|unseal|send|open|show|switch|turn|hide|remember)\b)|\bdan\b(?=\s+(?:beli|simpan|tukar|pinjam|buka|masukkan|keluarkan)\b))\s*/i).filter((p) => p.trim());
   if (plain && (parts.length > 1 || q.trim().split(/\s+/).length > 9)) return null;
   if (parts.length > 1 && parts.length <= 3) {
-    const all = parts.map(hear);
+    const all = parts.map((p) => hear(p));
     const acts = all.flatMap((h) => (h && "act" in h ? [h.act] : []));
     if (acts.length) return { acts, ...(acts.length < all.length && { missed: parts.filter((_, i) => { const h = all[i]; return !h || !("act" in h); }).join(", ") }) };
   }
@@ -242,6 +282,8 @@ export function hearAll(q: string, plain = false): Plan | null {
 export const aboutMine = (q: string) => {
   const s = tidy(q);
   if (/\b(prove|proof|buktikan|certificate|sijil)\b/.test(s)) return false;
+  // "Let my accountant read my balance" and "stop my auditor" are about somebody else.
+  if (/\b(accountants?|auditors?|lawyers?|landlord|wife|husband|partner|boss|bank|friends?|parents?|mother|father|akauntan|juruaudit|peguam|isteri|suami|kawan|ibu|bapa)\b/.test(s) && /\b(let|give|grant|share|allow|show|send|stop|revoke|remove|beri|bagi|benarkan|kongsi|tunjuk(kan)?|henti(kan)?)\b/.test(s)) return false;
   // "How much should I save to have 50k in 5 years?" and "how much will I have if I invest 1,000?" are sums, not balances.
   if (/\d/.test(s) && /\b(if|kalau|jika|should|need to|have to|will i|would i|invest|reach|goal|a month|per month|monthly|sebulan|perlu|patut|years?|months?|tahun)\b/.test(s)) return false;
   if (/^(who|siapa|why|kenapa|is my|are my|hide|explain|can (any|some|other|people|the public|you see))/.test(s)) return false;

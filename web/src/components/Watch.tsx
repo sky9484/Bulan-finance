@@ -13,7 +13,9 @@ import { pairName, shownPrice } from "@/lib/pool3";
 import { getPrefs, usePrefs } from "@/lib/prefs";
 import { MANAGER_ROLE } from "@/lib/prices";
 import { usePrivate } from "@/lib/private";
+import { type PrivateAt, privateVaults } from "@/lib/sealed";
 import { spotOf, toEdge } from "@/lib/ranges";
+import { useAudit } from "@/lib/useAudit";
 import { holds, useDesk } from "@/lib/useDesk";
 import { useFunds } from "@/lib/useFunds";
 import { useLoop } from "@/lib/useLoop";
@@ -22,7 +24,7 @@ import { useVaultDesk } from "@/lib/useVaultDesk";
 import { useMyRanges } from "@/lib/usePool3";
 import { useVenus } from "@/lib/useVenus";
 import { limitUsed } from "@/lib/venus";
-import { cleanSeen, deskNews, justByHand, loanNews, loopNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
+import { auditNews, cleanSeen, deskNews, justByHand, loanNews, loopNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
 
 const SLOT = "bulan.watch.v1";
 const all = (): Record<string, unknown> => { try { const x: unknown = JSON.parse(localStorage.getItem(SLOT) ?? "{}"); return x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {}; } catch { return {}; } };
@@ -52,18 +54,27 @@ function useTell(me: Address) {
 export function Watch() {
   const { address } = useAccount(), p = usePrefs();
   if (!address) return null;
-  return <>{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}<Signer key={`s${address}`} me={address} /></>;
+  return <><Audits key={`a${address}`} me={address} />{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}<Signer key={`s${address}`} me={address} /></>;
 }
-/** Is that batch on screen already? A fund shows one way at a time. The vault's batch is the same one, whichever way you're looking. */
-const onScreen = ({ href }: News) => href === location.pathname + location.search || (href.startsWith("/app/vault?private") && location.pathname === "/app/vault" && new URLSearchParams(location.search).has("private"));
+/** Is that batch on screen already? A fund shows one way at a time. A vault's batch is the same one, whichever way you're looking. */
+const onScreen = ({ href }: News) => {
+  const to = new URL(href, location.origin), here = new URLSearchParams(location.search);
+  return href === location.pathname + location.search || (to.pathname === "/app/vault" && location.pathname === "/app/vault" && to.searchParams.has("private") && here.has("private") && to.searchParams.get("v") === here.get("v"));
+};
+/** An auditor asked to see something. There's no switch for this one: you should always hear about it. */
+function Audits({ me }: { me: Address }) {
+  const { asked, name, ready } = useAudit(60_000, true), tell = useTell(me), key = JSON.stringify(asked.map((a) => [String(a.id), a.state, a.openedAt, name(a.auditor)]));
+  useEffect(() => { if (ready) tell((seen) => auditNews(seen, asked.map((a) => ({ id: String(a.id), who: name(a.auditor), waiting: a.state === "waiting", opened: a.state === "sharing" && a.openedAt > 0, answerBy: a.answerBy * 1000 })), Date.now())); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ready, key, tell]);
+  return null;
+}
 /** Each private desk is read on its own, and the notes are told together. Where the batch is already on screen, it speaks for itself. */
 function Orders({ me }: { me: Address }) {
   const side = usePrivate(), tell = useTell(me), [found, set] = useState<Record<string, OrderNow[]>>({});
   const desks = Object.entries(side?.funds ?? {}).flatMap(([fund, f]) => (["buy", "out"] as const).map((way) => ({ id: `${fund}-${way}`, fund, way, desk: way === "buy" ? f.buy : f.exit })));
-  const vault = side?.vault?.desk, ids = [...desks.map((d) => d.id), ...(vault ? ["vault"] : [])], ready = ids.length > 0 && ids.every((id) => found[id]);
+  const vaults = privateVaults(side), ids = [...desks.map((d) => d.id), ...vaults.map((v) => v.to)], ready = ids.length > 0 && ids.every((id) => found[id]);
   const report = useCallback((id: string, list: OrderNow[]) => set((x) => (JSON.stringify(x[id]) === JSON.stringify(list) ? x : { ...x, [id]: list })), []);
-  useEffect(() => { if (ready) tell((seen) => { const x = orderNews(seen, Object.values(found).flat()); return { seen: x.seen, news: x.news.filter((n) => !onScreen(n)) }; }); }, [ready, found, tell]);
-  return <>{desks.map((d) => <DeskWatch key={d.id} {...d} report={report} />)}{vault && <VaultWatch key="vault" desk={vault} report={report} />}</>;
+  useEffect(() => { if (ready) tell((seen) => { const x = orderNews(seen, Object.values(found).flat(), justByHand()); return { seen: x.seen, news: x.news.filter((n) => !onScreen(n)) }; }); }, [ready, found, tell]);
+  return <>{desks.map((d) => <DeskWatch key={d.id} {...d} report={report} />)}{vaults.map((v) => <VaultWatch key={v.to} v={v} report={report} />)}</>;
 }
 /** Nothing changes on the chain when the waiting time ends, so we look again at that moment. */
 function useWake(closes: number) {
@@ -77,15 +88,15 @@ function useWake(closes: number) {
     return () => { clearTimeout(t); document.removeEventListener("visibilitychange", look); };
   }, [closes]);
 }
-/** The vault's desk takes orders both ways in one batch, so one look covers it. */
-function VaultWatch({ desk, report }: { desk: Address; report: (id: string, list: OrderNow[]) => void }) {
-  const [mine, setMine] = useState(false), d = useVaultDesk(desk, mine ? 15_000 : 60_000, mine), b = d.now;
+/** A vault's desk takes orders both ways in one batch, so one look covers it. */
+function VaultWatch({ v, report }: { v: PrivateAt; report: (id: string, list: OrderNow[]) => void }) {
+  const [mine, setMine] = useState(false), d = useVaultDesk(v.desk, mine ? 15_000 : 60_000, mine), b = d.now;
   useWake(b?.isIn ? b.closesAt : 0);
   useEffect(() => {
     if (!b) return;
     setMine(b.isIn || d.past.some((x) => x.isIn));
-    const one = (x: typeof b, state: OrderNow["state"]): OrderNow => ({ id: `vault-${x.id}`, fund: "vault", name: "Stablecoin Vault", way: x.mine.money ? "buy" : "out", state, ...(x.mine.money && x.mine.shares && { both: true }) }), late = b.closesAt > 0 && Date.now() / 1000 >= b.closesAt;
-    report("vault", [...(b.isIn && late && b.wallets >= (d.minOrders ?? 3) ? [one(b, "close")] : []), ...d.past.filter((x) => x.isIn && x.state !== "closing").map((x) => one(x, x.state === "done" ? "collect" : "back"))]);
+    const one = (x: typeof b, state: OrderNow["state"]): OrderNow => ({ id: `${v.to}-${x.id}`, fund: "vault", name: v.name, ...(v.id === "USDC" && { coin: v.id }), way: x.mine.money ? "buy" : "out", state, ...(x.mine.money && x.mine.shares && { both: true }) }), late = b.closesAt > 0 && Date.now() / 1000 >= b.closesAt;
+    report(v.to, [...(b.isIn ? [one(b, late && b.wallets >= (d.minOrders ?? 3) ? "close" : "in")] : []), ...d.past.flatMap((x) => (x.state === "closing" ? (x.isIn ? [one(x, "in")] : []) : x.isIn ? [one(x, x.state === "done" ? "collect" : "back")] : [one(x, "paid")]))]);
   });
   return null;
 }
@@ -97,7 +108,7 @@ function DeskWatch({ id, fund, way, desk, report }: { id: string; fund: string; 
     if (!b) return;
     setMine(holds(d));
     const one = (n: bigint, state: OrderNow["state"]): OrderNow => ({ id: `${id}-${n}`, fund, name, way, state }), late = b.closesAt > 0 && Date.now() / 1000 >= b.closesAt;
-    report(id, [...(b.isIn && late && b.wallets >= (d.minOrders ?? 3) ? [one(b.id, "close")] : []), ...d.past.filter((x) => x.isIn && x.state !== "closing").map((x) => one(x.id, x.state === "done" ? "collect" : "back"))]);
+    report(id, [...(b.isIn ? [one(b.id, late && b.wallets >= (d.minOrders ?? 3) ? "close" : "in")] : []), ...d.past.flatMap((x) => (x.state === "closing" ? (x.isIn ? [one(x.id, "in")] : []) : x.isIn ? [one(x.id, x.state === "done" ? "collect" : "back")] : [one(x.id, "paid")]))]);
   });
   return null;
 }

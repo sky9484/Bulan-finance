@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { Bar, Choice } from "../ui";
 
-const COLS = [["you", "You"], ["manager", "Manager and auditor"], ["chosen", "Someone you choose"], ["public", "Public"]] as const;
-const ALLOW = "If you allow it", OWN = "Own fund only";
+const COLS = [["you", "You"], ["manager", "Fund manager"], ["chosen", "Auditor who asks"], ["public", "Public"]] as const;
+const ALLOW = "If you press Share", OWN = "Own fund only";
 const READ: [string, string, string, string, string][] = [
   ["Your order amount", "Yes", OWN, ALLOW, "No"],
   ["Units you hold", "Yes", OWN, ALLOW, "No"],

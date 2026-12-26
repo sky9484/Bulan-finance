@@ -9,7 +9,7 @@ import { knowSide, plainCall } from "./plainly";
 import { withVault } from "./private";
 import { readers } from "./products";
 import { hear } from "./quick";
-import { cleanSide, noteVault, PRICE_ONE, type PrivateSide, sealedAbi, sharesAt, toPlain, toSealed, usdtAt, vaultDeskAbi, vaultSealed } from "./sealed";
+import { cleanSide, noteSide, PRICE_ONE, type PrivateSide, sealedAbi, sharesAt, toPlain, toSealed, usdtAt, vaultDeskAbi, vaultSealed } from "./sealed";
 import { dollarsOut } from "./spend";
 import { booksOf } from "./useSealed";
 import type { VaultBatch } from "./useVaultDesk";
@@ -56,7 +56,7 @@ describe("the vault's private side", () => {
     const b = { goingIn: 2, goingOut: 1, wallets: 3, movedIn: 484_000_000n, movedOut: 0n } as VaultBatch;
     expect(whatOpens(b)).toBe("difference"); expect(whatOpened(b)).toBe("Only the difference opened: 484.00 USDT went in, from 3 wallets.");
     expect(whatOpened({ ...b, movedIn: 0n, movedOut: 12_500_000n })).toBe("Only the difference opened: 12.50 shares came out, from 3 wallets.");
-    expect(whatOpened({ ...b, goingOut: 0 })).toBe("Only the total opened: 484.00 USDT went in, from 3 wallets.");
+    expect(whatOpened({ ...b, goingOut: 0 })).toBe("Only the total opened: 484.00 USDT went in, from 3 wallets."); expect(whatOpened(b, "USDC")).toBe("Only the difference opened: 484.00 USDC went in, from 3 wallets.");
   });
 });
 
@@ -113,7 +113,7 @@ describe("asking the assistant to do it", () => {
   });
   it("doesn't pretend another vault can, or that it's open before it is", () => {
     expect(card("put 1 btc in the bitcoin vault in private")).toMatchObject({ problem: expect.stringMatching(/Only the Stablecoin Vault/) });
-    noteVault(undefined); expect(vaultSealed()).toBe(false);
+    noteSide(null); expect(vaultSealed()).toBe(false);
     for (const q of ["put 100 in the vault in private", "put money in the vault in private"]) expect(card(q)).toMatchObject({ problem: expect.stringMatching(/opens next/) });
     expect(know("what is the private vault")).toMatchObject({ id: "private-vault", text: expect.stringMatching(/^Not yet/) }); expect(know("who can see my money")!.text).toMatch(/a vault, savings/);
     knowSide(side);
@@ -126,10 +126,11 @@ describe("asking the assistant to do it", () => {
     expect(card("seal 20 of my vault shares")).toMatchObject({ title: `Seal ${shares}`, fill: { act: "seal", coin: "vault", amount: "20" } });
     for (const q of [`send 5 sealed vault shares to ${who}`, `send 5 vault shares to ${who}`]) expect(card(q), q).toMatchObject({ title: `Send sealed ${shares}`, fill: { act: "send", coin: "vault", amount: "5", who } });
     expect(card(`prove i hold 100 in the vault to ${who}`)).toMatchObject({ fill: { coin: "vault", amount: "100", who }, rows: expect.arrayContaining([["Counted from", `Your sealed ${shares}`]]) });
-    expect(card(`let ${who} read my vault shares for a week`)).toMatchObject({ fill: { coin: "vault", who, days: "7" } });
+    // Nobody gets access from a chat. It only leads to the page where an auditor's question is answered.
+    expect(card(`let ${who} read my vault shares for a week`)).toMatchObject({ href: "/app/access", yes: "Open it" }); expect(card(`let ${who} read my vault shares for a week`)).not.toHaveProperty("fill");
     expect(card("seal 100 in the vault")).toMatchObject({ title: "Put money in the vault in private", fill: { act: "in", amount: "100", hidden: true } });
     for (const q of ["seal 100 usdt", "unseal 30", "unseal 30 usdt"]) expect(card(q), q).toMatchObject({ fill: { coin: "usdt" } });
-    noteVault(undefined);
+    noteSide(null);
     expect(card("unseal 30 vault shares")).toMatchObject({ problem: expect.stringMatching(/opens next/) }); expect(card("seal 100 in the vault")).toMatchObject({ problem: expect.stringMatching(/opens next/) });
     expect(card(`send 5 vault shares to ${who}`)).toMatchObject({ problem: expect.stringMatching(/Take the money out of the vault first/) });
     knowSide(side);

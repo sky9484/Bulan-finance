@@ -18,6 +18,13 @@ describe("watching private orders", () => {
     expect(said([[o("back")]])[0]).toMatchObject({ kind: "warn", go: "Take it back" });
   });
   it("forgets a finished batch, and speaks again about the next one", () => expect(said([[o("collect")], [], [o("collect", { id: "money-market-buy-2" })]])).toHaveLength(2));
+  it("tells you when somebody else handed it out, and stays quiet when you collected it yourself", () => {
+    expect(said([[o("in")], [o("paid")], [o("paid")]]).map((n) => n.text)).toEqual(["Your private Money Market Fund order is finished. What it brought is in your sealed balance."]);
+    expect(said([[o("in")], [o("collect")], [o("paid")]])).toHaveLength(2);
+    // An old batch they were never in, and one they emptied with their own hands a moment ago.
+    expect(said([[o("paid")]])).toEqual([]);
+    expect(orderNews(orderNews(NOTHING_SEEN, [o("in")]).seen, [o("paid")], true)).toMatchObject({ news: [], seen: { orders: {} } });
+  });
   it("starts again from nothing after a broken save", () => expect(cleanSeen({ orders: { a: "nonsense", b: "close" } }).orders).toEqual({ b: "close" }));
 });
 
@@ -111,7 +118,7 @@ describe("watching loans, rates and prices", () => {
 
 describe("what it remembers", () => {
   it("survives being saved, and ignores anything odd", () => {
-    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, loop: { coin: "BTC", owed: 41.5, at: "close" }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" }, desk: { state: "soon", told: T } };
+    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, loop: { coin: "BTC", owed: 41.5, at: "close" }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" }, audits: { "4": "asked", "3": "opened" }, desk: { state: "soon", told: T } };
     expect(cleanSeen(JSON.parse(JSON.stringify(s)))).toEqual(s);
     for (const bad of [null, "x", 3, [], { ranges: [1], loan: "x", rate: "2", prices: null }, { ranges: { evil: { spot: "in", told: 1, pair: "a" }, "7": { spot: "moon", told: 1, pair: "a" } } }]) expect(cleanSeen(bad)).toEqual(NOTHING_SEEN);
   });

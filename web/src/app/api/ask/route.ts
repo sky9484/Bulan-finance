@@ -11,7 +11,7 @@ import { HOW_IT_WORKS } from "@/lib/know";
 import { SCREENS, screenAt, statusNow } from "@/lib/nav";
 import { RULES_SAID } from "@/lib/picks";
 import { PUBLISHED } from "@/lib/sealed";
-import { limiter } from "@/lib/server/limit";
+import { limiter, textUpTo, visitor } from "@/lib/server/limit";
 import { askModel, ModelBusy, modelName, modelOn, ModelRefused } from "@/lib/server/model";
 import { figuresFor } from "@/lib/server/figures";
 import { weekPicks } from "@/lib/server/picks";
@@ -111,12 +111,12 @@ export async function POST(req: Request) {
   if (!modelOn()) return NextResponse.json({ error: "off" }, { status: 503 });
   // The key is ours, so only our own pages may use it.
   if (req.headers.get("sec-fetch-site") !== "same-origin") return NextResponse.json({ error: "Not allowed." }, { status: 403 });
-  const raw = await req.text();
+  const raw = await textUpTo(req, 90_000);
   let body: unknown = null;
-  try { body = raw.length <= 60_000 ? JSON.parse(raw) : null; } catch { /* handled below */ }
+  try { body = raw && raw.length <= 60_000 ? JSON.parse(raw) : null; } catch { /* handled below */ }
   const turns = parseTurns(body);
   if (!turns) return NextResponse.json({ error: "Ask one short question at a time." }, { status: 400 });
-  const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  const who = visitor(req);
   if (!perPerson(who) || !everyone()) return NextResponse.json({ error: "busy" }, { status: 429 });
 
   const page = screenAt(String((body as { page?: unknown }).page ?? "/app"));

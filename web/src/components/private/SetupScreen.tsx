@@ -20,6 +20,7 @@ import { CopyButton } from "../CopyButton";
 import { BothSetup } from "./BothSetup";
 import { HelperSetup } from "./HelperSetup";
 import { PrivateVaultSetup } from "./PrivateVaultSetup";
+import { SecondSetup } from "./SecondSetup";
 import { VaultSetup } from "./VaultSetup";
 import { OwnFunds } from "./OwnFunds";
 import { Icon } from "../icons";
@@ -32,7 +33,7 @@ const SLOT = "bulan.setup.v2";
 /** One fund is enough to switch the private side on. The others can follow any time. */
 const START = deployment.funds.find((f) => f.key === "money-market")?.key ?? deployment.funds[0].key;
 /** The funds whose private orders aren't out yet, and whether everything else we wrote already is. */
-const OTHERS = deployment.funds.filter((f) => !PUBLISHED?.funds[f.key]), REST_OUT = !!PUBLISHED?.vault && !!PUBLISHED.memory && !!BOTH && !!HELPER && !!LOOP_HELPER && ALL_OPEN;
+const OTHERS = deployment.funds.filter((f) => !PUBLISHED?.funds[f.key]), REST_OUT = !!PUBLISHED?.vault && !!PUBLISHED.memory && !!PUBLISHED.usdc?.desk && !!PUBLISHED.book && !!BOTH && !!HELPER && !!LOOP_HELPER && ALL_OPEN;
 /** What's already in the code comes first, so another browser never publishes a second sealed USDT. */
 function read(by: Address): Half {
   const live = Object.fromEntries(Object.entries(PUBLISHED?.funds ?? {}).map(([k, f]) => [k, { ...f, router: fundByKey(k)!.router, linked: true }]));
@@ -50,7 +51,7 @@ function read(by: Address): Half {
 
 /** For the owner, on their own computer: put the private contracts on testnet from their own wallet. We never see a key. */
 export function SetupScreen() {
-  const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), mounted = useMounted(), tx = useTx(), vault = usePrivate()?.vault;
+  const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), mounted = useMounted(), tx = useTx(), now = usePrivate();
   const [half, setHalf] = useState<Half | null>(null), [pick, setPick] = useState<string[]>(!PUBLISHED ? [START] : REST_OUT ? OTHERS.map((f) => f.key) : []), [waiting, setWaiting] = useState(false);
   useEffect(() => { if (address) setHalf(read(address)); }, [address]);
   if (!mounted) return null;
@@ -62,8 +63,8 @@ export function SetupScreen() {
   const done = (k: string) => !!half.funds[k]?.linked;
   /** Works from the first contract on: sealed USDT and certificates don't need a fund. */
   const sideOf = (h: Half): PrivateSide | null => cleanSide({ chainId: h.chainId, block: h.block, money: h.money, memory: h.memory, funds: Object.fromEntries(Object.entries(h.funds).filter(([, f]) => f.linked).map(([k, f]) => [k, { units: f.units, buy: f.buy, exit: f.exit }])) });
-  // The vault's private side has its own card below. Copying these lines must never drop it.
-  const own = sideOf(half), side = own && vault ? { ...own, vault } : own;
+  // The vaults' private sides and the auditors' book have cards of their own below. Copying these lines must never drop them.
+  const own = sideOf(half), side = own && now ? { ...own, ...(now.vault && { vault: now.vault }), ...(now.usdc && { usdc: now.usdc }), ...(now.book && { book: now.book }) } : own;
   const left = pick.filter((k) => !done(k)), begun = left.some((k) => half.funds[k]?.units), count = (half.money ? 0 : 1) + (half.memory ? 0 : 1) + left.reduce((n, k) => n + privateLeft(half.funds[k]), 0);
 
   const go = async () => {
@@ -107,6 +108,7 @@ export function SetupScreen() {
         </section>
       </div></>}
       <PrivateVaultSetup />
+      <SecondSetup />
       <BothSetup />
       <VaultSetup />
       <HelperSetup />

@@ -13,7 +13,7 @@ const flag = (description: string) => ({ type: "boolean", description });
 const tool = (name: string, description: string, properties: Record<string, object>, required = Object.keys(properties)) => ({ type: "function" as const, function: { name, description, parameters: { type: "object", properties, required, additionalProperties: false } } });
 
 const AMOUNT = text("A plain number, such as 250 or 0.5. Use what the person said, or what follows from it. If they gave none, ask instead of calling.");
-const FUND = pick("Which fund.", FUNDS), KIND = pick("usdt, vault for shares of the Stablecoin Vault, or the fund whose units they mean.", KINDS);
+const FUND = pick("Which fund.", FUNDS), KIND = pick("usdt or usdc for the coin, vault for shares of the Stablecoin Vault, usdc-vault for shares of the USDC Vault, or the fund whose units they mean.", KINDS);
 const PERSON = text("The person's wallet, written the way it appears in the chat, such as 'wallet 1'. If they gave none, ask for the address instead of calling.");
 export const TOOLS = [
   tool("buy_fund", "Prepare buying units of a fund with test USDT.", { fund: FUND, amount: AMOUNT, hidden: flag("True only if they ask for a private or sealed order.") }, ["fund", "amount"]),
@@ -24,9 +24,9 @@ export const TOOLS = [
   tool("swap", "Prepare changing one coin for another on PancakeSwap.", { from: pick("The coin they pay with.", COIN_IDS), to: pick("The coin they get.", COIN_IDS), amount: AMOUNT }),
   tool("multiply", "Prepare a loop on Venus with test USDC: borrow more USDC, buy a coin with all of it, and save that. With USDC as the coin, nothing is bought and no price can move.", { amount: AMOUNT, times: pick("Total size as a multiple of their money.", [1.5, 2, 2.5, 3], "number"), coin: pick("The coin to buy. Use USDC if they didn't name one.", [...PLAYS]) }, ["amount", "times"]),
   tool("send_out", "Prepare sending a coin from their own wallet to another wallet. It's an ordinary public payment. For a hidden amount, use sealed_money.", { coin: pick("The coin.", SENDABLES), amount: AMOUNT, person: PERSON }),
-  tool("sealed_money", "Prepare sealing test USDT, fund units or vault shares so only they can read the amount, sending sealed money, or unsealing it.", { move: pick("Which one.", ["seal", "send", "unseal"]), kind: KIND, amount: AMOUNT, person: PERSON }, ["move", "kind", "amount"]),
+  tool("sealed_money", "Prepare sealing test USDT, test USDC, fund units or vault shares so only they can read the amount, sending sealed money, or unsealing it.", { move: pick("Which one.", ["seal", "send", "unseal"]), kind: KIND, amount: AMOUNT, person: PERSON }, ["move", "kind", "amount"]),
   tool("make_certificate", "Prepare a certificate that proves they hold at least a figure without showing how much they hold.", { kind: KIND, at_least: AMOUNT, person: PERSON }),
-  tool("give_access", "Prepare letting one wallet read their sealed balance until a date. It can't move anything.", { kind: KIND, person: PERSON, days: pick("For how many days.", ["7", "30", "90", "365"]) }),
+  tool("give_access", "Offer the page where they answer an auditor. Only auditors Bulan accepts can ask to read sealed amounts, and only the person can say yes, there. Nobody can be given access from the chat.", {}),
   tool("open_screen", "Offer to open a screen of the app.", { screen: pick("Which screen.", SCREENS.map((s) => s.label)) }),
   tool("show_around", "Offer a short walk-through that points at the right buttons. Use it when they're new, or ask where to press or how to use a screen. Leave the screen out for the whole tour.", { screen: pick("The screen to show.", SCREENS.filter((s) => s.href !== "/app/manager").map((s) => s.label)) }, []),
   tool("open_stock", "Offer to open one stock's chart.", { ticker: pick("Which stock.", STOCKS.map((s) => s.ticker)) }),

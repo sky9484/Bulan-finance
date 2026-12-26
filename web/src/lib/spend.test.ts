@@ -95,7 +95,7 @@ describe("what a request takes out of the wallet", () => {
   });
   it("has an answer for every action the app can put into words", () => {
     // These two are sealed on purpose, and the rest of the list needs real figures, which the tests above give.
-    const needs = ["settleRedemption", "accrue", "transfer", "subscribe", "put", "shift", "deposit", "mint", "swapExactTokensForTokens", "swapExactETHForTokens", "swapExactTokensForETH", "addLiquidity", "addLiquidityETH", "enterLeverageFromBorrow", "enterSingleAssetLeverage", "wrap", "confidentialTransfer", "confidentialTransferAndCall", "aggregate3"];
+    const needs = ["settleRedemption", "accrue", "transfer", "subscribe", "put", "shift", "deposit", "mint", "swapExactTokensForTokens", "swapExactETHForTokens", "swapExactTokensForETH", "addLiquidity", "addLiquidityETH", "enterLeverageFromBorrow", "enterSingleAssetLeverage", "wrap", "confidentialTransfer", "confidentialTransferAndCall", "aggregate3", "multicall"];
     for (const fn of Object.keys(WORDS).filter((x) => !needs.includes(x))) expect(out(call(usdt, [], fn, [])), fn).toBe(0);
   });
   it("encodes what it weighed", () => expect(encodeFunctionData({ abi: transferAbi, functionName: "transfer", args: [YOU, 1n] })).toMatch(/^0xa9059cbb/));

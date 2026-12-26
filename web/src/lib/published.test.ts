@@ -19,6 +19,8 @@ describe("what's on testnet, and what the app says about it", () => {
     expect(/more vaults/.test(next().text)).toBe(!ALL_OPEN);
     expect(/private side for the Stablecoin Vault/.test(next().text)).toBe(!VAULT_LIVE);
     expect(/a helper that moves/.test(next().text)).toBe(!(HELPER && LOOP_HELPER));
+    expect(/sealed USDC/.test(next().text)).toBe(!PUBLISHED?.usdc);
+    expect(/auditors who ask/.test(next().text)).toBe(!PUBLISHED?.book);
     for (const f of deployment.funds) expect(next().text.includes(f.name), f.name).toBe(!PUBLISHED?.funds[f.key]);
     expect(next().text).toMatch(/won’t promise a date/);
   });

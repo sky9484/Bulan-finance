@@ -45,13 +45,23 @@ export async function seal(wallet: WalletClient, reads: PublicClient, contract: 
   return [encryptedValues[0] as Hex, inputProof];
 }
 
-/** `all` is every contract we may read later, so one signature covers the whole app for 30 days. */
-export async function open(wallet: WalletClient, reads: PublicClient, items: Item[], all: Address[], from?: Address): Promise<Record<Hex, Clear>> {
+/** The most contracts one signature can cover. It's Zama's rule. */
+export const COVERS = 10;
+/** What one signature should cover: what has to open now, then whatever is most likely to be next. */
+export const covering = (need: readonly Address[], all: readonly Address[]) => [...need, ...all].filter((a, i, x) => x.findIndex((b) => b.toLowerCase() === a.toLowerCase()) === i).slice(0, Math.max(COVERS, need.length));
+/**
+ * `all` is every contract we may read later, so one signature lasts for the app, for 30 days. It asks for a new one only when something
+ * it has to open now isn't covered yet. With `quiet` it never asks, and gives back null instead.
+ */
+export async function open(wallet: WalletClient, reads: PublicClient, items: Item[], all: Address[], { from, quiet = false }: { from?: Address; quiet?: boolean } = {}): Promise<Record<Hex, Clear> | null> {
   const sdk = await sdkFor(wallet, reads);
   const ask = items.map((i) => ({ encryptedValue: i.handle, contractAddress: i.contract }));
-  const list = [...new Set([...items.map((i) => i.contract), ...all])];
   if (from) return (await sdk.decryption.delegatedDecryptValues(ask, from)) as Record<Hex, Clear>;
-  if (!(await sdk.permits.hasPermit(list))) await sdk.permits.grantPermit(list);
+  const need = [...new Set(items.map((i) => i.contract))];
+  if (!(await sdk.permits.hasPermit(need))) {
+    if (quiet) return null;
+    await sdk.permits.grantPermit(covering(need, all));
+  }
   return (await sdk.decryption.decryptValues(ask).catch(anew)) as Record<Hex, Clear>;
 }
 

@@ -1,9 +1,10 @@
 import { type Abi, type Address, decodeFunctionData, encodeDeployData, encodeFunctionData, formatUnits, getContractAddress, type Hex, maxUint256, parseAbi, zeroAddress } from "viem";
 import { erc20Abi, mockUsdtAbi, oracleAbi, registryAbi, routerAbi, SHARE_DECIMALS, vaultAbi } from "./abi";
+import { auditAbi, type Auditor, daysOf, WHY } from "./audit";
 import { BOTH, BOTH_NAME, bothAbi, learnBoth } from "./both";
 import { deployment } from "./deployment";
 import { shortAddr } from "./format";
-import { ACL, aclAbi, deskAbi, memoryAbi, noteVault, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi, vaultDeskAbi } from "./sealed";
+import { ACL, aclAbi, deskAbi, isDesk, memoryAbi, noteSide, type PrivateSide, privateVaults, PUBLISHED, SEALED_DECIMALS, sealedAbi, vaultDeskAbi } from "./sealed";
 import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, myRange, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
 import { fmtPrice, isEvery } from "./range";
 import { BUNDLER, bundlerAbi, PRICE_NAMES, showPrice, type Update } from "./prices";
@@ -57,10 +58,12 @@ put(BUNDLER, "Multicall3", bundlerAbi);
 /** The vaults that lend on Venus. None of them has an owner, and shares only ever go back to coins for whoever holds them. */
 export const knowVaults = (b: VaultBook) => { VAULTS.forEach((v) => { const a = b[v.id]; if (a) put(a, v.name, [...tokenAbi, ...lendVaultAbi], { sym: "vault shares", decimals: sharePlaces(v) }); }); learnVaults(b); };
 knowVaults(PUBLISHED_VAULTS);
+const AUDITORS = "Auditors’ book";
 export function knowSide(side: PrivateSide | null) {
-  noteVault(side?.vault);
+  noteSide(side);
   if (!side) return;
   put(side.money, "Sealed USDT", sealedAbi, { sym: "USDT", decimals: SEALED_DECIMALS });
+  if (side.usdc) put(side.usdc.money, "Sealed USDC", sealedAbi, { sym: "USDC", decimals: SEALED_DECIMALS, plain: VENUS_DECIMALS });
   if (side.memory) put(side.memory, "Your assistant’s private copy", memoryAbi);
   for (const [k, f] of Object.entries(side.funds)) {
     const name = deployment.funds.find((x) => x.key === k)?.name ?? "Fund";
@@ -68,12 +71,17 @@ export function knowSide(side: PrivateSide | null) {
     put(f.buy, `${name} private orders`, deskAbi);
     put(f.exit, `${name} private withdrawals`, deskAbi);
   }
-  if (side.vault) {
-    put(side.vault.shares, "Sealed Stablecoin Vault shares", sealedAbi, { sym: "vault shares", decimals: SEALED_DECIMALS, plain: SHARE_DECIMALS });
-    put(side.vault.desk, "Stablecoin Vault private orders", vaultDeskAbi);
+  for (const v of privateVaults(side)) {
+    put(v.shares, `Sealed ${v.name} shares`, sealedAbi, { sym: "vault shares", decimals: SEALED_DECIMALS, plain: sharePlaces(VAULTS.find((x) => x.id === v.id)!) });
+    put(v.desk, `${v.name} private orders`, vaultDeskAbi);
   }
+  if (side.book) put(side.book, AUDITORS, auditAbi as Abi);
   put(ACL, "Zama’s access list", aclAbi);
 }
+/** The auditors we accept, by the name we accepted them under. Read from the book on the chain. */
+let auditors: readonly Auditor[] = [];
+export const knowAuditors = (list: readonly Auditor[]) => { auditors = list; };
+const auditorAt = (a: string) => auditors.find((x) => low(x.who) === low(a));
 knowSide(PUBLISHED);
 /** The helper that can move a price range. It's ours, but it has no owner and no way to send coins to anyone but you. */
 export const knowHelper = (a: Address | null) => { if (a) put(a, "Range helper", helperAbi as Abi); };
@@ -130,12 +138,38 @@ export const WORDS: Record<string, string> = {
   updateDelegate: "Let a contract act for you", enterLeverageFromBorrow: "Open a loop", enterSingleAssetLeverage: "Open a loop", exitLeverage: "Make your loop smaller, or close it", exitSingleAssetLeverage: "Make your loop smaller, or close it",
   wrap: "Seal money", unwrap: "Unseal money", finalizeUnwrap: "Finish unsealing", confidentialTransfer: "Send a sealed amount", confidentialTransferAndCall: "Send a sealed order", issueCertificate: "Make a certificate",
   setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range", moveTo: "Move your range",
-  delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect your part", quit: "Take an order back", close: "Close the batch", finish: "Open one figure for the batch", takeBack: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
-  submit: "Post a fund’s price", settleRedemption: "Pay a withdrawal", accrue: "Add interest to the vault", aggregate3: "Several things at once",
+  delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect your part", giveBack: "Give a sealed order back", quit: "Take an order back", close: "Close the batch", finish: "Open one figure for the batch", takeBack: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
+  submit: "Post a fund’s price", settleRedemption: "Pay a withdrawal", accrue: "Add interest to the vault", aggregate3: "Several things at once", multicall: "Several things at once",
+  accept: "Accept an auditor", drop: "Stop accepting an auditor", ask: "Ask somebody to share", refuse: "Say no to an auditor",
 };
 const SEALED = "Sealed. Nobody can read it, not even this window";
 type Say = { lines: [string, string][]; goes?: Address; warn?: string; /** When the request is a bundle, what the bundle does. */ action?: string };
 const ODD = "We can’t tell what all of this does. Decline unless you’re sure.";
+const NOT_OURS = "This wallet isn’t an auditor Bulan accepted. Decline this.";
+/** Zama's list can take several answers at once. We only make ones that share with one person, or that stop one person. */
+function shares(datas: readonly Hex[], value: bigint): Say {
+  const odd: Say = { action: "Several things at once", lines: [["How many", String(datas.length)]], warn: ODD };
+  try {
+    const all = datas.map((data) => decodeFunctionData({ abi: aclAbi, data })), fn = all[0]?.functionName, a = all.map((d) => d.args as readonly [Address, Address, bigint]), to = a[0]?.[0];
+    if (!to || value !== 0n || !/^(delegate|revokeDelegation)ForUserDecryption$/.test(fn) || all.some((d, i) => d.functionName !== fn || low(a[i][0]) !== low(to) || a[i][2] !== a[0][2])) return odd;
+    const known = auditorAt(to), what = a.map(([, coin]) => nameOf(coin)).join(", ");
+    if (fn !== "delegateForUserDecryption") return { action: "Stop someone reading amounts", lines: [["Who stops reading", known?.name ?? shortAddr(to)], ["What", what]] };
+    return { action: known ? "Share with an auditor" : "Let someone read amounts", lines: [["Who may read", known ? `${known.name}, ${to}` : to], ["What", what], ["Until", day(a[0][2])], ["They can move", "Nothing"]], warn: !known?.accepted ? NOT_OURS : a.some(([, coin]) => !book.has(low(coin))) ? "One of these contracts isn’t on Bulan’s list. Decline this." : undefined };
+  } catch { return odd; }
+}
+/** What the auditors' book does. Nothing in it moves money or opens an amount. */
+function bookSays(fn: string, a: readonly unknown[]): Say {
+  const person = (i: number) => { const x = a[i] as Address, k = auditorAt(x); return k ? `${k.name}, ${x}` : x; };
+  switch (fn) {
+    case "accept": return { action: "Accept an auditor", lines: [["Name", String(a[1])], ["Their wallet", a[0] as Address], ["They may", "Ask people to share. Nothing opens until a person says yes"]] };
+    case "drop": return { action: "Stop accepting an auditor", lines: [["Who", person(0)], ["What changes", "They can’t ask anybody any more"]] };
+    case "ask": return { action: "Ask somebody to share", lines: [["Who you ask", a[0] as Address], ["What", (a[1] as Address[]).map(nameOf).join(", ")], ["Why", WHY[a[2] as number] ?? "Another reason"], ["You could read for", daysOf(a[3] as number)], ["They have", `${daysOf(a[4] as number)} to answer`]] };
+    case "refuse": return { action: "Say no to an auditor", lines: [["Request", `Number ${a[0]}`], ["What they can read", "Nothing"]] };
+    case "open": return { action: "Note that you’re looking", lines: [["Request", `Number ${a[0]}`], ["What they see", "That you opened it, and when"]] };
+    case "close": return { action: "Finish an audit", lines: [["Request", `Number ${a[0]}`]] };
+    default: return { lines: [] };
+  }
+}
 /** The coin at an address, for a pool. One that somebody pasted keeps its address beside its name, because anyone can copy a name. */
 const poolCoin = (a: string): (Coin & { odd: boolean }) | undefined => { const c = coin3At(a); return c && { sym: c.known ? (isBnb(c) ? "test BNB" : c.sym) : `${c.sym} (${shortAddr(c.address)})`, decimals: c.decimals, odd: !c.known }; };
 const ODD_COIN = "One of these coins isn’t on Bulan’s list. Anyone can copy a coin’s name, so check its address.";
@@ -197,8 +231,21 @@ function routerBundle(datas: readonly Hex[]): Say {
   } catch { /* something else */ }
   return { action: "Several things at once", lines: [["How many", String(datas.length)]], warn: ODD };
 }
+type Carried = readonly { target: Address; allowFailure: boolean; callData: Hex }[];
+/** One batch at one of our private desks: opened, handed out, or both. Null when there's anything else in there. */
+function batchBundle(calls: Carried, value: bigint): Say | null {
+  const desk = calls[0]?.target;
+  if (!desk || value !== 0n || !isDesk(desk) || !calls.every((c) => low(c.target) === low(desk))) return null;
+  try {
+    const all = calls.map((c) => decodeFunctionData({ abi: book.get(low(desk))!.abi, data: c.callData })), ids = new Set(all.map((d) => String((d.args as readonly unknown[])[0])));
+    const opens = all.filter((d) => d.functionName === "finish" || d.functionName === "dispatchBatchCallback"), pays = all.filter((d) => d.functionName === "claim" || d.functionName === "giveBack");
+    if (ids.size !== 1 || opens.length > 1 || opens.length + pays.length !== all.length || !pays.length) return null;
+    const opened = opens[0] && figures(opens[0].functionName, opens[0].args as readonly unknown[], desk, 0n).lines.find(([k]) => k === "What opened"), who = pays.map((d) => shortAddr((d.args as readonly [bigint, Address])[1]));
+    return { action: opens.length ? "Open one figure, and hand out the batch" : "Hand out a batch", lines: [["Desk", nameOf(desk)], ["Batch", [...ids][0]], ...(opened ? [opened] : []), [`Who gets paid (${who.length})`, who.join(", ")], ["Each amount", SEALED]] };
+  } catch { return null; }
+}
 /** Several unit prices carried in one transaction. If there's anything else in there, the whole thing gets a warning instead. */
-function priceBundle(calls: readonly { target: Address; allowFailure: boolean; callData: Hex }[], value: bigint): Say {
+function priceBundle(calls: Carried, value: bigint): Say {
   const lines = calls.map((c): [string, string] | null => {
     const fund = deployment.funds.find((f) => low(f.oracle) === low(c.target));
     try { const d = decodeFunctionData({ abi: oracleAbi, data: c.callData }); return fund && !c.allowFailure && d.functionName === "submit" ? [fund.name, showPrice((d.args as readonly [Update, Hex])[0].nav)] : null; } catch { return null; }
@@ -227,6 +274,7 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
   const mine = coinAt(to), under = VENUS_ASSETS.find((x) => low(VENUS[x].vToken) === low(to)), save: Coin = { sym: under ?? "", decimals: VENUS_DECIMALS };
   const vault = vaultAt(to), kept: Coin = vault ? { sym: vault.sym, decimals: vault.places } : usdt;
   const path = (i: number) => { const p = a[i] as Address[]; return [coinAt(p[0]), coinAt(p[p.length - 1])] as const; };
+  if (nameOf(to) === AUDITORS) return bookSays(fn, a);
   switch (fn) {
     case "approve": if (low(to) === low(MANAGER)) return { action: "Let a contract move one position", lines: [["Contract", who(at(0))], ["Position", `Number ${n(1)}`]], warn: nameOf(at(0)) === "Range helper" ? undefined : "This would let a contract that isn’t on Bulan’s list take this position." };
       return { lines: [["Contract", who(at(0))], ["Up to", n(1) === maxUint256 ? "No limit" : exact(n(1), mine)]], warn: n(1) === maxUint256 ? "There’s no limit on this one. Bulan always asks for an exact amount." : !book.has(low(at(0))) ? "This would let a contract that isn’t on Bulan’s list take your coins." : pulls(book.get(low(at(0)))) ? undefined : "This contract never needs your coins. Decline it." };
@@ -261,7 +309,7 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "addLiquidityETH": return { lines: [["You put in up to", `${exact(n(1), coinAt(at(0)))} and ${exact(value, bnb)}`]], goes: at(4), warn: listed(coinAt(at(0))) };
     case "removeLiquidity": return { lines: [["You get at least", `${exact(n(3), coinAt(at(0)))} and ${exact(n(4), coinAt(at(1)))}`]], goes: at(5), warn: listed(coinAt(at(0)), coinAt(at(1))) };
     case "removeLiquidityETH": return { lines: [["You get at least", `${exact(n(2), coinAt(at(0)))} and ${exact(n(3), bnb)}`]], goes: at(4), warn: listed(coinAt(at(0))) };
-    case "multicall": return low(to) === low(ROUTER3) ? routerBundle(a[0] as readonly Hex[]) : bundle(a[0] as readonly Hex[], value);
+    case "multicall": return low(to) === low(ACL) ? shares(a[0] as readonly Hex[], value) : low(to) === low(ROUTER3) ? routerBundle(a[0] as readonly Hex[]) : bundle(a[0] as readonly Hex[], value);
     case "setApprovalForAll": {
       const ours = nameOf(at(0)) === "Range helper";
       return { action: a[1] ? undefined : "Take back a permission", lines: [["Contract", who(at(0))], ["It may", a[1] ? "Move the positions you put under its watch" : "Do nothing with your positions any more"]], warn: a[1] && !ours ? "This would let a contract that isn’t on Bulan’s list take all your pool positions." : undefined };
@@ -276,17 +324,18 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "submit": { const u = a[0] as Update; return { lines: [["One unit costs", exact(u.nav, usdt)], ["Dated", day(u.asOf)]] }; }
     case "settleRedemption": return { lines: [["You pay", "Today’s price for the units they gave back"], ["Never more than", "The amount you allowed before this"]] };
     case "accrue": return { lines: [["You pay in", exact(n(0), usdt)], ["The rate it notes", `${Number(n(1)) / 100}% a year`], ["From", source(String(a[2]))]] };
-    case "aggregate3": return priceBundle(a[0] as Parameters<typeof priceBundle>[0], value);
+    case "aggregate3": return batchBundle(a[0] as Carried, value) ?? priceBundle(a[0] as Carried, value);
     case "wrap": return { lines: [["You seal", exact(n(1), { sym: mine?.sym ?? "", decimals: mine?.plain ?? 18 })]], goes: at(0) };
     case "unwrap": return { lines: [["Amount", SEALED]], goes: at(1) };
     case "finalizeUnwrap": return { lines: [["Amount", exact(n(1), mine)]] };
     case "confidentialTransfer": case "confidentialTransferAndCall": return { lines: [["To", who(at(0))], ["Amount", SEALED]], warn: fn === "confidentialTransferAndCall" && !book.has(low(at(0))) ? "This sends a sealed amount to a contract that isn’t on Bulan’s list." : undefined };
     case "issueCertificate": return { lines: [["Who may read the answer", who(at(0))], ["The figure", SEALED]] };
-    case "delegateForUserDecryption": return { lines: [["Who may read", who(at(0))], ["What", nameOf(at(1))], ["Until", day(n(2))]] };
+    case "delegateForUserDecryption": return shares([encodeFunctionData({ abi: aclAbi, functionName: fn, args: [at(0), at(1), n(2)] })], value);
     case "revokeDelegationForUserDecryption": return { lines: [["Who stops reading", shortAddr(at(0))], ["What", nameOf(at(1))]] };
-    case "claim": return { lines: [["For", shortAddr(at(1))]] };
+    case "claim": case "giveBack": return { lines: [["For", shortAddr(at(1))]] };
+    case "dispatchBatchCallback": return { lines: [["Batch", String(n(0))], ["What opened", `${exact(n(1), { sym: /withdrawals/.test(nameOf(to)) ? "units" : "USDT", decimals: SEALED_DECIMALS })} in all`]] };
     // What the vault's desk opens: how much more went in than out, or the other way round.
-    case "finish": return { lines: [["Batch", String(n(0))], ["What opened", n(1) > 0n ? `${exact(n(1), { sym: "USDT", decimals: SEALED_DECIMALS })} more going in` : n(3) > 0n ? `${exact(n(3), { sym: "vault shares", decimals: SEALED_DECIMALS })} more coming out` : "Nothing. Everyone takes their own back"]] };
+    case "finish": return { lines: [["Batch", String(n(0))], ["What opened", n(1) > 0n ? `${exact(n(1), { sym: /^USDC/.test(nameOf(to)) ? "USDC" : "USDT", decimals: SEALED_DECIMALS })} more going in` : n(3) > 0n ? `${exact(n(3), { sym: "vault shares", decimals: SEALED_DECIMALS })} more coming out` : "Nothing. Everyone takes their own back"]] };
     default: return { lines: [] };
   }
 }

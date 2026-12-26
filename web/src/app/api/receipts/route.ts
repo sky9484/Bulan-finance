@@ -6,6 +6,7 @@ import { deployment, isDeployed } from "@/lib/deployment";
 import { BSC_TESTNET_RPCS, testnetReads } from "@/lib/wagmi";
 import { isPruned, scan, type Range } from "@/lib/history";
 import type { Receipt, ReceiptKind, ReceiptsResult } from "@/lib/receipts";
+import { limiter, visitor } from "@/lib/server/limit";
 import { PUBLISHED_VAULTS, vaultAt } from "@/lib/vaults";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +76,9 @@ type Page = { to: bigint; receipts: Receipt[]; unsure: Range[] };
 /** What this server has already read, and what it's reading now, by wallet and page. */
 const seen = new Map<string, Page>();
 const reading = new Map<string, Promise<Page>>();
+/** The first read of a page of history takes dozens of questions to the chain. Nobody needs many of those, and a stranger could use them to wear the public servers out. */
+const firstReads = limiter(40, 600_000), everyonesFirst = limiter(600, 600_000);
+class Busy extends Error {}
 
 /** Reads only what's missing: new blocks, and any spot that couldn't be checked last time. */
 async function topUp(investor: Address, known: Page | undefined, start: bigint, end: bigint, both: Address | null): Promise<Page> {
@@ -91,12 +95,13 @@ async function topUp(investor: Address, known: Page | undefined, start: bigint, 
   return { to: end, receipts: receipts.sort((a, b) => Number(BigInt(b.blockNumber) - BigInt(a.blockNumber))), unsure };
 }
 
-async function readPage(investor: Address, page: bigint, start: bigint, end: bigint, both: Address | null): Promise<Page> {
+async function readPage(investor: Address, page: bigint, start: bigint, end: bigint, both: Address | null, who: string): Promise<Page> {
   const key = `${investor}:${page}:${both}`.toLowerCase();
   const known = seen.get(key);
   if (known && !known.unsure.length && known.to >= end) return known;
   const busy = reading.get(key); // a second tab, or an impatient refresh, waits for the first
   if (busy) return busy;
+  if (!known && !(firstReads(who) && everyonesFirst())) throw new Busy();
   if (seen.size > 600) seen.clear();
   const job = topUp(investor, known, start, end, both).then((r) => (seen.set(key, r), r)).finally(() => reading.delete(key));
   reading.set(key, job);
@@ -122,10 +127,11 @@ export async function GET(req: Request) {
     const end = (page + 1n) * PAGE - 1n < latest ? (page + 1n) * PAGE - 1n : latest;
     if (start > end) return NextResponse.json({ error: "Unknown page." }, { status: 400 });
 
-    const { receipts, unsure } = await readPage(raw, page, start, end, BOTH ?? spot);
+    const { receipts, unsure } = await readPage(raw, page, start, end, BOTH ?? spot, visitor(req));
     const first = await blocks.getBlock({ blockNumber: start }).catch(() => null);
     return NextResponse.json({ receipts, since: first ? Number(first.timestamp) : null, next: start > deployed ? Number(page - 1n) : null, complete: start <= deployed, unsure: unsure.length } satisfies ReceiptsResult);
   } catch (e) {
+    if (e instanceof Busy) return NextResponse.json({ error: "That’s a lot of records at once. Try again in a few minutes." }, { status: 429 });
     console.warn("[receipts] RPC failed", e instanceof Error ? e.message.split("\n")[0] : e);
     return NextResponse.json({ error: "Couldn't read your records from BNB Chain. Try again in a minute." }, { status: 502 });
   }

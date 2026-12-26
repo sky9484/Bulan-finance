@@ -47,6 +47,11 @@ export const lendTour = (coin: string): Stage[] => [
   { name: "You take it out", art: "out", happens: `You give shares back and get ${coin} at once.`, hold: `${coin} in your wallet.`, public: "Your wallet and the amount.", wrong: "If borrowers hold almost everything, you may have to wait." },
 ];
 
+/** The private way through a vault that lends by itself. */
+export const sealedTour = (coin: string): Stage[] => VAULT_TOUR.next.map((s, i) => (i === 2
+  ? { ...lendTour(coin)[2], happens: "Borrowers on Venus pay it all the time. Sealed shares earn the same as plain ones.", hold: "The same sealed shares, worth a little more.", public: "The vault’s total and its share price." }
+  : (Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.replaceAll("USDT", coin)])) as Stage)));
+
 /** Which one fits? One row per thing people ask about. */
 export const COMPARE = {
   cols: ["Funds", "Vaults", "Save"],

@@ -5,7 +5,7 @@ import { BATCH, type BatchState, vaultDeskAbi } from "./sealed";
 
 /** One batch at the vault's desk. Everything here is public but `mine`, which stays sealed until you open it. */
 export type VaultBatch = {
-  id: bigint; state: BatchState; closesAt: number; closedAt: number; wallets: number; goingIn: number; goingOut: number;
+  id: bigint; state: BatchState; firstOrderAt: number; closesAt: number; closedAt: number; wallets: number; goingIn: number; goingOut: number;
   /** What a share cost people going in, and what it paid people coming out. */
   inPrice: bigint; outPrice: bigint;
   /** The only amounts that ever open. At most one of them isn't zero. */
@@ -31,7 +31,7 @@ export function useVaultDesk(desk?: Address, /** How often to look again. */ eve
     const r = q.data?.[i * 2]?.result as Raw | undefined, mine = q.data?.[i * 2 + 1]?.result as readonly [boolean, Hex, Hex] | undefined;
     if (!r) return [];
     const [b, closesAt] = r;
-    return [{ id, state: BATCH[b.state], closesAt: Number(closesAt), closedAt: Number(b.closedAt), wallets: Number(b.wallets), goingIn: Number(b.goingIn), goingOut: Number(b.goingOut), inPrice: b.inPrice, outPrice: b.outPrice, movedIn: b.movedIn, movedOut: b.movedOut, isIn: mine?.[0] === true, mine: mine?.[0] ? { money: real(mine[1]), shares: real(mine[2]) } : {} }];
+    return [{ id, state: BATCH[b.state], firstOrderAt: Number(b.firstOrderAt), closesAt: Number(closesAt), closedAt: Number(b.closedAt), wallets: Number(b.wallets), goingIn: Number(b.goingIn), goingOut: Number(b.goingOut), inPrice: b.inPrice, outPrice: b.outPrice, movedIn: b.movedIn, movedOut: b.movedOut, isIn: mine?.[0] === true, mine: mine?.[0] ? { money: real(mine[1]), shares: real(mine[2]) } : {} }];
   });
   const rule = (i: number) => (rules.data?.[i]?.result === undefined ? undefined : BigInt(rules.data[i].result as bigint | number));
   return {

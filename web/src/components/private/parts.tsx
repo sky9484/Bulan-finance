@@ -3,6 +3,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Hex } from "viem";
 import { fmtAmount } from "@/lib/format";
+import type { Owed } from "@/lib/handout";
 import { onThisComputer, usePrivate } from "@/lib/private";
 import { SEALED_DECIMALS } from "@/lib/sealed";
 import type { useSealed } from "@/lib/useSealed";
@@ -36,6 +37,18 @@ export function PrivateGate({ soon, children }: { soon: ReactNode; children: Rea
 /** A sealed figure: a solid bar until you open it. */
 export const Figure = ({ value, unit, digits = 2, w = 110 }: { value?: bigint; unit: string; digits?: number; w?: number }) =>
   value === undefined ? <Bar w={w} label="Sealed" /> : <Mine>{money(value, digits)} {unit}</Mine>;
+
+/** On a finished batch: how many haven't collected yet, and one button that hands them their part. */
+export function Rest({ owed, me, busy, pay }: { owed: Owed[] | null | undefined; me?: string; busy: boolean; pay: () => void }) {
+  const mine = !!me && !!owed?.some((o) => o.who.toLowerCase() === me.toLowerCase()), others = (owed?.length ?? 0) - (mine ? 1 : 0);
+  if (!others) return null;
+  return (
+    <>
+      <p className="note">{others === 1 ? "One wallet hasn’t" : `${others} wallets haven’t`} collected yet. Anyone can hand it out, and it only ever goes to the wallet that ordered.</p>
+      <div className="btns"><button type="button" className="btn line sm" disabled={busy} onClick={pay}>{mine ? "Collect for everyone" : "Hand it out"}</button></div>
+    </>
+  );
+}
 
 /** One signature opens every amount you may read. It costs nothing and moves nothing. */
 export function OpenBar({ s, what = "your amounts" }: { s: ReturnType<typeof useSealed>; what?: string }) {

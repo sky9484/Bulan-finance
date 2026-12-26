@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atRate, deepest, highestFixed, justListed, parseFixed, parseFixedQuote, parseSize, toNumber, yearly } from "./fixed";
 import { parseFloating } from "./floating";
-import { limiter } from "./server/limit";
+import { limiter, visitor } from "./server/limit";
 
 const NOW = Date.parse("2026-12-24T00:00:00Z");
 const A = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
@@ -98,5 +98,12 @@ describe("limiter", () => {
     expect([ok("a"), ok("a"), ok("a"), ok("b")]).toEqual([true, true, false, true]);
     t = 100;
     expect(ok("a")).toBe(true);
+  });
+  it("tells visitors apart by what the server in front of us says", () => {
+    const from = (headers: Record<string, string>) => visitor(new Request("http://x", { headers }));
+    expect(from({ "x-forwarded-for": "10.0.0.1, 10.0.0.2" })).toBe("10.0.0.1");
+    expect(from({ "x-forwarded-for": "1.1.1.1", "x-real-ip": "2.2.2.2", "do-connecting-ip": "3.3.3.3" })).toBe("3.3.3.3");
+    expect(from({})).toBe("unknown");
+    expect(from({ "x-real-ip": "9".repeat(500) })).toHaveLength(64);
   });
 });

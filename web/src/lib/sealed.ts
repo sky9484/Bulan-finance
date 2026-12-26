@@ -6,7 +6,12 @@ import { deployment, fundByKey, LOCAL_PRIVATE } from "./deployment";
 export type PrivateFund = { units: Address; buy: Address; exit: Address };
 /** The vault's private side: sealed shares, and one desk where people going in and out meet. Only their difference ever opens. */
 export type PrivateVault = { shares: Address; desk: Address };
-export type PrivateSide = { chainId: number; block: number; money: Address; /** Where each wallet keeps the sealed key to its assistant's memory. */ memory?: Address; funds: Record<string, PrivateFund>; vault?: PrivateVault };
+/** The second dollar, sealed by a contract of its own. The private side of its vault can come later. */
+export type SealedUsdc = { money: Address } & Partial<PrivateVault>;
+export type PrivateSide = {
+  chainId: number; block: number; money: Address; /** Where each wallet keeps the sealed key to its assistant's memory. */ memory?: Address; funds: Record<string, PrivateFund>; vault?: PrivateVault;
+  usdc?: SealedUsdc; /** The auditors' book: who may ask to read amounts, and what they asked. See lib/audit. */ book?: Address;
+};
 
 const ZERO = /^0x0+$/i;
 const ok = (a: unknown): a is Address => typeof a === "string" && isAddress(a, { strict: false }) && !ZERO.test(a);
@@ -16,8 +21,8 @@ export function cleanSide(x: unknown): PrivateSide | null {
   if (!s || !ok(s.money) || typeof s.chainId !== "number" || s.chainId !== deployment.chainId) return null;
   const funds: Record<string, PrivateFund> = {};
   for (const [k, f] of Object.entries(s.funds ?? {})) if (fundByKey(k) && ok(f?.units) && ok(f?.buy) && ok(f?.exit)) funds[k] = { units: f.units, buy: f.buy, exit: f.exit };
-  const vault = ok(s.vault?.shares) && ok(s.vault.desk) ? { vault: { shares: s.vault.shares, desk: s.vault.desk } } : {};
-  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds, ...vault };
+  const both = (v: Partial<PrivateVault> | undefined) => (ok(v?.shares) && ok(v.desk) ? { shares: v.shares, desk: v.desk } : null), vault = both(s.vault);
+  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds, ...(vault ? { vault } : {}), ...(ok(s.usdc?.money) ? { usdc: { money: s.usdc.money, ...both(s.usdc) } } : {}), ...(ok(s.book) ? { book: s.book } : {}) };
 }
 /** The addresses in the code, the same for every visitor. Null until the contracts are on this network. */
 export const PUBLISHED = cleanSide(LOCAL_PRIVATE ?? raw);
@@ -25,17 +30,41 @@ export const PUBLISHED = cleanSide(LOCAL_PRIVATE ?? raw);
 export const LIVE = PUBLISHED !== null;
 /** The same for the vault, which came later. */
 export const VAULT_LIVE = !!PUBLISHED?.vault;
-let vaultSide: PrivateVault | undefined = PUBLISHED?.vault;
-/** Whether the vault's private side works here: for everyone, or only on the computer that published it. */
-export const vaultSealed = () => vaultSide !== undefined;
-export const noteVault = (v: PrivateVault | undefined) => { vaultSide = v; };
+/** One vault's private side, and the two sealed balances its desk moves money between. */
+export type PrivateAt = PrivateVault & { id: "USDT" | "USDC"; name: string; from: "usdt" | "usdc"; to: "vault" | "usdc-vault" };
+export const privateVaults = (s: PrivateSide | null | undefined): PrivateAt[] => [
+  ...(s?.vault ? [{ id: "USDT", name: "Stablecoin Vault", from: "usdt", to: "vault", ...s.vault } as const] : []),
+  ...(s?.usdc?.shares && s.usdc.desk ? [{ id: "USDC", name: "USDC Vault", from: "usdc", to: "usdc-vault", shares: s.usdc.shares, desk: s.usdc.desk } as const] : []),
+];
+/** Where a vault's private page is. The first vault needs no name in the link. */
+export const privateLink = (id: string, out = false) => `/app/vault?${id === "USDT" ? "" : `v=${id}&`}private${out ? "&do=out" : ""}`;
+let here: { vaults: Set<string>; usdc: boolean; book: boolean };
+/** Our private desks. They pay nobody but the wallet that ordered, so asking one to pay somebody is always safe. */
+const desks = new Set<string>();
+/** What works here: for everyone, or only on the computer that published it. */
+export const noteSide = (s: PrivateSide | null) => {
+  here = { vaults: new Set(privateVaults(s).map((v) => v.id)), usdc: !!s?.usdc, book: !!s?.book };
+  for (const a of [...Object.values(s?.funds ?? {}).flatMap((f) => [f.buy, f.exit]), ...privateVaults(s).map((v) => v.desk)]) desks.add(a.toLowerCase());
+};
+noteSide(PUBLISHED);
+/** Whether a vault has a private side here. */
+export const vaultSealed = (id = "USDT") => here.vaults.has(id);
+export const usdcSealed = () => here.usdc;
+/** Whether auditors can ask here yet. */
+export const auditsOn = () => here.book;
+export const isDesk = (a: string) => desks.has(a.toLowerCase());
 
 /** Zama's access list. It decides who may open what. */
 export const ACL: Address = deployment.chainId === 31337 ? "0x50157CFfD6bBFA2DECe204a89ec419c23ef5755D" : "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36";
 export const aclAbi = parseAbi([
   "function delegateForUserDecryption(address delegate, address contractAddress, uint64 expirationDate)",
   "function revokeDelegationForUserDecryption(address delegate, address contractAddress)",
+  "function multicall(bytes[] data) returns (bytes[])",
   "function getUserDecryptionDelegationExpirationDate(address delegator, address delegate, address contractAddress) view returns (uint64)",
+  "error ExpirationDateInThePast()",
+  "error ExpirationDateAlreadySetToSameValue(address delegator, address delegate, address contractAddress, uint256 oldExpirationDate)",
+  "error AlreadyDelegatedOrRevokedInSameBlock(address delegator, address delegate, address contractAddress, uint256 blockNumber)",
+  "error NotDelegatedYet(address delegator, address delegate, address contractAddress)",
 ]);
 
 /** Sealed amounts have six decimals. Plain test USDT and fund units have eighteen, and shares of the vault twenty-four. */
@@ -78,6 +107,7 @@ export const deskAbi = parseAbi([
   "function dispatchBatchCallback(uint256 batchId, uint64 unwrapAmountCleartext, bytes decryptionProof)",
   "function redemptionOf(uint256 batchId) view returns (bytes32)",
   "function claim(uint256 batchId, address account) returns (bytes32)",
+  "function giveBack(uint256 batchId, address account) returns (bytes32)",
   "function quit(uint256 batchId) returns (bytes32)",
   "error TooFewOrders(uint256 batchId, uint32 wallets, uint16 needed)",
   "error StillOpen(uint256 batchId, uint48 closesAt)",

@@ -14,9 +14,9 @@ const FACTS: [keyof Pick<Stage, "hold" | "public" | "wrong">, string, IconName][
  * the whole trip, and your money moves along the belt to the stop you're reading about.
  * `head` goes beside the switch at the top, and `foot` beside the buttons at the bottom. With `play` it walks by itself until someone takes over.
  */
-export function VaultTour({ head, foot, play = false, today = VAULT_TOUR.today, start = "today", live = VAULT_LIVE }: { head?: ReactNode; foot?: ReactNode; play?: boolean; /** The stops of the vault someone picked, when it isn't the first one. */ today?: Stage[]; /** Which way to open on. */ start?: "today" | "next"; /** Whether the private way is open yet. */ live?: boolean }) {
+export function VaultTour({ head, foot, play = false, today = VAULT_TOUR.today, next = VAULT_TOUR.next, start = "today", live = VAULT_LIVE }: { head?: ReactNode; foot?: ReactNode; play?: boolean; /** The stops of the vault someone picked, when it isn't the first one: the public way and the private one. */ today?: Stage[]; next?: Stage[]; /** Which way to open on. */ start?: "today" | "next"; /** Whether the private way is open yet. */ live?: boolean }) {
   const [which, setWhich] = useState(start), [at, setAt] = useState(0), [auto, setAuto] = useState(play), box = useRef<HTMLDivElement>(null);
-  const stages = which === "today" ? today : VAULT_TOUR.next, s = stages[at];
+  const stages = which === "today" ? today : next, s = stages[at];
   useSeen(box);
   const open = (n: number) => { setAuto(false); setAt(n); };
   const move = (e: KeyboardEvent) => {

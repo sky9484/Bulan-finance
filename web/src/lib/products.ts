@@ -11,8 +11,10 @@ export const SIDES: Record<Side, { name: string; what: string; art: IsoName }> =
 /** Who runs the demo funds today. The day a licensed manager signs, change it here and every card follows. */
 export const RUN_BY = "Demo fund, run by us";
 
-/** Who can read a sealed amount. A fund has to know who holds how much, so its manager can read units. Nobody else can read USDT or vault shares. */
-export const readers = (id: string) => (id === "usdt" || id === "vault" ? "Only you can read this" : "You and the fund’s manager can read this");
+/** Units of a fund are the one thing somebody else can read. */
+export const isUnits = (id: string) => id in FUND_META;
+/** Who can read a sealed amount. A fund has to know who holds how much, so its manager can read units. Nobody else can read dollars or vault shares. */
+export const readers = (id: string) => (isUnits(id) ? "You and the fund’s manager can read this" : "Only you can read this");
 
 export type Shelf = "shariah" | "conv";
 export const SHELF: Record<Shelf, string> = { shariah: "Shariah", conv: "Conventional" };

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanSafety, cleanWord, getSafety, movedToday, NO_RULES, noteMoved, overLimit, type Safety, setSafety, STRONG, weaker } from "./safety";
+import { CANT_CHECK, cleanSafety, cleanWord, getSafety, movedToday, NO_RULES, noteMoved, overLimit, type Safety, setSafety, STRONG, weaker } from "./safety";
 
 const ME = "0x1111111111111111111111111111111111111111", YOU = "0x2222222222222222222222222222222222222222", T = 1_800_000_000_000, HOUR = 3600_000;
 const s = (x: Partial<Safety> = {}): Safety => ({ ...NO_RULES, ...x });
@@ -45,7 +45,7 @@ describe("limits", () => {
     expect(overLimit(l, 900, 4100)).toBeNull();
     expect(overLimit(l, 900, 4101)).toMatch(/about \$5,001 .* limit is \$5,000/);
     expect(overLimit(l, 0, 9999)).toBeNull();
-    expect(overLimit(l, null, 0)).toMatch(/can’t tell/);
+    expect(overLimit(l, null, 0)).toBe(CANT_CHECK); // a sealed amount can’t be compared, so they decide
     expect(overLimit({ perMove: 0, perDay: 0 }, null, 0)).toBeNull();
     expect(overLimit({ perMove: 0, perDay: 500 }, 501, 0)).toMatch(/one day/);
   });

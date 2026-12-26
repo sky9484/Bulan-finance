@@ -7,7 +7,7 @@ import { erc20Abi } from "@/lib/abi";
 import { fmtAmount, fmtPct, parseAmount } from "@/lib/format";
 import { usePress } from "@/lib/look";
 import { onThisComputer, usePrivate } from "@/lib/private";
-import { usdtAt } from "@/lib/sealed";
+import { PRICE_ONE, privateVaults, usdtAt } from "@/lib/sealed";
 import { useSealed } from "@/lib/useSealed";
 import { type Step, useTx } from "@/lib/useTx";
 import type { VaultNow } from "@/lib/useVaults";
@@ -34,8 +34,8 @@ export function VaultDesk({ v, rate, waiting, note, way, onWay, fill, touch, ref
   const { mode } = way, [input, setInput] = useState(fill.amount), [months, setMonths] = useState<"1" | "6" | "12">("12"), [plan, setPlan] = useState<string>(PLAN[spec.id]);
   const [mine, setMine] = useState(false);
   useEffect(() => setMine(onThisComputer()), []);
-  // Only the vault that keeps its own USDT has a private side.
-  const own = !spec.market, desk = usePrivate()?.vault, hide = own && !!desk, hidden = hide && way.hidden, sealed = useSealed().held.find((h) => h.id === "vault")?.value, [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  // Not every vault has a private side. The ones that do have a desk of their own, and sealed shares.
+  const own = !spec.market, secret = privateVaults(usePrivate()).find((p) => p.id === spec.id), hide = !!secret, hidden = hide && way.hidden, sealed = useSealed(secret?.desk).held.find((h) => h.id === secret?.to)?.value, [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const { reset } = tx;
   useEffect(() => { setInput(fill.amount); reset(); }, [fill, reset]);
 
@@ -81,7 +81,7 @@ export function VaultDesk({ v, rate, waiting, note, way, onWay, fill, touch, ref
           <div>
             <Iso name={spec.art} size={92} />
             <p>Your {hidden ? "sealed money" : "money"} in the {name}</p>
-            <p className="big d num">{!at ? "Not open yet" : hidden ? <Figure value={sealed !== undefined && v.price !== undefined ? usdtAt(sealed, v.price / 10n ** 6n) : undefined} unit={sym} w={190} /> : v.position !== undefined ? <Mine>{show(v.position)} {sym}</Mine> : <Skel w={220} />}</p>
+            <p className="big d num">{!at ? "Not open yet" : hidden ? <Figure value={sealed !== undefined && v.price !== undefined ? usdtAt(sealed, (v.price * PRICE_ONE) / 10n ** BigInt(places)) : undefined} unit={sym} w={190} /> : v.position !== undefined ? <Mine>{show(v.position)} {sym}</Mine> : <Skel w={220} />}</p>
             <p className="tags"><StatusTag s={at ? "Testnet" : "Coming next"} /><Tag kind="conv">Conventional</Tag><Tag>{spec.dollar ? "Stays near $1" : "Its price moves"}</Tag><Tag>No fee</Tag></p>
           </div>
           <dl className="rowx">
@@ -102,7 +102,7 @@ export function VaultDesk({ v, rate, waiting, note, way, onWay, fill, touch, ref
             <h2>{mode === "in" ? `Put ${sym} in` : `Take ${sym} out`}</h2>
             <div data-guide="vault-way"><Choice label="Direction" value={mode} onChange={(m) => change({ mode: m })} options={[["in", "Put in"], ["out", "Take out"]] as const} /></div>
             {hide && <div data-guide="vault-who"><Choice label="Who can see the amount" value={hidden ? "me" : "all"} onChange={(x) => change({ hidden: x === "me" })} options={[["all", "Public"], ["me", "Private"]] as const} /></div>}
-            {hidden ? <PrivateVault key={`${mode}${fill.n}`} way={mode} slot={slot} start={fill.amount} onChange={refetch} /> : <>
+            {hidden ? <PrivateVault key={`${mode}${fill.n}`} at={secret!} way={mode} slot={slot} start={fill.amount} onChange={refetch} /> : <>
             <AmountField id="vault-amt" label="Amount" unit={sym} value={input} onChange={(x) => { touch(); setInput(x); reset(); }} onPart={(p) => have !== undefined && setInput(wholeOf((have * BigInt(p)) / 100n, places))} disabled={!v.ready || tx.busy}
               hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "in" ? `In your wallet: ${show(have)} test ${sym}` : stuck ? `Ready to take out: ${show(have)} test ${sym}` : `In the vault: ${show(have)} test ${sym}`}</Mine>} />
             <Kv rows={mode === "in"
@@ -116,7 +116,7 @@ export function VaultDesk({ v, rate, waiting, note, way, onWay, fill, touch, ref
             {mode === "in" && <p className="note">You approve this exact amount, never an unlimited one.{!spec.dollar && ` The vault pays in ${sym}. It can’t stop the price of ${sym} from falling.`}</p>}
             {mode === "in" && (v.wallet === 0n || v.wallet === undefined) && <FreeCoins v={spec} onDone={refetch} />}
             </>}
-            {own && (hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. Nobody else can read it, and that includes us.</Msg>
+            {(own || hide) && (hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. Nobody else can read it, and that includes us.</Msg>
               : <Msg icon={<Icon name="Eye" />}>This is public: anyone can see your wallet and the amount. {hide ? "Pick Private to seal it." : <>Private comes next.{mine && <> <Link href="/app/setup">Publish it</Link></>}</>}</Msg>)}
           </section>
         ) : (

@@ -5,7 +5,7 @@ import { createPublicClient, fallback, getAddress, http, keccak256 } from "viem"
 
 const at = (file) => new URL(`../src/config/${file}`, import.meta.url), read = (file) => JSON.parse(readFileSync(at(file), "utf8"));
 const open = read("deployment.bscTestnet.json"), sealed = read("private.bscTestnet.json"), lend = read("vaults.bscTestnet.json").vaults, help = read("helpers.bscTestnet.json"), was = read("code.bscTestnet.json").code;
-const all = [open.stable, open.registry, open.vault, ...open.funds.flatMap((f) => [f.share, f.router, f.oracle]), sealed.money, sealed.memory, sealed.vault?.shares, sealed.vault?.desk, ...Object.values(sealed.funds).flatMap((f) => [f.units, f.buy, f.exit]), ...Object.values(lend), help.both, help.ranges, help.loops]
+const all = [open.stable, open.registry, open.vault, ...open.funds.flatMap((f) => [f.share, f.router, f.oracle]), sealed.money, sealed.memory, sealed.vault?.shares, sealed.vault?.desk, sealed.usdc?.money, sealed.usdc?.shares, sealed.usdc?.desk, sealed.book, ...Object.values(sealed.funds).flatMap((f) => [f.units, f.buy, f.exit]), ...Object.values(lend), help.both, help.ranges, help.loops]
   .filter((a) => /^0x[0-9a-fA-F]{40}$/.test(a ?? "") && !/^0x0+$/.test(a)).map((a) => getAddress(a));
 const client = createPublicClient({ transport: fallback(["https://bsc-testnet-rpc.publicnode.com", "https://bsc-testnet.drpc.org"].map((u) => http(u))) });
 
@@ -17,5 +17,5 @@ for (const a of new Set(all)) {
   code[a] = keccak256(bytes);
   console.log(`${was[a] === code[a] ? "same   " : was[a] ? "CHANGED" : "new    "} ${a}`);
 }
-writeFileSync(at("code.bscTestnet.json"), `${JSON.stringify({ checked: new Date().toISOString().slice(0, 10), code }, null, 2)}\n`);
+writeFileSync(at("code.bscTestnet.json"), `${JSON.stringify({ checked: new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10), code }, null, 2)}\n`);
 console.log(`\nNoted ${Object.keys(code).length} contracts.`);

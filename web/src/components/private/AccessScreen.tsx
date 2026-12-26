@@ -1,98 +1,173 @@
 "use client";
 import { useEffect, useState } from "react";
-import { type Address } from "viem";
+import type { Address } from "viem";
 import { useAccount, usePublicClient, useReadContracts } from "wagmi";
-import { useFill } from "@/lib/fill";
+import { type Asked, auditAbi, daysOf, LASTS, shareCall, STANDS, STANDS_FOR_THEM, stopCall, WAITS, WHY } from "@/lib/audit";
 import { shortAddr } from "@/lib/format";
 import { usePress } from "@/lib/look";
+import { isUnits } from "@/lib/products";
 import { ACL, aclAbi, sealedAbi } from "@/lib/sealed";
-import { useOpened, useSealed } from "@/lib/useSealed";
-import { useTx } from "@/lib/useTx";
+import { useAudit } from "@/lib/useAudit";
+import { type Held, useOpened, useSealed } from "@/lib/useSealed";
+import { type Call, useTx } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
 import { Icon } from "../icons";
 import { TxNote } from "../TxNote";
-import { Choice, Kv, Msg } from "../ui";
+import { Choice, Kv, Msg, Skel } from "../ui";
 import { Figure, isPerson, PersonField } from "./parts";
 
-const DAYS = [["7", "1 week"], ["30", "1 month"], ["90", "3 months"], ["365", "1 year"]] as const;
-const slot = (me: string) => `bulan.readers.${me}`.toLowerCase();
-const people = (me: string): Address[] => { try { const v = JSON.parse(localStorage.getItem(slot(me)) ?? "[]"); return Array.isArray(v) ? v.filter((x) => /^0x[0-9a-f]{40}$/i.test(x)).slice(-20) : []; } catch { return []; } };
-const day = (unix: bigint) => new Date(Number(unix) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const day = (unix: number) => new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const soon = (unix: number) => new Date(unix * 1000).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** People somebody let read before there was a list of auditors. They can still be stopped here. */
+const before = (me: string): Address[] => { try { const v = JSON.parse(localStorage.getItem(`bulan.readers.${me}`.toLowerCase()) ?? "[]"); return Array.isArray(v) ? v.filter((x) => /^0x[0-9a-f]{40}$/i.test(x)).slice(-20) : []; } catch { return []; } };
+type Sealed = ReturnType<typeof useSealed>;
+type Audit = ReturnType<typeof useAudit>;
 
-/** Zama's own access list, on the chain. Our contracts and our servers have no part in it. */
+/**
+ * An auditor we accepted asks. You see what they want and why, and you say yes or no. A yes is your own signature on Zama's list, and it
+ * ends by itself. Nobody else can say yes for you, and nothing here can move money.
+ */
 export function AccessScreen() {
-  const { address } = useAccount(), s = useSealed(), tx = useTx(), press = usePress();
-  const [pick, setPick] = useState("usdt"), [to, setTo] = useState(""), [days, setDays] = useState<(typeof DAYS)[number][0]>("30"), [known, setKnown] = useState<Address[]>([]);
-  useEffect(() => { if (address) setKnown(people(address)); }, [address]);
-  useFill("/app/access", (f) => { if (f.coin) setPick(f.coin); setTo(f.who ?? ""); const d = DAYS.find(([x]) => x === f.days)?.[0]; if (d) setDays(d); tx.reset(); });
-  const pairs = known.flatMap((p) => s.held.map((b) => ({ p, b })));
-  const live = useReadContracts({ contracts: pairs.map(({ p, b }) => ({ address: ACL, abi: aclAbi, functionName: "getUserDecryptionDelegationExpirationDate", args: [address!, p, b.token] }) as const), query: { enabled: !!address && pairs.length > 0, refetchInterval: 20_000 } });
-  const now = BigInt(Math.floor(Date.now() / 1000));
-  const active = pairs.map((x, i) => ({ ...x, until: (live.data?.[i]?.result as bigint | undefined) ?? 0n })).filter((x) => x.until > now);
-  const h = s.held.find((x) => x.id === pick) ?? s.held[0];
-  if (!h) return null;
-  const give = async () => {
-    if (!address || !isPerson(to, address)) return;
-    const who = to.trim() as Address, until = BigInt(Math.floor(Date.now() / 1000) + Number(days) * 86_400);
-    if (await tx.run({ address: ACL, abi: aclAbi, functionName: "delegateForUserDecryption", args: [who, h.token, until] }, `Let ${shortAddr(who)} read your ${h.name.replace("Sealed", "sealed")}`, { done: `They can read it until ${day(until)}. They can’t move anything.` })) {
-      const next = [...known.filter((x) => x.toLowerCase() !== who.toLowerCase()), who];
-      try { localStorage.setItem(slot(address), JSON.stringify(next)); } catch { /* no storage */ }
-      setKnown(next); setTo("");
-    }
-    void live.refetch();
-  };
-  const stop = async (who: Address, token: Address) => { await tx.run({ address: ACL, abi: aclAbi, functionName: "revokeDelegationForUserDecryption", args: [who, token] }, `Stop ${shortAddr(who)} reading`, { done: "Stopped. They can’t open anything new." }); void live.refetch(); };
+  const s = useSealed(), a = useAudit();
+  if (!s.held.length) return null;
+  const waiting = a.asked.filter((x) => x.state === "waiting"), over = a.asked.filter((x) => x.state !== "waiting");
   return (
     <div className="gap">
+      {a.isAuditor && <AuditorDesk a={a} s={s} />}
       <div className="g2">
-        <section className="panel gap s" data-form>
-          <h2>Let someone read</h2>
-          {s.held.length > 1 && <div className="field"><span id="abook">What</span><div className="chips" role="group" aria-labelledby="abook">{s.held.map((x) => <button key={x.id} type="button" aria-pressed={x.id === h.id} onClick={() => setPick(x.id)}>{x.name}</button>)}</div></div>}
-          <PersonField id="read-to" label="Who" value={to} onChange={(v) => { setTo(v); tx.reset(); }} me={address} hint="Your accountant or auditor, for example." />
-          <Choice label="For how long" value={days} options={DAYS} onChange={setDays} />
-          <Kv rows={[["They can", "Read your balance and payments here"], ["They can’t", "Move it, or see your other money"], ["It ends", day(now + BigInt(days) * 86_400n)]]} />
-          <button type="button" className="btn full" {...press(isPerson(to, address) && !tx.busy, give)}><Icon name="Key" />Give access</button>
-          <TxNote state={tx.state} />
-        </section>
         <div className="gap">
-          <section className="panel gap s">
-            <h2>Who can read now</h2>
-            {active.length === 0 ? <p>Nobody but you{s.held.some((x) => x.unit === "units") ? ", and each fund’s own manager for that fund’s units. On testnet that’s us" : ""}.</p> : active.map((x) => (
-              <div className="waiting" key={x.p + x.b.id}><div><b>{shortAddr(x.p)}</b><p className="note">{x.b.name}, until {day(x.until)}</p></div><button type="button" className="btn line sm" disabled={tx.busy} onClick={() => void stop(x.p, x.b.token)}>Stop</button></div>
-            ))}
-            <p className="note">Stopping works at once for anything new. It can’t erase what they’ve already read. This list shows people you added in this browser.</p>
+          <section className="panel gap s" data-form data-guide="audit-asked">
+            <h2>{waiting.length ? (waiting.length === 1 ? "An auditor asks you" : `${waiting.length} auditors ask you`) : "Nobody is asking"}</h2>
+            {!a.book ? <p>Auditors can’t ask yet. That part is built, and it opens here once our team publishes it.</p>
+              : a.isError ? <Msg kind="err">Couldn’t read the auditors’ book from BNB Chain. We’ll keep trying.</Msg>
+              : a.me && !a.ready ? <Skel w={220} />
+              : !waiting.length && <p>When an auditor asks to see some of your sealed amounts, you’ll get a note, and it shows here. Nothing opens until you press Share.</p>}
+            {waiting.map((r) => <Request key={String(r.id)} r={r} a={a} s={s} />)}
           </section>
-          <ReadSomeone s={s} />
+          {over.length > 0 && (
+            <section className="panel gap s">
+              <h2>Asked before</h2>
+              {over.map((r) => <div className="waiting" key={String(r.id)}><div><b>{a.name(r.auditor)}</b><p className="note">{r.why}, asked {day(r.askedAt)}{r.openedAt > 0 && <>. They looked {soon(r.openedAt)}</>}</p></div><span className="note">{STANDS[r.state]}{r.state === "sharing" ? ` until ${soon(r.until)}` : ""}</span></div>)}
+            </section>
+          )}
+        </div>
+        <div className="gap">
+          <Readers a={a} s={s} />
+          <section className="panel gap s">
+            <h2>Who may ask</h2>
+            {a.auditors.some((x) => x.accepted) ? a.auditors.filter((x) => x.accepted).map((x) => <div className="waiting" key={x.who}><div><b>{x.name}</b><p className="note">{shortAddr(x.who)}</p></div><span className="note">Accepted</span></div>) : <p>{a.book ? "Nobody right now." : "Nobody yet."}</p>}
+            <ol className="does">
+              <li><b>Only auditors we accept can ask</b><p>Anybody else is refused by the contract.</p></li>
+              <li><b>You decide, each time</b><p>We can’t say yes for you, and we can’t see your amounts ourselves.</p></li>
+              <li><b>It ends by itself</b><p>After the time they asked for, a month at most. You can stop it sooner.</p></li>
+            </ol>
+          </section>
         </div>
       </div>
     </div>
   );
 }
 
-function ReadSomeone({ s }: { s: ReturnType<typeof useSealed> }) {
-  const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), seen = useOpened(), press = usePress();
-  const [who, setWho] = useState(""), [busy, setBusy] = useState(false), [note, setNote] = useState<string | null>(null), [found, setFound] = useState<{ id: string; name: string; unit: string; handle: `0x${string}` }[]>([]);
-  const look = async () => {
-    if (!isPerson(who, address) || !reads || !address) return;
-    setBusy(true); setNote(null); setFound([]);
+/** One question from one auditor, with the two answers. */
+function Request({ r, a, s }: { r: Asked; a: Audit; s: Sealed }) {
+  const tx = useTx(), who = a.name(r.auditor), what = r.coins.map((c) => s.held.find((h) => same(h.token, c))), odd = what.some((h) => !h), later = () => { void a.refetch(); };
+  const share = async () => { await tx.runAll([{ label: `Share with ${who}`, note: "One signature for everything they asked for. They can read it, and they can’t move it.", call: shareCall(r.auditor, r.coins, Math.floor(Date.now() / 1000) + r.lasts) }], { title: `Share with ${who}`, done: `${who} can read it for ${daysOf(r.lasts)}. Then it ends by itself.` }); later(); };
+  const refuse = async () => { await tx.runAll([{ label: "Say no", note: "Nothing opens. The book notes that you said no.", call: { address: a.book!, abi: auditAbi, functionName: "refuse", args: [r.id] } as unknown as Call }], { title: `Say no to ${who}`, done: "You said no. They can’t read anything." }); later(); };
+  return (
+    <section className="batch" aria-label={`${who} asks you`}>
+      <div className="batchhead"><b>{who}</b><span>Answer by {soon(r.answerBy)}</span></div>
+      <Kv rows={[["Why", r.why], ["What they’d see", odd ? "Something we don’t know" : what.map((h) => h!.name).join(", ")], ["For how long", `${daysOf(r.lasts)}, from the moment you share`], ["Their wallet", shortAddr(r.auditor)]]} />
+      {odd ? <Msg kind="warn">This asks for a contract that isn’t one of ours, so you can’t share it here. Say no.</Msg>
+        : <p className="note">They’d read these balances and the payments behind them, and nothing else you own. They can’t move anything. You’ll get a note when they look. Everyone can see that they asked and what you answered. Nobody else sees an amount.</p>}
+      <div className="btns">
+        {!odd && <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void share()}><Icon name="Key" />Share</button>}
+        <button type="button" className="btn line sm" disabled={tx.busy} onClick={() => void refuse()}>No</button>
+      </div>
+      <p className="note">If nothing is shared in time, that’s noted too. Then the funds can stop taking new money from this wallet. Taking yours out always stays open.</p>
+      <TxNote state={tx.state} />
+    </section>
+  );
+}
+
+/** Zama's own list, on the chain: who can read what of yours right now. */
+function Readers({ a, s }: { a: Audit; s: Sealed }) {
+  const { address } = useAccount(), tx = useTx(), [old, setOld] = useState<Address[]>([]);
+  useEffect(() => { if (address) setOld(before(address)); }, [address]);
+  const people = [...a.auditors.map((x) => x.who), ...old].filter((x, i, all) => all.findIndex((y) => same(x, y)) === i), pairs = people.flatMap((who) => s.held.map((book) => ({ who, book })));
+  const live = useReadContracts({ contracts: pairs.map(({ who, book }) => ({ address: ACL, abi: aclAbi, functionName: "getUserDecryptionDelegationExpirationDate", args: [address!, who, book.token] }) as const), query: { enabled: !!address && pairs.length > 0, refetchInterval: 20_000 } });
+  const now = Date.now() / 1000, open = pairs.map((p, i) => ({ ...p, until: Number((live.data?.[i]?.result as bigint | undefined) ?? 0n) })).filter((p) => p.until > now);
+  const readers = people.map((who) => ({ who, what: open.filter((p) => p.who === who), looked: a.asked.find((r) => r.state === "sharing" && r.openedAt > 0 && same(r.auditor, who))?.openedAt })).filter((r) => r.what.length);
+  const stop = async (who: Address, books: Held[]) => { await tx.runAll([{ label: `Stop ${a.name(who)} reading`, note: "Works at once for anything they haven’t opened yet.", call: stopCall(who, books.map((b) => b.token)) }], { title: `Stop ${a.name(who)} reading`, done: "Stopped. They can’t open anything new." }); void live.refetch(); void a.refetch(); };
+  return (
+    <section className="panel gap s">
+      <h2>Who can read now</h2>
+      {readers.length === 0 ? <p>Nobody but you{s.held.some((x) => isUnits(x.id)) ? ", and each fund’s own manager for that fund’s units. On testnet that’s us" : ""}.</p> : readers.map(({ who, what, looked }) => (
+        <div className="waiting" key={who}><div><b>{a.name(who)}</b><p className="note">{what.map((p) => p.book.name).join(", ")}, until {soon(Math.max(...what.map((p) => p.until)))}.{looked ? ` They looked ${soon(looked)}. If that was all, stop it now.` : ""}</p></div><button type="button" className="btn line sm" disabled={tx.busy} onClick={() => void stop(who, what.map((p) => p.book))}>Stop</button></div>
+      ))}
+      {readers.length > 0 && <p className="note">Stopping can’t erase what somebody has already read.</p>}
+      <TxNote state={tx.state} />
+    </section>
+  );
+}
+
+/** Only an accepted auditor sees this: ask somebody, and open what they shared. */
+function AuditorDesk({ a, s }: { a: Audit; s: Sealed }) {
+  const { address } = useAccount(), tx = useTx(), press = usePress(), [who, setWho] = useState(""), [picks, setPicks] = useState<string[]>(["usdt"]), [why, setWhy] = useState("0"), [lasts, setLasts] = useState<(typeof LASTS)[number][0]>("7"), [wait, setWait] = useState<(typeof WAITS)[number][0]>("3");
+  const books = s.held.filter((h) => picks.includes(h.id));
+  const ask = async () => {
+    if (!isPerson(who, address) || !books.length) return;
+    if (await tx.runAll([{ label: "Ask them", note: "They get a note, and they decide. Everyone can see that you asked.", call: { address: a.book!, abi: auditAbi, functionName: "ask", args: [who.trim(), books.map((b) => b.token), Number(why), Number(lasts) * 86_400, Number(wait) * 86_400] } as unknown as Call }], { title: "Ask somebody to share", done: "Asked. You can open the amounts here once they share." })) setWho("");
+    void a.refetch();
+  };
+  return (
+    <div className="g2">
+      <section className="panel gap s">
+        <h2>Ask somebody to share</h2>
+        <PersonField id="ask-who" label="Their wallet" value={who} onChange={(v) => { setWho(v); tx.reset(); }} me={address} hint="One open question per person at a time." />
+        <div className="field"><span id="askwhat">What you need to see</span><div className="chips" role="group" aria-labelledby="askwhat">{s.held.map((h) => <button key={h.id} type="button" aria-pressed={picks.includes(h.id)} onClick={() => setPicks((p) => (p.includes(h.id) ? p.filter((x) => x !== h.id) : [...p, h.id]))}>{h.name.replace("Sealed ", "")}</button>)}</div></div>
+        <div className="field"><span id="askwhy">Why</span><div className="chips" role="group" aria-labelledby="askwhy">{WHY.map((w, i) => <button key={w} type="button" aria-pressed={why === String(i)} onClick={() => setWhy(String(i))}>{w}</button>)}</div></div>
+        <div className="field"><span aria-hidden="true">How long you need</span><Choice label="How long you need" value={lasts} options={LASTS} onChange={setLasts} /></div>
+        <div className="field"><span aria-hidden="true">Time they have to answer</span><Choice label="Time they have to answer" value={wait} options={WAITS} onChange={setWait} /></div>
+        <button type="button" className="btn full" {...press(isPerson(who, address) && books.length > 0 && !tx.busy, ask)}><Icon name="Key" />Ask</button>
+        <p className="note">Ask only for what you need. Never write a name anywhere on the chain.</p>
+        <TxNote state={tx.state} />
+      </section>
+      <section className="panel gap s">
+        <h2>What you asked</h2>
+        {!a.sent.length && <p>Nothing yet.</p>}
+        {a.sent.map((r) => <Sent key={String(r.id)} r={r} a={a} s={s} />)}
+      </section>
+    </div>
+  );
+}
+function Sent({ r, a, s }: { r: Asked; a: Audit; s: Sealed }) {
+  const reads = usePublicClient({ chainId: CHAIN.id }), seen = useOpened(), tx = useTx(), [busy, setBusy] = useState(false), [found, setFound] = useState<{ book: Held; handle: `0x${string}` }[]>([]), [note, setNote] = useState<string | null>(null);
+  const books = r.coins.flatMap((c) => s.held.find((h) => same(h.token, c)) ?? []);
+  const open = async () => {
+    if (!reads) return;
+    setNote(null);
+    // The person can see that somebody looked, and when. It's noted first, once.
+    if (!r.openedAt) { if (!(await tx.runAll([{ label: "Note that you’re looking", note: "They can see that you opened it, and when. Then the amounts open here.", call: { address: a.book!, abi: auditAbi, functionName: "open", args: [r.id] } as unknown as Call }], { title: "Open the amounts", done: "Noted. The amounts are opening now." }))) return; void a.refetch(); }
+    setBusy(true);
     try {
-      const owner = who.trim() as Address, now = BigInt(Math.floor(Date.now() / 1000));
-      const list = (await Promise.all(s.held.map(async (b) => {
-        const [until, handle] = await Promise.all([reads.readContract({ address: ACL, abi: aclAbi, functionName: "getUserDecryptionDelegationExpirationDate", args: [owner, address, b.token] }), reads.readContract({ address: b.token, abi: sealedAbi, functionName: "confidentialBalanceOf", args: [owner] })]);
-        return until > now ? { id: b.id, name: b.name, unit: b.unit, handle, contract: b.token } : null;
-      }))).filter((x) => x !== null);
-      if (!list.length) setNote("That wallet hasn’t given you access, or it has ended.");
-      else if (await s.zama.open(list.map((x) => ({ handle: x.handle, contract: x.contract })), owner)) setFound(list);
+      const list = await Promise.all(books.map(async (book) => ({ book, handle: await reads.readContract({ address: book.token, abi: sealedAbi, functionName: "confidentialBalanceOf", args: [r.person] }) })));
+      if (await s.zama.open(list.map((x) => ({ handle: x.handle, contract: x.book.token })), { from: r.person })) setFound(list);
+      else setNote("Zama didn’t open it. Give a new permission a minute, then try again.");
     } catch { setNote("Couldn’t reach BNB Chain. Try again."); }
     setBusy(false);
   };
+  const finish = async () => { await tx.runAll([{ label: "Finish this audit", note: "Closes your question. Their permission still ends on its own date, or when they stop it.", call: { address: a.book!, abi: auditAbi, functionName: "close", args: [r.id] } as unknown as Call }], { title: "Finish this audit", done: "Finished." }); void a.refetch(); };
   return (
-    <section className="panel gap s">
-      <h2>Read what someone shared</h2>
-      <PersonField id="read-from" label="Their wallet" value={who} onChange={(v) => { setWho(v); setNote(null); setFound([]); }} me={address} hint="They need to give your wallet access first." />
-      <button type="button" className="btn line full" {...press(isPerson(who, address) && !busy, look)}><Icon name="Eye" />{busy ? "Opening…" : "Open their balance"}</button>
-      {found.length > 0 && <Kv rows={found.map((f) => [f.name, <Figure key={f.id} value={/^0x0+$/.test(f.handle) ? 0n : (seen[f.handle] as bigint | undefined)} unit={f.unit} />])} />}
-      {(note ?? (!busy && !found.length ? s.zama.error : null)) && <Msg kind="warn">{note ?? s.zama.error}</Msg>}
+    <section className="batch" aria-label={`Request ${r.id}`}>
+      <div className="batchhead"><b>{shortAddr(r.person)}</b><span>{STANDS_FOR_THEM[r.state]}{r.state === "sharing" ? ` until ${soon(r.until)}` : r.state === "waiting" ? `, until ${soon(r.answerBy)}` : ""}</span></div>
+      <Kv rows={[["Why", r.why], ["What", books.map((b) => b.name).join(", ")], ...(r.openedAt ? [["You looked", soon(r.openedAt)] as [string, string]] : []), ...found.map((f): [string, React.ReactNode] => [f.book.name, <Figure key={f.book.id} value={/^0x0+$/.test(f.handle) ? 0n : (seen[f.handle] as bigint | undefined)} unit={f.book.unit} />])]} />
+      <div className="btns">
+        {r.state === "sharing" && <button type="button" className="btn sm" disabled={busy} onClick={() => void open()}><Icon name="Eye" />{busy ? "Opening…" : "Open the amounts"}</button>}
+        {r.state !== "closed" && <button type="button" className="btn line sm" disabled={tx.busy} onClick={() => void finish()}>Finish</button>}
+      </div>
+      {note && <Msg kind="warn">{note}</Msg>}
+      <TxNote state={tx.state} />
     </section>
   );
 }

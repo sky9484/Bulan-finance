@@ -9,7 +9,7 @@ import { lessonAt } from "./guide";
 import { SCREENS } from "./nav";
 import type { Prefs } from "./prefs";
 import { fundMeta, SHELF } from "./products";
-import { vaultSealed } from "./sealed";
+import { auditsOn, usdcSealed, vaultSealed } from "./sealed";
 import { type Sendable, SENDABLE, SENDABLES } from "./sendOut";
 import { STOCKS } from "./stocks";
 import { COIN_IDS } from "./swap";
@@ -41,7 +41,7 @@ export type Prepared = Card | { problem: string };
 /** `said` is everything the person typed in this chat. A wallet address must come from there, never from the AI. */
 export type Ctx = { said: string; sealedOn: boolean };
 export const isCard = (p: Prepared): p is Card => "title" in p;
-export const FUNDS = deployment.funds.map((f) => f.key), KINDS = ["usdt", "vault", ...FUNDS];
+export const FUNDS = deployment.funds.map((f) => f.key), KINDS = ["usdt", "usdc", "vault", "usdc-vault", ...FUNDS];
 
 /* ---------- wallet addresses ---------- */
 const ADDRESS = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/g;
@@ -84,9 +84,22 @@ export function readFact(v: unknown): string | null {
 
 const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | null => (list.includes(v as T) ? (v as T) : null);
 const ASK_AMOUNT = { problem: "How much? Tell me a number, such as 100." }, NOT_ON = { problem: "Private amounts aren’t published on testnet yet, so I can’t prepare that one." };
-const VAULT_NEXT = { problem: "The private side of the vault opens next, so its shares can’t be sealed yet." };
+const VAULT_NEXT = { problem: "The private side of that vault opens next, so its shares can’t be sealed yet." }, USDC_NEXT = { problem: "Sealed USDC opens next. Today you can seal USDT." };
+
+/** Somebody named a coin this can't be done with. Say what works, and never fill in another coin. */
+function cannot(name: string, { cant, coin }: Args): string {
+  const vault = vaultBy(typeof coin === "string" ? coin : "USDT"), rule: Record<string, string> = {
+    vault: VAULTS.some((v) => v.sym === cant) && vault ? `The ${vault.name} takes ${vault.sym}.` : `The vaults take ${VAULTS.map((v) => v.sym).join(", ").replace(/, (\w+)$/, " and $1")}.`,
+    where: `The vaults take ${VAULTS.map((v) => v.sym).join(", ").replace(/, (\w+)$/, " and $1")}, and the funds take test USDT.`, both_sides: "Both Sides takes test USDT.", buy_fund: "The funds take test USDT.", lend_or_borrow: "On testnet you can save and borrow USDT and USDC.", send_out: "From here you can send test USDT, USDC and BNB.",
+    swap: "Swap works between test BNB, BUSD, test USDT and USDC.", multiply: "A loop starts from your own USDC, and it works for BTC, SOL and BNB. Venus has paused ETH on its testnet.",
+    sealed_money: `${usdcSealed() ? "USDT and USDC" : "USDT"} can be sealed, next to fund units and vault shares. Every sealed coin needs a crowd of its own, and a small crowd hides nobody.`,
+    make_certificate: `A certificate counts what you’ve sealed: ${usdcSealed() ? "USDT, USDC" : "USDT"}, fund units or vault shares.`,
+  };
+  return `I can’t do that with ${cant}. ${rule[name] ?? ""}${name !== "swap" && ["USDT", "USDC", "BNB", "BUSD"].includes(String(cant)) ? " [Swap](/app/swap) can change it first." : ""}`.trim();
+}
 
 export function prepare(act: Act, ctx: Ctx): Prepared {
+  if (typeof act.args?.cant === "string") return { problem: cannot(act.name, act.args) };
   const a = act.args ?? {}, fund = deployment.funds.find((f) => f.key === a.fund);
   const typed = walletsIn(ctx.said);
   const person = () => {
@@ -95,8 +108,8 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
     return hit && isAddress(hit, { strict: false }) ? hit : null;
   };
   const NO_PERSON = { problem: "Paste the full wallet address in your message, so nobody has to guess it." };
-  const kind = oneOf(a.kind, KINDS), kindName = kind === "usdt" ? "USDT" : kind === "vault" ? "Stablecoin Vault shares" : `${deployment.funds.find((f) => f.key === kind)?.name ?? ""} units`;
-  const noShares = kind === "vault" && !vaultSealed();
+  const kind = oneOf(a.kind, KINDS), kindName = { usdt: "USDT", usdc: "USDC", vault: "Stablecoin Vault shares", "usdc-vault": "USDC Vault shares" }[kind ?? ""] ?? `${deployment.funds.find((f) => f.key === kind)?.name ?? ""} units`, dollar = kind?.startsWith("usdc") ? "USDC" : "USDT";
+  const noShares = (kind === "vault" && !vaultSealed()) || (kind === "usdc-vault" && !vaultSealed("USDC")), noCoin = kind === "usdc" && !usdcSealed();
 
   switch (act.name) {
     case "buy_fund": {
@@ -117,12 +130,13 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
       const v = vaultBy(typeof a.coin === "string" ? a.coin : "USDT") ?? VAULTS[0], amount = readAmount(a.amount, v.places), move = oneOf(a.move, ["in", "out"] as const);
       if (!move) return { problem: "In or out of the vault?" };
       const hidden = a.hidden === true;
-      if (hidden && v.market) return { problem: `Only the Stablecoin Vault has a private side. The ${v.name} shows its amounts.` };
+      if (hidden && v.id === "USDC" && !vaultSealed("USDC")) return { problem: "The private side of the USDC Vault opens next. Today it shows its amounts. The Stablecoin Vault already has one." };
+      if (hidden && v.id !== "USDC" && v.market) return { problem: `Only the Stablecoin Vault${vaultSealed("USDC") ? " and the USDC Vault have" : " has"} a private side. The ${v.name} shows its amounts.` };
       if (!vaultOpen(v.id)) return { problem: `The ${v.name} opens next. Today you can use the Stablecoin Vault, with USDT.` };
       if (hidden && !ctx.sealedOn) return NOT_ON;
-      if (hidden && !vaultSealed()) return { problem: "The private side of the vault opens next. Today the vault shows your amount. A private order for the Money Market Fund already works." };
+      if (hidden && !vaultSealed(v.id)) return { problem: "The private side of the vault opens next. Today the vault shows your amount. A private order for the Money Market Fund already works." };
       if (!amount) return ASK_AMOUNT;
-      if (hidden) return { title: move === "in" ? "Put money in the vault in private" : "Take money out of the vault in private", art: "sealed", rows: [[move === "in" ? "You send" : "You give back", `${show(amount)} sealed ${move === "in" ? "USDT" : "vault shares"}`], ["You get", `Sealed ${move === "in" ? "vault shares" : "USDT"}, once your batch closes`], ["Who can read it", "Only you"], ["Side", "Conventional, it earns interest"]], note: "It needs three wallets and five minutes. You can take it back until the batch closes.", yes: "Fill it in", href: "/app/vault", fill: { act: move, coin: v.id, amount, hidden } };
+      if (hidden) return { title: `${move === "in" ? "Put money in" : "Take money out of"} the ${v.id === "USDT" ? "vault" : v.name} in private`, art: "sealed", rows: [[move === "in" ? "You send" : "You give back", `${show(amount)} sealed ${move === "in" ? v.sym : "vault shares"}`], ["You get", `Sealed ${move === "in" ? "vault shares" : v.sym}, once your batch closes`], ["Who can read it", "Only you"], ["Side", "Conventional, it earns interest"]], note: "It needs three wallets and five minutes. You can take it back until the batch closes.", yes: "Fill it in", href: "/app/vault", fill: { act: move, coin: v.id, amount, hidden } };
       return { title: move === "in" ? `Put money in the ${v.name}` : `Take money out of the ${v.name}`, art: v.art, rows: [[move === "in" ? "You put in" : "You take out", `${show(amount)} test ${v.sym}`], ["Side", "Conventional, it earns interest"]], ...(!v.dollar && { note: `The price of ${v.sym} goes up and down. The vault doesn’t change that.` }), yes: "Fill it in", href: "/app/vault", fill: { act: move, coin: v.id, amount } };
     }
     case "both_sides": {
@@ -177,6 +191,7 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
       const move = oneOf(a.move, ["seal", "send", "unseal"] as const), amount = readAmount(a.amount, 6);
       if (!move || !kind) return { problem: "What should I seal: USDT, units of a fund, or vault shares?" };
       if (!ctx.sealedOn) return NOT_ON;
+      if (noCoin) return USDC_NEXT;
       if (noShares) return move === "send" ? { problem: "Vault shares can’t be sent from here yet. Take the money out of the vault first, then send the USDT." } : VAULT_NEXT;
       if (!amount) return ASK_AMOUNT;
       const to = move === "send" ? person() : null;
@@ -187,18 +202,15 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
       const amount = readAmount(a.at_least, 6), who = person();
       if (!kind) return { problem: "What should it count: sealed USDT, units of a fund, or vault shares?" };
       if (!ctx.sealedOn) return NOT_ON;
+      if (noCoin) return USDC_NEXT;
       if (noShares) return VAULT_NEXT;
       if (!amount) return { problem: "At least how much should it prove? Tell me a number." };
       if (!who) return NO_PERSON;
-      return { title: "Prove you hold enough", art: "certificate", rows: [["It proves", `At least ${show(amount)} USDT`], ["Counted from", kind === "usdt" ? "Your sealed USDT" : `Your sealed ${kindName}`], ["Who may read it", short(who)]], yes: "Fill it in", href: "/app/certificates", fill: { coin: kind, amount, who } };
+      return { title: "Prove you hold enough", art: "certificate", rows: [["It proves", `At least ${show(amount)} ${dollar}`], ["Counted from", `Your sealed ${kindName}`], ["Who may read it", short(who)]], yes: "Fill it in", href: "/app/certificates", fill: { coin: kind, amount, who } };
     }
     case "give_access": {
-      const days = oneOf(String(a.days), ["7", "30", "90", "365"] as const) ?? "30", who = person();
-      if (!kind) return { problem: "Which sealed balance: USDT, units of a fund, or vault shares?" };
       if (!ctx.sealedOn) return NOT_ON;
-      if (noShares) return VAULT_NEXT;
-      if (!who) return NO_PERSON;
-      return { title: "Let someone read", art: "access", rows: [["Who", short(who)], ["What", `Your sealed ${kindName}`], ["For", `${days} days`]], note: "They can read the balance. They can’t move it.", yes: "Fill it in", href: "/app/access", fill: { coin: kind, who, days } };
+      return { title: "See who may read your amounts", art: "access", rows: [["Who can ask", "Only auditors Bulan accepts"], ["Who decides", "You, each time: Share or No"], ["It ends", "By itself, after a month at most"]], note: auditsOn() ? "Nobody can be given access from this chat. Your answer is a signature on the Access page." : "Auditors can’t ask yet. That part is built, and it opens next.", yes: "Open it", href: "/app/access" };
     }
     case "open_screen": {
       const s = SCREENS.find((x) => x.label === a.screen);

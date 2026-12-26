@@ -83,7 +83,7 @@ export const LESSONS: Lesson[] = [
   on("/app/certificates", false,
     [`main .cert, main .panel`, "Prove it without showing it", "Pick a person and a figure. They learn yes or no, never your balance."]),
   on("/app/access", false,
-    [`main .cert, main .panel`, "Let one person read", "Your accountant, say, until a date you choose. They can read, never move anything."]),
+    [`main .cert, main .panel`, "An auditor asks, you decide", "Only auditors we accept can ask. Press Share or No. They can read, never move anything, and it ends by itself."]),
   { id: "ask", name: "The assistant", stops: [
     { at: G("ask"), title: "Ask anything", text: "It answers in plain words and can fill in a form for you. You still approve every move." },
     { at: G("search"), title: "Or find it fast", text: "Type a screen, a fund, a stock or a question." }] },

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeDeployData, type Hash, type Hex, HttpRequestError, InsufficientFundsError, TimeoutError, toEventSelector, type TransactionReceipt } from "viem";
 import { useAccount, useDeployContract, usePublicClient, useSendTransaction, useWriteContract } from "wagmi";
@@ -10,7 +10,7 @@ import { doesWhat } from "./plainly";
 import { gasFor } from "./own";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
-import { getSafety, movedToday, noteMoved, overLimit } from "./safety";
+import { CANT_CHECK, getSafety, movedToday, noteMoved, overLimit } from "./safety";
 import { dollarsOut, needsPrices } from "./spend";
 import { askTwice } from "./twice";
 import { useWallet } from "./useWallet";
@@ -40,7 +40,7 @@ export type Sign = { sign: () => Promise<unknown> };
  * A private step has to be made just before it's signed, so `call` can be a function that gets the last step's receipt.
  * `wait` says what it's doing meanwhile. An empty one says nothing.
  */
-export type Step = { label: string; call: Call | Send | Sign | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string; /** Can already be tried before the steps ahead of it, so nothing is signed for something that would be refused. */ early?: boolean; /** Names this step's own line in the window, when several steps each move money. */ part?: string };
+export type Step = { label: string; call: Call | Send | Sign | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string; /** Can already be tried before the steps ahead of it, so nothing is signed for something that would be refused. */ early?: boolean; /** Names this step's own line in the window, when several steps each move money. */ part?: string; /** Reads what really happened, and says it at the end. */ after?: (r: TransactionReceipt) => string | undefined };
 /** Something to ask in the window before anything is signed. `steps` run last if it's left on, `first` runs first if it's on, `without` if it's off. `picked` hears what they chose. */
 export type Choice = Omit<FlowChoice, "steps" | "first" | "without"> & { steps: Step[]; first?: Step[]; without?: Step[]; done?: string; picked?: (on: boolean) => void };
 /** `done` is what to say when it worked. `title` is the whole action in a few words. */
@@ -68,6 +68,18 @@ const FRIENDLY: Record<string, string> = {
   NotOneOfOurs: "Both Sides can’t use that fund. Nothing changed.",
   TooFewOrders: "Not enough wallets are in this batch yet, so it stays shut. That protects the ones that are.",
   StillOpen: "This batch is still taking orders. Try again when its time is up.",
+  // The auditors' book, and Zama's own list behind it.
+  NotAnAuditor: "Only an auditor Bulan accepts can ask.",
+  NotYourList: "Only the wallet that runs the investor list can change who may ask.",
+  StillAsking: "You already have a question open with this person. Finish that one first.",
+  NotShared: "They aren’t sharing it right now, so there’s nothing to open.",
+  NotYours: "That question isn’t yours to answer or close.",
+  AlreadyOver: "That’s already done. We’re reading the list again.",
+  BadRequest: "The auditors’ book didn’t take that. Check the wallet and what you picked.",
+  ExpirationDateInThePast: "That took a while, and the end date passed. Press Share again.",
+  ExpirationDateAlreadySetToSameValue: "It’s already shared until exactly then.",
+  AlreadyDelegatedOrRevokedInSameBlock: "That was very quick. Wait a second and press again.",
+  NotDelegatedYet: "They can’t read it any more. Nothing was left to stop.",
   LastBatchNotDone: "The batch before this one isn’t finished. Open its total first.",
   NothingToReturn: "You have nothing in this batch any more.",
   NothingHere: "You have nothing in this batch any more.",
@@ -172,7 +184,7 @@ export function useTx() {
       let past = false, moved = 0;
       const within = async (usd: number | null) => {
         const why = past || !limited ? null : overLimit(rules, usd === null ? null : moved + usd, before);
-        if (why) past = await askTwice({ title: "This goes past your own limit", text: why, yes: "Let this one through", no: "Stop here", kind: "safety", lines: [`Let this one go past my limit: ${title}.`] });
+        if (why) past = await askTwice({ title: why === CANT_CHECK ? "Your limit can’t check this one" : "This goes past your own limit", text: why, yes: "Let this one through", no: "Stop here", kind: "safety", lines: [`Let this one go past my limit: ${title}.`] });
         return !why || past;
       };
       if (limited) {
@@ -254,6 +266,8 @@ export function useTx() {
           if (last.status !== "success") throw new Refused("This transaction failed on BNB Chain and only cost the network fee. Check your balance before you try again.");
           if (s.venus && last.logs.some((l) => l.topics[0] === VENUS_FAILURE)) throw new Refused(venusMessage(1n));
           if (takes) { moved += takes; noteMoved(address, takes); }
+          const news = s.after?.(last);
+          if (news) moveFlow({ done: news });
         }
         setState({ status: "success", hash: last?.transactionHash });
         moveFlow({ phase: "success", hash: last?.transactionHash });
@@ -275,5 +289,7 @@ export function useTx() {
   );
   const run = useCallback((call: Call, label = "", words?: Say) => runAll([{ label, call }], words), [runAll]);
   const reset = useCallback(() => setState({ status: "idle" }), []);
+  // "Done" and its link belong to the wallet that sent it, so they go when another one comes in.
+  useEffect(() => { if (!busy.current) reset(); }, [address, reset]);
   return { state, run, runAll, reset, busy: state.status === "signing" || state.status === "pending" };
 }

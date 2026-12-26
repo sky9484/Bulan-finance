@@ -10,3 +10,29 @@ export function limiter(most: number, ms: number, now: () => number = Date.now) 
     return true;
   };
 }
+
+/**
+ * Who is asking, as far as the server in front of us can tell. A visitor could write any of these headers themselves, so this only
+ * keeps one busy person from slowing down the rest. Whatever is heavy needs a limit for everybody together as well.
+ */
+export const visitor = (req: Request): string => {
+  for (const h of ["do-connecting-ip", "cf-connecting-ip", "x-real-ip", "x-forwarded-for"]) {
+    const who = req.headers.get(h)?.split(",")[0].trim();
+    if (who) return who.slice(0, 64);
+  }
+  return "unknown";
+};
+
+/** The text somebody sent, or null when it's longer than `most` bytes. It stops reading there, so a huge one never sits in our memory. */
+export async function textUpTo(req: Request, most: number): Promise<string | null> {
+  if (Number(req.headers.get("content-length") ?? 0) > most) return null;
+  const from = req.body?.getReader(), parts: Uint8Array[] = [];
+  for (let size = 0; from; ) {
+    const { done, value } = await from.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > most) { await from.cancel().catch(() => undefined); return null; }
+    parts.push(value);
+  }
+  return Buffer.concat(parts).toString("utf8");
+}

@@ -53,7 +53,7 @@ describe("requests in plain words", () => {
     ["show me where to swap", ["show_around", { screen: "Swap" }]],
     ["show me pools", ["open_screen", { screen: "Pools" }]],
     ["prove I hold 1000 to " + A, ["make_certificate", { kind: "usdt", at_least: "1000", person: A }]],
-    ["let " + A + " read my balance for a week", ["give_access", { kind: "usdt", person: A, days: "7" }]],
+    ["let " + A + " read my balance for a week", ["give_access", {}]],
     ["dark mode", ["change_settings", { theme: "dark" }]],
     ["switch to light mode please", ["change_settings", { theme: "light" }]],
     ["hide my balances", ["change_settings", { cover_balances: true }]],
@@ -102,6 +102,7 @@ describe("longer requests", () => {
   it("knows when it's about their own money", () => {
     for (const q of ["what's my balance?", "how much do I have", "how much do i owe", "berapa baki saya", "show me my total"]) expect(aboutMine(q)).toBe(true);
     for (const q of ["how much does the vault pay", "what is a balance", "who holds my money?"]) expect(aboutMine(q)).toBe(false);
+    for (const q of ["let my accountant read my balance", "share my balance with my wife", "stop my auditor reading my balance", "benarkan akauntan baca baki saya"]) expect(aboutMine(q), q).toBe(false);
   });
 });
 

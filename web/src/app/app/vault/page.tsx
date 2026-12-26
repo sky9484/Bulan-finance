@@ -12,11 +12,12 @@ import { VaultPicker } from "@/components/vaults/Picker";
 import { VaultTour } from "@/components/VaultTour";
 import { SHORT } from "@/lib/brand";
 import { explorer } from "@/lib/deployment";
-import { lendTour } from "@/lib/explain";
+import { lendTour, sealedTour } from "@/lib/explain";
 import { useFill } from "@/lib/fill";
 import { fmtPct, shortAddr } from "@/lib/format";
 import { useVaultRates } from "@/lib/live";
 import { usePrivate } from "@/lib/private";
+import { privateVaults } from "@/lib/sealed";
 import { useVault } from "@/lib/useVault";
 import { useVaultWaiting } from "@/lib/useVaultDesk";
 import { useVaults } from "@/lib/useVaults";
@@ -29,22 +30,22 @@ export default function VaultPage() {
   return <Suspense fallback={<div className="panel"><Skel w={220} /></div>}><VaultScreen /></Suspense>;
 }
 function VaultScreen() {
-  const vaults = useVaults(), rates = useVaultRates(), ours = useVault(), sealed = usePrivate()?.vault, { address } = useAccount();
-  // What you picked lives in the page's address, so a refresh keeps it and other pages can link straight to it: /app/vault?v=USDC, or ?private&do=out.
+  const vaults = useVaults(), rates = useVaultRates(), ours = useVault(), secrets = privateVaults(usePrivate()), { address } = useAccount();
+  // What you picked lives in the page's address, so a refresh keeps it and other pages can link straight to it: /app/vault?v=USDC, or ?v=USDC&private&do=out.
   const asked = useSearchParams(), id: VaultId = vaultBy(asked.get("v"))?.id ?? "USDT", way: Way = { mode: asked.get("do") === "out" ? "out" : "in", hidden: asked.has("private") };
-  const [fill, setFill] = useState(START), touched = useRef(false);
+  const [fill, setFill] = useState(START), touched = useRef(false), sealed = secrets.find((p) => p.id === id);
   const go = (to: Partial<Way> & { id?: VaultId }) => {
     touched.current = true;
-    const next = { id, ...way, ...to }, q = [next.id !== "USDT" && `v=${next.id}`, next.id === "USDT" && next.hidden && "private", next.mode === "out" && "do=out"].filter(Boolean).join("&");
+    const next = { id, ...way, ...to }, q = [next.id !== "USDT" && `v=${next.id}`, next.hidden && "private", next.mode === "out" && "do=out"].filter(Boolean).join("&");
     history.replaceState(null, "", location.pathname + (q && `?${q}`));
   };
   const pick = (next: VaultId) => { go({ id: next, mode: "in", hidden: false }); setFill((f) => ({ amount: "", n: f.n + 1 })); };
   useFill("/app/vault", (f) => { go({ id: vaultBy(f.coin)?.id ?? id, mode: f.act === "out" ? "out" : "in", hidden: !!f.hidden }); setFill((x) => ({ amount: f.amount ?? "", n: x.n + 1 })); });
   // A sealed order of yours never looks lost: the page opens where it waits, unless a link or you picked something else.
-  const waits = useVaultWaiting(sealed?.desk);
+  const inUsdt = useVaultWaiting(secrets.find((p) => p.id === "USDT")?.desk), inUsdc = useVaultWaiting(secrets.find((p) => p.id === "USDC")?.desk), waits = inUsdt ?? inUsdc;
   useEffect(() => { touched.current = false; }, [address]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (waits && !touched.current && !asked.toString()) go({ mode: waits, hidden: true }); }, [waits, address]);
+  useEffect(() => { if (waits && !touched.current && !asked.toString()) go({ id: inUsdt ? "USDT" : "USDC", mode: waits, hidden: true }); }, [waits, address]);
 
   const v = vaults.all.find((x) => x.spec.id === id)!, { spec } = v, lends = !!spec.market;
   const ran = ours.rateAt ? new Date(ours.rateAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
@@ -57,7 +58,7 @@ function VaultScreen() {
       <VaultPicker all={vaults.all} rates={rates.data?.rates} waiting={rates.isLoading} pick={id} onPick={pick} />
       <VaultDesk key={id} v={v} rate={rate} waiting={rates.isLoading} note={quiet} way={way} onWay={(to) => { go(to); setFill((f) => ({ amount: "", n: f.n + 1 })); }} fill={fill} touch={() => { touched.current = true; }} refetch={async () => { await Promise.all([vaults.refetch(), ours.refetch()]); }} />
 
-      <section className="panel"><h2>Follow your money</h2><VaultTour key={lends ? id : way.hidden && sealed ? "private" : "own"} today={lends ? lendTour(spec.sym) : undefined} start={!lends && way.hidden && sealed ? "next" : "today"} live={!lends && !!sealed} /></section>
+      <section className="panel"><h2>Follow your money</h2><VaultTour key={`${id}${way.hidden && sealed ? "private" : ""}`} today={lends ? lendTour(spec.sym) : undefined} next={lends ? sealedTour(spec.sym) : undefined} start={way.hidden && sealed ? "next" : "today"} live={!!sealed} /></section>
 
       <div className="g2">
         <section className="panel">
@@ -66,7 +67,7 @@ function VaultScreen() {
             ["You", "Put in, take out and send your shares"],
             lends ? ["Our team", "Nothing. This vault has no owner and no switch"] : ["Our team", "Add interest and note a rate. They can’t take deposits out"],
             lends ? ["Venus", "Lends the coins to borrowers, under its own rules"] : [SHORT, "No way to move your deposit. The code can’t be changed"],
-            sealed && !lends ? ["Your amount", "Sealed when you pick Private. Only you can read it"] : null,
+            sealed ? ["Your amount", "Sealed when you pick Private. Only you can read it"] : null,
             ["Outside audit", "Not yet"],
             ["Your shares", "A standard ERC-4626 share, in your own wallet"],
             v.at ? ["Contract", <a key="c" href={`${explorer}/address/${v.at}`} target="_blank" rel="noreferrer">{shortAddr(v.at)} on BscScan</a>] : null,

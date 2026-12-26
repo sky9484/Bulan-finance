@@ -88,10 +88,12 @@ export function noteMoved(me: string, usd: number, now = Date.now()) {
   try { localStorage.setItem(MOVED, JSON.stringify({ ...(JSON.parse(localStorage.getItem(MOVED) ?? "{}") as object), [me.toLowerCase()]: [...lines(me, now), [now, Math.round(usd * 100) / 100]].slice(-200) })); } catch { /* private window */ }
 }
 
-/** Which of their limits a move would break, in words. `usd` is null when nobody can say what it's worth, such as a sealed amount. */
+/** Said when nobody can say what a move is worth, such as a sealed amount. That isn't past a limit: there's nothing to compare. */
+export const CANT_CHECK = "Bulan can’t read how much this is worth, for example because the amount is sealed. Check it yourself before you let it through.";
+/** Which of their limits a move would break, in words. `usd` is null when nobody can say what it's worth. */
 export function overLimit(s: Pick<Safety, "perMove" | "perDay">, usd: number | null, today: number): string | null {
   if (!s.perMove && !s.perDay) return null;
-  if (usd === null) return "Bulan can’t tell what this is worth, so it can’t check your limits.";
+  if (usd === null) return CANT_CHECK;
   if (usd <= 0) return null;
   if (s.perMove && usd > s.perMove) return `This takes about ${dollars(Math.round(usd))} out of your wallet. Your limit for one move is ${dollars(s.perMove)}.`;
   if (s.perDay && today + usd > s.perDay) return `With this, about ${dollars(Math.round(today + usd))} has left your wallet in one day. Your limit is ${dollars(s.perDay)}.`;

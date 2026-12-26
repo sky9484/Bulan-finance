@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /** Values for a form that the assistant prepared and the person accepted. A page takes them once. Nothing is sent: the person still checks the form and presses its button. */
-export type Fill = { act?: string; coin?: string; into?: string; amount?: string; times?: number; /** The DeFi part of a split, in percent. */ split?: number; who?: string; days?: string; hidden?: boolean; /** Which one of yours, when you have several. */ id?: string };
+export type Fill = { act?: string; coin?: string; into?: string; amount?: string; times?: number; /** The DeFi part of a split, in percent. */ split?: number; who?: string; hidden?: boolean; /** Which one of yours, when you have several. */ id?: string };
 /** Added to a page's address for what you already have there, like a range, instead of the form for a new one. */
 export const MINE = "#mine";
 let next: { path: string; fill: Fill } | null = null;
