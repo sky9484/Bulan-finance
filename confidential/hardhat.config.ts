@@ -10,7 +10,7 @@ export default defineConfig({
       // The fund contracts that are already live, compiled as they are, so the tests run against the real ones.
       { version: "0.8.24", settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 } } },
     ],
-    npmFilesToBuild: ["FundShare", "InvestorRegistry", "MockUSDT", "NavOracle", "StableVault", "SubscriptionRouter", "TreasuryLaunch"].map((n) => `splashz-treasury-contracts/contracts/${n}.sol`),
+    npmFilesToBuild: ["FundShare", "InvestorRegistry", "LendVault", "MockUSDT", "NavOracle", "StableVault", "SubscriptionRouter", "TreasuryLaunch", "mocks/MockSavings", "mocks/MockVenus"].map((n) => `splashz-treasury-contracts/contracts/${n}.sol`),
   },
   networks: {
     // Used with `npx hardhat node`. The chain id must stay 31337: Zama's test stack lives there.

@@ -3,13 +3,16 @@ import { DAY, setup, usd } from "./fixture.js";
 
 export const ONE = 10n ** 12n;
 export const State = { Open: 0, Closing: 1, Done: 2, Off: 3 };
+const live = "splashz-treasury-contracts/contracts";
 type World = Awaited<ReturnType<typeof setup>>;
+/** Our two sealed dollars have the same functions. */
+type Sealed = World["money"];
 type Person = World["ann"];
 
 /** A vault with a private side. `yielded` is interest paid in before anybody uses it, so a share isn't worth exactly one dollar. */
 export async function vaultSide({ window = 300, patience = DAY, minOrders = 3, moody = false, yielded = "23.4567" } = {}) {
   const f = await setup();
-  const { viem, usdt, admin, at, money, fhevm, time } = f, live = "splashz-treasury-contracts/contracts";
+  const { viem, usdt, admin, at, money } = f;
   const vault = moody
     ? await viem.deployContract("MoodyVault", [usdt.address])
     : await viem.deployContract(`${live}/StableVault.sol:StableVault` as "StableVault", [usdt.address, admin.account.address, admin.account.address, 244n, "test"]);
@@ -21,7 +24,6 @@ export async function vaultSide({ window = 300, patience = DAY, minOrders = 3, m
   if (Number(yielded)) await pay(yielded);
   const launch = await viem.deployContract("PrivateVaultLaunch", [vault.address, money.address, "Sealed Stablecoin Vault", "sVault", window, patience, minOrders, usd(1)]);
   const shares = await viem.getContractAt("SealedShares", await launch.read.shares()), desk = await viem.getContractAt("VaultDesk", await launch.read.desk());
-  const coin = { money, shares };
 
   /** Give someone sealed USDT and sealed shares to play with. */
   const stock = async (p: Person, usdts = "5000", held = "5000") => {
@@ -33,6 +35,40 @@ export async function vaultSide({ window = 300, patience = DAY, minOrders = 3, m
     await vault.write.approve([shares.address, 2n ** 256n - 1n], { account: p.account });
     await shares.write.wrap([at(p), parseEther(held) * 10n ** 6n], { account: p.account });
   };
+  return { ...f, vault, launch, shares, desk, pay, stock, ...deskWork(f, money, shares, desk, window), window, patience };
+}
+
+/**
+ * The same private side for the vault that lends USDC on Venus: a coin with six decimals, a sealed coin of its own, and interest that
+ * arrives by itself. Venus is a stand-in here. The rehearsal on a copy of BNB testnet uses the real one.
+ */
+export async function usdcSide() {
+  const f = await setup(), { viem, at, admin, eve } = f;
+  const venus = await viem.deployContract(`${live}/mocks/MockSavings.sol:MockSavings` as "MockSavings", [6]), usdc = await viem.getContractAt(`${live}/mocks/MockVenus.sol:MockCoin` as "MockCoin", await venus.read.underlying());
+  const vault = await viem.deployContract(`${live}/LendVault.sol:LendVault` as "LendVault", [usdc.address, venus.address, "Bulan USDC Vault", "bulanUSDC"]);
+  const second = await viem.deployContract("SecondLaunch", [usdc.address, "Sealed Test USDC", "cUSDC", f.registry.address, [at(eve)], ["Demo Audit Firm"]]);
+  const money = await viem.getContractAt("SealedDollar", await second.read.coin()), book = await viem.getContractAt("AuditBook", await second.read.book());
+  const launch = await viem.deployContract("PrivateVaultLaunch", [vault.address, money.address, "Sealed USDC Vault", "sUSDC", 300, DAY, 3, usd(1)]);
+  const shares = await viem.getContractAt("SealedShares", await launch.read.shares()), desk = await viem.getContractAt("VaultDesk", await launch.read.desk());
+  const MAX = 2n ** 256n - 1n;
+  /** Someone with plain USDC, who seals some of it, and seals some shares of the vault too. */
+  const stock = async (p: Person, sealed = "5000", held = "5000") => {
+    await usdc.write.make([at(p), usd(1_000_000)]);
+    for (const who of [money.address, vault.address]) await usdc.write.approve([who, MAX], { account: p.account });
+    if (Number(sealed)) await money.write.wrap([at(p), usd(sealed)], { account: p.account });
+    if (!Number(held)) return;
+    await vault.write.deposit([usd(20_000), at(p)], { account: p.account });
+    await vault.write.approve([shares.address, MAX], { account: p.account });
+    await shares.write.wrap([at(p), usd(held) * 10n ** 6n], { account: p.account });
+  };
+  // Venus has already paid some interest, so a share isn't worth exactly one dollar.
+  await stock(admin, "0", "0"); await vault.write.deposit([usd(1_000), at(admin)]); await venus.write.grow([234n]); await venus.write.accrueInterest();
+  return { ...f, venus, usdc, vault, second, book, money, launch, shares, desk, stock, ...deskWork(f, money, shares, desk, 300) };
+}
+
+/** Everything people do at a vault's desk, whichever coin it takes. */
+function deskWork(f: World, money: Sealed, shares: Awaited<ReturnType<typeof f.viem.getContractAt<"SealedShares">>>, desk: Awaited<ReturnType<typeof f.viem.getContractAt<"VaultDesk">>>, window: number) {
+  const { at, fhevm, time } = f, coin = { money, shares };
   const order = async (way: "in" | "out", p: Person, amount: string | bigint) => {
     const t = way === "in" ? money : shares, [h, proof] = await f.seal(typeof amount === "bigint" ? amount : usd(amount), t.address, p);
     return t.write.confidentialTransferAndCall([desk.address, h, proof, "0x"], { account: p.account });
@@ -64,6 +100,6 @@ export async function vaultSide({ window = 300, patience = DAY, minOrders = 3, m
     await desk.write.finish([...o.args], { account: f.eve.account });
     return { id, ...o, info: await info(id) };
   };
-  return { ...f, vault, launch, shares, desk, pay, stock, order, has, opened, info, cutoff, settle, window, patience };
+  return { order, has, opened, info, cutoff, settle };
 }
 export type VaultSide = Awaited<ReturnType<typeof vaultSide>>;

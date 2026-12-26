@@ -17,7 +17,7 @@ export async function sealedFrom(open: () => Promise<unknown>) {
   try {
     seen = await open();
   } catch (e) {
-    assert.match(String((e as Error)?.message ?? e), /is not (authorized to decrypt|allowed for public decryption)/);
+    assert.match(String((e as Error)?.message ?? e), /is not (authorized to decrypt|allowed for public decryption|delegated by 0x\w+ to user decrypt)/);
     return;
   }
   assert.fail(`someone opened a value they must not see: ${seen}`);
