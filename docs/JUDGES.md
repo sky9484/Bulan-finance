@@ -64,7 +64,7 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Withdrawing in private, to the money | Live, not used yet | Yes |
 | Sending sealed USDT to someone, certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 30 for the private contracts, 84 for the fund and vault contracts and 792 for the app. All 906 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 30 for the private contracts, 84 for the fund and vault contracts and 1,151 for the app. All 1,265 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 

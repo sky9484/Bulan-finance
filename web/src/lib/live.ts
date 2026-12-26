@@ -14,6 +14,7 @@ import type { Arrive, CoinIn, QuoteIn } from "./coinsIn";
 import type { Quote1Click, RouteId } from "./quotes";
 import { candlesUrl, parseCandles, type Candle, type CandlesResult, type Interval } from "./candles";
 import { daysUrl, moveFrom, pricedBy, type Move, type MoveResult } from "./moves";
+import { FX_URL, parseFx, type Fx, type FxResult } from "./fx";
 import type { Picks } from "./picks";
 import { type VaultId, type VaultRates, VAULTS } from "./vaults";
 import { apyFromBlockRate, VENUS, VENUS_ASSETS, vTokenAbi, type VenusAsset } from "./venus";
@@ -143,6 +144,14 @@ export async function loadVaultRates(): Promise<VaultRates> {
   const rows = await Promise.all(VAULTS.map(async (v) => [v.id, { now: await mainnet.readContract({ address: v.real, abi: vTokenAbi, functionName: "supplyRatePerBlock" }).then(apyFromBlockRate, () => null), week: null }] as const));
   if (rows.every(([, r]) => r.now === null)) throw new Error("No vault rates");
   return { status: "live", fetchedAt: new Date().toISOString(), rates: Object.fromEntries(rows) as VaultRates["rates"] };
+}
+/** The dollar in local money. Our server first, then the public rate list from this browser. Null when neither answers. */
+export async function loadFx(): Promise<Fx | null> {
+  try {
+    const body = (await json("/api/fx")) as FxResult;
+    if (body.fx) return body.fx;
+  } catch { /* ask from here */ }
+  try { return parseFx(await json(FX_URL)); } catch { return null; }
 }
 /** The last 90 days of one price. Our server first, then the public price list from this browser. Null when neither answers. */
 export async function loadMove(id: string): Promise<Move | null> {

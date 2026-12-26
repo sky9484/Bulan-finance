@@ -14,6 +14,21 @@ There is no path from the AI to your wallet that skips steps 2, 4 and 5, and the
 
 **It can get ready:** buying and withdrawing fund units, the vault, saving, taking out, borrowing and repaying, swaps, a Multiply loop, sending a coin to an address you typed, sealing, sending and unsealing, certificates, giving access, opening a screen or a stock chart, walking you through a screen, drawing marks on a chart you have open, changing your settings, and keeping or deleting a note about you. The same yes or no applies to all of them.
 
+## What it answers without any AI
+
+Bulan has its own built-in brain, so it works with no key, answers at once, and sends your question nowhere. It uses live prices and rates, and understands English, Malay and common spelling mistakes.
+
+| You ask | It answers with |
+|---|---|
+| "Should I buy Bitcoin?" "Should I sell?" | The price, its last 90 days, its worst fall, and the case for and against. **It never tells you to buy or sell** |
+| "Which yield is better?" "Should I lock now or wait?" | This week's fixed and floating picks, seven-day averages, and the rate that floating would have to beat |
+| "What if I put in 5,000 for six months?" "How should I split it?" | The sum for each choice, and what one failure would cost |
+| "Is it safe?" "What if Venus is hacked?" | Where the money comes from, what could go wrong, and that nobody insures it |
+| "How much is 100 USDT in ringgit?" "How much a month to have 50,000 in 5 years?" | The sum, with the European Central Bank's latest exchange rate where one is needed |
+| "Which yield is halal?" | That these rates are interest, and that no Shariah adviser has approved our demo fund |
+
+When it doesn't know, it says so. It doesn't guess, and it doesn't read the news.
+
 ## What leaves your browser
 
 Only when an AI key is set, and only when you ask something:
@@ -40,7 +55,7 @@ Text from outside, such as a market's name, could try to give the AI orders. The
 - It can only ask for steps on a fixed list. Anything else is dropped.
 - Every amount, coin and fund is checked again in your browser, and shown to you before anything happens.
 - **A wallet address must be one you typed yourself.** The AI only sees "[wallet 1]", so it can't invent or swap one.
-- Links only go to our own screens.
+- Links only go to our own screens, our code on GitHub, and our two X pages.
 - Whatever it writes is shown as text. It can't run code or load a picture in the page.
 - A coin's Shariah status and your own balances are always answered by the app, never by the AI.
 

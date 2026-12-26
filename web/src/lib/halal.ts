@@ -70,7 +70,7 @@ It covers the coin, not what you do with it. In our assessment, lending any coin
 const WORDS = new Set(["LINK", "NEAR", "DOT", "ATOM", "UNI", "SOL"]);
 /** Which coin a question names, if it asks about Shariah. */
 export function coinAsked(q: string): Coin | null {
-  if (!/\b(halal|haram|shariah?|syariah|islam\w*|muslim\w*|riba)\b/i.test(q)) return null;
+  if (!/\b(halal|haram|hukum|shariah?|syariah|islam\w*|muslim\w*|riba)\b/i.test(q)) return null;
   const said = (w: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${w}($|[^\\p{L}\\p{N}])`, WORDS.has(w) ? "u" : "iu").test(q);
   // The longest name first, so "Bitcoin Cash" isn't read as "Bitcoin".
   return [...COINS].sort((a, b) => b.name.length - a.name.length).find((c) => said(c.name) || said(c.sym)) ?? null;

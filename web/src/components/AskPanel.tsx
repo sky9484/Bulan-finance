@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
 import { hideWallets, isCard, looksSecret, prepare, walletsIn, type Act, type Card, type Ctx } from "@/lib/actions";
 import { chartAnswer, MAX_QUESTION, quickAnswer, safeHref } from "@/lib/ask";
-import { DONT_KNOW } from "@/lib/know";
+import { DONT_KNOW, plainly } from "@/lib/know";
 import { SHORT } from "@/lib/brand";
 import { intervalWord } from "@/lib/candles";
 import { sendMarks, useOpenChart } from "@/lib/chartnow";
@@ -15,12 +15,13 @@ import { sendFill } from "@/lib/fill";
 import { startBasics, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
 import { coinAsked } from "@/lib/halal";
-import { loadMove, useFixed, useFloating, usePicks, useVaultRates, useVenusRates } from "@/lib/live";
+import { loadFx, loadMove, useFixed, useFloating, usePicks, useVaultRates, useVenusRates } from "@/lib/live";
 import { changeMemory, line, memoryNow, newId, saidIn, turnsFor, useMemory, type Line } from "@/lib/memory";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
 import { aboutMine, complete, hearAll, smallTalk, type Plan } from "@/lib/quick";
-import { closest, type Facts, follow, hints, mend, needsWallet, pricesFor, say, SKILLS, type Topic, understand } from "@/lib/skills";
+import { closest, type Facts, follow, hints, mend, needsFx, needsRates, needsWallet, pricesFor, say, SKILLS, type Topic, understand } from "@/lib/skills";
+import { useFunds } from "@/lib/useFunds";
 import { useSums } from "@/lib/useSums";
 import { useVaultBook } from "@/lib/vaultBook";
 import { vaultOpen, VAULTS } from "@/lib/vaults";
@@ -90,13 +91,13 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
   const [input, setInput] = useState(""), [busy, setBusy] = useState(false), [live, setLive] = useState<string | null>(null), [waiting, setWaiting] = useState<string | null>(null), [undo, setUndo] = useState<Line[] | null>(null);
   const box = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLDivElement>(null), stop = useRef<AbortController | null>(null), taken = useRef(0), need = useRef<{ act: Act; missing: string } | null>(null);
   const mode = useQuery({ queryKey: ["ask-on"], staleTime: Infinity, queryFn: async () => (await (await fetch("/api/ask")).json()) as { on: boolean; by: string | null } }), ai = mode.data?.on === true;
-  const fixed = useFixed(), floating = useFloating(), picks = usePicks(), rates = useVaultRates(), venus = useVenusRates(), book = useVaultBook(), purse = useRef(money), topic = useRef<Topic | null>(null);
+  const fixed = useFixed(), floating = useFloating(), picks = usePicks(), rates = useVaultRates(), venus = useVenusRates(), book = useVaultBook(), { funds } = useFunds(), purse = useRef(money), topic = useRef<Topic | null>(null);
   purse.current = money;
   // What the skills may use. The figures come from the same lists as the pages, and the wallet's part never leaves this device.
   const facts = useRef<{ in: boolean; f: Facts }>({ in: false, f: {} });
   facts.current = {
     in: ![fixed, floating, picks, rates].some((x) => x.isLoading),
-    f: { fixed: fixed.data?.markets, floating: floating.data?.pools, picks: picks.data, rates: rates.data?.rates, ...(venus.data && { borrow: { USDC: venus.data.USDC.borrow, USDT: venus.data.USDT.borrow } }), open: VAULTS.filter((v) => !!book[v.id] || vaultOpen(v.id)).map((v) => v.id), holds: money.parts, ready: money.spare },
+    f: { fixed: fixed.data?.markets, floating: floating.data?.pools, picks: picks.data, rates: rates.data?.rates, ...(venus.data && { borrow: { USDC: venus.data.USDC.borrow, USDT: venus.data.USDT.borrow } }), units: Object.fromEntries(funds.flatMap((x) => (x.nav && x.asOf ? [[x.key, { price: Number(x.nav) / 1e18, at: x.asOf, old: x.stale }]] : []))), open: VAULTS.filter((v) => !!book[v.id] || vaultOpen(v.id)).map((v) => v.id), holds: money.parts, ready: money.spare },
   };
 
   const add = (...l: Omit<Line, "id" | "at">[]) => changeMemory(owner, (m) => ({ ...m, lines: [...m.lines, ...l.map(line)] }));
@@ -105,23 +106,24 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
     const c = !coinAsked(q) && chart ? chartAnswer(q, chart) : null;
     if (c) { if (c.marks?.length) sendMarks(c.marks); return { role: "assistant", text: c.text, links: c.links, note: [note, c.marks?.length && marked(c.marks.length)].filter(Boolean).join(" ") || undefined }; }
     const r = quickAnswer(q, { fixed: facts.current.f.fixed, floating: facts.current.f.floating, address }), lost = r.text === DONT_KNOW(q);
-    return { role: "assistant", text: r.text, links: r.links, note, next: lost ? closest(q) : undefined };
+    return { role: "assistant", text: r.text, links: r.links, note, next: lost ? closest(q) : r.next };
   };
   /** One of our own skills. It waits only for the figures this question needs, and says so when one doesn't come. */
   const work = async (t: Topic) => {
     topic.current = t;
-    const ids = pricesFor(t), wallet = needsWallet(t) && !!address, lists = !["trade", "price", "maths"].includes(t.skill);
+    const ids = pricesFor(t), wallet = needsWallet(t) && !!address, lists = needsRates(t);
     if (t.skill === "wallet" && !address) return add({ role: "assistant", text: "Sign in first, with the button at the top right. Then I can check it here, on your own device." });
-    if (ids.length || (lists && !facts.current.in) || (wallet && !purse.current.ready)) { setBusy(true); setLive(""); }
-    const [moves] = await Promise.all([
+    if (ids.length || needsFx(t) || (lists && !facts.current.in) || (wallet && !purse.current.ready)) { setBusy(true); setLive(""); }
+    const [moves, fx] = await Promise.all([
       Promise.all(ids.map(async (id) => [id, await within(loadMove(id), 7000, null)] as const)),
+      needsFx(t) ? within(loadFx(), 7000, null) : null,
       lists ? until(() => facts.current.in, 7000) : null,
       wallet ? until(() => purse.current.of !== address || (purse.current.ready && purse.current.whole), 7000) : null,
     ]);
     setBusy(false); setLive(null);
     // Another wallet signed in meanwhile, so this answer would be about the wrong one.
     if (wallet && purse.current.of !== address) return;
-    const r = say(t, { ...facts.current.f, moves: Object.fromEntries(moves) });
+    const r = say(t, { ...facts.current.f, moves: Object.fromEntries(moves), fx });
     add({ role: "assistant", text: r.text, links: r.links, next: r.next });
   };
   /** Shows a card for each step. A step that fails our checks becomes a plain question instead. */
@@ -204,6 +206,9 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
     // The panel can open with a chart behind it. A question that names nothing is about that chart.
     const mineIsChart = (t: Topic) => !!chart && !t.things.length && !!chartAnswer(question, chart);
     const plan = heard ?? hearAll(question, ai);
+    // Some questions have one set answer, such as "are you licensed?". With the AI on, only the short ones are ours.
+    const set = plan || (ai && question.length > 90) || (chart && chartAnswer(question, chart)) ? null : plainly(question, { address });
+    if (set) return add({ role: "assistant", text: set.text, links: set.links, next: set.next });
     if (!plan) {
       const f = facts.current.f, t = follow(question, topic.current, f) ?? understand(question, f);
       // A long question with several parts is better read by the AI, when it's on. It gets the same figures.
@@ -312,7 +317,7 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
             <div key={l.id} className={`turn ${l.role}${l.role === "assistant" && l.at > opened.current ? " fresh" : ""}`}>
               <Rich text={l.text} />
               {l.note && <p className="note">{l.note}</p>}
-              {!!l.links?.length && <p className="turnlinks">{l.links.map((x) => <Link key={x.href} href={x.href}>{x.label}</Link>)}</p>}
+              {!!l.links?.length && <p className="turnlinks">{l.links.map((x) => x.href.startsWith("https:") ? <a key={x.href} href={x.href} target="_blank" rel="noreferrer">{x.label}</a> : <Link key={x.href} href={x.href}>{x.label}</Link>)}</p>}
               {l === last && !busy && !waiting && !!l.next?.length && <div className="asktry asknext">{l.next.map((t) => <button key={t} type="button" onClick={() => send(t)}>{t}</button>)}</div>}
             </div>
           ))}

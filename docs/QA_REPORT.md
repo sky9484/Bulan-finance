@@ -1,4 +1,4 @@
-# QA report · Vaults to pick, a page for judges, a stronger assistant · 26 Dec 2026, 08:45
+# QA report · Vaults to pick, a page for judges, a stronger assistant · 26 Dec 2026, 09:35
 
 Four new vaults, two weekly picks, an assistant that answers by itself, and a page that runs a private order with no wallet. Nothing was signed or sent on the public testnet.
 
@@ -11,11 +11,12 @@ Four new vaults, two weekly picks, an assistant that answers by itself, and a pa
 | **The new vault contract** | `npm test` in `contracts/` | 84 of 84. 15 are for `LendVault` |
 | The four vaults against Venus's own contracts | A private copy of BNB testnet: publish, put in, take some out, take the rest | One transaction publishes all four, for 7.04 million gas. All four paid back in full |
 | The same, by pressing the real buttons | USDC, BNB and Solana on a computer, Bitcoin on a phone | All passed. One outside server once said "too many requests", and the app asked the next one |
-| The assistant | English, Malay and spelling mistakes, on a computer and a phone, light and dark | Right each time. On the finished build seven questions took 15 to 375 milliseconds |
+| The assistant | 537 questions in English and Malay, some with spelling mistakes, asked one after another on the finished build. No AI key | 525 got an answer, half of them within 30 milliseconds and the slowest in 0.45 seconds. The other 12 were off the subject, such as the weather, or in a language it can't read, and it said so |
+| Follow-up questions | Whole conversations, such as "which yield is better", "for 6 months", "with 5,000", "which one is safer" | They keep their thread. Six conversations are now unit tests |
 | The weekly picks | 12 tests of the rules, then today's real rates | The page, the assistant and the rules agree |
 | **The private side** | On a fresh local Zama chain: set up, seal, order, certificates, access, leave. Then a batch of three new wallets | 64 of 64, and 27 of 27 |
-| Every page | 24 pages opened on the finished build | No page errors, and no failed requests |
-| Unit tests | `npm test`, and types | 792 passing, no errors. 15 more need a private copy |
+| Every page | 28 pages on the finished build, on a computer in light and a phone in dark | No page errors, no failed requests, and nothing wider than the screen |
+| Unit tests | `npm test`, and types | 1,151 passing, no errors. 15 more need a private copy |
 
 ## Found and fixed
 
@@ -23,6 +24,9 @@ Four new vaults, two weekly picks, an assistant that answers by itself, and a pa
 - **One server on our list gives up when it's busy, and Zama's kit could pick it,** because it's often the fastest. It's now asked only when no other server answers.
 - **On a small laptop the app preview on the front page had empty sides.** It fills its frame now.
 - **One of our two rate lists writes every coin in capitals,** so reUSD and REUSD looked like two coins. The picks say when both depend on the same one.
+- **The assistant did a wrong sum.** Asked for one gram of gold in ringgit, it gave the price of an ounce. It now knows both, and a test holds it to that.
+- **"Which yield is halal?" got a list of interest rates.** It now says that those rates are interest, and that no Shariah adviser has approved our demo fund.
+- **"Is crypto legal in Malaysia?" began with "No",** because it answered for our own licence. It now answers the question.
 
 ## Not tested here
 

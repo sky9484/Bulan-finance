@@ -63,7 +63,7 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 906, on: "26 December 2026" };
+export const TESTED = { count: 1265, on: "26 December 2026" };
 
 /** Our launch contract gives up the right to print units before it ends. Funds published one by one, like the first set, kept it. */
 const NOBODY_PRINTS = deployment.verify?.some((v) => v.name === "TreasuryLaunch") ?? false;

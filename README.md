@@ -17,7 +17,7 @@ This is the testnet build behind `earn.splashz.xyz`. Its private orders are buil
 ```
 contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    84 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            792 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,151 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -139,6 +139,7 @@ If a source fails, the page says "unavailable". It never shows a guess.
 | Coin prices | CoinMarketCap, then CoinGecko. The page names the one that answered |
 | Stock prices | Atlas oracle on BNB Chain, read directly and never through multicall. CoinMarketCap or CoinGecko is the second opinion, and Binance's last trade the third |
 | Stock charts | Binance's public market data |
+| The dollar in ringgit, rupiah, pesos, baht and Singapore dollars | European Central Bank reference rates, through frankfurter.dev. Always shown with their date |
 | Fixed rates and what you'd get back | Pendle |
 | Floating rates and the vault's history | DefiLlama |
 | Multiply | Venus, Lista and DefiLlama. For a test loop, our server asks Venus for a signed swap price. It sends the coins and the amount, never a wallet address |

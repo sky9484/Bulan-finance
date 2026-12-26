@@ -23,7 +23,7 @@ export const openAsk = (detail: AskDetail = {}) => dispatchEvent(new CustomEvent
 
 export { day };
 
-const STOP = new Set("a an and are as at be can do does for from get have how i if in is it its me my of on or our should so tell that the them then there this to use was we what when where which who why will with would you your bulan about explain mean means much more work works".split(" "));
+const STOP = new Set("a an and are as at be can do does for from get have how i if in is it its me my of on or our should so tell that the them then there this to use was we what when where which who why will with would you your bulan about explain mean means much more work works know think say want please any some just really".split(" "));
 const words = (s: string) => s.toLowerCase().replace(/[’']s\b/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w)).map((w) => (w.length > 4 ? w.replace(/(ies|es|s|ing|ed)$/, "") : w));
 
 /** Asking us to pick for you, or to see the future. Nobody gets an answer to that here. */
@@ -87,7 +87,7 @@ export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?:
     if (m.length) return { text: `The highest floating rates now${coin ? ` for ${coin}` : ""}, in places holding over $10M:\n${m.map((x) => `- **${x.where}** ${x.symbol} on ${x.chain}: ${fmtPct(x.rate)} a year, ${fmtUsdCompact(x.money)} in it`).join("\n")}\nThese change every day, and a higher rate usually carries more risk.`, links: [yieldLink] };
   }
   const known = know(q, { address: live.address });
-  if (known) return { text: known.text, links: known.links };
+  if (known) return { text: known.text, links: known.links, ...(known.next && { next: known.next }) };
   // Close to a question we've answered: most of its words are in that question. Sharing a word with an answer isn't enough.
   const want = words(q), faq = FAQ.map((f) => { const has = new Set(words(f.q)); return { f, score: want.filter((w) => has.has(w)).length / Math.max(1, want.length) }; }).sort((a, b) => b.score - a.score)[0];
   const screen = SCREENS.filter((n) => n.href !== "/app/settings").find((n) => new RegExp(`\\b${n.label.toLowerCase()}\\b`).test(s));
@@ -136,5 +136,7 @@ export function readEvents(buffer: string): { events: Record<string, unknown>[];
   }
   return { events, rest };
 }
+/** The few pages of ours that live elsewhere. */
+const OURS = ["https://github.com/sky9484/splashz_treasury", "https://x.com/7Skyyy__", "https://x.com/sebestdebest"];
 /** Links in an answer may only lead to our own pages. */
-export const safeHref = (h: string) => (/^\/(app|questions|legal|security)(\/[a-z0-9-]+)*(\?(m=[a-z0-9-]+|s=[A-Z]{2,6}|tab=halal|do=borrow|side=shariah))?(#[a-z-]+)?$/.test(h) ? h : null);
+export const safeHref = (h: string) => (OURS.includes(h) || /^\/(app|questions|legal|security)(\/[a-z0-9-]+)*(\?(m=[a-z0-9-]+|s=[A-Z]{2,6}|tab=halal|do=borrow|side=shariah))?(#[a-z-]+)?$/.test(h) ? h : null);

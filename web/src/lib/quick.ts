@@ -1,5 +1,6 @@
 import type { Act, Args } from "./actions";
 import { SHORT } from "./brand";
+import { swapIn } from "./fx";
 import { SCREENS } from "./nav";
 import { STOCKS } from "./stocks";
 
@@ -28,19 +29,26 @@ const TALK: [RegExp, string | string[]][] = [
   [/^(hi+|hey+|hello+|hye|yo|howdy|good (morning|afternoon|evening|day)|morning)( there| again| bulan)*$/, "Hi! What can I help you with?"],
   [/^(apa khabar|khabar( baik)?|apa cerita)( bulan)?$/, "Khabar baik, terima kasih. Apa yang boleh saya bantu?"],
   [/^((hi|hey|hello) )?(how are you|how's it going|how are things|how do you do|what's up|sup|you ok(ay)?)( today| doing)*( bulan)?$/, "I’m well, thanks for asking. What would you like to do?"],
-  [/^(thanks?|thank you|thx|ty|cheers|much appreciated)( you| so much| a lot| very much| bulan)*$/, "You’re welcome."],
+  [/^(thanks?|thank you|thx|ty|cheers|much appreciated)( you| so much| a lot| very much| bulan| bro| sis| man| boss| dude| mate)*$/, "You’re welcome."],
   [/^(terima ?kasih|tq|makasih)( banyak| banyak-banyak| bulan| ya)*$/, "Sama-sama."],
   [/^(bye|goodbye|good night|see you|see ya|later|jumpa lagi|selamat tinggal)( later| bulan| soon)*$/, "Bye for now. Your chat stays on this device."],
   [/^(ok|okay|k|cool|nice|great|good|perfect|awesome|got it|alright|baik|bagus|okey|faham)( thanks?| bulan)*$/, "Good. Is there anything else?"],
-  [/^(who|what) are you$|^what's your name$|^are you (an? )?(ai|bot|robot|human|real)$|^(siapa|apa) (kamu|awak|anda|nama (kamu|awak|anda))$/, `I’m ${SHORT}, the assistant in this app. I answer questions and get things ready, and you approve every step.`],
-  [/^(help( me)?|what (can|do) you do|what can i (do|ask)( here| you)?|how (can|do) (you|i) (help|start|begin)( me)?|get started|start)$/, CAN_DO],
-  [/^(tolong|bantu( saya)?|(apa|kamu|awak|anda) (yang )?(boleh|buat)( kamu| awak| anda)?( buat)?( apa)?|boleh buat apa|macam ?mana nak mula)$/, CAN_DO_MS],
+  [/^(no|nope|nah|never ?mind|not now|tak|tidak|tak apa|takpe)( thanks?| thank you| bulan| lah?)*$/, "No problem. I’m here when you need me."],
+  [/^(yes|yeah|yep|yup|sure|ya|boleh|please do)( please| bulan| lah?)*$/, "Good. Tell me what you’d like, such as “put 100 in the vault” or “check my wallet”."],
+  [/^(lol|haha+|hehe+|lmao|xd|wkwk\w*)$/, "Ha. What would you like to know?"],
+  [/^((are )?you (still )?there|anyone there|hello are you there|still there|ada tak|ada orang)$/, "I’m here. What would you like to know?"],
+  [/^(who|what) are you$|^what's your name$|^are you (an? )?(real )?(ai|bot|robot|human|real|person)$|^(siapa|apa) (kamu|awak|anda|nama (kamu|awak|anda))$/, `I’m ${SHORT}, the assistant in this app. I answer questions and get things ready, and you approve every step.`],
+  [/^(help( me)?|what (can|do) you do|what can i (do|ask)( here| you)?|how (can|do) you help( me)?)$/, CAN_DO],
+  [/^(tolong|bantu( saya)?|(apa|kamu|awak|anda) (yang )?(boleh|buat)( kamu| awak| anda)?( buat)?( apa)?|boleh buat apa)$/, CAN_DO_MS],
+  [/^(you('re| are)?|ur|this( app)? is|that('s| is| was)|bulan is) (so |very |really |just )*(stupid|dumb|useless|bad|rubbish|trash|terrible|annoying|wrong|not (helpful|right|good|working))( ai| bot| answer)*$|^(stupid|dumb|useless|wrong|bad)( bot| ai| answer)*$|^(that's )?not what i (asked|meant|mean|wanted)$/, "Sorry about that. Say it in other words, or tell me what you were after, and I’ll try again."],
+  [/^(bodoh|teruk|salah|tak (betul|guna|faham))( la| lah| betul| kau| bot| ai)*$/, "Maaf. Cuba tanya dengan ayat lain, atau beritahu apa yang anda cari, dan saya cuba lagi."],
   [/^(tell me a joke|joke|buat lawak)$/, "Why did the coin stay in its seat? It was sealed."],
 ];
 /** A greeting or a bit of small talk, or null when it's a real question. */
 export function smallTalk(q: string): string | null {
   const s = tidy(q);
   if (!s || s.length > 60) return null;
+  if (/^what('s| is)? (the |today's )?(day|date|time)( is it| today| now| is it today| is it now)*$|^(hari|tarikh|pukul) (apa|berapa)( hari)?( ni| ini| sekarang)*$/.test(s)) return `${/^(hari|tarikh|pukul)/.test(s) ? "Sekarang" : "It’s"} ${new Date().toLocaleString(/^(hari|tarikh|pukul)/.test(s) ? "ms-MY" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })}, by your device’s clock.`;
   const hit = TALK.find(([r]) => r.test(s));
   return hit ? (hit[1] as string) : null;
 }
@@ -89,6 +97,8 @@ export function hear(q: string): Heard | null {
   const kind = fund && has(s, "units?", "fund", "dana") ? fund : "usdt", money = (o: Args, key = "amount") => ({ ...o, ...(n && { [key]: n }) });
   const needs = (name: string, args: Args, key = "amount", question = "How much?"): Heard => (n ? act(name, args) : ask(question, name, args, key));
 
+  // "Save 3 months, which is better?" and "invest 500 a month for 5 years" ask something. They don't tell us to do it.
+  if (/\b(mana|which)( one| satu)? (is |yang |lebih |lagi )*(better|best|good|bagus|baik|terbaik|untung)\b|\b(monthly|(a|per|every|each) month|sebulan|setiap bulan)\b/.test(s)) return null;
   // looks and settings
   if (tells(s, "dark|gelap|go dark|turn on dark|switch to dark|use dark|make it dark|tukar (ke )?(mod )?gelap|mod gelap") && (/^(dark|gelap)$/.test(s) || has(s, "mode", "theme", "colou?rs?", "mod", "tema", "dark", "gelap")) && !has(s, "fund", "vault")) return act("change_settings", { theme: "dark" });
   if (tells(s, "light mode|light theme|go light|turn on light|switch to light|use light|make it light|tukar (ke )?(mod )?(cerah|terang)|mod (cerah|terang)|turn off dark")) return act("change_settings", { theme: "light" });
@@ -115,6 +125,8 @@ export function hear(q: string): Heard | null {
   const looped = has(s, "btc", "bitcoin") ? "BTC" : has(s, "sol", "solana") ? "SOL" : has(s, "bnb", "tbnb") ? "BNB" : null;
   if (tells(s, "multiply|loop|leverage|gandakan")) return needs("multiply", { ...money({}), ...(looped && { coin: looped }), ...(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q) && { times: Number(/\b(1\.5|2|2\.5|3)\s?x\b/i.exec(q)![1]) }) }, "amount", "With how much of your own USDC?");
   // coins
+  // "Convert 50 USD to RM" asks what it's worth. Nothing here can hand out ringgit.
+  if (swapIn(s)) return null;
   if (tells(s, "swap|convert|tukar(kan)?") && !coins.length && s.split(" ").length < 7) return ask("From which coin to which? For example: 0.1 tBNB to BUSD.", "swap", money({}), "pair");
   if (tells(s, "swap|convert|exchange|trade|tukar(kan)?|change") && coins.length) return coins.length > 1 ? needs("swap", money({ from: coins[0], to: coins[1] }), "amount", `How much ${coins[0]}?`) : ask("Swap it for which coin? I can use tBNB, BUSD, tUSDT and USDC.", "swap", money({ from: coins[0] }), "to");
   // where the money goes decides between the vault, a fund and savings
@@ -186,6 +198,11 @@ export function hearAll(q: string, plain = false): Plan | null {
 /** Asking about their own money. We answer from the wallet on this device, and nothing is sent to an AI. */
 export const aboutMine = (q: string) => {
   const s = tidy(q);
+  if (/\b(prove|proof|buktikan|certificate|sijil)\b/.test(s)) return false;
+  // "How much should I save to have 50k in 5 years?" and "how much will I have if I invest 1,000?" are sums, not balances.
+  if (/\d/.test(s) && /\b(if|kalau|jika|should|need to|have to|will i|would i|invest|reach|goal|a month|per month|monthly|sebulan|perlu|patut|years?|months?|tahun)\b/.test(s)) return false;
   if (/^(who|siapa|why|kenapa|is my|are my|hide|explain|can (any|some|other|people|the public|you see))/.test(s)) return false;
+  // "Can the tax office see my balance?" and "my balance is missing" ask about something else.
+  if (/^(can|could|does|do|will|is) (?!you\b).*\b(see|know|track|find|trace|read|check)\b.*\bmy\b|\b(not (show|updat|there|right)\w*|isn't|missing|gone|wrong|disappear\w*|hilang)\b/.test(s)) return false;
   return /\b(my|our|i|saya|aku|me)\b/.test(s) && (/\b(balances?|baki|total|holdings?|net worth|portfolio)\b/.test(s) || /\bhow much\b.*\b(have|hold|own|owe|save|saved|got|left)\b|\bberapa\b.*\b(ada|baki|duit|wang|hutang)\b|\bwhat do i (have|hold|own|owe)\b/.test(s));
 };
