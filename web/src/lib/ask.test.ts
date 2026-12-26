@@ -79,7 +79,9 @@ describe("the screen list", () => {
     expect(new Set(SCREENS.map((s) => s.href)).size).toBe(SCREENS.length);
   });
   it("finds the screen for an address, inside pages too", () => {
-    expect(screenAt("/app").label).toBe("Portfolio");
+    expect(screenAt("/app").label).toBe("Home");
+    // Names people still use, or make up.
+    expect(quickAnswer("where is the send money page", {}).links?.[0].href).toBe("/app/money/send");
     expect(screenAt("/app/yield").label).toBe("Yield");
     expect(screenAt("/app/funds/shariah-income").label).toBe("Shariah Income Fund");
     expect(activeHref("/app/funds/shariah-income")).toBe("/app/markets");

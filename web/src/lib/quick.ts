@@ -13,13 +13,13 @@ export const tidy = (q: string) => q.toLowerCase().replace(/[’‘]/g, "'").rep
 const CAN_DO = `I can answer questions, and I can get things ready for you:
 - Buy or withdraw fund units, and use the vault
 - Save, borrow, repay, swap or practise a loop
-- Seal amounts, make certificates and give someone access
+- Seal amounts, make certificates, and share with an auditor who asks
 - Read a stock chart, open a screen or change a setting
 You approve every step. Nothing moves until you sign it in your own wallet.`;
 const CAN_DO_MS = `Saya boleh jawab soalan, dan sediakan perkara ini untuk anda:
 - Beli atau keluarkan unit dana, dan guna peti simpanan
 - Simpan, pinjam, bayar balik, tukar syiling atau cuba gandaan
-- Lindungi jumlah anda, buat sijil dan beri akses
+- Lindungi jumlah anda, buat sijil, dan kongsi dengan juruaudit yang meminta
 - Baca carta saham, buka halaman atau ubah tetapan
 Anda yang luluskan setiap langkah. Tiada wang bergerak sehingga anda tandatangan dalam dompet sendiri.`;
 
@@ -100,9 +100,9 @@ const tells = (s: string, verbs: string) => new RegExp(`^${POLITE}${WANT}${POLIT
 /** Screens people call by other names. */
 const ALIAS: [string, string[]][] = [
   ["Both Sides", ["both sides?", "(ke)?dua-dua (sisi|belah)"]],
-  ["Send money out", ["send (money|coins?) ?(out|page)?", "hantar (wang|duit)"]], ["Add money", ["add money", "top ?up", "faucet", "free (test )?tokens?", "test tokens?", "deposit address", "tambah (wang|duit)"]],
+  ["Send money out", ["send (money|coins?) ?(out|page)?( page)?", "hantar (wang|duit)"]], ["Add money", ["add money", "top ?up", "faucet", "free (test )?tokens?", "test tokens?", "deposit address", "tambah (wang|duit)"]],
   ["Lend and borrow", ["lend(ing)?( and borrow(ing)?)?", "borrow(ing)?", "savings?", "venus"]], ["Funds and bonds", ["funds?( and bonds?)?", "bonds?", "dana"]], ["Vaults", ["(stablecoin |usdt |usdc |bitcoin |btc |bnb |solana |sol )?vaults?", "peti"]],
-  ["Stocks", ["stocks?", "charts?", "halal check", "saham", "carta"]], ["Sealed money", ["sealed money", "private money"]], ["Settings", ["settings?", "tetapan"]], ["Portfolio", ["portfolio", "home", "dashboard", "my money", "balances?"]], ["Add money", ["money( page)?"]],
+  ["Stocks", ["stocks?", "charts?", "halal check", "saham", "carta"]], ["Sealed money", ["sealed money", "private money"]], ["Settings", ["settings?", "tetapan"]], ["Home", ["home", "portfolio", "dashboard", "my money", "balances?"]], ["Add money", ["money( page)?"]],
   ["Multiply", ["multiply", "loops?", "looping"]], ["Pools", ["pools?"]], ["Yield", ["yields?", "rates"]], ["Swap", ["swaps?"]], ["Certificates", ["certificates?", "sijil"]], ["Access", ["access"]], ["Activity", ["activity", "history", "transactions?"]], ["Tools", ["tools?", "calculator"]], ["Manager desk", ["manager desk"]],
 ];
 const screenIn = (s: string) => ALIAS.find(([, names]) => has(s, ...names))?.[0] ?? SCREENS.find((x) => has(s, x.label.toLowerCase()))?.label;
