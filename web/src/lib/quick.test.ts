@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hideWallets, isCard, looksSecret, prepare, readAmount, readFact, walletsIn, type Ctx } from "./actions";
-import { aboutMine, complete, hear, hearAll, smallTalk } from "./quick";
+import { learnBoth } from "./both";
+import { aboutMine, complete, hear, hearAll, smallTalk, splitIn } from "./quick";
 import { SCREENS } from "./nav";
 import { TOOL_NAMES, TOOLS } from "./server/tools";
 
@@ -155,6 +156,40 @@ describe("cards", () => {
     for (const t of TOOLS) { expect(t.function.parameters).toMatchObject({ type: "object", additionalProperties: false }); for (const r of t.function.parameters.required) expect(Object.keys(t.function.parameters.properties)).toContain(r); }
     expect(TOOL_NAMES.size).toBe(TOOLS.length);
     for (const s of SCREENS) expect(isCard(prepare({ name: "open_screen", args: { screen: s.label } }, ctx()))).toBe(true);
+  });
+});
+
+describe("one deposit on both sides", () => {
+  it.each([
+    ["put 1000 in both sides 60/40", { move: "in", defi: 60, amount: "1000" }], ["put 500 usdt on both sides, 70% defi", { move: "in", defi: 70, amount: "500" }], ["put 1000 on both sides", { move: "in", amount: "1000" }],
+    ["split 1,000 between the vault and the shariah fund", { move: "in", fund: "shariah-income", amount: "1000" }], ["split 1000, 40/60 between a fund and the vault", { move: "in", defi: 60, amount: "1000" }],
+    ["put half of 1000 in the vault and half in the bond fund", { move: "in", defi: 50, fund: "govt-bond", amount: "1000" }], ["put 1000 on both sides with 30% in bonds", { move: "in", defi: 70, fund: "govt-bond", amount: "1000" }],
+    ["letak 1000 di kedua-dua sisi 60/40", { move: "in", defi: 60, amount: "1000" }], ["bahagikan 1000 antara peti dan dana syariah", { move: "in", fund: "shariah-income", amount: "1000" }],
+    ["change my split to 70/30", { move: "split", defi: 70 }], ["set my split to 30% defi", { move: "split", defi: 30 }], ["take my money out of both sides", { move: "out" }],
+  ])("%s", (q, args) => expect(hear(q)).toEqual({ act: { name: "both_sides", args } }));
+  it("doesn't mistake a question, or fixed and floating halves, for it", () => { for (const q of ["how should i split 1000", "what is 60/40", "split my money", "half in fixed and half in floating", "split 1000 half fixed half floating", "split the bill"]) expect(hear(q), q).toBeNull(); });
+  it("asks how much, and takes a split with the answer", () => {
+    const h = hear("split my money 50/50"); expect(h).toMatchObject({ ask: "How much test USDT in all?", missing: "amount" });
+    if (h && "ask" in h) { expect(complete(h.need, h.missing, "1000")).toMatchObject({ act: { args: { amount: "1000", defi: 50 } } }); expect(complete(h.need, h.missing, "1000, 70/30")).toMatchObject({ act: { args: { amount: "1000", defi: 70 } } }); }
+    const d = hear("deposit 300"); if (d && "ask" in d) expect(complete(d.need, d.missing, "both sides")).toEqual({ act: { name: "both_sides", args: { move: "in", amount: "300" } } });
+  });
+  it("never takes the split for money", () => { expect(splitIn("split 60/40 1000")!.rest).not.toMatch(/60|40/); expect(hear("split 60/40, 1000 in all")).toMatchObject({ act: { args: { amount: "1000", defi: 60 } } }); });
+  it("hears two amounts, or a move from the vault to a fund, as two steps", () => {
+    expect(hearAll("put 600 in the vault and 400 in the money market fund")).toEqual({ acts: [{ name: "vault", args: { move: "in", amount: "600" } }, { name: "buy_fund", args: { fund: "money-market", amount: "400" } }] });
+    expect(hearAll("move 200 from the vault to the money market fund")).toEqual({ acts: [{ name: "vault", args: { move: "out", amount: "200" } }, { name: "buy_fund", args: { fund: "money-market", amount: "200" } }] });
+    expect(hear("move 200 from the money market fund to the vault")).toMatchObject({ missing: "units", need: { name: "withdraw_fund" } });
+  });
+  it("says it opens next, with the two steps that work today, and fills the form in once it's there", () => {
+    const put = (args: Record<string, unknown>) => prepare({ name: "both_sides", args }, ctx());
+    expect(put({ move: "in", amount: "1000", defi: 60 })).toEqual({ problem: "Both Sides opens next. Until then, do it in two steps: put 600 USDT in the Stablecoin Vault, then buy the Money Market Fund with 400 USDT." });
+    learnBoth(A);
+    expect(put({ move: "in", amount: "1000", defi: 62 })).toMatchObject({ href: "/app/both", fill: { act: "in", amount: "1000", split: 60, into: "money-market" }, rows: [["You put in", "1,000 test USDT"], ["DeFi, 60%", "600 USDT in the Stablecoin Vault"], ["TradFi, 40%", "400 USDT in the Money Market Fund"]] });
+    expect(put({ move: "in", amount: "10", defi: 100 })).toMatchObject({ rows: [["You put in", "10 test USDT"], ["DeFi, 100%", "10 USDT in the Stablecoin Vault"]] });
+    expect(put({ move: "in", amount: "10" })).toMatchObject({ note: expect.stringContaining("starts at 60/40") });
+    expect(put({ move: "split", defi: 30, fund: "govt-bond" })).toMatchObject({ fill: { act: "split", split: 30, into: "govt-bond" } });
+    expect(put({ move: "split" })).toMatchObject({ problem: expect.stringContaining("70/30") });
+    expect(put({ move: "out" })).toMatchObject({ fill: { act: "out" } });
+    expect(put({ move: "in" })).toMatchObject({ problem: expect.stringContaining("How much") });
   });
 });
 

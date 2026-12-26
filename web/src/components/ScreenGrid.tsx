@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useHelper } from "@/lib/helpers";
 import { ALL, statusNow, type NavItem } from "@/lib/nav";
 import { usePrivate } from "@/lib/private";
 import { Iso } from "./Marks";
@@ -8,6 +9,8 @@ import { StatusTag } from "./ui";
 /** Every screen with the one line that explains it. */
 export function ScreenGrid({ skip = [] }: { skip?: string[] }) {
   const side = usePrivate();
+  // Read here so the tag goes away as soon as Both Sides is open.
+  useHelper("both");
   return (
   <div className="screens">
     {ALL.map((g) => ({ ...g, items: g.items.filter((n: NavItem) => !skip.includes(n.href)) })).filter((g) => g.items.length).map((g) => (

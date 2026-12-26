@@ -10,14 +10,14 @@ Like the moon, it has **two sides**:
 | Who can join | Anyone with a wallet | Approved investors |
 | What's there | Vaults, yield, lending, multiply, pools, swap | Money market, government bond and Shariah income funds, stock charts |
 
-One wallet holds both, and both run on BNB. Each product is marked **conventional** or **Shariah**, so people pick what suits them. It's for everyone.
+One wallet holds both, and both run on BNB. **Both Sides** splits one deposit between them, at any split you like. Each product is marked **conventional** or **Shariah**, so people pick what suits them. It's for everyone.
 
 This is the testnet build behind `earn.splashz.xyz`. Its private orders are built with **Zama** for the BNB Privacy Hackathon.
 
 ```
-contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    84 tests
+contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    98 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,151 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,208 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -44,6 +44,7 @@ On top of the same encrypted balances:
 | Private orders, sealed USDT, certificates, access | **On testnet since 25 Dec 2026, encrypted with Zama.** Sealed USDT, certificates, access and the assistant's memory work for everyone. The Money Market Fund has private buying and withdrawing; the other two funds follow, 4 transactions each. The five contracts are [listed here](confidential/README.md#on-bnb-testnet). A private order needs a fresh fund price and three different wallets. **The first real batch ran on 25 Dec 2026:** three wallets, one total of 1,620 USDT, and [no single amount on the chain](docs/PRIVACY.md#the-first-batch-on-the-real-testnet). |
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
 | USDC, Bitcoin, BNB and Solana vaults | **Built and tested, not published yet.** Each one lends its coin on Venus and gives one share that grows. We rehearsed them on a private copy of BNB testnet, against Venus's own contracts. The app says "Coming next" until their owner publishes them. |
+| Both Sides | **Built and tested, not published yet.** One deposit, split between the Stablecoin Vault and one fund, on a moon you drag. Both halves go through in one transaction, or neither does. Money can move from the vault into a fund in one go. The other way waits for the fund's trustee. The contract has no owner, takes no fee and keeps nothing. With real money, the fund's licensed manager has to accept it first. |
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
 | Multiply (loops) | **Works on testnet** for BTC, SOL, BNB and USDC: borrow, buy and save in one transaction, through Venus's own one-click contract. Swap prices are signed by Venus's quote service, which is open but undocumented, so **we ask Venus before mainnet**. ETH is paused on Venus's testnet. |
 | Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. One row per pair, best first after costs. Anyone can paste a coin’s address and open a new pool. |

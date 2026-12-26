@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/icons";
 import type { Status } from "@/components/ui";
 import type { IsoName } from "./art";
+import { BOTH, BOTH_NAME, bothOpen } from "./both";
 import { deployment } from "./deployment";
 import { SYMBOLS } from "./pools";
 import { RUN_BY, SIDES, type Side } from "./products";
@@ -21,11 +22,12 @@ export type NavItem = {
 const item = (href: string, label: string, icon: IconName, art: IsoName, what: string, status: Status = "Testnet"): NavItem => ({ href, label, icon, art, what, status });
 const secret = (...a: Parameters<typeof item>): NavItem => ({ ...item(...a), status: "Coming next", sealed: true });
 const together = (label: string, icon: IconName, art: IsoName, under: string, tabs: NavItem[]): NavItem => ({ ...tabs[0], label, icon, art, under, tabs });
-/** Screens that need the encrypted contracts turn on by themselves once those are there. */
-export const statusNow = (n: NavItem, side: PrivateSide | null): Status => (n.sealed && side ? "Testnet" : n.status);
+const BOTH_AT = "/app/both";
+/** Screens that need a contract of ours turn on by themselves once it's there. */
+export const statusNow = (n: NavItem, side: PrivateSide | null): Status => ((n.sealed && side) || (n.href === BOTH_AT && bothOpen()) ? "Testnet" : n.status);
 
-/** Your own money first, then the two sides of the moon where it can earn. Ten lines, so it fits a small screen without scrolling. */
-export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; note?: string; items: NavItem[] }[] = [
+/** Your own money first, then both sides of the moon at once, then each side by itself. Eleven lines, so it fits a small screen without scrolling. */
+export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; note?: string; /** One line that says enough by itself, so the menu leaves the title out. */ bare?: boolean; items: NavItem[] }[] = [
   {
     title: "Your wallet",
     items: [
@@ -41,6 +43,11 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
       ]),
       item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof."),
     ],
+  },
+  {
+    title: "Both at once",
+    bare: true,
+    items: [{ ...item(BOTH_AT, BOTH_NAME, "Moon", "both", "One deposit, split between DeFi and TradFi. You set the split on the moon.", BOTH ? "Testnet" : "Coming next"), under: "Split one deposit" }],
   },
   {
     title: SIDES.defi.name,
@@ -90,7 +97,7 @@ export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/
 
 /** Where people usually go once something is done: from free test coins to the vault, and from anything they earn with to their total. */
 export const nextAfter = (path: string): { name: string; href: string } | null =>
-  /^\/app\/money\/?$/.test(path) ? { name: "Open the vault", href: "/app/vault" } : /^\/app\/(vault|lend|loop|pools|markets|funds|swap|sealed|money\/send)/.test(path) ? { name: "See my total", href: "/app" } : null;
+  /^\/app\/money\/?$/.test(path) ? { name: "Open the vault", href: "/app/vault" } : /^\/app\/(both|vault|lend|loop|pools|markets|funds|swap|sealed|money\/send)/.test(path) ? { name: "See my total", href: "/app" } : null;
 
 /** A fund's page belongs to Funds and bonds, and a pair's page to Pools. */
 export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.startsWith("/app/pools") ? "/app/pools" : path.replace(/\/$/, ""));

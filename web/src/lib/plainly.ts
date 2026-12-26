@@ -1,5 +1,6 @@
 import { type Abi, type Address, decodeFunctionData, encodeDeployData, encodeFunctionData, formatUnits, getContractAddress, type Hex, maxUint256, parseAbi, zeroAddress } from "viem";
 import { erc20Abi, mockUsdtAbi, oracleAbi, registryAbi, routerAbi, SHARE_DECIMALS, vaultAbi } from "./abi";
+import { BOTH, BOTH_NAME, bothAbi, learnBoth } from "./both";
 import { deployment } from "./deployment";
 import { shortAddr } from "./format";
 import { ACL, aclAbi, deskAbi, memoryAbi, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi } from "./sealed";
@@ -75,6 +76,9 @@ knowHelper(HELPER);
 /** The one that can make a loop smaller. Venus's permission is wide, but this contract has no way to borrow or to pay anyone else. */
 export const knowLoopHelper = (a: Address | null) => { if (a) put(a, "Loop helper", keeperAbi as Abi); };
 knowLoopHelper(LOOP_HELPER);
+/** The one that splits a deposit between the vault and a fund. Whatever it buys goes to whoever sent the request, and nobody can change that. */
+export const knowBoth = (a: Address | null) => { if (a) put(a, BOTH_NAME, bothAbi as Abi); learnBoth(a); };
+knowBoth(BOTH);
 const isLoopHelper = (a: Address) => nameOf(a) === "Loop helper";
 /** A coin someone pasted. It gets a name here so amounts can be read, but never a clean bill of health. */
 export const knowCoin = (a: Address) => { const c = coin3At(a); if (c && !c.known) put(a, `${c.sym}, a pasted coin`, tokenAbi, { sym: c.sym, decimals: c.decimals }); };
@@ -85,7 +89,7 @@ export const isKnown = (a: string) => book.has(low(a));
 export const nameOf = (a: string) => book.get(low(a))?.name ?? shortAddr(a);
 
 /** Every plain coin on the list, and every contract on it that can take one. For the page that shows what may still act for you. */
-const PULLS = /^(subscribe|deposit|mint|swapExactTokensForTokens|multicall|exactInputSingle|wrap|enterLeverageFromBorrow)$/;
+const PULLS = /^(put|subscribe|deposit|mint|swapExactTokensForTokens|multicall|exactInputSingle|wrap|enterLeverageFromBorrow)$/;
 const pulls = (e?: Entry) => !!e && e.abi.some((f) => f.type === "function" && PULLS.test(f.name) && f.inputs.length > 0);
 export const spendersListed = (): Address[] => [...book].filter(([, e]) => pulls(e)).map(([a]) => a as Address);
 export const coinsListed = (): Address[] => [...book].filter(([, e]) => e.coin && e.abi.some((f) => f.type === "function" && f.name === "allowance") && !/^(Sealed|Venus [A-Z]+$)/.test(e.name)).map(([a]) => a as Address);
@@ -115,7 +119,7 @@ const day = (s: bigint) => new Date(Number(s) * 1000).toLocaleDateString("en-GB"
 
 export const WORDS: Record<string, string> = {
   approve: "Let a contract take coins", transfer: "Send coins", faucet: "Get free test USDT", allocateTo: "Get free test coins", selfCertify: "Confirm you may invest",
-  subscribe: "Buy fund units", requestRedeem: "Ask to withdraw", cancelRedemption: "Cancel a withdrawal", deposit: "Put money in", redeem: "Take money out", withdraw: "Take money out",
+  put: "Put money on both sides", shift: "Move money from the vault into a fund", subscribe: "Buy fund units", requestRedeem: "Ask to withdraw", cancelRedemption: "Cancel a withdrawal", deposit: "Put money in", redeem: "Take money out", withdraw: "Take money out",
   mint: "Save", redeemUnderlying: "Take savings out", borrow: "Borrow", repayBorrow: "Pay back a loan", enterMarkets: "Let savings back a loan",
   swapExactTokensForTokens: "Swap", swapExactETHForTokens: "Swap", swapExactTokensForETH: "Swap", addLiquidity: "Add to a pool", addLiquidityETH: "Add to a pool", removeLiquidity: "Take out of a pool", removeLiquidityETH: "Take out of a pool",
   updateDelegate: "Let a contract act for you", enterLeverageFromBorrow: "Open a loop", enterSingleAssetLeverage: "Open a loop", exitLeverage: "Make your loop smaller, or close it", exitSingleAssetLeverage: "Make your loop smaller, or close it",
@@ -224,6 +228,18 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "transfer": return { lines: [["Amount", exact(n(1), mine)]], goes: at(0) };
     case "allocateTo": return { lines: [["Amount", exact(n(1), mine)]], goes: at(0) };
     case "subscribe": return { lines: [["You pay", exact(n(0), usdt)], ["You get at least", exact(n(1), units)]] };
+    case "put": case "shift": {
+      const from = fn === "shift", fund = deployment.funds.find((f) => low(f.router) === low(at(from ? 1 : 2))), sides = from || n(3) > 0n, shares: Coin = { sym: "vault shares", decimals: SHARE_DECIMALS };
+      return {
+        action: from ? undefined : n(3) === 0n ? "Put money in the vault" : n(0) === 0n ? "Buy fund units" : undefined,
+        lines: [
+          ...(from ? [["You give back", exact(n(0), shares)] as [string, string]] : n(0) > 0n ? [["Into the vault", exact(n(0), usdt)] as [string, string]] : []),
+          ...(sides ? [[from ? "It buys" : `Into the ${fund?.name ?? "fund"}`, from ? (fund?.name ?? who(at(1))) : exact(n(3), usdt)] as [string, string]] : []),
+          ["You get at least", [!from && n(0) > 0n && exact(n(1), shares), sides && exact(n(from ? 2 : 4), units)].filter(Boolean).join(" and ")],
+        ],
+        warn: sides && !fund ? "This fund isn’t on Bulan’s list." : undefined,
+      };
+    }
     case "requestRedeem": return { lines: [["You give back", exact(n(0), units)]] };
     // Wrapped BNB has a deposit and a withdraw of its own. They only change BNB from one form to the other, in your own wallet.
     case "deposit": return low(to) === low(WBNB) ? { action: "Wrap BNB", lines: [["You wrap", exact(value, bnb)], ["You get", "As much wrapped BNB, in your wallet"]] } : { lines: [["You put in", exact(n(0), kept)]], goes: at(1) };

@@ -10,8 +10,14 @@ import type { Does } from "./plainly";
 /** The note a step gets when there's nothing more to say about it. */
 export const PLAIN = "This is the step that does it.";
 /** `does` is read from the request itself. A private step only has it once it's made, just before it's signed. */
-/** `free` marks a step that's only a signature, so it leaves nothing behind if a later one fails. */
-export type FlowStep = { label: string; note: string; does?: Does; free?: boolean };
+/** `free` marks a step that's only a signature, so it leaves nothing behind if a later one fails. `part` names a step's line when several steps each move money. */
+export type FlowStep = { label: string; note: string; does?: Does; free?: boolean; part?: string };
+/** What the whole job does. Usually that's what its main step says. When several steps each move money, every one of them gets a line. */
+export function wholeOf(steps: readonly FlowStep[], main: number): Does | undefined {
+  const parts = steps.flatMap((s) => (s.part && s.does ? [{ part: s.part, does: s.does }] : []));
+  if (parts.length < 2) return steps[main]?.does;
+  return { action: steps[main]?.does?.action ?? parts[0].does.action, place: `${parts.length} contracts`, lines: parts.map(({ part, does }): [string, string] => [part, does.lines[0]?.[1] ?? ""]), known: parts.every((p) => p.does.known), warn: parts.find((p) => p.does.warn)?.does.warn };
+}
 /** What it says on the track, and what that means in a line or two. */
 export type Words = readonly [track: string, means: string];
 /** What a choice adds. `steps` come last when it's on. `first` goes before the rest when it's on, and `without` when it's off. */

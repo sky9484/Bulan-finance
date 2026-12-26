@@ -1,3 +1,4 @@
+import helpers from "@/config/helpers.bscTestnet.json";
 import { BRAND, SHORT } from "./brand";
 import { DOOR_OPEN } from "./door";
 import { LIVE } from "./sealed";
@@ -9,6 +10,8 @@ export const UPDATED = { iso: "2026-12-26", text: "26 December 2026" };
 export const OVERVIEW =
   `${BRAND} is a wallet app on BNB with two sides: open DeFi markets, and funds and bonds. You can pick conventional products, Shariah ones or both. It runs on testnet today, with demo funds and tokens that have no value. Fund units, vault shares and savings receipts stay in your own wallet.`;
 
+/** Both Sides needs a contract of ours, so it has no question until that's in the code for everyone. */
+const BOTH_LIVE = !!helpers.both;
 export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "real-money", q: `Is ${BRAND} live with real money?`, a: `No. ${BRAND} runs on BNB testnet, and its test tokens have no value. The Move Labs team posts the fund prices, so you can try every step. The lending rates, stock prices and cross-chain quotes come from real markets.` },
   { id: "today", q: `What works in ${BRAND} today?`, a: "You can buy and withdraw fund units, use a vault, and save, borrow or multiply on Venus. You can also swap coins, join a pool with your own price range, and send money out. " + (LIVE ? "Private orders, sealed USDT, certificates and access for an auditor work too, encrypted with Zama." : "Private orders, certificates and auditor access come next.") },
@@ -17,6 +20,7 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "path", q: "Where does my money go, and how does it come back?", a: "Straight from your wallet to a vault, fund, pool or lender you pick, and straight back to your wallet. There’s no Bulan account in the middle. From your wallet you can send it anywhere, on the Money page." },
   { id: "vault", q: "How do the vaults work?", a: "Pick a vault, put its coin in, and get vault shares in your own wallet. As interest comes in, each share is worth more. Give the shares back when you like, and the coin comes straight to you. No vault here charges a fee." },
   { id: "vault-yield", q: "Where does a vault’s interest come from?", a: ALL_OPEN ? "From people who borrow on Venus and pay for it. The USDC, Bitcoin, BNB and Solana vaults lend there by themselves. In the Stablecoin Vault, our team pays the interest in on testnet, at the rate Venus pays for USDT. If they stop, that one earns nothing." : "In the Stablecoin Vault, our team pays in test USDT at the rate Venus pays for USDT. If they stop, it earns nothing. The next four vaults, for USDC, Bitcoin, BNB and Solana, lend on Venus by themselves." },
+  ...(BOTH_LIVE ? [{ id: "both", q: "What is Both Sides?", a: "One deposit, split in two. Part goes in the Stablecoin Vault, and the rest buys units of a fund. You set the split on a moon and can change it later. Both halves go in together or not at all. The contract has no owner and takes no fee, though the fund charges its own." }] : []),
   { id: "vault-or-save", q: "Should I use a vault or Save?", a: "Use a vault to hold one simple share that grows. Use Save to lend USDC or USDT on Venus yourself and borrow against it. Vault shares can’t back a loan. Both pay a rate that changes." },
   { id: "funds", q: `What are the funds in ${BRAND}?`, a: "There are three: a money market fund and a Shariah income fund for Malaysia, and a government bond fund for Indonesia. On testnet they’re demos that hold no assets, and one of our own wallets plays the manager and the trustee. Real funds need a licensed fund manager and an independent trustee." },
   { id: "price", q: "How is a fund’s unit price set?", a: "The fund’s manager signs each unit price, and a contract checks it before any order. The contract refuses a price that’s too old, repeated or moves too far. If the price is too old, buying pauses until a new one arrives." },
@@ -55,7 +59,7 @@ export const structuredData = () => ({
 /** The Questions page, in reading order. A test checks that every question has its place. */
 export const GROUPS: [string, string[]][] = [
   ["Start here", ["real-money", "today", "sides", "path", "everyone", "why", "wallets", "signin", "no-wallet", "chains", "name"]],
-  ["Funds and vault", ["funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
+  ["Funds and vault", ["both", "funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
   ["Rates, pools and Multiply", ["fixed", "rates", "picks", "pools", "multiply"]],
   ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "halal", "assistant", "memory", "audit", "risk"]],
 ];

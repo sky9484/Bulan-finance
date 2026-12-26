@@ -71,6 +71,20 @@ const fundIn = (s: string) => (has(s, "money market", "pasaran wang", "mmf") ? "
 const COINS: [string, RegExp][] = [["tBNB", /(^|\W)t?bnb($|\W)/i], ["BUSD", /(^|\W)busd($|\W)/i], ["USDC", /(^|\W)usdc($|\W)/i], ["tUSDT", /(^|\W)t?usdt($|\W)/i]];
 const coinsIn = (s: string) => COINS.flatMap(([id, r]) => { const m = r.exec(s); return m ? [{ id, at: m.index }] : []; }).sort((a, b) => a.at - b.at).map((c) => c.id);
 
+const DEFI = "defi|vaults?|peti", TRADFI = "tradfi|funds?|dana|bonds?|bon|money market|pasaran wang|shariah|syariah|sharia";
+/**
+ * How someone wants one amount cut: "60/40", "60% in DeFi" or "half and half". It gives back the DeFi part in percent, and the sentence
+ * without those figures, so they're never mistaken for money. Whoever names the fund first means the figures in that order.
+ */
+export function splitIn(q: string): { defi: number; rest: string } | null {
+  const at = (names: string) => q.search(new RegExp(`\\b(?:${names})\\b`, "i")), v = at(DEFI), f = at(TRADFI), flip = v >= 0 && f >= 0 && f < v;
+  const two = /(\d{1,3})\s?%?\s?(?:\/|:|-|to|and|dan)\s?(\d{1,3})\b\s?%?/i.exec(q);
+  if (two && Number(two[1]) + Number(two[2]) === 100) return { defi: flip ? Number(two[2]) : Number(two[1]), rest: q.replace(two[0], " ") };
+  const one = new RegExp(`(\\d{1,3})\\s?(?:%|percent|per cent|peratus)\\s?(?:of (?:it|that|this) )?(?:(?:to|in|into|on|for|dalam|ke|di) )?(?:the |a |my )?(?:stablecoin )?(${DEFI}|${TRADFI})\\b`, "i").exec(q);
+  if (one && Number(one[1]) <= 100) return { defi: new RegExp(`^(?:${DEFI})$`, "i").test(one[2]) ? Number(one[1]) : 100 - Number(one[1]), rest: q.replace(/\d{1,3}\s?(?:%|percent|per cent|peratus)/gi, " ") };
+  return /\b(half|halves|evenly|equally|fifty fifty|separuh|sama rata)\b/i.test(q) ? { defi: 50, rest: q } : null;
+}
+
 /** Which vault someone means: by its name, or by the coin they put in. */
 const vaultCoin = (s: string): string | undefined => { const m = /\b(stablecoin|usdt|usdc|bitcoin|btc|bnb|solana|sol) vault\b|\bpeti (usdt|usdc|bitcoin|btc|bnb|solana|sol)\b|\d\s?(?:test )?(usdt|usdc|bitcoin|btc|bnb|tbnb|solana|sol)\b/.exec(s), c = m?.[1] ?? m?.[2] ?? m?.[3]; return c && ({ stablecoin: "USDT", usdt: "USDT", usdc: "USDC", bitcoin: "BTC", btc: "BTC", bnb: "BNB", tbnb: "BNB", solana: "SOL", sol: "SOL" } as Record<string, string>)[c]; };
 
@@ -81,6 +95,7 @@ const tells = (s: string, verbs: string) => new RegExp(`^${POLITE}${WANT}${POLIT
 
 /** Screens people call by other names. */
 const ALIAS: [string, string[]][] = [
+  ["Both Sides", ["both sides?", "(ke)?dua-dua (sisi|belah)"]],
   ["Send money out", ["send (money|coins?) ?(out|page)?", "hantar (wang|duit)"]], ["Add money", ["add money", "top ?up", "faucet", "free (test )?tokens?", "test tokens?", "deposit address", "tambah (wang|duit)"]],
   ["Lend and borrow", ["lend(ing)?( and borrow(ing)?)?", "borrow(ing)?", "savings?", "venus"]], ["Funds and bonds", ["funds?( and bonds?)?", "bonds?", "dana"]], ["Vaults", ["(stablecoin |usdt |usdc |bitcoin |btc |bnb |solana |sol )?vaults?", "peti"]],
   ["Stocks", ["stocks?", "charts?", "halal check", "saham", "carta"]], ["Sealed money", ["sealed money", "private money"]], ["Settings", ["settings?", "tetapan"]], ["Portfolio", ["portfolio", "home", "dashboard", "my money", "balances?"]], ["Add money", ["money( page)?"]],
@@ -131,6 +146,19 @@ export function hear(q: string): Heard | null {
   if (tells(s, "swap|convert|exchange|trade|tukar(kan)?|change") && coins.length) return coins.length > 1 ? needs("swap", money({ from: coins[0], to: coins[1] }), "amount", `How much ${coins[0]}?`) : ask("Swap it for which coin? I can use tBNB, BUSD, tUSDT and USDC.", "swap", money({ from: coins[0] }), "to");
   // where the money goes decides between the vault, a fund and savings
   const IN = "put|deposit|add|move|invest|buy|get|labur(kan)?|beli|masuk(kan)?|letak(kan)?|save|lend|simpan", OUT = "take|withdraw|pull|remove|sell|redeem|cash out|jual|keluar(kan)?";
+  // one deposit on both sides: "put 1000 on both sides, 60/40", "split 1000 between the vault and a fund", "change my split to 70/30"
+  const cut = splitIn(q), sides = has(s, "both sides?", "(?:ke)?dua-dua (?:sisi|belah)"), two = has(s, ...DEFI.split("|")) && has(s, ...TRADFI.split("|")), CUT = "split|divide|spread|bahagi(kan)?|agihkan", sum = cut && numberIn(cut.rest);
+  if (cut && !sum && tells(s, "change|adjust|set|make|move|rebalance|drag|tukar|ubah") && (sides || two || has(s, "split", "mix", "pembahagian"))) return act("both_sides", { move: "split", defi: cut.defi, ...(fund && { fund }) });
+  if (sides && tells(s, OUT)) return act("both_sides", { move: "out" });
+  if ((sides && tells(s, `${IN}|${CUT}`)) || (tells(s, CUT) && (two || (cut && !has(s, "fixed", "floating", "tetap", "terapung")))) || (two && cut && tells(s, IN))) {
+    const all = cut ? sum : n, args: Args = { move: "in", ...(cut && { defi: cut.defi }), ...(fund && { fund }) };
+    return all ? act("both_sides", { ...args, amount: all }) : ask("How much test USDT in all?", "both_sides", args, "amount");
+  }
+  // "Move 200 from the money market fund to the vault": the trustee pays first, and in units, so that's where it starts.
+  if (two && tells(s, "move|switch|shift|transfer|pindah(kan)?") && /\b(?:from|out of|dari(?:pada)?)\b/.test(s)) {
+    const from = s.slice(s.search(/\b(?:from|out of|dari(?:pada)?)\b/)), first = (names: string) => { const i = from.search(new RegExp(`\\b(?:${names})\\b`)); return i < 0 ? 1e9 : i; };
+    if (first(TRADFI) < first(DEFI) && fund) return ask("How many units should come out? The trustee pays your wallet first, and then you can put it in the vault.", "withdraw_fund", { fund }, "units");
+  }
   if (has(s, "vault", "peti") && tells(s, `${IN}|${OUT}`)) { const move = tells(s, OUT) ? "out" : "in", c = vaultCoin(s), sym = c ?? "USDT"; return needs("vault", money({ move, ...(c && { coin: c }) }), "amount", move === "in" ? `How much test ${sym} should go in?` : `How much test ${sym} should come out?`); }
   if (fund && tells(s, OUT)) return needs("withdraw_fund", money({ fund }, "units"), "units", "How many units?");
   if (fund && tells(s, IN)) return needs("buy_fund", { ...money({ fund }), ...(has(s, "private(ly)?", "sealed") && { hidden: true }) }, "amount", "For how much test USDT?");
@@ -162,12 +190,16 @@ export function complete(need: Act, missing: string, q: string): Heard | null {
   if (missing === "where") {
     const { move, amount } = need.args, a: Args = amount || n ? { amount: n ?? amount } : {}, fund = fundIn(s), out = move === "out";
     const next = (name: string, args: Args, key: string, question: string) => (args[key] ? act(name, args) : ask(question, name, args, key));
+    if (has(s, "both( sides?)?", "(ke)?dua-dua(nya)?")) return out ? act("both_sides", { move }) : next("both_sides", { move, ...a }, "amount", "How much test USDT in all?");
     if (has(s, "vault", "peti")) return next("vault", { move, ...a }, "amount", "How much test USDT?");
     if (has(s, "savings?", "save", "venus", "lend(ing)?", "simpanan")) return next("lend_or_borrow", { move: out ? "take_out" : "save", coin: coins.includes("tUSDT") ? "USDT" : "USDC", ...a }, "amount", "How much?");
     if (!fund && !has(s, "funds?", "dana", "units?")) return null;
     const name = out ? "withdraw_fund" : "buy_fund", args: Args = out && a.amount ? { units: a.amount } : a, key = out ? "units" : "amount";
     return fund ? next(name, { fund, ...args }, key, out ? "How many units?" : "For how much test USDT?") : ask("Which fund: Money Market, Government Bond or Shariah Income?", name, args, "fund");
   }
+  // "1000, 70/30" answers the amount and the split at once.
+  const cut = need.name === "both_sides" ? splitIn(q) : null, all = cut && numberIn(cut.rest);
+  if (cut && all) return act("both_sides", { ...need.args, amount: all, defi: cut.defi });
   const got: Args | null = missing === "pair" ? (coins.length === 2 ? { from: coins[0], to: coins[1] } : null) : missing === "fund" ? (fundIn(s) ? { fund: fundIn(s) } : null) : missing === "to" ? (coins[0] ? { to: coins[0] } : null) : n ? { [missing]: n } : null;
   if (!got) return null;
   const args: Args = { ...need.args, ...got };
@@ -184,6 +216,12 @@ export type Plan = { acts: Act[]; missed?: string } | Extract<Heard, { ask: stri
  * With `plain`, only a short single request counts, because an AI is there to read the longer ones.
  */
 export function hearAll(q: string, plain = false): Plan | null {
+  // "Move 200 from the vault to the money market fund" is one wish and two steps: out of the vault, then into the fund.
+  const s = tidy(q), n = numberIn(q), hop = new RegExp(`\\b(?:from|out of|dari(?:pada)?)\\b.*?\\b(?:${DEFI})\\b.*\\b(?:to|into|ke|kepada)\\b.*\\b(?:${TRADFI})\\b`).test(s), to = fundIn(s);
+  if (!plain && hop && n && to && !splitIn(q) && tells(s, "move|switch|shift|transfer|pindah(kan)?|take|put")) return { acts: [{ name: "vault", args: { move: "out", amount: n } }, { name: "buy_fund", args: { fund: to, amount: n } }] };
+  // "Put 600 in the vault and 400 in a fund" says the verb once and means it twice.
+  const verb = /^\W*(?:(?:please|can you|could you|i want to|tolong|saya nak|nak)\s+)*(put|deposit|invest|letak(?:kan)?|masuk(?:kan)?)\b/i.exec(q)?.[1];
+  if (verb) q = q.replace(/(?:,\s*|\s+)(?:and|dan)\s+(?=\d[\d.,]*k?\s)/gi, `; ${verb} `);
   const parts = q.split(/\s*(?:[;,]\s+(?:and then|then|and|lepas tu|kemudian|dan)\s+|;|\band then\b|\bthen\b|\blepas tu\b|\bkemudian\b|\band\b(?=\s+(?:also\s+)?(?:put|deposit|buy|save|lend|swap|borrow|repay|take|sell|withdraw|seal|unseal|send|open|show|switch|turn|hide|remember)\b)|\bdan\b(?=\s+(?:beli|simpan|tukar|pinjam|buka|masukkan|keluarkan)\b))\s*/i).filter((p) => p.trim());
   if (plain && (parts.length > 1 || q.trim().split(/\s+/).length > 9)) return null;
   if (parts.length > 1 && parts.length <= 3) {

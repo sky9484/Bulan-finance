@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import type { Abi, Hex } from "viem";
-import { deployment, explorer } from "@/lib/deployment";
+import { explorer } from "@/lib/deployment";
 import { shortAddr } from "@/lib/format";
-import { saveHelper, useHelper } from "@/lib/helpers";
+import { helperLines, saveHelper, useHelper } from "@/lib/helpers";
 import { SWAP_HELPER } from "@/lib/leverage";
 import { LOOP_DAYS, LOOP_HELPER } from "@/lib/loopKeep";
 import { MANAGER, ROUTER3 } from "@/lib/pool3";
@@ -18,7 +18,7 @@ import { Kv, Msg } from "../ui";
 type Built = { abi: Abi; bytecode: Hex };
 /** For the owner: put the two contracts behind auto-rebalance on testnet, from their own wallet. One confirmation each. */
 export function HelperSetup() {
-  const ranges = useHelper("ranges"), loops = useHelper("loops"), tx = useTx(), both = !!ranges && !!loops, text = JSON.stringify({ chainId: deployment.chainId, ranges, loops }, null, 2);
+  const ranges = useHelper("ranges"), loops = useHelper("loops"), tx = useTx(), both = !!ranges && !!loops, text = helperLines({ ranges, loops, both: useHelper("both") });
   const go = async () => {
     const steps: Step[] = [
       ...(ranges ? [] : [{ label: "The pool helper", note: "Publishes one contract. It costs a little test BNB.", wait: "", call: async () => ({ ...((await import("@/config/range-helper.json")).default as unknown as Built), args: [MANAGER, ROUTER3] }) } as Step]),

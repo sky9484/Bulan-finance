@@ -1,3 +1,37 @@
+# QA report · Both Sides: one deposit, split in two · 26 Dec 2026, 12:47
+
+One deposit, cut between the Stablecoin Vault and one fund, on a moon that people drag. Nothing was signed or sent on the public testnet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **The new contract** | `npm test` in `contracts/` | 98 of 98. 14 are for `BothSides`, and one of those makes 60 random orders and finds nothing left behind |
+| It with our published vault and funds | A private copy of BNB testnet, signing the very steps the page makes: 60/40, then 30/70, then half of it out, then a cancelled request | All passed. Publishing costs 947,524 gas, and one split about 185,000 |
+| Both halves, or neither | The same copy, with too few units, too few shares, a fund it doesn't know, and a price eight days old | It undid everything each time. The vault alone still works when a price is old |
+| **The same, by pressing the real buttons** | 35 checks on a computer and a phone, in light and dark: publish, put in, change the split both ways, take out a quarter and then all of it, one side only, too much, the portfolio, the assistant | 35 of 35 |
+| Dragging the line with a finger | A phone, on the finished build | It follows the finger. A swipe up still scrolls the page |
+| Activity | Its own route, reading the private copy | Both halves show, also before the new address is in the code |
+| The assistant | 537 questions about anything, and 15 about Both Sides | It answered 528 and all 15, half of them within 33 ms and the slowest in 410 ms. For the other 9, such as the weather or a poem, it says it can't |
+| Titles and the menu | 22 screens, at nine sizes from 821 to 1440 pixels wide | Every title fits, and the menu hides nothing |
+| Every page | 32 pages on the finished build, on a computer in light and a phone in dark | No errors, and nothing wider than the screen. 37 links, none broken. The landing page is the same as before, pixel for pixel |
+| Unit tests | `npm test`, and types | 1,208 passing, no errors. The 21 that need a private copy pass there too: Both Sides, vaults, loops and pools |
+
+## Found and fixed
+
+- **The window before you sign named only the fund** when money came out of both sides. It lists every part now, and a test holds it to that.
+- **At 60/40 a figure ran over the edge of the moon.** Each figure now stands where its half is widest, at every split.
+- **The tab you just pressed lost its colour** until the mouse moved away. That was true on every screen.
+- **On a 1366 by 768 laptop the menu was 18 pixels too tall,** and long titles were cut on narrow screens. Short screens get shorter lines, and the search field makes room for the title.
+- **The assistant missed three things about Both Sides:** its fee, why a fund can't pay into the vault at once, and the Malay "dua-dua belah". It knows them now.
+
+## Not tested here
+
+- Both Sides on the public testnet. Its owner has to publish it first.
+- A real phone, Safari and Firefox.
+
+---
+
 # QA report · Vaults to pick, a page for judges, a stronger assistant · 26 Dec 2026, 09:35
 
 Four new vaults, two weekly picks, an assistant that answers by itself, and a page that runs a private order with no wallet. Nothing was signed or sent on the public testnet.

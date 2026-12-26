@@ -212,6 +212,8 @@ export const Art = (() => {
     funds: () => mini([0, 1, 2].map(i => cert(-32, -44, -26 + i * 18, 64, 88, 7, (w, h) => i === 2 ? frame(w, h, 5) + bar(13, 17, 30, 9) + bar(13, 34, 20, 9, 'var(--t1)') + `<g transform="translate(${w - 25} ${h / 2 + 3})">${plain(15)}</g>` : '', [C.ox, C.teal, C.paper][i])).join(''), '-68 -64 137 137'),
     stocks: () => mini(slab(-46, -26, -34, 92, 52, 7, C.sage) + slab(-38, -13, -27, 20, 26, 22, C.moon) + slab(-10, -13, -27, 20, 26, 44, C.teal) + slab(18, -13, -27, 20, 26, 68, C.ox), '-65 -49 130 130'),
     vault: () => mini(slab(-36, -36, -40, 72, 72, 62, C.teal) + `<g transform="${m.left(-36, 36, 22)}"><rect x="8" y="8" width="56" height="46" rx="4" fill="var(--s0)" ${line}/><g transform="translate(36 31)">${full(20, line)}</g></g>` + coin(0, 0, 22, 22, C.moon, 9), '-69 -60 139 139'),
+    // one moon in two halves: code on the left, a bank on the right, and the light between them
+    both: () => mini(cyl(0, 0, -30, 46, 5, C.moon) + half(45, 50, 26, C.cream, 'both-b') + half(225, 50, 26, C.ox, 'both-a') + stack(-19, 21, 0, 3, 15, C.moon) + slab(8, -34, 0, 28, 28, 4, C.paper) + [[11, -31], [28, -31], [11, -14], [28, -14]].map(([x, y]) => col(x + 3, y + 3, 4, 17, C.paper)).join('') + slab(6, -36, 21, 32, 32, 7, C.teal), '-66 -66 132 132'),
     // the same box in other colours, one for each coin a vault can hold
     usdcvault: () => mini(safe(C.sage, C.paper, '$'), '-69 -63 139 139'),
     btcvault: () => mini(safe(C.moon, C.teal, '₿'), '-69 -63 139 139'),

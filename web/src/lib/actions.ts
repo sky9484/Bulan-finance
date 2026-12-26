@@ -1,7 +1,9 @@
 import { isAddress } from "viem";
 import type { IsoName } from "./art";
+import { BOTH_NAME, bothOpen, snap, splitOf } from "./both";
 import { deployment } from "./deployment";
 import type { Fill } from "./fill";
+import { fmtAmount, parseAmount } from "./format";
 import { PLAYS } from "./leverage";
 import { lessonAt } from "./guide";
 import { SCREENS } from "./nav";
@@ -60,6 +62,8 @@ export function readAmount(v: unknown, decimals = 18): string | null {
   return /[1-9]/.test(out) ? out : null;
 }
 const show = (s: string) => { const [a, b] = s.split("."); return a.replace(/\B(?=(\d{3})+$)/g, ",") + (b ? `.${b}` : ""); };
+/** "600 USDT", not "600.00 USDT". */
+const round = (n: bigint) => fmtAmount(n).replace(/\.00$/, "");
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 /** Ordinary words that a secret phrase almost never strings together. */
@@ -112,6 +116,21 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
       if (!vaultOpen(v.id)) return { problem: `The ${v.name} opens next. Today you can use the Stablecoin Vault, with USDT.` };
       if (!amount) return ASK_AMOUNT;
       return { title: move === "in" ? `Put money in the ${v.name}` : `Take money out of the ${v.name}`, art: v.art, rows: [[move === "in" ? "You put in" : "You take out", `${show(amount)} test ${v.sym}`], ["Side", "Conventional, it earns interest"]], ...(!v.dollar && { note: `The price of ${v.sym} goes up and down. The vault doesn’t change that.` }), yes: "Fill it in", href: "/app/vault", fill: { act: move, coin: v.id, amount } };
+    }
+    case "both_sides": {
+      const move = oneOf(a.move, ["in", "split", "out"] as const) ?? "in", amount = readAmount(a.amount), said = a.defi === undefined || a.defi === null || a.defi === "" ? NaN : Number(a.defi);
+      const defi = Number.isFinite(said) ? snap(said) : null, to = fund ?? deployment.funds.find((f) => f.key === "money-market")!;
+      const card = { art: "both" as const, yes: "Fill it in", href: "/app/both" };
+      if (move === "out") return bothOpen() ? { ...card, title: "Take money out of both sides", rows: [["You choose", "A quarter, half, three quarters or all of it"], ["The vault part", "In your wallet at once"], ["The fund part", "When its trustee pays"]], fill: { act: "out" } } : { problem: `${BOTH_NAME} opens next. Until then, take money out of the vault and each fund on its own page.` };
+      if (move === "split") {
+        if (!bothOpen()) return { problem: `${BOTH_NAME} opens next. Until then, you can move money between the vault and a fund by hand.` };
+        if (defi === null) return { problem: "What split would you like? Say it like 70/30, with the DeFi part first." };
+        return { ...card, title: "Change your split", rows: [["New split", `${defi}% DeFi, ${100 - defi}% TradFi`], ["More in a fund", "One go"], ["More in the vault", "The fund’s trustee pays you first"]], fill: { act: "split", split: defi, ...(fund && { into: fund.key }) } };
+      }
+      if (!amount) return ASK_AMOUNT;
+      const pct = defi ?? 60, cut = splitOf(parseAmount(amount)!, pct);
+      if (!bothOpen()) return { problem: `${BOTH_NAME} opens next. Until then, do it in two steps: put ${round(cut.vault)} USDT in the Stablecoin Vault, then buy the ${to.name} with ${round(cut.fund)} USDT.` };
+      return { ...card, title: "Put money on both sides", rows: [["You put in", `${show(amount)} test USDT`], ...(pct > 0 ? [[`DeFi, ${pct}%`, `${round(cut.vault)} USDT in the Stablecoin Vault`] as [string, string]] : []), ...(pct < 100 ? [[`TradFi, ${100 - pct}%`, `${round(cut.fund)} USDT in the ${to.name}`] as [string, string]] : [])], note: `${defi === null ? "You didn’t name a split, so this starts at 60/40. " : ""}You can still drag it before you confirm. A fund’s price can fall.`, fill: { act: "in", amount, split: pct, into: to.key } };
     }
     case "lend_or_borrow": {
       const move = oneOf(a.move, ["save", "take_out", "borrow", "repay"] as const), coin = oneOf(a.coin, ["USDC", "USDT"] as const), amount = readAmount(a.amount, 6);

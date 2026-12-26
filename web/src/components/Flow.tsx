@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MINE, sendFill } from "@/lib/fill";
-import { answerFlow, chooseFlow, closeFlow, dropNote, type Note, PLAIN, setSplash, useFlow, useNotes, useSplash } from "@/lib/flow";
+import { answerFlow, chooseFlow, closeFlow, dropNote, type Note, PLAIN, setSplash, useFlow, useNotes, useSplash, wholeOf } from "@/lib/flow";
 import { nextAfter } from "@/lib/nav";
 import { explorer } from "@/lib/deployment";
 import { answerAsk, isAsking } from "@/lib/inapp";
@@ -58,7 +58,7 @@ export function FlowWindow() {
   const many = f.steps.length > 1, next = nextAfter(path);
   const over = f.phase === "success" || f.phase === "error", broke = f.phase === "error" && /needs a little test BNB/.test(f.message ?? "");
   // The step that matters: the main one before you start and once it's over, the one in hand while it runs.
-  const does = f.steps[f.phase === "review" || over ? f.main : f.at]?.does, ways = f.phase === "review" ? f.choice : undefined;
+  const does = f.phase === "review" || over ? wholeOf(f.steps, f.main) : f.steps[f.at]?.does, ways = f.phase === "review" ? f.choice : undefined;
   const plain = f.steps[0].note === PLAIN && !!does;
   const link = f.hash ? <a href={`${explorer}/tx/${f.hash}`} target="_blank" rel="noreferrer">See it on BscScan</a> : null;
   return createPortal(

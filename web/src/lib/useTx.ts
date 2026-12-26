@@ -40,7 +40,7 @@ export type Sign = { sign: () => Promise<unknown> };
  * A private step has to be made just before it's signed, so `call` can be a function that gets the last step's receipt.
  * `wait` says what it's doing meanwhile. An empty one says nothing.
  */
-export type Step = { label: string; call: Call | Send | Sign | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string; /** Can already be tried before the steps ahead of it, so nothing is signed for something that would be refused. */ early?: boolean };
+export type Step = { label: string; call: Call | Send | Sign | ((last: TransactionReceipt | null) => Promise<Call | Publish | Send>); venus?: boolean; note?: string; wait?: string; /** Can already be tried before the steps ahead of it, so nothing is signed for something that would be refused. */ early?: boolean; /** Names this step's own line in the window, when several steps each move money. */ part?: string };
 /** Something to ask in the window before anything is signed. `steps` run last if it's left on, `first` runs first if it's on, `without` if it's off. `picked` hears what they chose. */
 export type Choice = Omit<FlowChoice, "steps" | "first" | "without"> & { steps: Step[]; first?: Step[]; without?: Step[]; done?: string; picked?: (on: boolean) => void };
 /** `done` is what to say when it worked. `title` is the whole action in a few words. */
@@ -64,6 +64,8 @@ const FRIENDLY: Record<string, string> = {
   NotPending: "This withdrawal is no longer waiting. It was paid or cancelled.",
   SelfCertifyDisabled: "You can't approve yourself here. The fund's compliance team does it.",
   ERC20InsufficientBalance: "Your wallet doesn't have enough of this token.",
+  TooFewShares: "The vault’s share price moved while you were confirming. Nothing changed. Check the new figures and try again.",
+  NotOneOfOurs: "Both Sides can’t use that fund. Nothing changed.",
   TooFewOrders: "Not enough wallets are in this batch yet, so it stays shut. That protects the ones that are.",
   StillOpen: "This batch is still taking orders. Try again when its time is up.",
   LastBatchNotDone: "The batch before this one isn’t finished. Open its total first.",
@@ -174,7 +176,7 @@ export function useTx() {
         const known = await Promise.all(steps.map((s) => (typeof s.call === "function" || isSign(s.call) ? 0 : weigh(qc, address, s.call))));
         if (!(await within(known.some((x) => x === null) ? null : known.reduce<number>((t, x) => t + x!, 0)))) { busy.current = false; return null; }
       }
-      const shown = (s: Step): FlowStep => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" || isSign(s.call) ? undefined : doesWhat(address, s.call), free: isSign(s.call) });
+      const shown = (s: Step): FlowStep => ({ label: s.label || title, note: stepNote(s), does: typeof s.call === "function" || isSign(s.call) ? undefined : doesWhat(address, s.call), free: isSign(s.call), part: s.part });
       const { choice } = words, yes = await startFlow({ title, done: words.done, steps: steps.map(shown), choice: choice && { on: choice.on, name: choice.name, yes: choice.yes, no: choice.no, steps: choice.steps.map(shown), first: choice.first?.map(shown), without: choice.without?.map(shown) } }, getPrefs().review);
       if (!yes) { busy.current = false; return null; }
       const chose = !!choice && flowChose(), all = laid(steps, choice && { ...choice, on: chose }).steps;

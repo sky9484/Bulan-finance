@@ -20,9 +20,9 @@ export type Permission = { id: string; who: string; may: string; end: Call };
  * nothing left over. A step somebody declined halfway can leave one behind.
  */
 export function usePermissions() {
-  const me = useWho(), client = usePublicClient({ chainId: CHAIN.id }), helper = useHelper("ranges"), loops = useHelper("loops");
+  const me = useWho(), client = usePublicClient({ chainId: CHAIN.id }), helper = useHelper("ranges"), loops = useHelper("loops"), both = useHelper("both");
   return useQuery({
-    queryKey: ["permissions", me, helper, loops],
+    queryKey: ["permissions", me, helper, loops, both],
     enabled: !!client && !!me,
     staleTime: 15_000,
     queryFn: async (): Promise<Permission[]> => {

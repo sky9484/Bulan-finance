@@ -502,7 +502,10 @@ button.wal:hover{background:var(--on)}
 /* the side menu floats, like a slab of dark green glass */
 .side{color:#fff;margin:12px 0 12px 12px;padding:14px 12px;height:calc(100vh - 24px);height:calc(100dvh - 24px);top:12px;border-radius:24px;display:flex;flex-direction:column;gap:9px;align-self:start;position:sticky;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;background:radial-gradient(280px 220px at 18% 0,rgba(255,223,148,.2),transparent 70%),linear-gradient(172deg,#1a5344,#0c3128 70%);border:1px solid rgba(255,255,255,.16);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 26px 50px -26px rgba(7,29,23,.75)}
 @media(pointer:fine){.side a:not(.brand),.side .it{min-height:42px;padding-block:3px}}
-@media(pointer:fine) and (max-height:760px){.side a:not(.brand),.side .it{min-height:37px}.side .navhead{margin-bottom:1px}}
+/* a short screen gets shorter lines, so the whole menu still shows */
+@media(pointer:fine) and (max-height:800px){.side a:not(.brand),.side .it{min-height:39px}.side .navhead{margin-bottom:1px}.side .sidelist{gap:7px;padding-bottom:10px}}
+@media(pointer:fine) and (max-height:760px){.side a:not(.brand),.side .it{min-height:36px}.side .navhead{margin-bottom:0}.side .sidelist{gap:6px}}
+@media(pointer:fine) and (max-height:700px){.side a:not(.brand),.side .it{min-height:32px;padding-block:1px}.side .itwo{display:none}.side a .iso{width:28px!important;height:28px!important;margin:-2px 3px}.side .sidelist{gap:4px}}
 .side a,.side .it{transition:background .16s,transform .16s}
 .side a:not(.brand):hover{transform:translateX(2px)}
 .side [aria-current=page],.side .it.on{background:linear-gradient(140deg,#fff,#e9f3ec);color:#10372d;box-shadow:0 8px 20px -10px rgba(0,0,0,.6)}
@@ -541,7 +544,7 @@ html[data-theme=dark] .mainp .pcert .bar{background:rgba(233,243,237,.4)}
 .mainp .panel .seg{display:flex;justify-self:stretch;flex-wrap:nowrap}
 .mainp .panel .seg button{flex:1;white-space:nowrap;padding-inline:8px}
 .mainp .tourhead .seg button{flex:1 1 auto}
-.mainp :is(.chips,.seg) button:hover{background:var(--ctl2)}
+.mainp :is(.chips,.seg) button:where(:not([aria-pressed=true])):hover{background:var(--ctl2)}
 .mainp :is(.chips,.seg) [aria-pressed=true]{background:var(--on);color:var(--ink);box-shadow:0 4px 12px -6px rgba(7,29,23,.5),0 0 0 1px var(--rule)}
 .mainp :is(.chips,.seg) [aria-pressed=true]::before{content:'';display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:9px;background:var(--acc);vertical-align:.12em}
 .mainp :is(.kv>div,.does li,.sw,.waiting){border-top-color:var(--rule)}
@@ -1024,7 +1027,17 @@ html[data-menu=small] .sidefoot{grid-template-columns:minmax(0,1fr)}
 .filled{animation:filled 1.6s ease-out}
 @keyframes filled{0%,55%{box-shadow:0 0 0 4px var(--y0),var(--lift)}100%{box-shadow:0 0 0 4px transparent,var(--lift)}}
 @media(min-width:821px){.finder li{scroll-margin:10px}}
-@media(max-width:1240px){.askbtn span{display:none}.askbtn{padding:0 13px}.searchbtn{width:210px}.searchbtn kbd{display:none}}
+/* a page's name comes first: the search field gives up its room before the title is cut, and drops the words that no longer fit */
+@media(min-width:821px){.page>.top h1{flex:0 1 auto;min-width:0}
+.searchbtn{container-type:inline-size;flex:0 999 min(300px,28vw);width:auto;min-width:46px;overflow:hidden}
+@container(max-width:196px){.searchbtn kbd{display:none}}
+@container(max-width:134px){.searchbtn .orask{display:none}}
+@container(max-width:82px){.searchbtn>span{display:none}}}
+@media(min-width:821px) and (max-width:1080px){.page>.top h1[data-long]{font-size:21px}}
+@media(min-width:821px) and (max-width:1000px){.page>.top button.wal{gap:0;padding-inline:13px;font-size:0}}
+/* A small tablet held upright: Swap takes the phone's shape, with its word under the arrows. */
+@media(min-width:821px) and (max-width:899px){.page>.top .topic.swapkey{flex-direction:column;gap:0;width:50px;padding:0;font-size:12.5px;line-height:1.15}.page>.top .topic.swapkey .ph{width:19px;height:19px}.page>.top h1[data-long]{font-size:19px}}
+@media(max-width:1240px){.askbtn span{display:none}.askbtn{padding:0 13px}.searchbtn{flex-basis:210px}}
 @media(max-width:1080px){.app{grid-template-columns:226px minmax(0,1fr)}
 .yieldgrid,.even{grid-template-columns:minmax(0,1fr)}
 .stay{position:static}
@@ -1691,3 +1704,44 @@ html[data-theme=dark] .wkpick[data-side=defi]{border-color:rgba(115,214,177,.5)}
 }
 @keyframes askin{from{opacity:0;transform:translateY(7px)}}
 .wkfrom{margin:0;color:var(--soft);font-size:15.5px;line-height:1.4}
+
+/* ---------- Both Sides: one deposit, cut in two on a moon you can drag ---------- */
+.pcert.bothcard .in{justify-content:flex-start;gap:16px}
+.splitmoon{position:relative;width:min(100%,330px);margin:0 auto;user-select:none;-webkit-user-select:none}
+.splitmoon>svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;cursor:ew-resize}
+.splitmoon[data-still]>svg{cursor:default}
+.smline,.smgrip,.smfig{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .16s}
+.smart{position:absolute;transform:translate(-50%,-50%);pointer-events:none;transition:left .2s cubic-bezier(.2,.8,.2,1),width .2s,opacity .16s}
+.smart .iso{display:block;width:100%!important;height:auto!important;filter:drop-shadow(0 5px 8px rgba(7,29,23,.34))}
+/* The slider under the moon does the same for a keyboard. */
+input[type=range].splitbar{-webkit-appearance:none;appearance:none;display:block;width:min(100%,420px);height:44px;margin:-6px auto 0;background:none;cursor:ew-resize}
+input[type=range].splitbar:disabled{cursor:default;opacity:.7}
+.splitbar::-webkit-slider-runnable-track{height:14px;border-radius:8px;border:1.5px solid rgba(7,29,23,.7);background:linear-gradient(90deg,#4fb590 var(--at),#ecd8b5 var(--at))}
+.splitbar::-moz-range-track{height:11px;border-radius:8px;border:1.5px solid rgba(7,29,23,.7);background:linear-gradient(90deg,#4fb590 var(--at),#ecd8b5 var(--at))}
+.splitbar::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;border:2.5px solid #10372d;background:#fff;box-shadow:0 4px 10px -2px rgba(7,29,23,.7)}
+.splitbar::-moz-range-thumb{box-sizing:border-box;width:30px;height:30px;border-radius:50%;border:2.5px solid #10372d;background:#fff;box-shadow:0 4px 10px -2px rgba(7,29,23,.7)}
+.splitbar:focus-visible{outline:3px solid #fff;outline-offset:0;border-radius:14px}
+.bothpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bothpair>div{display:grid;align-content:start;gap:3px;min-width:0;padding:12px 14px 13px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(6,30,23,.32)}
+.bothpair .sidedot{font-weight:600;font-size:16px}
+.bothpair .d{font-size:clamp(21px,2vw,27px);line-height:1.15;overflow-wrap:anywhere}
+.bothpair small{font-size:15px;line-height:1.35;color:#dceae2}
+.bothcard .rowx{margin-top:auto}
+/* Which fund gets the sand side */
+.fpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fpick button{display:grid;justify-items:center;align-content:start;gap:2px;min-width:0;min-height:112px;padding:8px 6px 12px;border:1.5px solid var(--rule2);border-radius:16px;background:var(--ctl2);color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:background .16s,border-color .16s}
+.fpick button:hover{background:var(--pale)}
+.fpick b{font-size:16px;line-height:1.2}.fpick small{font-size:14.5px;line-height:1.25;color:var(--soft);overflow-wrap:anywhere}
+.fpick [aria-checked=true]{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc);background:var(--pale)}
+.fpick button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.setuphead{display:flex;align-items:center;gap:14px}.setuphead .iso{flex:none}.setuphead p{margin-top:4px}
+.isoflow>div{display:grid;justify-items:start;align-content:start}.isoflow svg{width:100%;height:100%;border-radius:0;background:none}.isoflow b{margin-top:4px}
+@media(max-width:620px){
+.splitmoon{width:min(84%,300px)}
+.bothpair{gap:10px}.bothpair>div{padding:10px 12px 12px}.bothpair .d{font-size:20px}
+.fpick{gap:8px}.fpick button{padding:8px 4px 10px}.fpick b{font-size:15px}.fpick small{font-size:14px}}
+/* three names side by side need room: a narrow column stacks them */
+@media(min-width:1081px) and (max-width:1399px),(max-width:374px){.fpick{grid-template-columns:minmax(0,1fr)}
+.fpick button{grid-template-columns:44px minmax(0,1fr) auto;align-items:center;justify-items:start;gap:10px;min-height:52px;padding:4px 14px 4px 8px;text-align:left}}
+@media(prefers-reduced-motion:reduce){.smline,.smgrip,.smfig,.smart{transition:none}}
+html[data-calm] :is(.smline,.smgrip,.smfig,.smart){transition:none}

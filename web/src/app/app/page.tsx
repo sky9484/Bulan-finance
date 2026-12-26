@@ -14,9 +14,11 @@ import { coinsOf } from "@/components/vaults/parts";
 import { units, usd } from "@/components/venusParts";
 import { erc20Abi } from "@/lib/abi";
 import type { IsoName } from "@/lib/art";
+import { BOTH_NAME } from "@/lib/both";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { type Fill, MINE, sendFill } from "@/lib/fill";
 import { fmtAmount, fmtPct } from "@/lib/format";
+import { useHelper } from "@/lib/helpers";
 import { useAssets, useVenusRates } from "@/lib/live";
 import { useWho } from "@/lib/look";
 import { sideAt } from "@/lib/nav";
@@ -32,13 +34,14 @@ import { LOOP_IDS, toUsd, VENUS_ASSETS } from "@/lib/venus";
 
 /** What people do most, each with one figure that's true right now. */
 function Shortcuts() {
-  const rates = useVenusRates(), assets = useAssets(), { funds } = useFunds();
+  const rates = useVenusRates(), assets = useAssets(), { funds } = useFunds(), both = useHelper("both");
   const bnb = assets.data?.quotes.find((q) => q.ticker === "BNB")?.price, navs = funds.map((f) => f.nav).filter((n) => n !== undefined);
   const all: [string, string, IsoName, string][] = [
     ["/app/money", "Money", "wallet", "Add it, or send it out"],
     ["/app/markets", "Buy a fund", "funds", navs.length ? `From $${fmtAmount(navs.reduce((a, b) => (a < b ? a : b)), 18, 2)} a unit` : "Three demo funds"],
     ["/app/lend", "Lend and borrow", "lend", rates.data ? `USDT pays ${fmtPct(rates.data.USDT.supply)} a year` : "Interest on your coins"],
-    ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
+    // Swap also has a button of its own at the top of every page, so it's the one that makes room.
+    both ? ["/app/both", BOTH_NAME, "both", "One deposit, split in two"] : ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
   ];
   return <nav className="act" aria-label="Quick actions" data-guide="quick">{all.map(([href, name, art, line]) => <Link key={href} href={href} data-side={sideAt(href)}><span><b>{name}</b><small>{line}</small></span><Iso name={art} size={92} /></Link>)}</nav>;
 }

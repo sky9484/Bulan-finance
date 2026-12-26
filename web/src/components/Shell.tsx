@@ -11,7 +11,7 @@ import { lessonAt } from "@/lib/guide";
 import { openGuides, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
 import { useHelper } from "@/lib/helpers";
-import { knowHelper, knowLoopHelper, knowSide, knowVaults } from "@/lib/plainly";
+import { knowBoth, knowHelper, knowLoopHelper, knowSide, knowVaults } from "@/lib/plainly";
 import { useVaultBook } from "@/lib/vaultBook";
 import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, sideAt, statusNow, TABS, TOOLS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
@@ -56,12 +56,12 @@ const OPEN = [SETTINGS.href, "/app/more"];
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const small = usePrefs().menu === "small";
-  const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), helper = useHelper("ranges"), auto = useLoopAuto(), out = useRangeTrouble(), close = auto.live && (auto.look?.why === "Ready" || auto.look?.why === "TooLate") ? 1 : 0, trouble = out + close, status = statusNow(screen, sealedSide);
+  const here = activeHref(path), screen = screenAt(path), sealedSide = usePrivate(), helper = useHelper("ranges"), both = useHelper("both"), auto = useLoopAuto(), out = useRangeTrouble(), close = auto.live && (auto.look?.why === "Ready" || auto.look?.why === "TooLate") ? 1 : 0, trouble = out + close, status = statusNow(screen, sealedSide);
   const line = lineOf(here), title = line?.whole ? line.label : screen.label, lesson = lessonAt(here), { status: wallet, address } = useAccount(), looking = useLooking();
   const tab = TABS.find((t) => t.href === (line?.href ?? here))?.href ?? "/app/more";
   // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
   useEffect(() => knowSide(sealedSide), [sealedSide]);
-  useEffect(() => { knowHelper(helper); knowLoopHelper(auto.helper); }, [helper, auto.helper]);
+  useEffect(() => { knowHelper(helper); knowLoopHelper(auto.helper); knowBoth(both); }, [helper, auto.helper, both]);
   const vaultBook = useVaultBook();
   useEffect(() => knowVaults(vaultBook), [vaultBook]);
   // Switching accounts happens inside the wallet, so we say which one is in use now. Signing in and out has news of its own.
@@ -81,7 +81,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <button type="button" className="brand" aria-expanded={!small} aria-label={`${BRAND} menu`} title={small ? "Open the menu" : "Shrink the menu"} onClick={() => setPrefs({ menu: small ? "open" : "small" })}><Wordmark /></button>
         <div className="sidelist">{NAV.map((g) => (
           <div key={g.title} role="group" aria-label={g.title} data-side={g.side}>
-            <h2 className="navhead" aria-hidden="true">{g.title}{g.note && <small>{g.note}</small>}</h2>
+            {!g.bare && <h2 className="navhead" aria-hidden="true">{g.title}{g.note && <small>{g.note}</small>}</h2>}
             {g.items.map((n) => (
               <Link key={n.href} href={n.href} title={small ? n.label : n.under ?? n.what} aria-current={n.href === line?.href ? "page" : undefined}>
                 <Iso name={n.art} size={34} /><span className="itxt">{n.label}{n.under && <span className="itwo">{n.under}</span>}</span>{n.href === "/app/pools" && <Trouble n={trouble} />}{statusNow(n, sealedSide) === "Coming next" && <small>Next</small>}

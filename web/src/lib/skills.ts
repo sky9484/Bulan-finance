@@ -1,5 +1,6 @@
 import type { IsoName } from "./art";
 import type { Reply } from "./ask";
+import { bothOpen } from "./both";
 import { SHORT } from "./brand";
 import { atRate, type FixedMarket } from "./fixed";
 import type { FloatingPool } from "./floating";
@@ -648,7 +649,7 @@ function split(t: Topic, f: Facts): Reply {
   return { text: ms
     ? `Saya tidak boleh memilih pembahagian untuk anda, tetapi saya boleh tunjukkan hasil setiap satu. ${cash(amount, cur)} selama ${span(days, ms)}, pada kadar minggu ini:\n${bullets([`**Semua dalam ${v.name}:** ${cash(end([v]), cur)}. Satu tempat, dan boleh keluar serta-merta`, a && b && `**Separuh tetap, separuh terapung:** ${cash(end([a, b]), cur)}. Yang tetap menunggu sehingga ${day(a.ends!)}`, three > 2 && `**Tiga bahagian sama:** ${cash(end([a, b, v]), cur)}. Satu kegagalan menyentuh satu pertiga`])}\nAsingkan dahulu perbelanjaan tiga hingga enam bulan.${same ? " Minggu ini pilihan tetap dan terapung bergantung pada syiling yang sama, jadi membahagi antara dua itu sahaja tidak banyak melindungi anda." : ""}`
     : `I can’t choose the mix for you, but I can show what each one does. ${cash(amount, cur)} for ${span(days)}, at this week’s rates:\n${bullets([`**All in the ${v.name}:** ${cash(end([v]), cur)}. One place, and you can leave at once`, a && b && `**Half fixed, half floating:** ${cash(end([a, b]), cur)}. The fixed half waits until ${day(a.ends!)}`, three > 2 && `**Three equal parts:** ${cash(end([a, b, v]), cur)}. One failure touches a third of it`])}\nFirst put aside what you’d need for three to six months.${same ? " This week the fixed and the floating pick depend on the same coin, so splitting between those two alone doesn’t protect you much." : ""}`,
-    links: [YIELD, v.link], next: ms ? ["Mana lebih selamat?", "Yield mana lebih baik minggu ini?"] : ["What is the safest way to earn?", "Should I lock now or wait?", "Which yield is better this week?"] };
+    links: [...(bothOpen() ? [{ label: ms ? "Buka Both Sides" : "Split it in one go", href: "/app/both" }] : []), YIELD, v.link], next: ms ? ["Mana lebih selamat?", "Yield mana lebih baik minggu ini?"] : ["What is the safest way to earn?", "Should I lock now or wait?", "Which yield is better this week?"] };
 }
 /** What one place pays, now and over the week. */
 function rateOf(t: Topic, f: Facts): Reply {

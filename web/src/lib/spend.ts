@@ -1,4 +1,5 @@
 import { type Abi, type Address, decodeFunctionData, type Hex, maxUint256 } from "viem";
+import { SHARE_DECIMALS } from "./abi";
 import { deployment } from "./deployment";
 import { coin3At, isBnb, MANAGER, managerAbi, myRange, ROUTER3, router3Abi, unpack } from "./pool3";
 import { COINS, WBNB } from "./swap";
@@ -43,6 +44,10 @@ function asked(me: Address, call: Extract<Made, { functionName: string }>): Out[
     case "transfer": return low(a[0] as string) === low(me) ? [] : [[coin, n(1)]];
     case "deposit": { const v = vaultAt(call.address); return [[!v ? null : { sym: v.dollar ? "usd" : v.sym, decimals: v.places }, n(0)]]; }
     case "subscribe": case "accrue": return [[USDT, n(0)]];
+    // Both Sides: the vault's part and the fund's part.
+    case "put": return [[USDT, n(0) + n(3)]];
+    // Vault shares turned into fund units. A share starts at one dollar and grows slowly, so this is a hair under what they're worth.
+    case "shift": return [[{ sym: "usd", decimals: SHARE_DECIMALS }, n(0)]];
     case "mint": return [[market(call.address), n(0)]];
     case "wrap": return low(a[0] as string) === low(me) ? [] : [[low(call.address) === low(deployment.stable) ? USDT : null, n(1)]];
     case "swapExactTokensForTokens": case "swapExactTokensForETH": return [[pricedAs((a[2] as Address[])[0]), n(0)]];

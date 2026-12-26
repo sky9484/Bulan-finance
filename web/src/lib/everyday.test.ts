@@ -44,6 +44,11 @@ function route(q: string, last: Topic | null = null): { by: string; text: string
 
 /** What people really type. The word on the left is the answer they should land on. */
 const ASKED: Record<string, string[]> = {
+  // one deposit on both sides
+  "both-sides": ["what is both sides", "how does both sides work", "both sides", "can i put money in one deposit and split it in two", "apa itu both sides", "how can i earn from defi and tradfi at the same time"],
+  "both-change": ["can i change my split later", "how do i change the split", "can i move the split later on both sides"], "both-out": ["how do i take money out of both sides", "how do i withdraw from both sides"], "both-safe": ["is both sides safe", "who controls both sides", "what can go wrong with both sides"], "both-fee": ["does both sides take a fee?", "is both sides free", "ada yuran untuk dua-dua belah?"],
+  "fund-to-vault": ["why can't i move money from the fund to the vault at once?", "can i move from a fund into the vault", "boleh ke pindah dari dana ke peti"],
+  sides: ["what are the two sides of bulan"], "earn-both": ["what does earn on both sides mean"],
   // who we are
   licensed: ["is bulan legal", "are you licensed", "is bulan regulated", "is this legal", "ada lesen tak"], trust: ["why should i trust you", "can i trust you"], scam: ["is it a scam", "is this legit", "scam ke"], company: ["what is move labs"], kyc: ["do i need kyc", "do you need my passport"],
   closes: ["what if bulan closes down", "what happens if you disappear", "what if the company goes bankrupt"], business: ["how do you make money", "what's your business model"], users: ["how many users do you have"], token: ["do you have a token", "when airdrop?", "is there a bulan coin"],
@@ -87,9 +92,10 @@ describe("everyday questions", () => {
 });
 describe("each set answer", () => {
   const said = EVERYDAY.map((t) => ({ t, en: typeof t.a === "function" ? t.a("what does the fund hold", {}) : t.a }));
-  it("is plain, and has no leftovers", () => { for (const { t, en } of said) for (const x of [en, t.ms ?? ""]) { expect(x, t.id).not.toMatch(/—|undefined|null|\[object|  /); expect(x.length, t.id).toBeLessThan(900); } });
+  const malay = (t: (typeof EVERYDAY)[number]) => (typeof t.ms === "function" ? t.ms() : t.ms ?? "");
+  it("is plain, and has no leftovers", () => { for (const { t, en } of said) for (const x of [en, malay(t)]) { expect(x, t.id).not.toMatch(/—|undefined|null|\[object|  /); expect(x.length, t.id).toBeLessThan(900); } });
   it("never promises, and never tells anyone to buy", () => { for (const { t, en } of said) expect(en, t.id).not.toMatch(/\b(we guarantee|risk-free|you should (buy|sell)|definitely|the (first|only|best) (app|fund))\b/i); });
-  it("links only to pages of ours", () => { for (const { t, en } of said) { for (const l of t.links ?? []) expect(safeHref(l.href), `${t.id} ${l.href}`).toBe(l.href); for (const m of `${en} ${t.ms ?? ""}`.matchAll(/\]\(([^)]+)\)/g)) expect(safeHref(m[1]), t.id).toBe(m[1]); } });
+  it("links only to pages of ours", () => { for (const { t, en } of said) { for (const l of t.links ?? []) expect(safeHref(l.href), `${t.id} ${l.href}`).toBe(l.href); for (const m of `${en} ${malay(t)}`.matchAll(/\]\(([^)]+)\)/g)) expect(safeHref(m[1]), t.id).toBe(m[1]); } });
   it("offers questions that have an answer of their own", () => { for (const { t } of said) for (const q of t.next ?? []) { const r = route(q); expect(r.by, `${t.id}: ${q}`).not.toBe("nothing"); expect(r.by, `${t.id}: ${q}`).not.toBe(t.id); } });
   it("has its own name", () => { const ids = EVERYDAY.map((t) => t.id); expect(new Set(ids).size).toBe(ids.length); });
   it("gives way to the wallet: signed in, 'what should I do today' isn't the beginner's list", () => { expect(plainly("what should i do today", { address: "0x1" })?.text).toContain("check my wallet"); expect(plainly("what should i do today")?.text).toContain("Three steps"); });
