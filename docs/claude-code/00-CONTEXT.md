@@ -73,7 +73,7 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
     **Ranges and loops are watched** (`watch.ts`): a note when one is close to trouble, and when it’s there. People can always adjust by hand: new prices, more in, some out, another size.
     **Auto-rebalance** (`Swipe.tsx`, `useOneClick.ts`, `ranges.ts`, `loopKeep.ts`) is on for new ranges and loops, and asked again in the window before anything is signed, with a control people swipe left or right. They choose the most a move may cost. `RangeKeeper.sol` moves a range back around the price, after five calm minutes. `LoopKeeper.sol` only ever makes a loop smaller, never borrows, and stops at the size the person chose. Neither has an owner or takes a fee, anyone may press them, and what they hold always goes back to the same person. `npm run helpers` in `contracts/` presses both from a server. Both are published since 26 Dec 2026, with their addresses in `web/src/config/helpers.bscTestnet.json`. **Nothing runs that program day and night yet**, so the app says a move can be late (`LATE` in `ranges.ts`). Set `"runs": true` in the same file once it does, and never before.
     **Venus lends less after a fast price move.** For a while it counts a coin at its lowest recent price, so a bigger loop can be refused even though the maths fits. A step marked `early` is tried before the first signature, so nobody signs a permission for something that would be refused.
-20. **Private contracts are live on BNB testnet since 25 Dec 2026**, in `web/src/config/private.bscTestnet.json`. The Money Market Fund has private orders; the other two funds need 4 more transactions each, from the Publish page. **That's the last thing in this folder that isn't on testnet.** `published.test.ts` keeps the app's words in step with the address files. The first real batch ran that day: three wallets, one total (`docs/PRIVACY.md`). If that file ever holds no addresses, every private screen goes back to "Coming next" with samples. Say what stays public too: who took part, the total, and money while it's being sealed or unsealed.
+20. **Private contracts are live on BNB testnet since 25 Dec 2026**, in `web/src/config/private.bscTestnet.json`. All three funds have private orders, the last two since 27 Dec 2026. **Every contract in this folder is on testnet now**, apart from the test doubles. `published.test.ts` keeps the app's words in step with the address files. The first real batch ran that day: three wallets, one total (`docs/PRIVACY.md`). If that file ever holds no addresses, every private screen goes back to "Coming next" with samples. Say what stays public too: who took part, the total, and money while it's being sealed or unsealed.
 21. **Headers in `web/next.config.mjs`** let Chrome and Edge use several processor cores, which makes sealing about twice as fast. They also stop other sites from framing the app. Keep them, and give any new file from another site a CORS header. Don't bring `Cross-Origin-Embedder-Policy` back: it would make Firefox and Safari fast too, but it stops Privy's window from opening.
 22. **One request at a time:** `useTx` remembers a request the wallet hasn't answered (`web/src/lib/request.ts`), because MetaMask keeps it open when our page reloads. The wallet inside Bulan forgets its request on a reload, so nothing is remembered for it. Send every transaction through `useTx` either way.
 
@@ -101,8 +101,14 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 43. **Vaults** (`vaults.ts`, `picks.ts`, `Desk.tsx`): all five are published. The USDC, Bitcoin, BNB and Solana ones are `LendVault.sol`, which lends on Venus, and are in `web/src/config/vaults.bscTestnet.json` since 26 Dec 2026. The Stablecoin Vault doesn't lend: our team pays its interest. The weekly picks follow rules that are written on the page, and are the same for everyone.
 44. **Both Sides** (`BothSides.sol`, `both.ts`, `BothScreen.tsx`, `SplitMoon.tsx`): one deposit, cut between the Stablecoin Vault and one fund. `put` does both halves or neither, and `shift` moves vault shares into a fund. It can only use the vault and the three funds it was published with, it has no owner and no fee, and it never keeps a coin. Going from a fund to the vault isn't one step, because a fund pays when its trustee does. Say so. A fund gives its units to whoever orders them, so the contract has to be on the fund's investor list, and passes the units on in the same transaction. They refuse to move to a wallet that isn't on that list too. Published since 26 Dec 2026, in `web/src/config/helpers.bscTestnet.json`. While that file has no address for it, the page shows the same split as two steps.
 45. **When one job has several steps that each move money**, give each step a `part`. The window before you sign then lists all of them, not only the last.
-46. **The private vault** (`SealedShares.sol`, `VaultDesk.sol`, `PrivateVault.tsx`, `useVaultDesk.ts`): the Stablecoin Vault with sealed amounts. One desk takes both directions in one batch, and opens only the difference, or the total when everyone goes the same way. Never say "the total" for a mixed batch. A plain vault share has 24 decimals and a sealed one 6, so use `places` from `booksOf`. It has no registrar: only the holder reads sealed shares. Published since 26 Dec 2026, under `"vault"` in `web/src/config/private.bscTestnet.json`. `VAULT_LIVE` switches the words on the site. Its first batch hasn't run yet, so don't say it has. A closed batch needs Zama's proof, also to give money back, so never promise that it comes back while Zama is down.
+46. **The private vault** (`SealedShares.sol`, `VaultDesk.sol`, `PrivateVault.tsx`, `useVaultDesk.ts`): the Stablecoin Vault with sealed amounts. One desk takes both directions in one batch, and opens only the difference, or the total when everyone goes the same way. Never say "the total" for a mixed batch. A plain vault share has 24 decimals and a sealed one 6, so use `places` from `booksOf`. It has no registrar: only the holder reads sealed shares. Published since 26 Dec 2026, under `"vault"` in `web/src/config/private.bscTestnet.json`. `VAULT_LIVE` switches the words on the site. Its first batch ran on 27 Dec 2026: two wallets in, one out, all ours, and 45.00 USDT opened. Say nothing about the single amounts. A closed batch needs Zama's proof, also to give money back, so never promise that it comes back while Zama is down.
 47. **Rehearse on a private copy of testnet, before publishing and after.** The `*.fork.test.ts` files in `web/src/lib` sign the very steps the app makes, against a Hardhat node that forks BNB testnet: `FORK_RPC=http://127.0.0.1:8546 npx vitest run both.fork`. With `FORK_LIVE=1` they use the contracts that are really online instead of fresh ones. Run them one at a time. Zama can't open anything made on a copy, so its last step has its own tests in `confidential/`.
+48. **Open at the door, sealed inside.** Money comes in and goes out as ordinary coins, in public. A desk takes one sealed coin, ours, by address. Never accept a sealed coin from another app, and never add a way to be paid at another wallet than the one that ordered. `confidential/test/door.test.ts` guards it.
+49. **Only auditors we accept can ask, and only the person can say yes** (`AuditBook.sol`, `audit.ts`, `AccessScreen.tsx`). A yes is that person's own signature on Zama's access list. Never build a way for us, the assistant or a contract to say it for them. The reason is a number from `WHY`, never free text, and no name, paper or amount goes on the chain. When an auditor looks, `open` notes it first. Not published yet: `auditsOn()` switches the words.
+50. **Two sealed dollars, no more.** USDT and USDC each have a sealed coin and a vault with a private side (`privateVaults`, `booksOf`). Every extra coin splits the crowd and makes batches smaller, so other coins are swapped into these two. USDC has 6 decimals and its vault shares 12.
+51. **Handing out a batch** (`handout.ts`): a desk only pays the wallet that ordered, so anybody can hand it all out. The list of wallets comes from events. When it isn't complete, say nothing and let everyone collect their own.
+52. **Reading amounts never opens the wallet by itself.** One signature covers ten contracts, and `covering` picks them. Anything that runs without a press must use `quiet`.
+53. **No ID papers.** Nothing in this project asks for, stores or uploads a name, a document or a photo.
 
 ## Repo map
 
@@ -112,9 +118,9 @@ contracts/                Hardhat 2.22, solc 0.8.24 (solcjs), OpenZeppelin 5.1
   scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), use-set.ts (checks a set published from a wallet, then writes the same files), post-nav.ts (today’s price for every fund), let-post.ts (lets another wallet post prices), keeper.ts + reference.ts (the vault’s interest and rate), settle.ts, helpers.ts (moves ranges and shrinks loops that people put under watch), export-web.mjs (what the Publish page needs)
   test/                   98 tests
 confidential/             Hardhat 3, solc 0.8.28, Zama FHEVM, ERC-7984. Needs Node 22+
-  contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook, and for the vault SealedShares, VaultDesk, PrivateVaultLaunch
+  contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook, and for the vault SealedShares, VaultDesk, PrivateVaultLaunch. Not published yet: SealedDollar, AuditBook, SecondLaunch
   scripts/                publish.ts, deploy.ts, export.mjs (run it after a contract change)
-  test/                   56 tests
+  test/                   82 tests
 web/                      Next.js 15 App Router, React 19, wagmi 2, viem 2, TanStack Query 5, vitest
   src/app/page.tsx        landing (/), questions/ and legal/ beside it
   src/app/app/*           wallet-gated app. Every screen is listed in src/lib/nav.ts. setup/ opens on localhost only
@@ -131,14 +137,15 @@ docs/                     PRIVACY.md, SIGN_IN.md, AI_SAFETY.md, QA_REPORT.md, CE
 ## Commands
 
 ```bash
-cd contracts && npm ci --legacy-peer-deps && npx hardhat test
+cd contracts && npm ci && npx hardhat test
 cd confidential && npm ci && npm test      # Node 22+, after contracts/
-cd web && npm ci --legacy-peer-deps && npm run typecheck && npm test && npm run build
+cd web && npm ci && npm run typecheck && npm test && npm run build
 PORT=3100 npm start      # then browser-check http://localhost:3100
 ```
 
 Known environment quirks:
-- **npm installs:** pass `--legacy-peer-deps`.
+- **npm installs:** `web/.npmrc` and `contracts/.npmrc` set `legacy-peer-deps`, so a plain `npm ci` works, on a server too. Don't delete them: without the first one, npm 8 refuses to install.
+- **Node 22 or newer everywhere,** because Zama's kit needs it. `web/package.json` says so in `engines`.
 - **TypeScript:** pin it to `5.6.x`, because ts-node breaks on TS 7.
 - **Stale server:** kill any stale `next-server` process before restarting, or the browser will load old chunks.
 

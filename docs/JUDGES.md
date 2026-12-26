@@ -2,7 +2,7 @@
 
 **Buy a tokenized fund without showing how much.** Orders are encrypted in the browser and added up while they stay encrypted. Only the total opens. Everything here runs on BNB Smart Chain testnet, with test money.
 
-**Or earn in a vault the same way.** People going in and people coming out pay each other while every amount is sealed, and only the difference opens. It went on BNB testnet on 26 December 2026, and its first batch is still to come.
+**Or earn in a vault the same way.** People going in and people coming out pay each other while every amount is sealed, and only the difference opens. Its first batch ran on BNB testnet on 27 December 2026: two wallets in, one out, and [one figure opened](PRIVACY.md#the-vaults-first-batch), 45.00 USDT.
 
 ## One minute, no wallet
 
@@ -22,8 +22,7 @@ You need MetaMask and a little test BNB, from [BNB Chain](https://www.bnbchain.o
 
 1. **Seal.** Open **Private**, press **Get 10,000 test USDT**, then seal 1,000. That amount shows once, because plain coins move. From then on everyone else sees code where your balance is.
 2. **Certificate.** Prove you hold at least 500, to a second address of yours. Switch to it and open **Sent to you**. It says yes. It never says 1,000.
-3. **Access.** Let that address read your balance for a week, then stop it.
-4. **Private order.** On the Money Market Fund, send a sealed order. A batch needs three different wallets. If two are waiting already, yours is the third and you can close it at once. If not, you can take your order back.
+3. **Private order.** On the Money Market Fund, send a sealed order. A batch needs three different wallets. If two are waiting already, yours is the third and you can close it at once. If not, you can take your order back. The one who closes a batch hands everybody their part in the same step.
 
 The first encryption downloads about 5 MB from Zama and takes around 15 seconds in Chrome or Edge. After that it takes about 5.
 
@@ -36,12 +35,14 @@ Yes. A fund has to receive a real payment, and a payment shows its size. So some
 | | Who |
 |---|---|
 | Your order | You |
-| Your sealed USDT | You, and anyone you name until a date you pick |
-| Your sealed fund units | You, anyone you name, and the fund's registrar. **On testnet the registrar is a wallet of ours** |
-| Your sealed vault shares | You, and anyone you name until a date you pick. There is no registrar |
+| Your sealed USDT | You, and an auditor we accept, if you press Share |
+| Your sealed fund units | You, an auditor if you press Share, and the fund's registrar. **On testnet the registrar is a wallet of ours** |
+| Your sealed vault shares | You, and an auditor if you press Share. There is no registrar |
 | How many orders were big enough to count | Nobody |
 | A certificate's figure, and its yes or no | The two wallets on it |
 | The batch's total, or for the vault the difference between both ways | Everyone, once it opens |
+
+**Private isn't untraceable.** Money comes in and goes out in the open, another app's sealed coins are refused, and an order is only paid to the wallet that sent it. When something goes wrong, an auditor on our list can ask, and the person decides. We can't open anything for them. [How that works](PRIVACY.md#sharing-with-an-auditor).
 
 Wallet addresses, times, which fund, and amounts at the moment of sealing are public. [PRIVACY.md](PRIVACY.md) has the whole list, with what an attacker could still work out.
 
@@ -72,24 +73,26 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Buying in private | Yes, on 25 December 2026: 3 wallets, 4 orders, 1 total. All three wallets were ours | Yes |
 | Taking an order back | Yes | Yes |
 | Withdrawing in private, to the money | Live, not used yet | Yes |
-| Earning in the vault in private, both ways in one batch | Live since 26 December 2026, no batch yet | Yes |
+| Earning in the vault in private, both ways in one batch | Yes, on 27 December 2026: 3 wallets, all ours, and one figure, 45.00 USDT | Yes |
+| Handing out a whole batch with one press | Built. A dry run against that real batch passes | Yes |
+| Sealed USDC, and earning with it in private | Not published yet | Yes |
+| An auditor asks, the person shares, and stops it again | Not published yet | Yes |
 | Sending sealed USDT to someone | Yes, twice on 25 December 2026, between wallets of ours | Yes |
 | Certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 56 for the private contracts, 98 for the fund and vault contracts and 1,262 for the app. All 1,416 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 82 for the private contracts, 98 for the fund and vault contracts and 1,318 for the app. All 1,498 passed on 27 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 
 **From before the hackathon:** the fund, price, router and vault contracts, and a first site, shown in November as Splashz Treasury. Nothing in it was encrypted.
 
-**Built during it:** everything in [`confidential/`](../confidential), the private screens, the certificates, the assistant's sealed memory, the page that needs no wallet, and the app around them. The first encrypted code went in on 24 December, and the first batch ran 30 hours later.
+**Built during it:** everything in [`confidential/`](../confidential), the private screens, the certificates, the auditors' book, the assistant's sealed memory, the page that needs no wallet, and the app around them. The first encrypted code went in on 24 December, and the first batch ran 30 hours later.
 
 ## What we don't claim
 
 - The funds hold no assets, their prices are demo values, and a wallet of ours plays manager, trustee and registrar.
 - Nothing has been audited from outside.
 - Three wallets are a small crowd. Someone who controls the other two can work out the third. On testnet people approve themselves, so that's easy to do. On mainnet a fund checks each investor.
-- The Money Market Fund has private orders. The other two funds follow.
 
 ## What comes next
 

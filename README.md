@@ -16,8 +16,8 @@ This is the testnet build behind `earn.splashz.xyz`. Its private orders are buil
 
 ```
 contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    98 tests
-confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  56 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,262 tests
+confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  82 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,318 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -34,7 +34,7 @@ A vault has the same problem: every deposit is public. So the Stablecoin Vault g
 On top of the same encrypted balances:
 
 - **Certificates.** Prove to one person that you hold at least a figure. They get a yes or no. Nobody gets your balance.
-- **Access.** Let an accountant or auditor read one balance until a date you pick.
+- **Sharing.** An auditor we accept can ask to see a balance. You press Share or No, and a yes ends by itself.
 - **The assistant's memory.** Encrypted in your browser and stored on Walrus. Zama seals its key, so only your wallet can open it.
 
 ## What is real and what is not
@@ -43,9 +43,12 @@ On top of the same encrypted balances:
 |---|---|
 | Buy a fund → units → withdraw → payout | **Works on testnet.** The unit price is signed in the manager's own wallet. **The funds hold no assets and their prices are demo values posted by us.** |
 | Who holds the money | Payments go straight from the investor to the trustee. The router's own balance is always zero (tested). |
-| Private orders, sealed USDT, certificates, access | **On testnet since 25 Dec 2026, encrypted with Zama.** Sealed USDT, certificates, access and the assistant's memory work for everyone. The Money Market Fund has private buying and withdrawing; the other two funds follow, 4 transactions each. The five contracts are [listed here](confidential/README.md#on-bnb-testnet). A private order needs a fresh fund price and three different wallets. **The first real batch ran on 25 Dec 2026:** three wallets, one total of 1,620 USDT, and [no single amount on the chain](docs/PRIVACY.md#the-first-batch-on-the-real-testnet). |
+| Private orders, sealed USDT, certificates | **On testnet since 25 Dec 2026, encrypted with Zama.** Sealed USDT, certificates and the assistant's memory work for everyone, and since 27 December all three funds have private buying and withdrawing. Every contract is [listed here](confidential/README.md#on-bnb-testnet). A private order needs a fresh fund price and three different wallets. **The first real batch ran on 25 Dec 2026:** three wallets, one total of 1,620 USDT, and [no single amount on the chain](docs/PRIVACY.md#the-first-batch-on-the-real-testnet). |
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
-| Private vault | **On testnet since 26 Dec 2026. Its first batch is still to come.** The Stablecoin Vault with your amount sealed by Zama. Money in and money out meet in one batch of three wallets or more, and [one figure opens for all of them](docs/PRIVACY.md#earning-in-private). Sealed shares earn the same as plain ones, and only their holder can read them. No owner and no fee. |
+| Private vault | **On testnet since 26 Dec 2026, and its first batch ran on 27 Dec:** two wallets in, one out, and [one figure opened](docs/PRIVACY.md#the-vaults-first-batch), 45.00 USDT. The Stablecoin Vault with your amount sealed by Zama. Money in and money out meet in one batch of three wallets or more, and [one figure opens for all of them](docs/PRIVACY.md#earning-in-private). Sealed shares earn the same as plain ones, and only their holder can read them. No owner and no fee. When a batch closes, one press hands everybody their part. |
+| Sealed USDC, and a private side for the USDC Vault | **Built and tested, not published yet.** The same as for USDT: seal it, earn in private, prove you hold enough. Every coin needs a crowd of its own, so we seal the two that most people use and swap the rest into those. |
+| Auditors | **Built and tested, not published yet.** Only an auditor on our list can ask somebody to share. That person sees who asks, what and why, and presses Share or No. We can't answer for them. [How it works](docs/PRIVACY.md#sharing-with-an-auditor). |
+| Checked people | **Not here.** On testnet everyone approves themselves. We collect no name and no paper. With real money, a licensed fund manager checks each investor. |
 | USDC, Bitcoin, BNB and Solana vaults | **Work on testnet, since 26 Dec 2026.** Each one lends its coin on Venus and gives one share that grows. Nobody owns them, and they take no fee. The rates shown are Venus's mainnet rates, because the ones on its testnet are far from real. |
 | Both Sides | **Works on testnet, since 26 Dec 2026.** One deposit, split between the Stablecoin Vault and one fund, on a moon you drag. Both halves go through in one transaction, or neither does. Money can move from the vault into a fund in one go. The other way waits for the fund's trustee. The contract has no owner, takes no fee and keeps nothing. With real money, the fund's licensed manager has to accept it first. |
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
@@ -53,7 +56,7 @@ On top of the same encrypted balances:
 | Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. One row per pair, best first after costs. Anyone can paste a coin’s address and open a new pool. |
 | Auto-rebalance | **On by default, and asked again before anything is signed**: swipe right to keep it, left to do it by hand. For a pool, it moves your price range back when the price leaves it. For a loop, it sells some of the coin and pays back part of the loan once half the distance to a forced sale is gone. You set when it ends and the most it may cost. Neither helper has an owner or a fee, neither can send your money to anyone else, and the loop one can’t borrow. **Both are on testnet since 26 Dec 2026, but nothing presses them day and night yet**, so a move can be late, and the app says so. That takes `npm run helpers` on a server. |
 | Adjusting by hand | **Works on testnet.** New prices for a range, more in or some out. A loop goes to any size in one transaction, with none of your own money going in. |
-| Security page | **Live.** It reads BNB testnet while you look: our 26 contracts still have the code we noted on 26 December 2026, the vault holds what it owes, prices are fresh or buying is paused, Venus and Zama answer. It also lists what isn’t done, starting with **no outside audit yet**. |
+| Security page | **Live.** It reads BNB testnet while you look: our 32 contracts still have the code we noted on 27 December 2026, the vault holds what it owes, prices are fresh or buying is paused, Venus and Zama answer. It also lists what isn’t done, starting with **no outside audit yet**. |
 | Money out | **Works on testnet.** A coin goes from the user's own wallet to any address. There is no Bulan account in the middle, in or out. |
 | New to Bulan? | A guide that points at the real buttons, one screen at a time, and a way to look around without signing in. |
 | Swap | **Works on testnet** with PancakeSwap's own contracts. We add no fee. Test prices drift far from real ones. |
@@ -76,11 +79,11 @@ On top of the same encrypted balances:
 
 ## Run it
 
-You need Node 20 or newer for the site, and Node 22 or newer for `confidential/`.
+You need **Node 22 or newer**, because Zama's kit does. On a server too: with an older one, the build stops or the private parts fail.
 
 ```bash
 cd web
-npm ci --legacy-peer-deps
+npm ci
 cp .env.example .env.local     # every line is optional
 npm run build && npm start     # http://localhost:3000
 ```
@@ -96,7 +99,7 @@ npm run build && npm start     # http://localhost:3000
 Tests:
 
 ```bash
-cd contracts    && npm ci --legacy-peer-deps && npm test
+cd contracts    && npm ci && npm test
 cd confidential && npm ci && npm test          # after contracts/, which it builds against
 cd web          && npm run typecheck && npm test
 ```

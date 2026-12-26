@@ -1,3 +1,44 @@
+# QA report · The vault's first batch, auditors who have to ask, and sealed USDC · 27 Dec 2026
+
+The owner published private orders for the last two funds and ran the private vault's first batch, all from MetaMask. Then we looked for ways to steal, trick or trap somebody, and closed what we found. Three new contracts came out of that: sealed USDC, a private side for the USDC Vault, and a book that decides which auditors may ask. **Those three aren't published yet.** We signed and sent nothing on the public testnet ourselves.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **The private vault's first batch** | On the public testnet, from three wallets, all of them ours | Two in, one out. 23 seconds after it closed, one figure opened: 45.00 USDT. Zama's own access list says that none of the three orders may be opened by the public |
+| The last two funds' private side | Every new contract compared with this folder's own build | Identical, and none has an owner. `/security` now reads 32 contracts live and compares them on every visit |
+| **Could a stranger take money?** | Every function in our contracts that changes something: who may call it, and where the money goes | We found no way. A batch only ever pays the wallet that ordered. The weak spots we know are written in [PRIVACY.md](PRIVACY.md#before-real-money) |
+| Contracts that are already online | Compiled again, and compared with the build from before this work | Same code, byte for byte |
+| **The private contracts** | `npm test` in `confidential/` | 82 of 82. 26 are new: 10 for the auditors' book, 8 for sealed USDC, 6 for handing out a batch, and 2 that keep other apps' sealed coins out |
+| **The same, by pressing the real buttons** | Three people, an auditor, a second firm and the owner, each in their own browser, on a local Zama chain: publish, seal USDC, one batch both ways, hand it out, ask, share, look, stop, say no, let the time run out, accept and remove an auditor | 86 of 86 on a computer in light, and 69 of 69 on a phone in dark |
+| One press pays a whole batch | A dry run against the real first batch, also as if it were six hours old | It finds all three wallets, sees that two are still waiting, and pays both. Six wallets at once use 78% of the work Zama allows |
+| A fresh copy of this folder | Cloned, installed and built from nothing | It works on Node 22 and newer. Before today it didn't |
+| Every page | 32 pages on the finished build, on a computer in light and a phone in dark | No errors, and nothing wider than the screen. No broken links, and every title fits at five widths |
+| The landing page | Compared with the version before, pixel by pixel | Not one pixel is different |
+| The assistant | The same 537 questions as before, in English and Malay, and lasting tests for the new ones | It answered 528, half of them within 43 ms and the slowest in 477 ms. For the other 9, such as the weather or a poem, it says it can't |
+| Unit tests | `npm test`, and types | 1,318 passing, no errors. The 82 and 98 for the contracts passed the same day |
+
+## Found and fixed
+
+- **The assistant took coins it didn't know for coins it did.** "Put 1 ETH in the vault" prepared 1 USDT. The card showed it before anyone could sign, but it should never have offered. Now it says which coins work, for every action.
+- **A plain `npm install` failed on a fresh copy,** and so did the build. Two packages disagreed about their versions, and Zama's kit needs Node 22. Both are written down where the tools read them.
+- **Anyone could be given a look at a balance, for as long as somebody typed.** Now only an auditor on our list can ask, for a month at most, and the person presses Share or No.
+- **An auditor could have looked without a trace.** Our app notes the look on the chain first, and the person gets a note with a Stop button. An auditor who uses their own tools instead isn't noted, and PRIVACY.md says so.
+- **The window for sharing didn't show who, what and until when.** It does now, before the signature.
+- **A finished batch had to be collected wallet by wallet.** One press hands it all out, still sealed. Other people's pages used to offer that button for up to 15 seconds after they were paid, and don't any more.
+- **One visitor could have kept our server busy** with records of made-up wallets, or with one endless question. Both have limits now.
+- **"Let my accountant read my balance" showed your own balance.** It explains auditors and certificates now.
+- **Fifteen known holes in other people's packages are down to four.** Those four sit inside wallet kits, in code we don't call, in the visitor's own browser. The fix is the next big version of wagmi, and we won't change that days before a deadline. The test tools have some too, and they never leave the developer's computer.
+
+## Not tested here
+
+- On the public testnet: the hand-out button, sealed USDC, the auditors' book, a certificate and a private withdrawal. They need the owner's wallets.
+- A real phone, Safari and Firefox.
+- Nobody can compare the source with the chain on a block explorer yet. None of the contracts is verified on Sourcify.
+
+---
+
 # QA report · Published, and checked against the chain · 26 Dec 2026, 23:59
 
 On 26 December the owner published the private vault, Both Sides, the USDC, Bitcoin, BNB and Solana vaults, and the two auto-rebalance helpers, from MetaMask. This checks that what's online is what we wrote, and that the app uses it. We signed and sent nothing on the public testnet ourselves.

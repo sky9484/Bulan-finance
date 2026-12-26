@@ -4,29 +4,57 @@ Bulan uses [Zama](https://www.zama.org)'s fully homomorphic encryption on BNB Sm
 
 We hold no key that opens them, and there is no Bulan server in this path: your browser talks to Zama and to the chain directly.
 
-**One exception, on testnet only.** A fund has a registrar who can read its units, and for now that's a wallet of ours. So we can read who holds how many units of the Money Market Fund, the way its manager would. We can't open an order or sealed USDT, although units do tell a registrar roughly what somebody ordered.
+**One exception, on testnet only.** A fund has a registrar who can read its units, and for now that's a wallet of ours. So we can read who holds how many units of our three demo funds, the way their managers would. We can't open an order or sealed USDT, although units do tell a registrar roughly what somebody ordered.
 
 ## Who can open what
 
 | | Everyone can see | Encrypted | Who can open it |
 |---|---|---|---|
-| **Sealed USDT** | That a wallet has some | The balance | You, and anyone you name on the Access page |
-| **Sealed fund units** | That a wallet has some | The balance | You, anyone you name, and that fund's registrar |
-| **Sealed vault shares** ¹ | That a wallet has some | The balance | You, and anyone you name on the Access page |
+| **Sealed USDT, and USDC** ¹ | That a wallet has some | The balance | You, and an auditor if you press Share |
+| **Sealed fund units** | That a wallet has some | The balance | You, an auditor if you press Share, and that fund's registrar |
+| **Sealed vault shares** | That a wallet has some | The balance | You, and an auditor if you press Share |
 | **Sending sealed money** | The two wallets, and when | The amount | Both wallets. For fund units the registrar can work it out |
 | **Sealing and unsealing** | The amount, because plain tokens move at that moment | | |
 | **A private order** | That your wallet joined, and when | Your amount | You |
 | **A closed batch** | The total, and how many wallets joined | Each order, and how many were big enough to count | Nobody opens those |
-| **A private order for the vault** ¹ | That your wallet joined, when, and which way | Your amount | You |
-| **A closed vault batch** ¹ | One difference, and how many wallets went each way | Each order, both totals, and how many were big enough to count | Nobody opens those |
+| **A private order for a vault** | That your wallet joined, when, and which way | Your amount | You |
+| **A closed vault batch** | One difference, and how many wallets went each way | Each order, both totals, and how many were big enough to count | Nobody opens those |
+| **An auditor's question** ¹ | Who asked whom, about which coins, why, when they looked, and how it ended | Nothing: no name, paper or amount is in it | |
 | **A certificate** | That two wallets share one, when, and the unit price used | The figure asked for, and the yes or no | Those two wallets. **Nobody learns the balance**, the reader included |
 | **The assistant's private copy** | That a wallet saved one, when, and where the file is | The chat, the notes, and the key to the file | You |
 
-¹ On testnet since 26 December 2026. Its first batch hasn't run yet. See [earning in private](#earning-in-private).
+¹ Built and tested, not published yet.
 
 The **registrar** exists because a licensed fund has to keep a register of its holders. It's one address per fund, fixed when the contract is created, and anyone can look it up. It can read units of its own fund. It can't read sealed USDT, and it can't move anything.
 
-**Access** goes through Zama's own access list, not through us. The person you name can open your balance and payments in that one coin until the date you pick. You can stop it earlier. They can still remember what they already saw.
+## Open at the door, sealed inside
+
+Bulan hides amounts from the public. It doesn't hide where money comes from.
+
+- **Money comes in as an ordinary payment.** Sealing shows the wallet, the time and the amount to everyone, once. So does unsealing.
+- **Another app's sealed money isn't taken.** Each desk accepts one coin, ours, and checks its address. Money that's sealed somewhere else has to be unsealed there, sent in the open, and sealed again here. [A test](../confidential/test/door.test.ts) tries it with a copy that has our coin's own code and name.
+- **An order is only ever paid to the wallet that sent it,** and everybody can see which wallets were in a batch. So a batch can't be used to swap one wallet's money for another's.
+- **Sealed money can be sent from one wallet to another.** Both wallets and the time are public. The amount isn't, and both of them can open it.
+
+## Sharing with an auditor
+
+Nobody can open your amounts for somebody else, and that includes us. But when something goes wrong, a fund, a partner or a victim needs to know where money went. So there's one way in, and you hold the key to it.
+
+1. **Only an auditor on our list can ask.** The list is a contract, [`AuditBook`](../confidential/contracts/AuditBook.sol). Whoever runs the funds' investor list decides who is on it, and can do nothing else there.
+2. **You get a note.** It says who asks, which balances they need, why, and for how long. A month is the most.
+3. **You press Share or No.** Share is your own signature on Zama's access list, for those coins, that auditor and that date.
+4. **They look.** Our app notes that on the chain before it opens anything, so you see that they looked, and when.
+5. **It ends by itself,** or sooner if you press Stop.
+
+**If nothing is shared in time,** the book shows that. Whoever runs the investor list can then stop that wallet from putting new money into the funds. Taking money out stays open. A thief doesn't press Share, and that's the point. On testnet everyone can approve themselves again, so this only works for real once a licensed manager checks investors.
+
+**What it can't do**
+
+- A share covers a coin's balance and its past payments, not one payment on its own.
+- Stopping can't erase what they already saw.
+- An auditor who reads with their own tools instead of our app isn't noted, so press Stop when they're done.
+
+We keep no copy of what they see. For somebody who isn't an auditor, such as a landlord, a certificate says yes or no without a figure.
 
 ## How a private order works
 
@@ -74,7 +102,7 @@ Withdrawing works the same way in reverse: sealed units go in, the trustee pays 
 
 ## Earning in private
 
-**On BNB testnet since 26 December 2026. Its first batch hasn't run yet.** The Stablecoin Vault keeps test USDT and gives shares that grow. Its private side is two contracts beside it, and the vault itself doesn't change:
+**On BNB testnet since 26 December 2026.** The Stablecoin Vault keeps test USDT and gives shares that grow. Its private side is two contracts beside it, and the vault itself doesn't change:
 
 - [`SealedShares`](../confidential/contracts/SealedShares.sol) holds the vault's shares with encrypted balances. It has no owner and no registrar, so nobody but you can read yours, and that includes us.
 - [`VaultDesk`](../confidential/contracts/VaultDesk.sol) takes orders in both directions, in one batch.
@@ -95,6 +123,20 @@ sequenceDiagram
   In->>Desk: Collect sealed shares
   Out->>Desk: Collect sealed USDT
 ```
+
+### The vault's first batch
+
+27 December 2026, times in UTC+8. Anyone can check it on [the desk’s page at BscScan](https://testnet.bscscan.com/address/0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA). All three wallets were ours.
+
+| Time | What happened | What the public could read |
+|---|---|---|
+| 00:21:44 | One wallet sent sealed shares, to come out | Who, when, and that it was coming out. No amount |
+| 00:26:26 and 00:28:35 | Two wallets sent sealed USDT, to go in | The same, going in. No amounts |
+| 00:29:04 | One of them closed the batch | Two in, one out |
+| 00:29:27 | Zama opened the difference, 23 seconds later | **45.00 USDT more going in**, and nothing else |
+| 00:31:12 | The first of them collected | That it collected. No amount |
+
+The vault saw one ordinary deposit of 45 USDT. How much came in, and how much went out, isn't on the chain.
 
 **An example.** Two people put in 400 and 250 USDT. A third takes out shares worth 300. Everyone can see that two wallets went in, that one came out, and that 350 USDT reached the vault. Nobody sees 400, 250 or 300, and nobody learns that 650 went in.
 
@@ -132,5 +174,12 @@ This is a testnet build, and none of these contracts has been audited. For mainn
 2. A licensed fund manager as registrar, with its own investor checks behind `InvestorRegistry`.
 3. A larger crowd than 3, and a daily closing time that suits the fund.
 4. A paid place for the assistant's copies. The test network deletes files after about 53 days.
+
+We went through all of our own contracts line by line on 26 and 27 December and found no way for a stranger to take somebody's money. That isn't an audit. These are the weak spots we did find, and what we'll change before real money. The testnet contracts stay as they are, because nothing in them can be edited.
+
+5. **A shortest time between two fund prices.** A price can move by 5% at most, but nothing stops several in a row, so a stolen manager's key could walk it further. The next version waits, for example 12 hours.
+6. **Order numbers that belong to one wallet.** Somebody who sees an order on its way could use its number first. Nobody loses money, but the order has to be sent again.
+7. **A Stablecoin Vault that earns by itself.** On testnet our team pays its interest in one lump, so somebody could come in just before it and leave just after. The other four vaults lend on Venus and don't have this.
+8. **A shared wallet with a waiting time instead of one owner.** Today one wallet can change the trustee, the price signer, the investor list, the auditors, and the fee up to 1%. It can't take money out of the vault, or print or take fund units.
 
 The contracts already pick Zama's addresses by chain, and the library they use includes BNB Smart Chain mainnet.

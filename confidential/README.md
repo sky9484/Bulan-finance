@@ -12,6 +12,9 @@ Encrypted balances, private orders for funds and for a vault, yes-or-no certific
 | `SealedShares` | Shares of the Stablecoin Vault with encrypted balances. No owner and no registrar: only the holder can read them. Issues certificates, worked out in USDT |
 | `VaultDesk` | Orders in and out of that vault, in one batch. Both sides pay each other while everything is sealed, and only the difference opens |
 | `PrivateVaultLaunch` | Publishes those two in one transaction |
+| `SealedDollar` | `SealedUSDT` for any other dollar with six decimals, such as USDC |
+| `AuditBook` | Who may ask to see sealed amounts, and what they asked. It opens nothing: a yes is the person's own signature on Zama's access list |
+| `SecondLaunch` | Publishes sealed USDC and the auditors' book in one transaction |
 | `Certificates` | "Do I hold at least this much?", compared while encrypted, and answered to one reader |
 | `MemoryBook` | Where each wallet's encrypted assistant file is, and the key that opens it |
 
@@ -22,16 +25,16 @@ They work with the fund and vault contracts in `../contracts` as those are today
 You need Node 22 or newer.
 
 ```bash
-cd contracts && npm ci --legacy-peer-deps    # the fund contracts these tests run against
+cd contracts && npm ci    # the fund contracts these tests run against
 cd ../confidential && npm ci
-npm test                                     # 56 passing, on a local chain with Zama's test stack
+npm test                                     # 82 passing, on a local chain with Zama's test stack
 ```
 
 After changing a contract, run `npm run build`. It also refreshes `web/src/config/private-contracts.json`, which the Publish page uses.
 
 ## On BNB testnet
 
-Published from the owner's MetaMask: the vault's two on 26 December 2026, and the others the day before. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, and an order the fund refuses for a day is given back.
+Published from the owner's MetaMask between 25 and 27 December 2026. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, and an order the fund refuses for a day is given back.
 
 | Contract | Address |
 |---|---|
@@ -40,14 +43,20 @@ Published from the owner's MetaMask: the vault's two on 26 December 2026, and th
 | Money Market Fund, sealed units | [`0xe991d6d93450c21418a430d36d70FEFF10C7022E`](https://testnet.bscscan.com/address/0xe991d6d93450c21418a430d36d70FEFF10C7022E) |
 | Money Market Fund, buying desk | [`0xe8782F088165F07266D82187e87edCd01512FCE4`](https://testnet.bscscan.com/address/0xe8782F088165F07266D82187e87edCd01512FCE4) |
 | Money Market Fund, withdrawal desk | [`0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8`](https://testnet.bscscan.com/address/0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8) |
+| Shariah Income Fund, sealed units | [`0x0D7BdC935631D8760dc683Df9Acb8624426a13Cb`](https://testnet.bscscan.com/address/0x0D7BdC935631D8760dc683Df9Acb8624426a13Cb) |
+| Shariah Income Fund, buying desk | [`0x3bBaAe231Acbfd601d66A3a39063A2d83A0504C8`](https://testnet.bscscan.com/address/0x3bBaAe231Acbfd601d66A3a39063A2d83A0504C8) |
+| Shariah Income Fund, withdrawal desk | [`0x30299b4c8A0107E37d2F3172a1785Bc9D7AF6710`](https://testnet.bscscan.com/address/0x30299b4c8A0107E37d2F3172a1785Bc9D7AF6710) |
+| Government Bond Fund, sealed units | [`0xB72FE84804F3D560b3b08B92921f7B30CD266fc7`](https://testnet.bscscan.com/address/0xB72FE84804F3D560b3b08B92921f7B30CD266fc7) |
+| Government Bond Fund, buying desk | [`0x82AA88447A6428F95a3441eF8986C58D619550ed`](https://testnet.bscscan.com/address/0x82AA88447A6428F95a3441eF8986C58D619550ed) |
+| Government Bond Fund, withdrawal desk | [`0xc0FC11D395f84d6b98389a5ABa1c9f471f8E6BF2`](https://testnet.bscscan.com/address/0xc0FC11D395f84d6b98389a5ABa1c9f471f8E6BF2) |
 | Stablecoin Vault, sealed shares | [`0x337D65fC0773D57140e3af2816232A81cfb6Eaf6`](https://testnet.bscscan.com/address/0x337D65fC0773D57140e3af2816232A81cfb6Eaf6) |
 | Stablecoin Vault, private desk | [`0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA`](https://testnet.bscscan.com/address/0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA) |
 
-The vault's two were made together by [`PrivateVaultLaunch`](https://testnet.bscscan.com/address/0xE9E4d95e0AfbC284740Bdc8E1b991CE054320a5a), with **Publish the private vault** on the same Publish page. Their first batch hasn't run yet.
+The vault's two were made together by [`PrivateVaultLaunch`](https://testnet.bscscan.com/address/0xE9E4d95e0AfbC284740Bdc8E1b991CE054320a5a), with **Publish the private vault** on the same Publish page. Their [first batch](../docs/PRIVACY.md#the-vaults-first-batch) ran on 27 December.
 
-**Still to publish:** private orders for the Shariah Income Fund and the Government Bond Fund. That's 4 confirmations each, on the same page.
+`SealedDollar`, `AuditBook` and the private side of the USDC Vault are written and tested, and not published yet. **Sealed USDC, and the auditors' book** on the Publish page does it with two confirmations.
 
-The three Money Market contracts belong to the set of funds published the same morning. The three made before them belonged to the first set, and nothing uses them.
+Every fund's three contracts belong to the set of funds published on 25 December. The three made before them belonged to the first set, and nothing uses them.
 
 ## Publish on BNB testnet
 
@@ -72,6 +81,8 @@ Build the web app again afterwards. Every private screen, the landing page and t
 - **Buying a fund in private needs a fresh fund price**, no older than 7 days, and at least three different wallets. The vault needs three wallets and no price from us, because its share price is on the chain.
 - **A closed batch needs Zama's proof**, to finish it or to give the money back. Until a batch closes, anyone in it can leave without Zama's help.
 - **Nothing here can be upgraded, and the desks have no owner.** To change a rule, publish new contracts.
+- **Open at the door, sealed inside.** Every desk takes one sealed coin, ours, and compares its address. A sealed coin from another app is refused, even one with the same name and code. [`door.test.ts`](test/door.test.ts) keeps it that way.
+- **A desk only ever pays the wallet that sent the order,** whoever presses the button. So one person can hand a whole batch out. Zama's limits allow six wallets in one transaction, next to opening the batch. More go in a second one.
 - **Encrypted transfers don't fail when you send too much.** They move an encrypted zero, so the chain can't tell anyone that you were short. The app checks first.
 - **One reading permission covers ten contracts at most.** Zama's kit splits a longer list by itself, and the person signs once for every ten. `MemoryBook` always has its own.
 - `@openzeppelin/confidential-contracts` is pinned to 0.5.3. Read its changelog before moving it.
