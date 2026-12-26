@@ -10,6 +10,7 @@ import { fundMeta, SHELF } from "./products";
 import { type Sendable, SENDABLE, SENDABLES } from "./sendOut";
 import { STOCKS } from "./stocks";
 import { COIN_IDS } from "./swap";
+import { vaultBy, vaultOpen, VAULTS } from "./vaults";
 
 /**
  * Everything the assistant can get ready. Nothing in this file does anything: `prepare` checks a request and returns a card.
@@ -106,10 +107,11 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
       return { title: `Withdraw from ${fund.name}`, art: fundMeta(fund.key).emblem, rows: [["You give back", `${show(amount)} units`], ["You get", "Test USDT, once the trustee pays"]], yes: "Fill it in", href: `/app/funds/${fund.key}`, fill: { act: "out", amount } };
     }
     case "vault": {
-      const amount = readAmount(a.amount), move = oneOf(a.move, ["in", "out"] as const);
+      const v = vaultBy(typeof a.coin === "string" ? a.coin : "USDT") ?? VAULTS[0], amount = readAmount(a.amount, v.places), move = oneOf(a.move, ["in", "out"] as const);
       if (!move) return { problem: "In or out of the vault?" };
+      if (!vaultOpen(v.id)) return { problem: `The ${v.name} opens next. Today you can use the Stablecoin Vault, with USDT.` };
       if (!amount) return ASK_AMOUNT;
-      return { title: move === "in" ? "Put money in the vault" : "Take money out of the vault", art: "vault", rows: [[move === "in" ? "You put in" : "You take out", `${show(amount)} test USDT`], ["Side", "Conventional, it earns interest"]], yes: "Fill it in", href: "/app/vault", fill: { act: move, amount } };
+      return { title: move === "in" ? `Put money in the ${v.name}` : `Take money out of the ${v.name}`, art: v.art, rows: [[move === "in" ? "You put in" : "You take out", `${show(amount)} test ${v.sym}`], ["Side", "Conventional, it earns interest"]], ...(!v.dollar && { note: `The price of ${v.sym} goes up and down. The vault doesn’t change that.` }), yes: "Fill it in", href: "/app/vault", fill: { act: move, coin: v.id, amount } };
     }
     case "lend_or_borrow": {
       const move = oneOf(a.move, ["save", "take_out", "borrow", "repay"] as const), coin = oneOf(a.coin, ["USDC", "USDT"] as const), amount = readAmount(a.amount, 6);

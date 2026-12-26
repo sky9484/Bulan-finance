@@ -1,14 +1,14 @@
-import { type Address, createPublicClient, fallback, formatUnits, http, keccak256, parseAbi } from "viem";
+import { type Address, createPublicClient, formatUnits, keccak256, parseAbi } from "viem";
 import { bscTestnet } from "viem/chains";
 import { deployment } from "../deployment";
 import { keep } from "../keep";
 import { type Facts, NOTED } from "../security";
 import { COMPTROLLER } from "../venus";
-import { BSC_TESTNET_RPCS } from "../wagmi";
+import { testnetReads } from "../wagmi";
 
 /** The same address the encryption library asks for Zama's public key. */
 const ZAMA = "https://relayer.testnet.zama.org/v2/keyurl";
-const client = createPublicClient({ chain: bscTestnet, transport: fallback(BSC_TESTNET_RPCS.map((u) => http(u, { batch: true, timeout: 5_000, retryCount: 1 }))), batch: { multicall: true } });
+const client = createPublicClient({ chain: bscTestnet, transport: testnetReads(5_000), batch: { multicall: true } });
 const vaultAbi = parseAbi(["function totalAssets() view returns (uint256)", "function totalSupply() view returns (uint256)", "function convertToAssets(uint256 shares) view returns (uint256)"]);
 const priceAbi = parseAbi(["function asOf() view returns (uint64)", "function maxAge() view returns (uint64)"]);
 const venusAbi = parseAbi(["function closeFactorMantissa() view returns (uint256)"]);

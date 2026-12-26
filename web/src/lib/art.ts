@@ -204,6 +204,7 @@ export const Art = (() => {
   const disc = (z: number, r: number, f: string) => `<circle r="${r}" transform="${m.flat(0, 0, z)}" fill="${f}" ${line}/>`;
   const col = (x: number, y: number, z: number, h: number, c: Faces) => slab(x - 5, y - 5, z, 10, 10, h, c, 0);
   const mini = (body: string, box = '-64 -64 128 128') => wrap(box, '', body, 'mini');
+  const safe = (c: Faces, on: Faces, sign: string) => `<g>${slab(-36, -36, -40, 72, 72, 62, c)}<g transform="${m.left(-36, 36, 22)}"><rect x="8" y="8" width="56" height="46" rx="4" fill="var(--s0)" ${line}/><g transform="translate(36 31)">${full(20, line)}</g></g>${cyl(0, 0, 22, 25, 11, on, 8)}<g transform="${m.top(-25, 25, 33)}">${T(25, 38, sign, 36, { w: 800, a: 'middle' })}</g></g>`;
   const iso = {
     portfolio: () => mini(slab(-42, -42, -24, 38, 38, 44, C.sage) + slab(4, -42, -24, 38, 38, 22, C.moon) + slab(-42, 4, -24, 38, 38, 26, C.teal) + slab(4, 4, -24, 38, 38, 12, C.paper), '-75 -73 150 150'),
     activity: () => mini(slab(-34, -44, -14, 68, 88, 14, C.sage) + cert(-30, -40, 0, 60, 80, 8, (w, h) => [15, 31, 47].map((y, i) => `<circle cx="14" cy="${y}" r="5" fill="${['var(--t1)', 'var(--y1)', 'var(--l2)'][i]}"/>` + bar(25, y - 4, [42, 30, 38][i], 8)).join('')), '-70 -65 140 140'),
@@ -211,6 +212,11 @@ export const Art = (() => {
     funds: () => mini([0, 1, 2].map(i => cert(-32, -44, -26 + i * 18, 64, 88, 7, (w, h) => i === 2 ? frame(w, h, 5) + bar(13, 17, 30, 9) + bar(13, 34, 20, 9, 'var(--t1)') + `<g transform="translate(${w - 25} ${h / 2 + 3})">${plain(15)}</g>` : '', [C.ox, C.teal, C.paper][i])).join(''), '-68 -64 137 137'),
     stocks: () => mini(slab(-46, -26, -34, 92, 52, 7, C.sage) + slab(-38, -13, -27, 20, 26, 22, C.moon) + slab(-10, -13, -27, 20, 26, 44, C.teal) + slab(18, -13, -27, 20, 26, 68, C.ox), '-65 -49 130 130'),
     vault: () => mini(slab(-36, -36, -40, 72, 72, 62, C.teal) + `<g transform="${m.left(-36, 36, 22)}"><rect x="8" y="8" width="56" height="46" rx="4" fill="var(--s0)" ${line}/><g transform="translate(36 31)">${full(20, line)}</g></g>` + coin(0, 0, 22, 22, C.moon, 9), '-69 -60 139 139'),
+    // the same box in other colours, one for each coin a vault can hold
+    usdcvault: () => mini(safe(C.sage, C.paper, '$'), '-69 -63 139 139'),
+    btcvault: () => mini(safe(C.moon, C.teal, '₿'), '-69 -63 139 139'),
+    bnbvault: () => mini(safe(C.ox, C.moon, 'B'), '-69 -63 139 139'),
+    solvault: () => mini(safe(C.cream, C.sage, 'S'), '-69 -63 139 139'),
     yield: () => mini(slab(-36, -36, -36, 72, 72, 66, C.paper) + `<g transform="${m.left(-36, 36, 30)}">${T(36, 52, '%', 54, { w: 800, a: 'middle' })}</g><g transform="${m.right(36, 36, 30)}"><path d="M11 52L28 35l12 9L61 17" fill="none" stroke="var(--t2)" stroke-width="7" stroke-linejoin="round"/></g>` + slab(-36, -36, 30, 72, 72, 5, C.moon), '-74 -73 148 148'),
     lend: () => mini(slab(-50, -32, -30, 100, 64, 8, C.sage) + [0, 1, 2, 3, 4].map(i => coin(-22, 0, -22 + i * 10, 22, C.moon, 9)).join('') + [0, 1].map(i => coin(27, 0, -22 + i * 10, 20, C.teal, 9)).join(''), '-74 -65 147 147'),
     loop: () => mini(cyl(0, 0, -24, 38, 10, C.sage) + `<g transform="translate(0 1) scale(.52)">${raised(turn(200, 335), 0, 0, 28, 14, C.teal)}${coin(0, 0, 28, 26, C.moon, 30)}${raised(turn(20, 155), 0, 0, 28, 14, C.ox)}</g>`, '-72 -76 144 144'),
@@ -386,6 +392,27 @@ export const Art = (() => {
   /** The coin that joins the two sides, seen from the front */
   const medal = () => `<svg viewBox="-52 -52 104 104" aria-hidden="true">${full(50, line)}</svg>`;
   const badge = () => `<svg viewBox="-52 -52 104 104" aria-hidden="true">${stamp(50)}</svg>`;
-  return { badge, medal, glow, treasury, layers, sign, hero, pocket, iso, press, sealer, step, icon, first, foot, moon };
+  /**
+   * Your money's trip through the vault in one picture: four stops on a belt that goes down, up and down again, so it stays wide and low.
+   * The page says where the money is with data-at, and the styles light that stop and carry the money there. `shut` belongs to the private version.
+   */
+  function journey() {
+    const A = 250, G = 62, S: Pt[] = [[0, 0], [A, 0], [A, -A], [2 * A, -A]], L = A - 2 * G + 12;
+    const belt = (i: number) => { const [a, b] = [S[i], S[i + 1]], flat = a[1] === b[1], x = flat ? a[0] + G - 6 : a[0] - 17, y = flat ? a[1] - 17 : b[1] + G - 6;
+      const p = flat ? P(x + 6, a[1], -4) : P(a[0], y + L - 6, -4), q = flat ? P(x + L - 6, a[1], -4) : P(a[0], y + 6, -4);
+      return slab(x, y, -13, flat ? L : 34, flat ? 34 : L, 9, C.cream, 0, false) + `<path class="ribs" d="M${s(p)}L${s(q)}" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="9 9"/>`; };
+    const put = (svg: string, i: number, dx: number, up: number, size: number) => { const [x, y] = P(...S[i]); return svg.replace('<svg ', `<svg x="${n(x + dx - size / 2)}" y="${n(y - up - size / 2)}" width="${size}" height="${size}" `); };
+    const badge = (i: number) => { const [x, y] = P(S[i][0] + G - 15, S[i][1] + G - 15); return `<g transform="translate(${n(x)} ${n(y)})"><circle r="16" fill="${INK}"/>${T(0, 7, String(i + 1), 20, { w: 700, a: 'middle', fill: '#fff' })}</g>`; };
+    const halt = (i: number, body: string) => { const [x, y] = S[i], pad = (c: Faces) => slab(x - G, y - G, -14, 2 * G, 2 * G, 14, c, 16, false);
+      return `<g class="halt" data-i="${i}">${pad(C.sage)}<g class="lit">${pad(C.moon)}</g>${body}${badge(i)}</g>`; };
+    const grow = [-30, 0, 30].map((k, i) => stack(A + k, -A - k, 0, 2 + i * 3, 19, C.moon)).join('');
+    const home = (own: string, size: number, i: number, dx: number) => `<g class="open">${put(iso.wallet(), i, dx, 32, 122)}</g><g class="shut">${put(own, i, dx, 30, size)}</g>`;
+    const o = halt(0, home(iso.sealed(), 116, 0, 0)) + halt(2, grow) + belt(0) + belt(1) + belt(2) + halt(1, strongbox(A - 36, -36, 72, 82)) + halt(3, stack(2 * A + 34, -A - 34, 0, 6, 17, C.moon) + home(iso.sealed(), 106, 3, -22));
+    const note = cert(-25, -36, 126, 50, 72, 6, (w, h) => frame(w, h, 4) + T(11, 31, 'USDT', 18, { serif: 1, w: 600 }));
+    const parcel = slab(-20, -20, 126, 40, 40, 34, C.sage) + `<g transform="${m.left(-20, 20, 160)}"><circle cx="20" cy="14" r="5.5" fill="${INK}"/><path d="M20 14v11" stroke="${INK}" stroke-width="5"/></g>`;
+    return wrap('-120 -190 890 404', '', o + `<g class="carry"><g class="bob"><g class="open">${note}</g><g class="shut">${parcel}</g></g></g>`, 'journeypic');
+  }
+
+  return { journey, badge, medal, glow, treasury, layers, sign, hero, pocket, iso, press, sealer, step, icon, first, foot, moon };
 })();
 export type IsoName = keyof typeof Art.iso;

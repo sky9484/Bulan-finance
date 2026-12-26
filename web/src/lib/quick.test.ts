@@ -58,7 +58,7 @@ describe("requests in plain words", () => {
     ["hide my balances", ["change_settings", { cover_balances: true }]],
     ["open apple chart", ["open_stock", { ticker: "AAPL" }]],
     ["go to settings", ["open_screen", { screen: "Settings" }]],
-    ["buka peti", ["open_screen", { screen: "Stablecoin Vault" }]],
+    ["buka peti", ["open_screen", { screen: "Vaults" }]],
     ["remember that I prefer low risk", ["remember", { fact: "I prefer low risk" }]],
     ["nak simpan 200 usdt", ["lend_or_borrow", { move: "save", coin: "USDT", amount: "200" }]],
   ])("%s", (q, want) => expect(got(q)).toEqual(want));
@@ -107,7 +107,7 @@ describe("longer requests", () => {
 describe("cards", () => {
   it("prepares only what the checks allow", () => {
     const c = prepare({ name: "vault", args: { move: "in", amount: "0200.50" } }, ctx());
-    expect(isCard(c) && c.fill).toEqual({ act: "in", amount: "200.5" });
+    expect(isCard(c) && c.fill).toEqual({ act: "in", coin: "USDT", amount: "200.5" });
     expect(isCard(c) && c.href).toBe("/app/vault");
     for (const amount of ["-5", "1e9", "0", "abc", "", null, "1.2.3", 1e21, "99999999999999"]) expect(isCard(prepare({ name: "vault", args: { move: "in", amount } }, ctx()))).toBe(false);
     for (const bad of [{ name: "drain", args: {} }, { name: "vault", args: { move: "sideways", amount: 5 } }, { name: "swap", args: { from: "tBNB", to: "tBNB", amount: 1 } }, { name: "open_screen", args: { screen: "https://evil.example" } }]) expect(isCard(prepare(bad, ctx()))).toBe(false);
@@ -156,4 +156,9 @@ describe("cards", () => {
     expect(TOOL_NAMES.size).toBe(TOOLS.length);
     for (const s of SCREENS) expect(isCard(prepare({ name: "open_screen", args: { screen: s.label } }, ctx()))).toBe(true);
   });
+});
+
+describe("hears which vault", () => {
+  it.each([["put 50 usdc in the usdc vault", { move: "in", amount: "50", coin: "USDC" }], ["put 0.1 bnb in the vault", { move: "in", amount: "0.1", coin: "BNB" }], ["take 20 out of the stablecoin vault", { move: "out", amount: "20", coin: "USDT" }], ["put 100 in the vault", { move: "in", amount: "100" }], ["masukkan 0.01 btc dalam peti", { move: "in", amount: "0.01", coin: "BTC" }]])("%s", (q, args) => expect(hear(q)).toEqual({ act: { name: "vault", args } }));
+  it("asks for the amount in that coin", () => { const h = hear("put some money in the solana vault"); expect(h).toMatchObject({ ask: "How much test SOL should go in?", need: { args: { coin: "SOL" } } }); });
 });

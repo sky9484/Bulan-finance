@@ -9,9 +9,12 @@ import { FAQ, OVERVIEW } from "@/lib/faq";
 import { DEEP, highestFixed } from "@/lib/fixed";
 import { HOW_IT_WORKS } from "@/lib/know";
 import { SCREENS, screenAt, statusNow } from "@/lib/nav";
+import { RULES_SAID } from "@/lib/picks";
 import { PUBLISHED } from "@/lib/sealed";
 import { limiter } from "@/lib/server/limit";
 import { askModel, ModelBusy, modelName, modelOn, ModelRefused } from "@/lib/server/model";
+import { figuresFor } from "@/lib/server/figures";
+import { weekPicks } from "@/lib/server/picks";
 import { candles } from "@/lib/server/prices";
 import { fixedMarkets, floatingPools } from "@/lib/server/rates";
 import { MARK_TOOL, TOOL_NAMES, TOOLS } from "@/lib/server/tools";
@@ -53,7 +56,8 @@ How to get things done:
 
 What you must never do:
 - Never state a rate, price, balance or amount that isn't in the notes, the live numbers or the chat. If it isn't there, say you can't see it.
-- Never tell someone what to buy, sell or borrow, or how much. Lay out how the choices differ and what could go wrong, and let them decide.
+- Never tell someone what to buy, sell or borrow, or how much. But don’t refuse to help either. Say it’s their call, then give the facts for it, the facts against it, and one question to ask themselves.
+- When the app’s own figures for a question are below, use those numbers exactly, and keep both sides of the answer.
 - Never promise a return. A fixed rate still depends on the asset behind it. A rate far above the others usually means more risk.
 - Never ask for a secret phrase, private key or password. If someone offers one, tell them to stop and keep it secret.
 - Never say something works when its status is "Coming next" or "Planned". Everything here is a testnet demo with tokens that have no value.
@@ -81,14 +85,15 @@ function chartBlock(c: ChartAsk, bars: Candle[], f: Facts): string {
 }
 
 async function liveNumbers(): Promise<string> {
-  const [fixed, floating] = await Promise.all([fixedMarkets().catch(() => null), floatingPools().catch(() => null)]);
+  const [fixed, floating, picks] = await Promise.all([fixedMarkets().catch(() => null), floatingPools().catch(() => null), weekPicks().catch(() => null)]), a = picks?.fixed.best, b = picks?.floating.best;
   const f = fixed && [...new Set([...highestFixed(fixed.markets, 6), ...fixed.markets.filter((m) => m.liquidity >= DEEP), ...fixed.markets.filter((m) => m.chainId === 56)])].slice(0, 28);
   const p = floating && [...new Set([...floating.pools.filter((x) => x.chain === "BNB"), ...floating.pools])].slice(0, 28);
   return [
     `Live numbers. All rates are a year.`,
     f ? `Fixed rates from Pendle, read ${fixed!.fetchedAt}:\n${f.map((m) => `- ${m.name} by ${m.by} on ${m.chain}: ${m.fixed.toFixed(2)}% fixed until ${day(m.ends)}, $${Math.round(m.liquidity / 1000)}K in the market`).join("\n")}` : "Fixed rates: unavailable right now.",
     p ? `Floating rates from DefiLlama, read ${floating!.fetchedAt}:\n${p.map((x) => `- ${x.where} ${x.symbol} on ${x.chain}: ${x.rate.toFixed(2)}%, $${Math.round(x.money / 1e6)}M in it`).join("\n")}` : "Floating rates: unavailable right now.",
-  ].join("\n\n");
+    a || b ? `${SHORT}’s picks this week, chosen by fixed rules that are the same for everyone (${Object.values(RULES_SAID).flat().join("; ")}):\n${[a && `- Fixed: ${a.of.name} on ${a.of.chain}, ${a.of.fixed.toFixed(2)}% until ${day(a.of.ends)}, seven-day average ${a.week.avg.toFixed(2)}%`, b && `- Floating: ${b.of.where} ${b.of.symbol} on ${b.of.chain}, seven-day average ${b.week.avg.toFixed(2)}%`].filter(Boolean).join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
 }
 const aboutBlock = (a: About, screen: string) => [
   `The person is looking at the ${screen} screen. ${a.connected ? "They are signed in with their wallet." : `They aren't signed in yet. They sign in with the button at the top right, with ${DOOR_OPEN ? "Google, an email, MetaMask or Phantom" : "MetaMask or Phantom"}.`}`,
@@ -117,10 +122,11 @@ export async function POST(req: Request) {
   const page = screenAt(String((body as { page?: unknown }).page ?? "/app"));
   // The bars come from our own server, so a browser can't feed the assistant made-up prices.
   const chart = parseChart(body), bars = chart ? await candles(chart.ticker, chart.interval).catch(() => null) : null, facts = bars && measure(bars);
+  const [numbers, figures] = await Promise.all([liveNumbers(), facts ? null : figuresFor(turns[turns.length - 1].text).catch(() => null)]);
   const stop = new AbortController();
   const pieces = askModel({
     // The rules and notes never change between questions, so they come first and the service can reuse them. What's live comes last.
-    system: [RULES, NOTES, await liveNumbers(), aboutBlock(parseAbout(body), page.label), chart && bars && facts ? chartBlock(chart, bars, facts) : ""].filter(Boolean).join("\n\n"),
+    system: [RULES, NOTES, numbers, aboutBlock(parseAbout(body), page.label), figures ? `The app worked this out for the question they just asked, from live figures read now:\n${figures}` : "", chart && bars && facts ? chartBlock(chart, bars, facts) : ""].filter(Boolean).join("\n\n"),
     turns, tools: facts ? [...TOOLS, MARK_TOOL] : TOOLS, think: !!facts || hard(turns[turns.length - 1].text),
     signal: AbortSignal.any([req.signal, stop.signal, AbortSignal.timeout(55_000)]),
   });

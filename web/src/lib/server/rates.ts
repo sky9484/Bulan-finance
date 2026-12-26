@@ -6,7 +6,7 @@ import { parseDepth, parsePools, type DepthResult, type PoolsResult } from "../p
 
 /** All lists are kept for ten minutes and shared by the pages and the assistant, so we stay well inside each source's free limit. */
 export const PENDLE = "https://api-v2.pendle.finance/core";
-const LLAMA = process.env.DEFILLAMA_YIELDS_URL || "https://yields.llama.fi";
+export const LLAMA = process.env.DEFILLAMA_YIELDS_URL || "https://yields.llama.fi";
 export async function getJson(url: string, ms: number): Promise<unknown> {
   const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -87,7 +87,7 @@ async function swapCosts(pairs: Pair[], venus: unknown): Promise<Map<string, num
   return lost;
 }
 type Rates = Pick<MultiplyResult, "pairs" | "missing" | "fetchedAt"> & { venus: unknown; part?: true };
-const venusMarkets = keep(() => getJson("https://api.venus.io/markets/core-pool?chainId=56&limit=100", 15_000), 600_000, 60_000);
+export const venusMarkets = keep(() => getJson("https://api.venus.io/markets/core-pool?chainId=56&limit=100", 15_000), 600_000, 60_000);
 /** A source that doesn't answer takes its own pairs with it, and we name it. The rest still shows. */
 const loopRates = keep(async (): Promise<Rates> => {
   const [venus, lista, own, groups] = await Promise.all([

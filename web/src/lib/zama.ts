@@ -21,8 +21,8 @@ async function build(wallet: WalletClient, reads: PublicClient): Promise<Sdk> {
     const here = { ...h, gatewayChainId: Number(kms[3]), verifyingContractAddressDecryption: kms[4], verifyingContractAddressInputVerification: input[4] };
     return new ZamaSDK(createConfig({ ...common, chains: [here], relayers: { [h.id]: cleartext() } }));
   }
-  const { BSC_TESTNET_RPCS } = await import("./wagmi");
-  return new ZamaSDK(createConfig({ ...common, chains: [{ ...chains.bscTestnet, network: BSC_TESTNET_RPCS[0] }], relayers: { [chains.bscTestnet.id]: web() } }));
+  const { awake } = await import("./wagmi");
+  return new ZamaSDK(createConfig({ ...common, chains: [{ ...chains.bscTestnet, network: await awake() }], relayers: { [chains.bscTestnet.id]: web() } }));
 }
 function sdkFor(wallet: WalletClient, reads: PublicClient): Promise<Sdk> {
   const key = `${wallet.account?.address}:${reads.chain?.id}`;
@@ -33,12 +33,14 @@ function sdkFor(wallet: WalletClient, reads: PublicClient): Promise<Sdk> {
   }
   return made.sdk;
 }
+/** The kit keeps the server it started with. After a failure it starts again, so the next try can use another one. */
+const anew = (e: unknown): never => { made = null; throw e; };
 
 /** Amounts are 64 bits. The key to the assistant's private copy is 256. */
 export async function seal(wallet: WalletClient, reads: PublicClient, contract: Address, value: bigint, type: "euint64" | "euint256" = "euint64"): Promise<readonly [Hex, Hex]> {
   if (!wallet.account) throw new Error("Sign in first.");
   const sdk = await sdkFor(wallet, reads);
-  const { encryptedValues, inputProof } = await sdk.encrypt({ values: [{ value, type }], contractAddress: contract, userAddress: wallet.account.address });
+  const { encryptedValues, inputProof } = await sdk.encrypt({ values: [{ value, type }], contractAddress: contract, userAddress: wallet.account.address }).catch(anew);
   return [encryptedValues[0] as Hex, inputProof];
 }
 
@@ -49,7 +51,7 @@ export async function open(wallet: WalletClient, reads: PublicClient, items: Ite
   const list = [...new Set([...items.map((i) => i.contract), ...all])];
   if (from) return (await sdk.decryption.delegatedDecryptValues(ask, from)) as Record<Hex, Clear>;
   if (!(await sdk.permits.hasPermit(list))) await sdk.permits.grantPermit(list);
-  return (await sdk.decryption.decryptValues(ask)) as Record<Hex, Clear>;
+  return (await sdk.decryption.decryptValues(ask).catch(anew)) as Record<Hex, Clear>;
 }
 
 /** Zama needs a moment to see a new block, so a fresh total may take a few tries. */

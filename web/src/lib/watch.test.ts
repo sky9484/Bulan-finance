@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanSeen, doneByHand, justByHand, loanNews, type LoopNow, loopNews, NOTHING_SEEN, orderNews, type OrderNow, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
+import { cleanSeen, deskNews, doneByHand, justByHand, loanNews, type LoopNow, loopNews, NOTHING_SEEN, orderNews, type OrderNow, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
 
 const T = 1_800_000_000_000, r = (spot: RangeNow["spot"], more: Partial<RangeNow> = {}): RangeNow => ({ id: "7", pair: "BNB/USDT", spot, away: 1.234, helped: false, ...more });
 /** Looks at the same wallet again and again, a minute apart, and collects everything that was said. */
@@ -111,8 +111,27 @@ describe("watching loans, rates and prices", () => {
 
 describe("what it remembers", () => {
   it("survives being saved, and ignores anything odd", () => {
-    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, loop: { coin: "BTC", owed: 41.5, at: "close" }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" } };
+    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, loop: { coin: "BTC", owed: 41.5, at: "close" }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" }, desk: { state: "soon", told: T } };
     expect(cleanSeen(JSON.parse(JSON.stringify(s)))).toEqual(s);
     for (const bad of [null, "x", 3, [], { ranges: [1], loan: "x", rate: "2", prices: null }, { ranges: { evil: { spot: "in", told: 1, pair: "a" }, "7": { spot: "moon", told: 1, pair: "a" } } }]) expect(cleanSeen(bad)).toEqual(NOTHING_SEEN);
+  });
+});
+
+describe("prices that run out", () => {
+  const day = 86_400, said = (looks: [left: number, at: number][]) => { let seen: Seen = NOTHING_SEEN; return looks.flatMap(([left, at]) => { const x = deskNews(seen, left, T + at * 3_600_000); seen = cleanSeen(JSON.parse(JSON.stringify(x.seen))); return x.news.map((n) => n.text); }); };
+  it("says nothing while there is time, or after new prices are signed", () => {
+    expect(said([[5 * day, 0], [2 * day, 1], [7 * day, 2]])).toEqual([]);
+  });
+  it("speaks two days before, then twice a day, then when it's over", () => {
+    const all = said([[1.9 * day, 0], [1.8 * day, 2], [1.3 * day, 13], [0.2 * day, 30], [0.01 * day, 31], [-10, 32], [-20, 33]]);
+    expect(all).toEqual([
+      "Your fund prices run out in about 2 days. Sign new ones so buying stays open.",
+      "Your fund prices run out in about a day. Sign new ones so buying stays open.",
+      "Your fund prices run out in about 5 hours. Sign new ones so buying stays open.",
+      "Your fund prices ran out, so nobody can buy. Sign new ones to open buying again.",
+    ]);
+  });
+  it("starts again after new prices", () => {
+    expect(said([[1.9 * day, 0], [7 * day, 1], [1.9 * day, 2]])).toHaveLength(2);
   });
 });

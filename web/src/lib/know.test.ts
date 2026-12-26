@@ -75,3 +75,11 @@ describe("requests with something missing", () => {
   });
   it("keeps the pieces people type simple", () => expect(tidy("  What’s THIS?! ")).toBe("what's this"));
 });
+
+describe("knows everyday money words", () => {
+  it.each(["What is diversification?", "what is inflation", "What does volatility mean?", "what is DCA?", "explain compound interest", "what is a rug pull", "what is bitcoin?", "what is an emergency fund?", "what is a stop loss?", "apa itu inflasi?", "what is a market cap", "what is RWA?", "what is a basis point?", "what's a dividend"])("%s", (q) => {
+    const k = know(q);
+    expect(k?.id, q).toMatch(/^word:/); expect(k!.text.length).toBeGreaterThan(40); expect(k!.text).not.toMatch(/—|undefined/);
+  });
+  it("answers in Malay when asked in Malay", () => { expect(know("apa itu inflasi?")!.text).toMatch(/^Ia kenaikan harga/); expect(know("apa itu skim ponzi")!.text).toMatch(/ahli lama/); });
+});

@@ -4,6 +4,7 @@ import { SCREENS } from "../nav";
 import { SENDABLES } from "../sendOut";
 import { STOCKS } from "../stocks";
 import { COIN_IDS } from "../swap";
+import { VAULTS } from "../vaults";
 
 /** What the AI is told it can ask for. Each one only prepares a card, and lib/actions.ts checks every value it sends. */
 const text = (description: string) => ({ type: "string", description });
@@ -17,7 +18,7 @@ const PERSON = text("The person's wallet, written the way it appears in the chat
 export const TOOLS = [
   tool("buy_fund", "Prepare buying units of a fund with test USDT.", { fund: FUND, amount: AMOUNT, hidden: flag("True only if they ask for a private or sealed order.") }, ["fund", "amount"]),
   tool("withdraw_fund", "Prepare withdrawing fund units. The amount is in units, not USDT.", { fund: FUND, units: AMOUNT }),
-  tool("vault", "Prepare putting test USDT in the Stablecoin Vault, or taking it out.", { move: pick("in or out", ["in", "out"]), amount: AMOUNT }),
+  tool("vault", "Prepare putting a test coin in one of the vaults, or taking it out. The Stablecoin Vault is the USDT one.", { move: pick("in or out", ["in", "out"]), coin: pick("Which vault, by its coin. USDT if they don't say.", VAULTS.map((v) => v.id)), amount: AMOUNT }),
   tool("lend_or_borrow", "Prepare a move on Venus: save a coin to earn interest, take savings out, borrow against savings, or repay a loan.", { move: pick("Which one.", ["save", "take_out", "borrow", "repay"]), coin: pick("Which coin.", ["USDC", "USDT"]), amount: AMOUNT }),
   tool("swap", "Prepare changing one coin for another on PancakeSwap.", { from: pick("The coin they pay with.", COIN_IDS), to: pick("The coin they get.", COIN_IDS), amount: AMOUNT }),
   tool("multiply", "Prepare a loop on Venus with test USDC: borrow more USDC, buy a coin with all of it, and save that. With USDC as the coin, nothing is bought and no price can move.", { amount: AMOUNT, times: pick("Total size as a multiple of their money.", [1.5, 2, 2.5, 3], "number"), coin: pick("The coin to buy. Use USDC if they didn't name one.", [...PLAYS]) }, ["amount", "times"]),

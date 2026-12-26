@@ -38,7 +38,7 @@ describe("what it remembers", () => {
     const t = turnsFor(m, ctx, (x) => hideWallets(x, walletsIn(m.lines[0].text)));
     expect(t.map((x) => x.role)).toEqual(["user", "assistant", "user"]);
     expect(t[0].text).toBe("send 5 to [wallet 1]");
-    expect(t[1].text).toMatch(/You prepared: Put money in the vault \(You put in: 200 test USDT\)\. They said yes and the form was filled in.*\n.*They said no/);
+    expect(t[1].text).toMatch(/You prepared: Put money in the Stablecoin Vault \(You put in: 200 test USDT\)\. They said yes and the form was filled in.*\n.*They said no/);
     expect(JSON.stringify(t)).not.toContain(A.slice(2, 12));
   });
 });

@@ -13,8 +13,10 @@ export type Seen = {
   rate: number | null;
   prices: Record<string, string>;
   orders: Record<string, OrderNow["state"]>;
+  /** Only for a wallet that signs the funds' prices. */
+  desk: { state: "soon" | "out"; told: number } | null;
 };
-export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, loop: null, rate: null, prices: {}, orders: {} };
+export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, loop: null, rate: null, prices: {}, orders: {}, desk: null };
 export const QUIET = 30 * 60_000;
 /** Venus can sell at 100%, so 70% leaves time to act. The same line the loan page draws. */
 export const LOAN_LINE = 70;
@@ -76,6 +78,15 @@ export function priceNews(seen: Seen, prices: readonly { key: string; name: stri
   return { news, seen: { ...seen, prices: Object.fromEntries(prices.map((p) => [p.key, p.price])) } };
 }
 
+/** `left` is how many seconds the oldest signed price still counts. When it runs out nobody can buy, so whoever signs hears it two days before, and twice a day until it's done. */
+export function deskNews(seen: Seen, left: number, at: number): { news: News[]; seen: Seen } {
+  const state = left <= 0 ? "out" : left < 2 * 86_400 ? "soon" : null, was = seen.desk;
+  if (!state) return { news: [], seen: { ...seen, desk: null } };
+  if (was?.state === state && at - was.told < 12 * 3_600_000) return { news: [], seen };
+  const hours = Math.max(1, Math.round(left / 3_600)), span = hours >= 36 ? "2 days" : hours >= 24 ? "a day" : `${hours} hour${hours === 1 ? "" : "s"}`;
+  return { news: [{ key: "desk", kind: "warn", text: state === "out" ? "Your fund prices ran out, so nobody can buy. Sign new ones to open buying again." : `Your fund prices run out in about ${span}. Sign new ones so buying stays open.`, go: "Sign them", href: "/app/manager" }], seen: { ...seen, desk: { state, told: at } } };
+}
+
 export type OrderNow = { id: string; fund: string; name: string; way: "buy" | "out"; /** The batch can close, your share is ready, or it was called off. */ state: "close" | "collect" | "back" };
 /** A private order needs you at three moments. The rest of the time it only waits for other people. */
 export function orderNews(seen: Seen, now: readonly OrderNow[]): { news: News[]; seen: Seen } {
@@ -100,5 +111,6 @@ export function cleanSeen(x: unknown): Seen {
     rate: typeof s.rate === "number" && Number.isFinite(s.rate) ? s.rate : null,
     prices: ok(s.prices) ? (Object.fromEntries(Object.entries(s.prices).filter(([, v]) => typeof v === "string").slice(0, 20)) as Record<string, string>) : {},
     orders: ok(s.orders) ? (Object.fromEntries(Object.entries(s.orders).filter(([, v]) => STATES.includes(String(v))).slice(0, 40)) as Seen["orders"]) : {},
+    desk: ok(s.desk) && (s.desk.state === "soon" || s.desk.state === "out") && typeof s.desk.told === "number" ? { state: s.desk.state, told: s.desk.told } : null,
   };
 }

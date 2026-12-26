@@ -75,6 +75,11 @@ const FRIENDLY: Record<string, string> = {
   NothingSaved: "There’s no private copy to delete.",
   InvalidUnwrapRequest: "This was already finished. The money is in the wallet it was meant for.",
   NotAnApprovedDelegate: "Venus hasn’t seen your permission yet. Wait a moment and press again.",
+  VenusSaidNo: "Venus said no to this, so nothing changed. Try a smaller amount, or try again later.",
+  LostOnTheWay: "Less arrived than was sent, so the vault undid everything. Nothing changed.",
+  ERC4626ExceededMaxDeposit: "The vault can’t take that much right now. Try a smaller amount.",
+  ERC4626ExceededMaxWithdraw: "That’s more than can come out right now. Take out less, or try again later.",
+  ERC4626ExceededMaxRedeem: "That’s more than can come out right now. Take out less, or try again later.",
   SlippageExceeded: "The price moved while you were confirming. Nothing changed. Try again.",
   // What Venus answers when it won't lend that much.
   "math error": "Venus won’t lend that much right now. After a fast price move it counts your coins at their lowest recent price, so for a while it lends less. Try a smaller size, or wait a little.",

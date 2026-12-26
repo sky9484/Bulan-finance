@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { createPublicClient, http, isAddress, numberToHex, pad, parseAbi, parseEventLogs, toEventSelector, type Address, type RpcLog, formatLog } from "viem";
 import { bscTestnet } from "viem/chains";
 import { deployment, isDeployed } from "@/lib/deployment";
-import { BSC_TESTNET_RPCS } from "@/lib/wagmi";
-import { scan, type Range } from "@/lib/history";
+import { BSC_TESTNET_RPCS, testnetReads } from "@/lib/wagmi";
+import { isPruned, scan, type Range } from "@/lib/history";
 import type { Receipt, ReceiptKind, ReceiptsResult } from "@/lib/receipts";
+import { PUBLISHED_VAULTS, vaultAt } from "@/lib/vaults";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -20,7 +21,9 @@ const abi = parseAbi([
 const SIGNATURES = abi.map((e) => toEventSelector(e));
 
 /** publicnode serves up to 10,000 blocks per eth_getLogs, but keeps only the last few hours of events (see lib/history). */
-const client = createPublicClient({ chain: bscTestnet, transport: http(process.env.NEXT_PUBLIC_BSC_TESTNET_RPC || BSC_TESTNET_RPCS[0], { timeout: 6_000, retryCount: 4, retryDelay: 250 }) });
+const client = createPublicClient({ chain: bscTestnet, transport: http(BSC_TESTNET_RPCS[0], { timeout: 5_000, retryCount: 2, retryDelay: 250 }) });
+/** Blocks and times can come from any of the servers. */
+const blocks = createPublicClient({ chain: bscTestnet, transport: testnetReads(5_000) });
 /** These keep every event, but allow only 1,000 blocks and a few questions at a time. */
 const FULL = ["https://97.rpc.thirdweb.com", "https://bnb-testnet.api.onfinality.io/public"].map((url) => createPublicClient({ chain: bscTestnet, transport: http(url, { timeout: 4_000, retryCount: 0 }) }));
 /** History is served in fixed pages of blocks, about three days each, so a finished page never needs reading again. */
@@ -33,11 +36,13 @@ const PATIENCE = 10_000;
  * once. Naming the wallet also keeps doubtful spots rare. (Our app always withdraws from the vault to the owner's wallet.)
  */
 async function read(investor: Address, [oldest, latest]: Range): Promise<{ receipts: Receipt[]; unsure: Range[] }> {
-  const address = [...deployment.funds.map((f) => f.router), deployment.vault];
+  const address = [...deployment.funds.map((f) => f.router), ...Object.values(PUBLISHED_VAULTS)];
   const ask = (c: typeof client) => (a: bigint, b: bigint) =>
     c.request({ method: "eth_getLogs", params: [{ address, topics: [SIGNATURES, null, pad(investor)], fromBlock: numberToHex(a), toBlock: numberToHex(b) }] }) as Promise<RpcLog[]>;
   const stop = Date.now() + PATIENCE;
-  const { items: logs, unsure } = await scan<RpcLog>(oldest, latest, ask(client), async (a, b) => {
+  // If it doesn't answer at all, the servers below are asked instead, the same way as for deleted events.
+  const recent = (a: bigint, b: bigint) => ask(client)(a, b).catch((e) => { throw isPruned(e) ? e : new Error("pruned: no answer"); });
+  const { items: logs, unsure } = await scan<RpcLog>(oldest, latest, recent, async (a, b) => {
     if (Date.now() > stop) throw new Error("Out of time");
     for (const c of FULL.slice(0, -1)) {
       const found = await ask(c)(a, b).catch(() => null);
@@ -47,11 +52,12 @@ async function read(investor: Address, [oldest, latest]: Range): Promise<{ recei
   });
   const receipts = parseEventLogs({ abi, logs: logs.map((l) => formatLog(l)) as never }).map((l) => {
     const log = l as unknown as { eventName: ReceiptKind; address: Address; transactionHash: string; blockNumber: bigint; logIndex: number; args: Record<string, bigint> };
-    const fund = deployment.funds.find((f) => f.router.toLowerCase() === log.address.toLowerCase());
+    const fund = deployment.funds.find((f) => f.router.toLowerCase() === log.address.toLowerCase()), vault = fund ? undefined : vaultAt(log.address);
     return {
       id: `${log.transactionHash}-${log.logIndex}`,
       kind: log.eventName,
-      product: fund?.name ?? "Stablecoin Vault",
+      product: fund?.name ?? vault?.name ?? "Stablecoin Vault",
+      ...(vault && vault.id !== "USDT" ? { coin: vault.sym, places: vault.places } : {}),
       txHash: log.transactionHash,
       blockNumber: String(log.blockNumber),
       amount: log.args.amount ?? log.args.payout ?? log.args.assets,
@@ -103,7 +109,7 @@ export async function GET(req: Request) {
   if (asked !== null && !/^\d{1,9}$/.test(asked)) return NextResponse.json({ error: "Unknown page." }, { status: 400 });
   if (!isDeployed) return NextResponse.json({ receipts: [], since: null, next: null, complete: true, unsure: 0 } satisfies ReceiptsResult);
   try {
-    const latest = await client.getBlockNumber({ cacheTime: 0 });
+    const latest = await blocks.getBlockNumber({ cacheTime: 0 });
     const deployed = BigInt(deployment.deployBlock || 0);
     const page = asked === null ? latest / PAGE : BigInt(asked);
     const start = page * PAGE > deployed ? page * PAGE : deployed;
@@ -111,7 +117,7 @@ export async function GET(req: Request) {
     if (start > end) return NextResponse.json({ error: "Unknown page." }, { status: 400 });
 
     const { receipts, unsure } = await readPage(raw, page, start, end);
-    const first = await client.getBlock({ blockNumber: start }).catch(() => null);
+    const first = await blocks.getBlock({ blockNumber: start }).catch(() => null);
     return NextResponse.json({ receipts, since: first ? Number(first.timestamp) : null, next: start > deployed ? Number(page - 1n) : null, complete: start <= deployed, unsure: unsure.length } satisfies ReceiptsResult);
   } catch (e) {
     console.warn("[receipts] RPC failed", e instanceof Error ? e.message.split("\n")[0] : e);

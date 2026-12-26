@@ -8,6 +8,8 @@ const NAMES: Record<string, string> = {
   maple: "Maple", "invesco-ustb": "Invesco USTB", "morpho-blue": "Morpho", "usd-ai": "USD.AI", "centrifuge-protocol": "Centrifuge", usdd: "USDD", "fluid-lending": "Fluid", "ondo-yield-assets": "Ondo",
   "midas-rwa": "Midas", "compound-v3": "Compound v3", "unitas-usdu": "Unitas", "bitway": "Bitway", "usual-usd0": "Usual", re: "Re",
 };
+/** The list writes every ticker in capitals. These are how their owners write them. */
+const TICKERS: Record<string, string> = Object.fromEntries(["reUSD", "reUSDe", "sUSDe", "sUSDS", "stUSDS", "sUSDai", "wsrUSD", "sUSDu", "sUSDD", "apxUSD", "apyUSD", "USDe", "sGHO", "siUSD", "USDtb"].map((t) => [t.toUpperCase(), t]));
 const RWA = new Set(["invesco-ustb", "ondo-yield-assets", "centrifuge-protocol", "spiko", "midas-rwa", "openeden-tbill", "superstate-ustb", "blackrock-buidl"]);
 const nice = (slug: string) => NAMES[slug] ?? slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
@@ -25,7 +27,7 @@ export function parseFloating(body: unknown, most = 60): FloatingPool[] {
     if (typeof p.pool !== "string" || !UUID.test(p.pool) || typeof p.project !== "string" || typeof p.symbol !== "string") continue;
     // BNB is our home, so its smaller markets still show.
     if (money < (chain === "BNB" ? 3e6 : 2e7) || rate < 0.05) continue;
-    all.push({ id: p.pool, where: nice(p.project).slice(0, 32), note: typeof p.poolMeta === "string" ? p.poolMeta.slice(0, 48) : "", symbol: p.symbol.slice(0, 20), chain, rate, month: num(p.apyMean30d), rewards: num(p.apyReward) ?? 0, money, rwa: RWA.has(p.project), url: `https://defillama.com/yields/pool/${p.pool}` });
+    all.push({ id: p.pool, where: nice(p.project).slice(0, 32), note: typeof p.poolMeta === "string" ? p.poolMeta.slice(0, 48) : "", symbol: TICKERS[p.symbol.toUpperCase()] ?? p.symbol.slice(0, 20), chain, rate, month: num(p.apyMean30d), rewards: num(p.apyReward) ?? 0, money, rwa: RWA.has(p.project), url: `https://defillama.com/yields/pool/${p.pool}` });
   }
   all.sort((a, b) => b.money - a.money);
   const home = all.filter((p) => p.chain === "BNB").slice(0, 14);

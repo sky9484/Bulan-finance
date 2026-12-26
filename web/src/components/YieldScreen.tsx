@@ -18,7 +18,7 @@ import { Icon } from "./icons";
 import { WhyTable } from "./landing/Why";
 import { Iso } from "./Marks";
 import { Flash } from "./motion";
-import { RatePeek } from "./RatePeek";
+import { WeekPicks } from "./WeekPicks";
 import { Choice, Drawing, Kv, Msg, Skel, StatusTag, Tag } from "./ui";
 
 const TABS = [["fixed", "Fixed"], ["floating", "Floating"], ["leveraged", "Leveraged"], ["pool", "Provide liquidity"], ["loop", "Multiply"], ["limit", "Limit orders"]] as const;
@@ -173,7 +173,7 @@ function Floating() {
   return (
     <div className="gap">
       <div className="g2">
-        <Link className="panel lift doorway" href="/app/vault"><span className="ico"><Icon name="Vault" /></span><span><b>Stablecoin Vault</b><small>One share that grows. Works on testnet now.</small></span><Icon name="Out" /></Link>
+        <Link className="panel lift doorway" href="/app/vault"><span className="ico"><Icon name="Vault" /></span><span><b>Vaults</b><small>Pick a coin, and hold one share that grows. Works on testnet now.</small></span><Icon name="Out" /></Link>
         <Link className="panel lift doorway" href="/app/lend"><span className="ico"><Icon name="Save" /></span><span><b>Save on Venus</b><small>Lend USDC or USDT yourself. Works on testnet now.</small></span><Icon name="Out" /></Link>
       </div>
       <section className="panel">
@@ -295,7 +295,7 @@ export function YieldScreen() {
       <Choice label="Side" value={side} onChange={setSide} options={[["conv", "Conventional"], ["shariah", "Shariah"]] as const} />
       {side === "shariah" ? <ShariahSide /> : (
         <>
-          <RatePeek onPick={(id) => router.push(`/app/yield?m=${id}`, { scroll: false })} />
+          <WeekPicks onFixed={(id) => router.push(`/app/yield?m=${id}`, { scroll: false })} />
           <div>
             <div className="ways" role="group" aria-label="Ways to earn" data-guide="yield-ways">{TABS.map(([t, label]) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{label}{t === "limit" && <small>Next</small>}</button>)}</div>
             <p className="wayline">{WHAT[tab]}</p>

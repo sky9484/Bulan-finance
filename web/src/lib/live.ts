@@ -13,6 +13,9 @@ import { bsc } from "viem/chains";
 import type { Arrive, CoinIn, QuoteIn } from "./coinsIn";
 import type { Quote1Click, RouteId } from "./quotes";
 import { candlesUrl, parseCandles, type Candle, type CandlesResult, type Interval } from "./candles";
+import { daysUrl, moveFrom, pricedBy, type Move, type MoveResult } from "./moves";
+import type { Picks } from "./picks";
+import { type VaultId, type VaultRates, VAULTS } from "./vaults";
 import { apyFromBlockRate, VENUS, VENUS_ASSETS, vTokenAbi, type VenusAsset } from "./venus";
 import { ATLAS_FEEDS, BSC_MAINNET_RPCS, aggregatorV3Abi, decodeRound, type OnchainPrice } from "./atlas";
 
@@ -131,6 +134,31 @@ export async function loadVenusRates(): Promise<VenusRates> {
 }
 export const useVenusRates = () => useQuery({ queryKey: ["venus-rates"], queryFn: loadVenusRates, refetchInterval: 5 * 60_000, staleTime: 60_000 });
 
+/** What each vault's coin pays, today and over a week. If our server can't answer, the chain itself still knows today's rate. */
+export async function loadVaultRates(): Promise<VaultRates> {
+  try {
+    const body = (await json("/api/vault-rates")) as VaultRates;
+    if (body.status === "live") return body;
+  } catch { /* ask the chain */ }
+  const rows = await Promise.all(VAULTS.map(async (v) => [v.id, { now: await mainnet.readContract({ address: v.real, abi: vTokenAbi, functionName: "supplyRatePerBlock" }).then(apyFromBlockRate, () => null), week: null }] as const));
+  if (rows.every(([, r]) => r.now === null)) throw new Error("No vault rates");
+  return { status: "live", fetchedAt: new Date().toISOString(), rates: Object.fromEntries(rows) as VaultRates["rates"] };
+}
+/** The last 90 days of one price. Our server first, then the public price list from this browser. Null when neither answers. */
+export async function loadMove(id: string): Promise<Move | null> {
+  try {
+    const body = (await json(`/api/moves?s=${id}`)) as MoveResult;
+    if (body.move) return body.move;
+  } catch { /* ask from here */ }
+  const p = pricedBy(id);
+  if (!p) return null;
+  try { return moveFrom(id, p.name, p.stock ? await loadCandles(id, "1d") : parseCandles(await json(daysUrl(p.pair!)))); } catch { return null; }
+}
+/** Bulan's picks of the week. The server works them out once an hour, the same ones for everyone. */
+export const PICKS_ASK = { queryKey: ["picks"], queryFn: () => list<Picks>("/api/picks") } as const;
+export const usePicks = () => useQuery({ ...PICKS_ASK, refetchInterval: 30 * 60_000, staleTime: 15 * 60_000 });
+export const useVaultRates = () => useQuery({ queryKey: ["vault-rates"], queryFn: loadVaultRates, refetchInterval: 10 * 60_000, staleTime: 5 * 60_000 });
+
 /* ---------- Any-chain quotes: our server asks NEAR Intents for a preview ---------- */
 
 const read = async <T>(url: string): Promise<T> => { const r = await fetch(url, { signal: AbortSignal.timeout(25_000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return (await r.json()) as T; };
@@ -155,13 +183,13 @@ export const useOnchainStocks = () => useQuery({ queryKey: ["atlas"], queryFn: l
 
 /* ---------- Ninety days of the Venus USDT rate, for the vault page ---------- */
 
-export const useRateHistory = () =>
+export const useRateHistory = (coin: VaultId = "USDT") =>
   useQuery({
-    queryKey: ["rate-history"],
+    queryKey: ["rate-history", coin],
     queryFn: async () => {
-      const r = await fetch("/api/rate-history", { signal: AbortSignal.timeout(15_000) });
+      const r = await fetch(`/api/rate-history?coin=${coin}`, { signal: AbortSignal.timeout(15_000) });
       if (!r.ok) throw new Error(`Rate history HTTP ${r.status}`);
-      return (await r.json()) as { points: RatePoint[]; url: string; fetchedAt: string };
+      return (await r.json()) as { points: RatePoint[]; source: string; url: string; fetchedAt: string };
     },
     staleTime: 30 * 60_000,
   });

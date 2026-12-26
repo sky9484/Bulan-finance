@@ -39,12 +39,20 @@ export const VAULT_TOUR: Record<"today" | "next", Stage[]> = {
   ],
 };
 
+/** The same trip through a vault that lends on Venus by itself. */
+export const lendTour = (coin: string): Stage[] => [
+  { name: `You put ${coin} in`, art: "put", happens: "You approve the amount, then deposit it.", hold: "Vault shares in your own wallet.", public: "Your wallet and the amount.", wrong: `If a step fails, your ${coin} stays where it was.` },
+  { name: "The vault lends it", art: "vault", happens: "In the same transaction it goes to Venus, where borrowers pay to use it.", hold: "The same shares. Only they can take it out.", public: "The total, and every holder’s shares.", wrong: "A fault in Venus’s code or in ours. Nobody outside has audited ours yet." },
+  { name: "Interest adds up", art: "save", happens: "Borrowers pay it all the time. Nobody has to add it by hand.", hold: "The same shares, each worth a little more.", public: "The rate, and the share price.", wrong: "The rate moves with demand. It can drop close to zero." },
+  { name: "You take it out", art: "out", happens: `You give shares back and get ${coin} at once.`, hold: `${coin} in your wallet.`, public: "Your wallet and the amount.", wrong: "If borrowers hold almost everything, you may have to wait." },
+];
+
 /** Which one fits? One row per thing people ask about. */
 export const COMPARE = {
-  cols: ["Funds", "Stablecoin Vault", "Save"],
+  cols: ["Funds", "Vaults", "Save"],
   rows: [
     ["You own", "Fund units", "Vault shares", "A Venus receipt"],
-    ["You earn from", "What the fund holds", "Interest at the Venus rate, added by our team on testnet", "Interest from Venus borrowers"],
+    ["You earn from", "What the fund holds", "Interest from Venus borrowers. In the Stablecoin Vault, our team adds it on testnet", "Interest from Venus borrowers"],
     ["Taking it out", "The trustee pays you after you ask", "Any time", "Any time, while Venus has cash"],
     ["Can back a loan", "No", "No", "Yes"],
     ["Identity check", "Once, for real funds", "None on testnet", "None from us"],

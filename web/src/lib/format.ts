@@ -47,3 +47,6 @@ export function shortAddr(a?: string): string {
 export function withSlippage(shares: bigint, bps = 50n): bigint {
   return (shares * (10_000n - bps)) / 10_000n;
 }
+
+/** "2027-05-20" as "20 May 2027", the same in every time zone. */
+export const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

@@ -8,7 +8,7 @@ import { getPrefs } from "./prefs";
  * What the assistant remembers. Each wallet has its own chat and notes, kept in this browser. Nothing here is sent anywhere
  * unless the person asks a question, and then only the last few lines go, without wallet addresses.
  */
-export type Line = { id: string; at: number; role: "user" | "assistant"; text: string; links?: Link[]; note?: string; /** Something it prepared, and what the person said to it. */ act?: Act; state?: "asked" | "yes" | "no" };
+export type Line = { id: string; at: number; role: "user" | "assistant"; text: string; links?: Link[]; note?: string; /** Questions that follow from it. */ next?: string[]; /** Something it prepared, and what the person said to it. */ act?: Act; state?: "asked" | "yes" | "no" };
 export type Fact = { id: string; at: number; text: string };
 export type Memory = { lines: Line[]; facts: Fact[]; /** Ids that were deleted, so an older copy can't bring them back. */ gone: string[]; /** The version of the private copy this was last level with. */ base: number };
 export const EMPTY: Memory = { lines: [], facts: [], gone: [], base: 0 };
@@ -29,7 +29,7 @@ export function cleanMemory(raw: unknown): Memory {
     const links = list(l.links).flatMap((x) => (typeof x.href === "string" && safeHref(x.href) ? [{ label: words(x.label, 60), href: x.href }] : [])).slice(0, 4);
     const text = words(l.text, 6000);
     if (!text && !act) return [];
-    return [{ id: l.id, at: time(l.at), role: l.role, text, ...(links.length && { links }), ...(typeof l.note === "string" && { note: words(l.note, 300) }), ...(act && { act, state: l.state === "yes" || l.state === "no" ? l.state : "asked" }) }];
+    return [{ id: l.id, at: time(l.at), role: l.role, text, ...(links.length && { links }), ...(typeof l.note === "string" && { note: words(l.note, 300) }), ...(Array.isArray(l.next) && l.next.length > 0 && { next: l.next.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 3).map((x) => x.slice(0, 80)) }), ...(act && { act, state: l.state === "yes" || l.state === "no" ? l.state : "asked" }) }];
   });
   const facts = list(r.facts).flatMap((f): Fact[] => (isId(f.id) && words(f.text, 200).trim() ? [{ id: f.id, at: time(f.at), text: words(f.text, 200) }] : []));
   return { lines: lines.slice(-MAX_LINES), facts: facts.slice(-MAX_FACTS), gone: (Array.isArray(r.gone) ? r.gone.filter(isId) : []).slice(-300), base: Math.min(time(r.base), 0xffffffff) };

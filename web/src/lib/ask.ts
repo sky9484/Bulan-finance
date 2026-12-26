@@ -5,7 +5,7 @@ import { cleanShapes, type Shape } from "./draw";
 import { FAQ } from "./faq";
 import { highestFixed, justListed, type FixedMarket } from "./fixed";
 import type { FloatingPool } from "./floating";
-import { fmtPct, fmtUsdCompact } from "./format";
+import { day, fmtPct, fmtUsdCompact } from "./format";
 import { coinAsked, statusAnswer } from "./halal";
 import { DONT_KNOW, know } from "./know";
 import { SCREENS, statusNow } from "./nav";
@@ -14,14 +14,14 @@ import { STOCKS } from "./stocks";
 
 export type Turn = { role: "user" | "assistant"; text: string };
 export type Link = { label: string; href: string };
-export type Reply = { text: string; links: Link[]; marks?: Shape[] };
+export type Reply = { text: string; links: Link[]; marks?: Shape[]; /** Questions that follow from this answer. */ next?: string[] };
 
 /** Any button can open the assistant. With `a`, the answer is ours and is shown as it is, with nothing sent anywhere. */
 export const ASK_EVENT = "bulan:ask";
 export type AskDetail = { q?: string; a?: string };
 export const openAsk = (detail: AskDetail = {}) => dispatchEvent(new CustomEvent<AskDetail>(ASK_EVENT, { detail }));
 
-export const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export { day };
 
 const STOP = new Set("a an and are as at be can do does for from get have how i if in is it its me my of on or our should so tell that the them then there this to use was we what when where which who why will with would you your bulan about explain mean means much more work works".split(" "));
 const words = (s: string) => s.toLowerCase().replace(/[’']s\b/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w)).map((w) => (w.length > 4 ? w.replace(/(ies|es|s|ing|ed)$/, "") : w));

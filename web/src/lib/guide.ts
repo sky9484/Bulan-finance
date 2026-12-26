@@ -35,6 +35,7 @@ export const LESSONS: Lesson[] = [
     [G("calc"), "Try an amount", "Type one and see what a year of saving could earn at today’s rate."],
     [G("alerts"), "Let us keep an eye on it", "Bulan speaks up when an order, a price range or a loan needs you. Choose what it tells you about."]),
   on("/app/vault", true,
+    [G("vault-pick"), "Pick a vault", "One card for each coin. It shows what the coin pays now, and over the last seven days."],
     [G("vault-way"), "Put in, or take out", "Choose one here. It starts on Put in."],
     FREE,
     [`.field:has(#vault-amt)`, "Type how much", "Max fills in all you have."],

@@ -3,7 +3,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Address } from "viem";
 
 export type ReceiptKind = "Subscribed" | "RedemptionRequested" | "RedemptionSettled" | "RedemptionCancelled" | "Deposit" | "Withdraw";
-export type Receipt = { id: string; kind: ReceiptKind; product: string; txHash: string; blockNumber: string; amount?: string; units?: string; nav?: string };
+export type Receipt = { id: string; kind: ReceiptKind; product: string; txHash: string; blockNumber: string; amount?: string; units?: string; nav?: string; /** Set when the amount isn’t test USDT. */ coin?: string; places?: number };
 /** `next` is the page before this one, if there is one. `complete` means this page reaches the day the contracts went live. `unsure` counts spots nobody could check. */
 export type ReceiptsResult = { receipts: Receipt[]; since: number | null; next: number | null; complete: boolean; unsure: number };
 

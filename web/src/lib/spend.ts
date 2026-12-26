@@ -1,7 +1,8 @@
 import { type Abi, type Address, decodeFunctionData, type Hex, maxUint256 } from "viem";
 import { deployment } from "./deployment";
 import { coin3At, isBnb, MANAGER, managerAbi, myRange, ROUTER3, router3Abi, unpack } from "./pool3";
-import { COINS } from "./swap";
+import { COINS, WBNB } from "./swap";
+import { vaultAt } from "./vaults";
 import { LOOP_COINS, LOOP_IDS, VENUS, VENUS_ASSETS, VENUS_DECIMALS } from "./venus";
 
 /**
@@ -30,6 +31,8 @@ function leaves(me: Address, made: unknown): Out[] | null {
   const call = made as Made;
   if ("bytecode" in call) return [];
   if (!("functionName" in call)) return low(call.to) === low(me) ? [] : [[BNB, call.value]];
+  // Wrapping BNB changes its form and nothing else. It never leaves the wallet.
+  if (call.functionName === "deposit" && low(call.address) === low(WBNB)) return [];
   const out = asked(me, call), counted = (out ?? []).reduce((all, [c, n]) => (c?.sym === "BNB" ? all + n : all), 0n);
   // BNB can ride along with a request. If the request doesn't account for all of it, nobody can say where the rest goes.
   return (call.value ?? 0n) > counted ? null : out;
@@ -38,7 +41,8 @@ function asked(me: Address, call: Extract<Made, { functionName: string }>): Out[
   const a = call.args ?? [], n = (i: number) => a[i] as bigint, value = call.value ?? 0n, coin = pricedAs(call.address);
   switch (call.functionName) {
     case "transfer": return low(a[0] as string) === low(me) ? [] : [[coin, n(1)]];
-    case "deposit": case "subscribe": case "accrue": return [[USDT, n(0)]];
+    case "deposit": { const v = vaultAt(call.address); return [[!v ? null : { sym: v.dollar ? "usd" : v.sym, decimals: v.places }, n(0)]]; }
+    case "subscribe": case "accrue": return [[USDT, n(0)]];
     case "mint": return [[market(call.address), n(0)]];
     case "wrap": return low(a[0] as string) === low(me) ? [] : [[low(call.address) === low(deployment.stable) ? USDT : null, n(1)]];
     case "swapExactTokensForTokens": case "swapExactTokensForETH": return [[pricedAs((a[2] as Address[])[0]), n(0)]];

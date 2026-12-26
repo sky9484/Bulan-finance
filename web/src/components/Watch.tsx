@@ -2,14 +2,16 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
-import { useAccount } from "wagmi";
+import { useAccount, useReadContracts } from "wagmi";
+import { oracleAbi } from "@/lib/abi";
 import { SHORT } from "@/lib/brand";
-import { deployment } from "@/lib/deployment";
+import { deployment, isDeployed } from "@/lib/deployment";
 import { say } from "@/lib/flow";
 import { fmtAmount } from "@/lib/format";
 import { useVenusRates } from "@/lib/live";
 import { pairName, shownPrice } from "@/lib/pool3";
 import { getPrefs, usePrefs } from "@/lib/prefs";
+import { MANAGER_ROLE } from "@/lib/prices";
 import { usePrivate } from "@/lib/private";
 import { spotOf, toEdge } from "@/lib/ranges";
 import { holds, useDesk } from "@/lib/useDesk";
@@ -19,7 +21,7 @@ import { useLoopAuto } from "@/lib/useOneClick";
 import { useMyRanges } from "@/lib/usePool3";
 import { useVenus } from "@/lib/useVenus";
 import { limitUsed } from "@/lib/venus";
-import { cleanSeen, justByHand, loanNews, loopNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
+import { cleanSeen, deskNews, justByHand, loanNews, loopNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
 
 const SLOT = "bulan.watch.v1";
 const all = (): Record<string, unknown> => { try { const x: unknown = JSON.parse(localStorage.getItem(SLOT) ?? "{}"); return x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {}; } catch { return {}; } };
@@ -49,7 +51,7 @@ function useTell(me: Address) {
 export function Watch() {
   const { address } = useAccount(), p = usePrefs();
   if (!address) return null;
-  return <>{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}</>;
+  return <>{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}<Signer key={`s${address}`} me={address} /></>;
 }
 /** Each private desk is read on its own, and the notes are told together. Where the batch is already on screen, it speaks for itself. */
 function Orders({ me }: { me: Address }) {
@@ -94,6 +96,16 @@ function Loop({ me }: { me: Address }) {
 function Rate({ me }: { me: Address }) {
   const { data } = useVenusRates(), tell = useTell(me), rate = data?.USDT.supply;
   useEffect(() => { if (rate !== undefined) tell((seen) => rateNews(seen, rate)); }, [rate, tell]);
+  return null;
+}
+/** Buying a fund needs a price that isn't old. Whoever signs those prices hears about it in time. */
+function Signer({ me }: { me: Address }) {
+  const q = useReadContracts({ contracts: deployment.funds.map((f) => ({ address: f.oracle, abi: oracleAbi, functionName: "hasRole", args: [MANAGER_ROLE, me] }) as const), query: { enabled: isDeployed, staleTime: Infinity } });
+  return q.data?.some((r) => r.result === true) ? <OldPrices me={me} /> : null;
+}
+function OldPrices({ me }: { me: Address }) {
+  const { funds } = useFunds(), tell = useTell(me), ends = funds.map((f) => (f.asOf === undefined || f.maxAge === undefined ? null : f.asOf + f.maxAge)), first = ends.some((e) => e === null) ? null : Math.min(...(ends as number[]));
+  useEffect(() => { if (first !== null) tell((seen) => deskNews(seen, first - Date.now() / 1000, Date.now())); }, [first, tell]);
   return null;
 }
 function Prices({ me }: { me: Address }) {

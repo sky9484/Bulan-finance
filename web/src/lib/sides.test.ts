@@ -14,11 +14,11 @@ describe("two sides of the moon", () => {
     expect(ALL.find((g) => g.title === "DeFi")!.items.map((n) => n.href)).toEqual(["/app/vault", "/app/yield", "/app/lend", "/app/pools", "/app/loop"]);
     expect(sides[1].items.map((n) => n.href)).toEqual(["/app/markets", "/app/stocks"]);
   });
-  it("keeps the menu to twelve lines, and every screen has one", () => {
-    expect(NAV.flatMap((g) => g.items)).toHaveLength(12);
+  it("keeps the menu to ten lines, and every screen that isn't in the top bar or at the foot has one", () => {
+    expect(NAV.flatMap((g) => g.items)).toHaveLength(10);
     expect(lineOf("/app/loop")!.label).toBe("Strategies");
     expect(lineOf("/app/certificates")!.label).toBe("Private");
-    expect(SCREENS.filter((s) => !lineOf(s.href)).map((s) => s.href)).toEqual(["/app/profile", "/app/settings", "/app/manager"]);
+    expect(SCREENS.filter((s) => !lineOf(s.href)).map((s) => s.href)).toEqual(["/app/swap", "/app/tools", "/app/profile", "/app/settings", "/app/manager"]);
   });
   it("explains TradFi in plain words", () => expect(JSON.stringify(know("what is tradfi"))).toMatch(/funds, bonds and banks/));
 });

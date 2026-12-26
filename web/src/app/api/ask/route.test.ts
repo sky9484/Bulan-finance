@@ -37,6 +37,14 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("the assistant's route", () => {
+  it("gives the AI sums we worked out ourselves, and none that need a wallet", async () => {
+    reply = say("ok");
+    await ask({ turns: [{ role: "user", text: "What is 3% of 2,000?" }] });
+    expect(sent!.messages[0].content).toMatch(/worked this out for the question.*\*\*60\*\*/s);
+    await ask({ turns: [{ role: "user", text: "Should I buy bitcoin?" }] });
+    expect(sent!.messages[0].content).toMatch(/worked this out.*Bitcoin is \$101\.00/s);
+    for (const q of ["check my wallet", "what if I put everything in the vault", "tell me a story"]) { await ask({ turns: [{ role: "user", text: q }] }); expect(sent!.messages[0].content, q).not.toContain("worked this out"); }
+  });
   it("passes on a step as a card, and never says more than the AI wrote", async () => {
     reply = call("vault", { move: "in", amount: "200" });
     expect(await ask({ page: "/app", turns: [{ role: "user", text: "put 200 in the vault please" }] })).toEqual({ status: 200, text: "It turned there.", end: "ok", acts: [{ name: "vault", args: { move: "in", amount: "200" } }], marks: undefined });

@@ -19,7 +19,7 @@ export default function ActivityPage() {
           <tbody>
             {q.receipts.map((r) => (
               <tr key={r.id}><th scope="row">{RECEIPT_LABEL[r.kind]}</th><td data-l="Where">{r.product}</td>
-                <td data-l="Money" className="num">{r.amount ? `${fmtAmount(BigInt(r.amount))} USDT` : "—"}</td><td data-l="Units" className="num">{r.units ? fmtAmount(BigInt(r.units), 18, 4) : "—"}</td><td data-l="Unit price" className="num">{r.nav ? fmtAmount(BigInt(r.nav), 18, 4) : "—"}</td>
+                <td data-l="Money" className="num">{r.amount ? `${fmtAmount(BigInt(r.amount), r.places ?? 18, r.coin && r.coin !== "USDC" ? 6 : 2)} ${r.coin ?? "USDT"}` : "—"}</td><td data-l="Units" className="num">{r.units ? fmtAmount(BigInt(r.units), 18, 4) : "—"}</td><td data-l="Unit price" className="num">{r.nav ? fmtAmount(BigInt(r.nav), 18, 4) : "—"}</td>
                 <td data-l="Record"><a href={`${explorer}/tx/${r.txHash}`} target="_blank" rel="noreferrer">BscScan</a></td></tr>
             ))}
             {(q.isLoading || q.isFetchingNextPage) && <tr><th scope="row"><Skel w={160} /></th><td colSpan={5} /></tr>}

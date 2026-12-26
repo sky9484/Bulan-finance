@@ -11,7 +11,7 @@ import { useSpots } from "./useSpots";
 type Face = "vault" | "prove";
 const SPOTS: Record<string, Face> = { vault: "vault", prove: "prove" };
 /** How big the coin is while it turns, and how long each part of the turn takes, in milliseconds. */
-const DOT = 66, IN = 460, TURN = 760, OUT = 560;
+const DOT = 66, IN = 340, TURN = 560, OUT = 420;
 
 /**
  * One container with two sides, like a coin. Press the button and it closes into the Bulan coin, turns once and opens again as
@@ -88,7 +88,7 @@ export function VaultAndProof() {
       <div className="wrap"><div className="faces">
         {side("vault", (
           <div className="slab vaultboard">
-            <VaultTour
+            <VaultTour play
               head={<div><h2>Inside the Stablecoin Vault</h2><p>Follow your money in and out.</p></div>}
               foot={<button type="button" className="btn turnbtn" data-turn onClick={() => void go("prove", true)}><Coin size={34} />Prove you hold enough<Icon name="Next" /></button>}
             />

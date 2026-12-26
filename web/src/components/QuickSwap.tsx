@@ -1,18 +1,23 @@
 "use client";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useAccount } from "wagmi";
+import { useGuide } from "@/lib/guideStore";
+import { SWAP } from "@/lib/nav";
 import { closeSwap, openSwap, useSwapWindow } from "@/lib/swapStore";
 import { useMounted } from "@/lib/useMounted";
 import { Icon } from "./icons";
 import { Iso } from "./Marks";
 import { SwapBox } from "./SwapBox";
 
-/** In the top bar once you’re signed in, on every page but Swap itself. */
+/** By name in the top bar of every page. It opens a small window over what you're doing. Signed out, on its own page or during a guide it leads to the full page. */
 export function SwapButton() {
-  const path = usePathname(), on = !!useSwapWindow(), mounted = useMounted(), { address } = useAccount();
-  return !mounted || !address || path === "/app/swap" ? null : <button type="button" className="topic swapkey" aria-label="Swap coins" title="Swap coins" aria-haspopup="dialog" aria-expanded={on} onClick={() => openSwap(path)}><Icon name="Swap" /></button>;
+  const path = usePathname().replace(/\/$/, ""), on = !!useSwapWindow(), mounted = useMounted(), { address } = useAccount(), guided = useGuide().show === "tour", own = path === SWAP.href;
+  const face = <><Icon name="Swap" /><span>{SWAP.label}</span></>;
+  return !mounted || !address || own || guided ? <Link href={SWAP.href} className="topic swapkey" title={SWAP.what} aria-current={own ? "page" : undefined}>{face}</Link>
+    : <button type="button" className="topic swapkey" title={SWAP.what} aria-haspopup="dialog" aria-expanded={on} onClick={() => openSwap(path)}>{face}</button>;
 }
 
 /** Change coins without leaving what you're doing. The page and everything typed in it stay as they are. */

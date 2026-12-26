@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useSeen } from "@/lib/useSeen";
 import { DOOR_OPEN } from "@/lib/door";
 import type { IsoName } from "@/lib/art";
 import { sideAt } from "@/lib/nav";
@@ -32,13 +33,7 @@ export function InsideApp() {
   const [at, setAt] = useState(0), [auto, setAuto] = useState(true);
   const stage = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
   const s = ALL[at];
-  useEffect(() => {
-    const el = stage.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => el.toggleAttribute("data-seen", e.isIntersecting), { threshold: 0.35 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  useSeen(stage);
   // On a phone the menu is a row, so the name of the open screen is kept in view.
   useEffect(() => {
     const row = list.current, b = document.getElementById(`tab-${s.id}`);

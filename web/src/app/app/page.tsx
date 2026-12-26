@@ -10,6 +10,7 @@ import { NextStep } from "@/components/profile/FirstSteps";
 import { RatePeek } from "@/components/RatePeek";
 import { Iso } from "@/components/Marks";
 import { Kv, Mine, Msg, Skel } from "@/components/ui";
+import { coinsOf } from "@/components/vaults/parts";
 import { units, usd } from "@/components/venusParts";
 import { erc20Abi } from "@/lib/abi";
 import type { IsoName } from "@/lib/art";
@@ -19,13 +20,13 @@ import { fmtAmount, fmtPct } from "@/lib/format";
 import { useAssets, useVenusRates } from "@/lib/live";
 import { useWho } from "@/lib/look";
 import { sideAt } from "@/lib/nav";
-import { pairName, pairPath } from "@/lib/pool3";
+import { coin3At, pairName, pairPath } from "@/lib/pool3";
 import { usePrivate } from "@/lib/private";
 import { fundMeta, SHELF, SIDES } from "@/lib/products";
 import { between, coins, SPOT, spotOf } from "@/lib/ranges";
 import { useFunds } from "@/lib/useFunds";
-import { useRangeWorth } from "@/lib/useRanges";
-import { useVault } from "@/lib/useVault";
+import { useRangeWorth, useUsd } from "@/lib/useRanges";
+import { useVaults } from "@/lib/useVaults";
 import { useVenus } from "@/lib/useVenus";
 import { LOOP_IDS, toUsd, VENUS_ASSETS } from "@/lib/venus";
 
@@ -59,7 +60,10 @@ export default function PortfolioPage() {
   const qc = useQueryClient();
   const f = useFunds();
   const v = useVenus();
-  const vault = useVault();
+  const vaults = useVaults(), usdOf = useUsd();
+  // At today's market price. Venus's testnet has prices of its own, and some of them are far from real.
+  const inVaults = vaults.all.filter((x) => (x.position ?? 0n) > 0n).map((x) => { const c = coin3At(x.spec.coin), one = x.spec.dollar ? 1 : c && usdOf(c); return { x, worth: one === undefined ? undefined : BigInt(Math.round((Number(x.position) / 10 ** x.spec.places) * one * 1e6)) * 10n ** 12n }; });
+  const vaultsRead = vaults.all.every((x) => !x.at || x.position !== undefined);
   const ranges = useRangeWorth();
   const sealedSide = usePrivate();
   const wallet = useReadContract({ address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [address ?? "0x0000000000000000000000000000000000000000"], query: { enabled: isDeployed && !!address, refetchInterval: 20_000 } });
@@ -68,13 +72,13 @@ export default function PortfolioPage() {
     const s = f.funds.find((x) => x.key === d.key);
     return { d, s, worth: s?.units !== undefined && s.nav !== undefined ? (s.units * s.nav) / 10n ** 18n : undefined };
   });
-  const known = held.every((h) => h.worth !== undefined) && wallet.data !== undefined && v.ready && vault.position !== undefined && (ranges.ready || ranges.isError);
+  const known = held.every((h) => h.worth !== undefined) && wallet.data !== undefined && v.ready && vaultsRead && (ranges.ready || ranges.isError);
   const inFunds = held.reduce((t, h) => t + (h.worth ?? 0n), 0n);
   const venusCash = VENUS_ASSETS.reduce((t, a) => t + toUsd(v.markets[a].wallet, v.markets[a].price), 0n);
   const cash = (wallet.data ?? 0n) + venusCash;
-  const inDefi = (vault.position ?? 0n) + v.savedUsd + ranges.total;
+  const inDefi = inVaults.reduce((t, h) => t + (h.worth ?? 0n), 0n) + v.savedUsd + ranges.total;
   const net = inFunds + inDefi + cash - v.debtUsd;
-  const failed = f.isError || v.isError || vault.isError || wallet.isError || ranges.isError;
+  const failed = f.isError || v.isError || vaults.isError || wallet.isError || ranges.isError;
   const mine = held.filter((h) => (h.s?.units ?? 0n) > 0n);
   const show = (x: bigint) => (known ? <Mine>{usd(x)}</Mine> : failed ? "unavailable" : <Skel />);
 
@@ -113,7 +117,9 @@ export default function PortfolioPage() {
             {mine.map(({ d, s, worth }) => (
               <tr key={d.key}><th scope="row" className="sidedot tradfi"><Link href={`/app/funds/${d.key}`}>{d.name}</Link></th><td data-l="Type">{SHELF[fundMeta(d.key).shelf]}</td><td data-l="Amount" className="num"><Mine>{fmtAmount(s?.units, 18, 4)} units</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td><Go what={d.name} todo={[["Buy more", `/app/funds/${d.key}`, { act: "buy" }], ["Take out", `/app/funds/${d.key}`, { act: "out" }]]} /></tr>
             ))}
-            {(vault.position ?? 0n) > 0n && <tr><th scope="row" className="sidedot"><Link href="/app/vault">Stablecoin Vault</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{fmtAmount(vault.position)} USDT</Mine></td><td data-l="Value" className="num"><Mine>{usd(vault.position!)}</Mine></td><Go what="Stablecoin Vault" todo={[["Add", "/app/vault", { act: "in" }], ["Take out", "/app/vault", { act: "out" }]]} /></tr>}
+            {inVaults.map(({ x, worth }) => { const { id, name, sym } = x.spec, at = id === "USDT" ? "/app/vault" : `/app/vault?v=${id}`; return (
+              <tr key={id}><th scope="row" className="sidedot"><Link href={at}>{name}</Link></th><td data-l="Type">Conventional</td><td data-l="Amount" className="num"><Mine>{coinsOf(x.position, x.spec)} {sym}</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td><Go what={name} todo={[["Add", "/app/vault", { act: "in", coin: id }], ["Take out", "/app/vault", { act: "out", coin: id }]]} /></tr>
+            ); })}
             {ranges.all.map(({ h, worth }) => (
               <tr key={String(h.id)}><th scope="row" className="sidedot"><Link href={pairPath(h.pair)}>{pairName(h.pair)} range</Link><small className="num">{between(h.range, h.pair.b.sym)}</small></th><td data-l="Type">{SPOT[spotOf(h)].tag}</td><td data-l="Amount" className="num"><Mine>{coins(h.a + h.feeA, h.pair.a)} {h.pair.a.sym}, {coins(h.b + h.feeB, h.pair.b)} {h.pair.b.sym}</Mine></td><td data-l="Value" className="num"><Mine>{worth !== undefined ? usd(worth) : "—"}</Mine></td><Go what={`${pairName(h.pair)} range, ${between(h.range, h.pair.b.sym)}`} todo={[["Adjust", pairPath(h.pair), { act: "adjust", id: String(h.id) }]]} /></tr>
             ))}
@@ -132,7 +138,7 @@ export default function PortfolioPage() {
             ))}
           </tbody>
         </table>
-        {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && vault.position === 0n && !ranges.all.length && <p>Nothing here yet. <Link href="/app/money">Get free test tokens</Link> to start.</p>}
+        {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && !inVaults.length && !ranges.all.length && <p>Nothing here yet. <Link href="/app/money">Get free test tokens</Link> to start.</p>}
       </section>
       <RatePeek />
     </div>

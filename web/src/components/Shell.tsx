@@ -11,8 +11,9 @@ import { lessonAt } from "@/lib/guide";
 import { openGuides, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
 import { useHelper } from "@/lib/helpers";
-import { knowHelper, knowLoopHelper, knowSide } from "@/lib/plainly";
-import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, sideAt, statusNow, TABS } from "@/lib/nav";
+import { knowHelper, knowLoopHelper, knowSide, knowVaults } from "@/lib/plainly";
+import { useVaultBook } from "@/lib/vaultBook";
+import { activeHref, lineOf, NAV, screenAt, SETTINGS, SHORT_LABEL, sideAt, statusNow, TABS, TOOLS } from "@/lib/nav";
 import { applyPrefs, clearMarks, setPrefs, useDark, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
 import { visited } from "@/lib/recent";
@@ -61,6 +62,8 @@ export function Shell({ children }: { children: ReactNode }) {
   // On this computer the private contracts may be ones you just published, so the approval window learns their names here.
   useEffect(() => knowSide(sealedSide), [sealedSide]);
   useEffect(() => { knowHelper(helper); knowLoopHelper(auto.helper); }, [helper, auto.helper]);
+  const vaultBook = useVaultBook();
+  useEffect(() => knowVaults(vaultBook), [vaultBook]);
   // Switching accounts happens inside the wallet, so we say which one is in use now. Signing in and out has news of its own.
   useEffect(() => visited(path), [path]);
   useEffect(() => { addEventListener("keydown", stayInside); return () => removeEventListener("keydown", stayInside); }, []);
@@ -87,6 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         ))}</div>
         <div className="sidefoot">
+          <Link href={TOOLS.href} title={small ? TOOLS.label : TOOLS.what} aria-current={here === TOOLS.href ? "page" : undefined}><Iso name={TOOLS.art} size={34} /><span className="itxt">{TOOLS.label}</span></Link>
           <SecurityButton />
           <button type="button" className="homelink it" title="Guides" onClick={() => openGuides()}><Icon name="Cursor" /><span className="itxt">Guides</span></button>
         </div>

@@ -7,7 +7,8 @@ import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, myRange, pairOf, r
 import { fmtPrice, isEvery } from "./range";
 import { BUNDLER, bundlerAbi, PRICE_NAMES, showPrice, type Update } from "./prices";
 import { between, HELPER, helperAbi } from "./ranges";
-import { COINS, routerAbi as pancakeAbi, ROUTER } from "./swap";
+import { COINS, routerAbi as pancakeAbi, ROUTER, WBNB } from "./swap";
+import { freeAbi, learnVaults, lendVaultAbi, PUBLISHED_VAULTS, sharePlaces, vaultAt, type VaultBook, VAULTS, wrapAbi } from "./vaults";
 import { ONE_CLICK, oneClickAbi } from "./leverage";
 import { keeperAbi, LOOP_HELPER } from "./loopKeep";
 import { COMPTROLLER, comptrollerAbi, LOOP_COINS, LOOP_IDS, testTokenAbi, VENUS, VENUS_ASSETS, VENUS_DECIMALS, vTokenAbi } from "./venus";
@@ -36,12 +37,12 @@ put(ONE_CLICK, "Venus one-click", oneClickAbi as Abi);
 put(ROUTER, "PancakeSwap", pancakeAbi);
 put(MANAGER, "PancakeSwap price ranges", managerAbi as Abi);
 put(ROUTER3, "PancakeSwap v3", router3Abi as Abi);
-put(COINS.tBNB.address, "Wrapped test BNB", tokenAbi, { sym: "tBNB", decimals: 18 });
+put(COINS.tBNB.address, "Wrapped test BNB", [...tokenAbi, ...wrapAbi], { sym: "tBNB", decimals: 18 });
 put(COINS.BUSD.address, "Test BUSD", tokenAbi, { sym: "BUSD", decimals: 18 });
 // After tBNB, which is the same coin as Venus's BNB and keeps its name.
 LOOP_IDS.forEach((a) => {
   put(LOOP_COINS[a].vToken, `Venus ${a}`, vTokenAbi, { sym: `Venus ${a}`, decimals: 8 });
-  put(LOOP_COINS[a].underlying, `Venus test ${a}`, tokenAbi, { sym: a, decimals: 18 });
+  put(LOOP_COINS[a].underlying, `Venus test ${a}`, a === "SOL" ? [...tokenAbi, ...freeAbi] : tokenAbi, { sym: a, decimals: 18 });
 });
 put(deployment.stable, "Test USDT", [...tokenAbi, ...mockUsdtAbi], { sym: "USDT", decimals: 18 });
 put(deployment.registry, "Investor list", registryAbi);
@@ -52,6 +53,9 @@ deployment.funds.forEach((f) => {
   put(f.oracle, `${f.name} price`, oracleAbi);
 });
 put(BUNDLER, "Multicall3", bundlerAbi);
+/** The vaults that lend on Venus. None of them has an owner, and shares only ever go back to coins for whoever holds them. */
+export const knowVaults = (b: VaultBook) => { VAULTS.forEach((v) => { const a = b[v.id]; if (a) put(a, v.name, [...tokenAbi, ...lendVaultAbi], { sym: "vault shares", decimals: sharePlaces(v) }); }); learnVaults(b); };
+knowVaults(PUBLISHED_VAULTS);
 export function knowSide(side: PrivateSide | null) {
   if (!side) return;
   put(side.money, "Sealed USDT", sealedAbi, { sym: "USDT", decimals: SEALED_DECIMALS });
@@ -82,7 +86,7 @@ export const nameOf = (a: string) => book.get(low(a))?.name ?? shortAddr(a);
 
 /** Every plain coin on the list, and every contract on it that can take one. For the page that shows what may still act for you. */
 const PULLS = /^(subscribe|deposit|mint|swapExactTokensForTokens|multicall|exactInputSingle|wrap|enterLeverageFromBorrow)$/;
-const pulls = (e?: Entry) => !!e && e.abi.some((f) => f.type === "function" && PULLS.test(f.name));
+const pulls = (e?: Entry) => !!e && e.abi.some((f) => f.type === "function" && PULLS.test(f.name) && f.inputs.length > 0);
 export const spendersListed = (): Address[] => [...book].filter(([, e]) => pulls(e)).map(([a]) => a as Address);
 export const coinsListed = (): Address[] => [...book].filter(([, e]) => e.coin && e.abi.some((f) => f.type === "function" && f.name === "allowance") && !/^(Sealed|Venus [A-Z]+$)/.test(e.name)).map(([a]) => a as Address);
 export const amountOf = (coin: Address, n: bigint) => (n >= 2n ** 200n ? `any amount of ${coinAt(coin)?.sym ?? "this coin"}` : exact(n, coinAt(coin)));
@@ -212,6 +216,7 @@ const loopHelperSays = (fn: string, a: readonly unknown[]): Say => {
 function figures(fn: string, a: readonly unknown[], to: Address, value: bigint): Say {
   const n = (i: number) => a[i] as bigint, at = (i: number) => a[i] as Address, usdt: Coin = { sym: "USDT", decimals: 18 }, units: Coin = { sym: "units", decimals: 18 }, bnb: Coin = { sym: "test BNB", decimals: 18 };
   const mine = coinAt(to), under = VENUS_ASSETS.find((x) => low(VENUS[x].vToken) === low(to)), save: Coin = { sym: under ?? "", decimals: VENUS_DECIMALS };
+  const vault = vaultAt(to), kept: Coin = vault ? { sym: vault.sym, decimals: vault.places } : usdt;
   const path = (i: number) => { const p = a[i] as Address[]; return [coinAt(p[0]), coinAt(p[p.length - 1])] as const; };
   switch (fn) {
     case "approve": if (low(to) === low(MANAGER)) return { action: "Let a contract move one position", lines: [["Contract", who(at(0))], ["Position", `Number ${n(1)}`]], warn: nameOf(at(0)) === "Range helper" ? undefined : "This would let a contract that isn’t on Bulan’s list take this position." };
@@ -220,8 +225,10 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "allocateTo": return { lines: [["Amount", exact(n(1), mine)]], goes: at(0) };
     case "subscribe": return { lines: [["You pay", exact(n(0), usdt)], ["You get at least", exact(n(1), units)]] };
     case "requestRedeem": return { lines: [["You give back", exact(n(0), units)]] };
-    case "deposit": return { lines: [["You put in", exact(n(0), usdt)]], goes: at(1) };
-    case "withdraw": return { lines: [["You take out", exact(n(0), usdt)]], goes: at(1) };
+    // Wrapped BNB has a deposit and a withdraw of its own. They only change BNB from one form to the other, in your own wallet.
+    case "deposit": return low(to) === low(WBNB) ? { action: "Wrap BNB", lines: [["You wrap", exact(value, bnb)], ["You get", "As much wrapped BNB, in your wallet"]] } : { lines: [["You put in", exact(n(0), kept)]], goes: at(1) };
+    case "withdraw": return low(to) === low(WBNB) ? { action: "Unwrap BNB", lines: [["You unwrap", exact(n(0), bnb)], ["You get", "As much plain BNB, in your wallet"]] } : { lines: [["You take out", exact(n(0), kept)]], goes: at(1) };
+    case "faucet": return a.length ? { action: "Get free test coins", lines: [["Amount", exact(n(0), mine)]] } : { lines: [] };
     case "redeem": return under ? { lines: [["You give back", `${exact(n(0), mine)} savings`]] } : { lines: [["You give back", exact(n(0), mine)]], goes: at(1) };
     case "mint": return { lines: [["You save", exact(n(0), save)]] };
     case "redeemUnderlying": return { lines: [["You take out", exact(n(0), save)]] };

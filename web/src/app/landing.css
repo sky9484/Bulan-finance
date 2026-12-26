@@ -306,9 +306,9 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .menulist [aria-selected=true] small{color:var(--soft)}
 :where(.landing) .menulist .iso{width:32px;height:32px;transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
 :where(.landing) .menulist :is(button:hover,[aria-selected=true]) .iso{transform:translateY(-1px) scale(1.08)}
-:where(.landing) .clock{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--t1);transform-origin:left;animation:l-clock 7s linear forwards}
+:where(.landing) .clock{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--t1);transform-origin:left;animation:l-clock var(--tick,4.4s) linear forwards}
 @keyframes l-clock{from{transform:scaleX(0)}}
-:where(.landing) .stage:not([data-seen]) :is(.clock,.screen *),.stage:has(.view:hover) .clock,.stage:has(.view :focus-visible) .clock{animation-play-state:paused}
+:where(.landing) .stage:not([data-seen]) :is(.clock,.screen *),.stage:has(.view:hover) .clock,.stage:has(.view :focus-visible) .clock,:where(.landing) .tour:not([data-seen]) .clock,.tour:has(.stop:hover) .clock{animation-play-state:paused}
 :where(.landing) .autoplay{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;border:0;border-radius:11px;background:none;color:var(--dt);font-weight:600;font-size:14.5px}
 :where(.landing) .autoplay:hover{background:rgba(255,255,255,.1)}
 :where(.landing) .autoplay .ph{width:18px;height:18px}
@@ -334,15 +334,15 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .chipish.on{background:var(--ink);border-color:var(--ink);color:#fff}
 :where(.landing) .screen .chips{margin:0}
 /* The small copy looks like the app in daylight: white blocks with a dark line and a solid edge. Green is DeFi, sand is TradFi. */
-:where(.landing) .screen{--block:#b4cdc1;--rim:#10372d;background:#d3e3da}
-:where(.landing) .screen::after{background:linear-gradient(rgba(211,227,218,0),#d3e3da)}
+:where(.landing) .screen{--block:#97b7a8;--rim:#10372d;background:#bfd3c8}
+:where(.landing) .screen::after{background:linear-gradient(rgba(191,211,200,0),#bfd3c8)}
 :where(.landing) .screen .app{--glass:#fff;--bar:#fff;--edge:var(--rim);--field:#5d776c;background:none}
 :where(.landing) .screen .app[data-side=defi]{--block:#6fbb99}
 :where(.landing) .screen .app[data-side=tradfi]{--block:#edb878}
 :where(.landing) .screen .mainp .pcert{--block:#2f7a63;--rim:#071d17;border-color:var(--rim);box-shadow:var(--lift)}
 :where(.landing) .screen :is(.app,.mainp .pcert){--lift:-1px 1px 0 var(--block),-2px 2px 0 var(--block),-3px 3px 0 var(--block),-4px 4px 0 var(--block),-5px 5px 0 var(--rim)}
 :where(.landing) .screen .mainp :is(.panel,.cert){border:1.5px solid var(--rim);border-radius:18px}
-:where(.landing) .screen .page>.top::before{border:1.5px solid var(--rim);box-shadow:-1px 1px 0 #b4cdc1,-2px 2px 0 #b4cdc1,-3px 3px 0 var(--rim)}
+:where(.landing) .screen .page>.top::before{border:1.5px solid var(--rim);box-shadow:-1px 1px 0 #97b7a8,-2px 2px 0 #97b7a8,-3px 3px 0 var(--rim)}
 :where(.landing) .screen .btn:not(.line){border:1.5px solid var(--rim);background:#f6b37a;box-shadow:-1px 1px 0 #c9793a,-2px 2px 0 #c9793a,-3px 3px 0 var(--rim)}
 :where(.landing) .screen :is(.mainp,.g2){gap:18px}
 :where(.landing) .stagefoot{display:flex;gap:10px 24px;align-items:center;justify-content:space-between;padding:10px 6px 0 8px}
@@ -350,37 +350,37 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .stagefoot p b{color:#fff}
 :where(.landing) .stagefoot>div{display:flex;gap:12px 16px;align-items:center;flex:none}
 /* what each picture shows. The markup is the finished picture, and an animation only plays on the way to it. */
-:where(.landing) .hand{position:absolute;left:var(--x);top:var(--y);z-index:4;color:var(--ink);opacity:0;animation:l-hand 3.6s .5s cubic-bezier(.4,0,.2,1)}
+:where(.landing) .hand{position:absolute;left:var(--x);top:var(--y);z-index:4;color:var(--ink);opacity:0;animation:l-hand 2.3s .2s cubic-bezier(.4,0,.2,1)}
 :where(.landing) .hand .ph{width:30px;height:30px;fill:#fff;filter:drop-shadow(0 3px 4px rgba(7,29,23,.45))}
-:where(.landing) .hand::before{content:'';position:absolute;left:-15px;top:-15px;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--t1);opacity:0;animation:l-ring 1s 1.75s ease-out}
+:where(.landing) .hand::before{content:'';position:absolute;left:-15px;top:-15px;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--t1);opacity:0;animation:l-ring .7s 1.02s ease-out}
 @keyframes l-hand{0%{opacity:0;transform:translate(150px,90px)}10%{opacity:1}32%,36%{opacity:1;transform:none}39%{transform:scale(.84)}43%{transform:none}84%{opacity:1;transform:none}to{opacity:0;transform:none}}
 @keyframes l-ring{0%{opacity:.95;transform:scale(.4)}to{opacity:0;transform:scale(1.8)}}
 :where(.landing) .board{scroll-margin-top:92px}
 :where(.landing) .glimpse{display:inline-grid;align-items:center;justify-items:start}
 :where(.landing) .glimpse>*{grid-area:1/1}
-:where(.landing) .glimpse>.num{opacity:0;animation:l-show 5.4s .5s}
-:where(.landing) .glimpse>:first-child{animation:l-hide 5.4s .5s}
+:where(.landing) .glimpse>.num{opacity:0;animation:l-show 3.6s .15s}
+:where(.landing) .glimpse>:first-child{animation:l-hide 3.6s .15s}
 :where(.landing) .btn .glimpse{justify-items:center}
 @keyframes l-show{0%,29%{opacity:0;transform:translateY(5px)}35%,90%{opacity:1;transform:none}97%,to{opacity:0}}
 @keyframes l-hide{0%,29%{opacity:1}34%,91%{opacity:0}98%,to{opacity:1}}
 :where(.landing) .turnnum{display:inline-grid;justify-items:end}
 :where(.landing) .turnnum>*{grid-area:1/1}
 :where(.landing) :is(.cert,.fake) .turnnum{justify-items:start}
-:where(.landing) .turnnum>:first-child{opacity:0;animation:l-was 2.6s .5s backwards}
-:where(.landing) .turnnum>:last-child{animation:l-now 2.6s .5s backwards}
+:where(.landing) .turnnum>:first-child{opacity:0;animation:l-was 1.7s .3s backwards}
+:where(.landing) .turnnum>:last-child{animation:l-now 1.7s .3s backwards}
 @keyframes l-was{0%,58%{opacity:1;transform:none}68%,to{opacity:0;transform:translateY(-9px)}}
 @keyframes l-now{0%,60%{opacity:0;transform:translateY(9px)}74%,to{opacity:1;transform:none}}
 :where(.landing) .slide{position:relative;height:30px;margin-top:8px;border-radius:8px}
 :where(.landing) .slide::before{content:'';position:absolute;inset:12px 0;border-radius:4px;background:var(--line)}
-:where(.landing) .slide i{position:absolute;inset:12px auto 12px 0;width:62%;border-radius:4px;background:var(--acc);animation:l-fillup 2.6s .5s backwards}
-:where(.landing) .slide b{position:absolute;left:62%;top:2px;width:26px;height:26px;margin-left:-13px;border:1.5px solid var(--ink);border-radius:50%;background:var(--t0);box-shadow:-1px 1px 0 var(--t2),-2px 2px 0 var(--ink);animation:l-knob 2.6s .5s backwards}
+:where(.landing) .slide i{position:absolute;inset:12px auto 12px 0;width:62%;border-radius:4px;background:var(--acc);animation:l-fillup 1.7s .3s backwards}
+:where(.landing) .slide b{position:absolute;left:62%;top:2px;width:26px;height:26px;margin-left:-13px;border:1.5px solid var(--ink);border-radius:50%;background:var(--t0);box-shadow:-1px 1px 0 var(--t2),-2px 2px 0 var(--ink);animation:l-knob 1.7s .3s backwards}
 @keyframes l-fillup{0%,42%{width:24%}70%,to{width:62%}}
 @keyframes l-knob{0%,42%{left:24%}70%,to{left:62%}}
-:where(.landing) .meter .grow{animation:l-meter 2.6s .5s backwards}
+:where(.landing) .meter .grow{animation:l-meter 1.7s .3s backwards}
 @keyframes l-meter{0%,58%{width:38%}78%{width:67%}}
 :where(.landing) .rangepic{position:relative;height:150px;border-bottom:1.5px solid var(--ink)}
 :where(.landing) .rangepic svg{display:block;width:100%;height:100%;fill:var(--l2)}
-:where(.landing) .kept{position:absolute;inset:0 26% 0 30%;border:solid var(--ink);border-width:0 2px;background:rgba(244,177,122,.3);animation:l-kept 3s .5s backwards}
+:where(.landing) .kept{position:absolute;inset:0 26% 0 30%;border:solid var(--ink);border-width:0 2px;background:rgba(244,177,122,.3);animation:l-kept 1.8s .3s backwards}
 :where(.landing) .kept i{position:absolute;top:42%;left:-9px;width:16px;height:32px;border:1.5px solid var(--ink);border-radius:6px;background:var(--t0)}
 :where(.landing) .kept i+i{left:auto;right:-9px}
 @keyframes l-kept{0%,42%{inset:0 6% 0 9%}76%,to{inset:0 26% 0 30%}}
@@ -389,7 +389,7 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .trio3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 :where(.landing) .fundshot .iso{margin:-4px 0 -6px}
 :where(.landing) .fundshot h2{font-size:21px}
-:where(.landing) .fundshot.dims{animation:l-dims 5s .5s}
+:where(.landing) .fundshot.dims{animation:l-dims 3.2s .3s}
 @keyframes l-dims{0%,28%,to{opacity:1}36%,86%{opacity:.28}}
 :where(.landing) .screen .buyrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:16px;align-items:end}
 :where(.landing) .buyrow .field{margin:0}
@@ -405,11 +405,11 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .rise{fill:var(--up);stroke:var(--up)}
 :where(.landing) .fall{fill:var(--down);stroke:var(--down)}
 :where(.landing) :is(.rise,.fall) path{stroke-width:1.6}
-:where(.landing) .drawn{fill:none;stroke:var(--c1);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;animation:l-draw 3.4s .5s cubic-bezier(.5,0,.3,1) backwards}
+:where(.landing) .drawn{fill:none;stroke:var(--c1);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;animation:l-draw 1.9s .3s cubic-bezier(.5,0,.3,1) backwards}
 @keyframes l-draw{0%,38%{stroke-dashoffset:1}78%,to{stroke-dashoffset:0}}
 :where(.landing) .screen .talk{display:grid;gap:16px;padding:22px}
 :where(.landing) .mine2{justify-self:end;padding:12px 18px;border-radius:18px 18px 5px 18px;background:var(--ink);color:#fff;font-weight:600}
-:where(.landing) .typed{display:inline-block;animation:l-type 1.3s .4s steps(26) backwards}
+:where(.landing) .typed{display:inline-block;animation:l-type .8s .2s steps(26) backwards}
 @keyframes l-type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 :where(.landing) .its{display:flex;gap:12px;align-items:center}
 :where(.landing) .its p{padding:12px 18px;border-radius:5px 18px 18px;background:var(--solid);border:1px solid var(--line)}
@@ -418,9 +418,100 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .plan :is(b,small){display:block;line-height:1.35}
 :where(.landing) .plan small{color:var(--on2s);font-size:14.5px}
 :where(.landing) .screen .plan .btn{width:auto}
-:where(.landing) :is(.s1,.s2){animation:l-come .5s 1.9s cubic-bezier(.2,.8,.3,1) backwards}
-:where(.landing) .s2{animation-delay:2.4s}
+:where(.landing) :is(.s1,.s2){animation:l-come .4s 1.05s cubic-bezier(.2,.8,.3,1) backwards}
+:where(.landing) .s2{animation-delay:1.5s}
 @keyframes l-come{from{opacity:0;transform:translateY(14px)}}
+/* the nine pictures. On a computer each one fills its frame exactly. */
+:where(.landing) .sv{display:grid;gap:16px}
+@media(min-width:821px){
+.landing .screen .app{inset:0;display:grid;grid-template-columns:minmax(0,1fr)}
+:where(.landing) .screen .page{height:100%;grid-template-rows:auto minmax(0,1fr)}
+.landing .screen .mainp{display:block;height:100%;min-height:0;padding:10px 18px 20px}
+:where(.landing) .screen::after{display:none}
+:where(.landing) .sv{height:100%}
+:where(.landing) .home{grid-template:minmax(0,1fr) auto/minmax(0,1.62fr) minmax(0,1fr)}
+:where(.landing) .chat{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+:where(.landing) .priv{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+:where(.landing) .pick4{grid-template-rows:minmax(0,1fr) auto}
+:where(.landing) .pick3{grid-template-rows:auto minmax(0,1fr) auto}
+:where(.landing) .picks{grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,.9fr)}
+:where(.landing) .half2{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+:where(.landing) .chart2{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}
+:where(.landing) .sv .btn.full{margin-top:auto}
+}
+.landing .screen .sv :is(.panel,.pcert .in){padding:clamp(12px,1.9svh,22px) 20px}
+.landing .screen .sv .pcert .in{min-height:0;height:100%;gap:12px}
+.landing .screen .sv .panel{align-content:start}
+.landing .screen .sv .panel.gap{display:flex;flex-direction:column;gap:clamp(7px,1.2svh,14px)}
+.landing .screen .sv .kv{margin:0}
+.landing .screen .sv .kv>div{padding-block:clamp(6px,1.05svh,12px)}
+.landing .screen .sv .field{margin:0}
+:where(.landing) .turncoin{position:absolute!important;right:20px;top:18px;filter:drop-shadow(0 0 26px rgba(236,216,181,.34))}
+:where(.landing) .home .split{height:14px}
+:where(.landing) .home .rowx{gap:8px 30px}
+:where(.landing) .home .rowx dd{font-size:18px}
+:where(.landing) .quick{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.landing .screen .quick .panel{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 8px 8px 16px}
+:where(.landing) .quick b{font-size:16px;line-height:1.25}
+:where(.landing) .quick small{display:block;margin-top:3px;font-size:13.5px;font-weight:400;color:var(--soft)}
+:where(.landing) .screen [data-side=defi]{--block:#6fbb99;--lift:-1px 1px 0 var(--block),-2px 2px 0 var(--block),-3px 3px 0 var(--block),-4px 4px 0 var(--block),-5px 5px 0 var(--rim)}
+:where(.landing) .screen [data-side=tradfi]{--block:#edb878;--lift:-1px 1px 0 var(--block),-2px 2px 0 var(--block),-3px 3px 0 var(--block),-4px 4px 0 var(--block),-5px 5px 0 var(--rim)}
+.landing .screen .talk{display:flex;flex-direction:column;gap:clamp(9px,1.6svh,16px)}
+:where(.landing) .talk .mine2{align-self:flex-end}
+:where(.landing) .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-left:54px}
+:where(.landing) .duo>span{display:grid;gap:1px;padding:11px 16px;border:1.5px solid var(--line);border-radius:16px}
+:where(.landing) .duo [data-on]{border-color:var(--ink);background:var(--m0)}
+:where(.landing) .duo b{font-size:26px;line-height:1.15}
+:where(.landing) .duo em{font-style:normal;font-weight:600;font-size:15px;color:var(--good)}
+:where(.landing) .duo small{font-size:14px;color:var(--soft)}
+:where(.landing) .plan2 .iso{margin:-4px 0 -6px}
+:where(.landing) .priv .cipher{color:inherit}
+:where(.landing) .orders{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+:where(.landing) .orders span{position:relative;display:grid;justify-items:center;align-content:center;gap:7px;height:clamp(62px,14svh,124px);border:1.5px solid var(--ink);border-radius:10px;background:var(--l0);box-shadow:-1px 1px 0 var(--l2),-2px 2px 0 var(--l2),-3px 3px 0 var(--ink)}
+:where(.landing) .orders .ph{width:19px;height:19px}
+:where(.landing) .orders i{width:62%;height:7px;border-radius:2px;background:var(--ink)}
+:where(.landing) .orders [data-me]{background:var(--t0);box-shadow:-1px 1px 0 var(--t2),-2px 2px 0 var(--t2),-3px 3px 0 var(--ink)}
+:where(.landing) .orders small{position:absolute;bottom:-23px;font-size:13px;font-weight:600}
+:where(.landing) .onetotal{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding:12px 18px;border:1.5px solid var(--ink);border-radius:14px;background:linear-gradient(150deg,#fff3d3,#ffe2a1);font-weight:600}
+:where(.landing) .onetotal b{font-size:27px}
+:where(.landing) .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;min-height:0}
+.landing .screen .four .panel{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;text-align:center}
+:where(.landing) .four b{font-size:18px}
+:where(.landing) .four small{font-size:14.5px;color:var(--soft)}
+:where(.landing) .four em{margin-top:8px;font:700 30px/1.1 var(--sans)}
+.landing .screen .four [data-on]{background:var(--m0);box-shadow:-1px 1px 0 var(--t1),-2px 2px 0 var(--t1),-3px 3px 0 var(--t1),-4px 4px 0 var(--t1),-5px 5px 0 var(--rim);animation:l-picked .3s 1.05s backwards}
+@keyframes l-picked{from{background:#fff}}
+:where(.landing) .big2{font-size:clamp(30px,2.7vw,38px);line-height:1.1}
+.landing .screen .buyrow{align-items:end}
+.landing .screen .weekpick{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(7px,1.3svh,14px)}
+:where(.landing) .weekpick p b{font-size:clamp(36px,3.3vw,46px);line-height:1}
+.landing .screen .weekpick h2{font:600 17px/1.3 var(--sans)}
+:where(.landing) .week{width:100%;flex:1;min-height:44px}
+:where(.landing) .week .line{fill:none;stroke:var(--acc);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+:where(.landing) .week .under{fill:var(--acc);opacity:.12}
+:where(.landing) :is(.rules,.reads) ul{display:grid;gap:clamp(8px,1.5svh,16px);margin-top:12px}
+:where(.landing) :is(.rules,.reads) li{display:flex;align-items:center;gap:10px;font-weight:600;line-height:1.35}
+:where(.landing) :is(.rules,.reads) li .ph{flex:none;color:var(--good)}
+:where(.landing) :is(.rules,.reads) .note{margin-top:auto}
+.landing .screen .sv .rules{display:flex;flex-direction:column}
+:where(.landing) .autoline{display:flex;align-items:center;gap:11px;padding:9px 13px;border-radius:14px;background:var(--pale);border:1px solid var(--line)}
+:where(.landing) .autoline span{flex:1}
+:where(.landing) .autoline .coin3{flex:none}
+:where(.landing) .autoline :is(b,small){display:block;line-height:1.3;font-size:15px}
+:where(.landing) .autoline small{font-size:13.5px;color:var(--soft)}
+:where(.landing) .autoline>i{position:relative;flex:none;width:46px;height:27px;border:1.5px solid var(--ink);border-radius:27px;background:#4fb18d;animation:l-ground 1.7s .3s backwards}
+:where(.landing) .autoline>i::after{content:'';position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);animation:l-knobon 1.7s .3s backwards}
+@keyframes l-ground{0%,58%{background:#dfe8e2}70%{background:#4fb18d}}
+@keyframes l-knobon{0%,58%{right:22px}70%{right:3px}}
+.landing .screen .sv .panel.fundshot{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;align-content:center;gap:clamp(4px,1svh,12px) 14px}
+.landing .screen .sv .fundshot .iso{margin:-6px 0;width:60px!important;height:60px!important}
+.landing .screen .sv .fundshot h2{font-size:20px;line-height:1.2}
+:where(.landing) .fundshot small{display:block;margin-top:3px;font:400 14px/1.3 var(--sans);color:var(--soft)}
+.landing .screen .sv .fundshot .kv{grid-column:1/-1}
+.landing .screen .sv.pick3{gap:12px}
+.landing .screen .sv .rangepic{flex:1;height:auto;min-height:96px}
+.landing .screen .sv .mockrow{flex:1;min-height:0}
+.landing .screen .sv .mockrow>svg{height:100%;max-height:none}
 
 /* two sides of the moon: one panel, cut by the same bend as the logo */
 :where(.landing) .moon2{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,7.6vw,132px) minmax(0,1fr);border:1.5px solid var(--ink);border-radius:26px;overflow:clip;background:var(--o0);box-shadow:-1px 1px 0 var(--o1),-2px 2px 0 var(--o1),-4px 4px 0 var(--o1),-6px 6px 0 var(--o1),-8px 8px 0 var(--o1),-9px 9px 0 var(--ink),0 30px 60px -30px rgba(7,29,23,.5)}
@@ -467,18 +558,22 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .veil{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(90% 120% at 30% 0%,#25745e,transparent 70%),#0f3a30}
 :where(.landing) .flycoin{position:fixed;left:0;top:0;z-index:30;opacity:0;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 26px 22px rgba(7,29,23,.4))}
 :where(.landing) .vaultboard{--side:var(--l2);display:grid;padding:clamp(18px,2.4vw,34px);border-radius:26px;background:radial-gradient(900px 480px at 100% 0%,#eef6ef,transparent 70%),#fff}
-:where(.landing) .vaultboard .tour{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%}
-:where(.landing) .vaultboard .stop{align-items:stretch}
-:where(.landing) .vaultboard .stop>div{display:flex;flex-direction:column}
-:where(.landing) .vaultboard .stop h3{font:600 clamp(26px,2.1vw,32px)/1.15 var(--serif)}
-:where(.landing) .vaultboard .happens{margin-top:8px;font-size:18px}
-:where(.landing) .vaultboard .stop .kv{margin-top:18px}
-.landing .vaultboard .stop .kv>div{padding-block:clamp(9px,1.7svh,19px);font-size:17.5px}
+:where(.landing) .vaultboard .tour{--tick:3.6s;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%}
+.landing .vaultboard .stop{align-items:stretch;gap:16px 26px}
+:where(.landing) .vaultboard .journey{display:grid;align-items:center}
+:where(.landing) .vaultboard .told{display:grid;align-content:center;animation:l-told .35s ease-out}
+@keyframes l-told{from{opacity:0;transform:translateX(12px)}}
+:where(.landing) .vaultboard .happens{font-size:clamp(19px,1.6vw,22px)}
+:where(.landing) .vaultboard .toldrows{margin-top:clamp(10px,2svh,20px);gap:clamp(8px,1.4svh,14px)}
+:where(.landing) .vaultboard .toldrows>div{padding-block:clamp(9px,1.6svh,17px)}
+:where(.landing) .vaultboard .toldrows dd{font-size:17px}
+:where(.landing) .vaultboard .stops button{position:relative;overflow:hidden}
+:where(.landing) .vaultboard .stops .clock{height:4px}
 :where(.landing) .vaultboard .tourhead{align-items:flex-end;margin-bottom:20px}
 :where(.landing) .vaultboard .tourhead>:first-child{margin-right:auto}
 :where(.landing) .vaultboard .tourhead p{margin-top:6px;font-size:17px;color:var(--soft)}
 :where(.landing) .vaultboard .tourhead .tag{margin-bottom:9px}
-:where(.landing) .vaultboard .tournav{align-items:center;margin-top:auto;padding-top:20px}
+:where(.landing) .vaultboard .tournav{align-items:center;margin-top:0;padding-top:18px}
 :where(.landing) .turnbtn{margin-left:auto;padding-left:12px;background:var(--ink);color:#fff;--side:var(--y1)}
 :where(.landing) .turnbtn .ph{width:20px;height:20px;transition:translate .2s}
 :where(.landing) .turnbtn:hover .ph{translate:4px 0}
@@ -590,7 +685,6 @@ html:has(.landing){scroll-padding-top:0}
 
 /* one section, one screen */
 :where(.landing) .stage{--shot:clamp(330px,calc(100svh - 424px),640px)}
-@media(min-width:1081px){:where(.landing) .vaultboard .stop>.art svg{height:0;min-height:100%;max-height:none}}
 @media(min-width:1081px) and (min-height:600px){
 .landing .band{min-height:100svh;display:grid;align-content:center}
 .landing .last{min-height:100svh}
@@ -757,6 +851,14 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .mockrow>svg{height:236px}
 :where(.landing) .screen .page>.top :is(.searchbtn,.wal){display:none}
 :where(.landing) .screen .pcert .big .bar{max-width:176px}
+.landing .screen :is(.four,.quick){grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.landing .screen .quick .iso{display:none}
+.landing .screen .quick .panel{padding:14px 12px}
+:where(.landing) .screen .turncoin{top:14px;right:14px;transform:scale(.62);transform-origin:100% 0}
+:where(.landing) .duo{margin-left:0}
+:where(.landing) .orders{grid-template-columns:repeat(4,minmax(0,1fr))}
+:where(.landing) .orders small{position:static}
+:where(.landing) .onetotal{margin-top:4px}
 :where(.landing) .stagefoot>div{flex:1}
 :where(.landing) .screen .mainp{padding-inline:11px}
 :where(.landing) .screen .pcert .in{min-height:300px}
@@ -942,3 +1044,17 @@ html:has(.landing){scroll-padding-top:0}
 :where(.landing) .lost>div{flex:0 1 520px}:where(.landing) .lost p{margin-top:14px;font-size:19px}
 :where(.landing) .lostart{width:clamp(170px,23vw,320px)}.landing .lostart svg{display:block;width:172%;max-width:none;height:auto;margin:-23% 0 -1% -31.5%}
 :where(.landing) .lostgo{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+
+/* a small laptop: the samples are drawn smaller, so each one still shows whole, and the vault keeps to one screen */
+.landing .screen .page>*{max-width:none}
+@media(min-width:1081px) and (max-height:800px){
+.landing .screen .page{zoom:.86;max-width:none}
+}
+@media(min-width:1081px) and (max-height:700px){
+.landing .screen .page{zoom:.72;max-width:none}
+.landing .vaultboard{padding:14px 28px 16px}
+.landing .vaultboard .tourhead{margin-bottom:10px}
+.landing .vaultboard .tourhead p{margin-top:2px}
+.landing .vaultboard .stop{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);margin-top:12px}
+.landing .vaultboard .tournav{padding-top:12px}
+}
