@@ -1,3 +1,37 @@
+# QA report · Payday, Family, Papers, and sums you can check · 27 Dec 2026, second report
+
+Three new contracts and the screens around them: savings that pay everybody at full moon, a family plan, and ID answers in sealed drawers. Beside those, "What fits", a floor, a shelf of government treasuries, a better home for each coin, and a way to get paid. **None of the new contracts is published yet.** We signed and sent nothing on the public testnet ourselves.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **The private contracts** | `npm test` in `confidential/` | 114 of 114. 32 are new: 21 for payday and family and 2 for their limits, and the rest for papers and for auditors who apply |
+| **The same, by pressing the real buttons** | The owner, three savers, an heir, a custodian, two firms and an auditor, each in their own browser, on a local Zama chain | On a computer in light and on a phone in dark: publish 9, save 16, payday 15, family 20, last place 6, papers 14, applying 18, sealed USDC 10, a USDC batch 13, asking and sharing 19, saying no 16. All of them passed on both |
+| **The publish, beside our real contracts** | A private copy of BNB testnet: the three confirmations the page asks for, then three people save, one names a family, and the first evening's payday is counted by Zama's own contracts | 4 of 4. 22,194,427 gas in all, about 0.0022 test BNB at today's price. Counting three people and closing took 2,052,590 |
+| Every page | 38 pages on the finished build, on a computer in light and a phone in dark | No errors, and nothing wider than the screen. 39 links, none broken. Every title fits at five widths |
+| The landing page | Compared with the version before, pixel by pixel | Not one pixel is different |
+| The assistant | 582 questions as before, in English and Malay, and 20 new ones | It answered 573 of the 582, half of them within 40 ms and the slowest in 428 ms. The other nine, such as the weather or a poem, it says it can't. All 20 new ones are answered |
+| Unit tests | `npm test`, and types | 1,409 passing, no errors. The 114 and 98 for the contracts passed the same day |
+
+## Found and fixed
+
+- **An heir couldn't find their part once somebody else had collected.** The first to collect took the owner off the list of savers, and the other heirs and the custodian looked for them there. The contract keeps a list of its own for savings that are being handed out now, and a test follows it until the last part is gone. It's the reason we rehearse with every person in the story, and not only the first.
+- **A finished payday kept saying "One step left".** The app waited for a state that the contract never writes. A payday is done when no total waits to be opened and nobody waits to be paid, and that's what the app checks now.
+- **"Nobody can read" and "They can read until 3 January" showed on the same page** for up to 20 seconds after pressing Share. The list looks again as soon as an answer changes.
+- **USDY's size looked far too small.** The public list has no row for it on BNB, so the figure now says it's Arbitrum only.
+- **The assistant answered "the best for 2,000 for 6 months, no risk" with the riskiest rates.** It asks the same four questions as "What fits" now. It also ranks the government bill funds on today's rates, says when the next full moon is, and says what we keep.
+- **It still said an accountant can be given access.** Only an auditor on our list can ask, so that's gone.
+- **Two pages had large empty spaces, and three details were cut off on a phone.** The menu had also become 34 pixels too tall for a small laptop.
+
+## Not tested here
+
+- On the public testnet: everything that isn't published yet, the hand-out button, a certificate and a private withdrawal. They need the owner's wallets.
+- A real phone, Safari and Firefox.
+- What each government bill fund's manager says about who may buy. We read it on 27 December 2026 and nobody checks it for changes.
+
+---
+
 # QA report · The vault's first batch, auditors who have to ask, and sealed USDC · 27 Dec 2026
 
 The owner published private orders for the last two funds and ran the private vault's first batch, all from MetaMask. Then we looked for ways to steal, trick or trap somebody, and closed what we found. Three new contracts came out of that: sealed USDC, a private side for the USDC Vault, and a book that decides which auditors may ask. **Those three aren't published yet.** We signed and sent nothing on the public testnet ourselves.

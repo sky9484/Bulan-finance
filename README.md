@@ -10,14 +10,14 @@ Like the moon, it has **two sides**:
 | Who can join | Anyone with a wallet | Approved investors |
 | What's there | Vaults, yield, lending, multiply, pools, swap | Money market, government bond and Shariah income funds, stock charts |
 
-One wallet holds both, and both run on BNB. **Both Sides** splits one deposit between them, at any split you like. Each product is marked **conventional** or **Shariah**, so people pick what suits them. It's for everyone.
+One wallet holds both, and both run on BNB. **Both Sides** splits one deposit between them, at any split you like, and **Payday** brings everybody's interest in on the same night, every full moon. Each product is marked **conventional** or **Shariah**, so people pick what suits them. It's for everyone.
 
 This is the testnet build behind `earn.splashz.xyz`. Its private orders are built with **Zama** for the BNB Privacy Hackathon.
 
 ```
 contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    98 tests
-confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  82 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,318 tests
+confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  114 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,409 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -34,6 +34,8 @@ A vault has the same problem: every deposit is public. So the Stablecoin Vault g
 On top of the same encrypted balances:
 
 - **Certificates.** Prove to one person that you hold at least a figure. They get a yes or no. Nobody gets your balance.
+- **Payday.** Savings earn every day. At full moon the interest is worked out while it's sealed, one total opens for everybody, and each part lands where its owner said.
+- **Papers.** Five answers about who you are, each in a sealed drawer of its own. A checker looks once. We never see them.
 - **Sharing.** An auditor we accept can ask to see a balance. You press Share or No, and a yes ends by itself.
 - **The assistant's memory.** Encrypted in your browser and stored on Walrus. Zama seals its key, so only your wallet can open it.
 
@@ -47,8 +49,16 @@ On top of the same encrypted balances:
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
 | Private vault | **On testnet since 26 Dec 2026, and its first batch ran on 27 Dec:** two wallets in, one out, and [one figure opened](docs/PRIVACY.md#the-vaults-first-batch), 45.00 USDT. The Stablecoin Vault with your amount sealed by Zama. Money in and money out meet in one batch of three wallets or more, and [one figure opens for all of them](docs/PRIVACY.md#earning-in-private). Sealed shares earn the same as plain ones, and only their holder can read them. No owner and no fee. When a batch closes, one press hands everybody their part. |
 | Sealed USDC, and a private side for the USDC Vault | **Built and tested, not published yet.** The same as for USDT: seal it, earn in private, prove you hold enough. Every coin needs a crowd of its own, so we seal the two that most people use and swap the rest into those. |
-| Auditors | **Built and tested, not published yet.** Only an auditor on our list can ask somebody to share. That person sees who asks, what and why, and presses Share or No. We can't answer for them. [How it works](docs/PRIVACY.md#sharing-with-an-auditor). |
-| Checked people | **Not here.** On testnet everyone approves themselves. We collect no name and no paper. With real money, a licensed fund manager checks each investor. |
+| Auditors | **Built and tested, not published yet.** Anyone can apply to be the auditor for a country, with a link to a licence. That country's auditors are told and can say what they think, and then whoever runs the funds decides. Everybody goes the same way, the police included. Being on the list opens nothing: an auditor still has to ask each person, who sees who asks, what and why, and presses Share or No. We can't answer for them. [How it works](docs/PRIVACY.md#sharing-with-an-auditor). |
+| Payday, every full moon | **Built and tested, not published yet.** Sealed savings in the Stablecoin Vault. Every full moon the interest goes where each person said: more savings, a wallet, somebody else, or units of a fund. One total opens for each of those places, and only when at least three people chose it. We keep part of the interest, 10% at first and 5% after 24 moons, and never any of the savings. On testnet there's a practice payday every evening. [How it works](docs/PRIVACY.md#payday-every-full-moon). |
+| Family | **Built and tested, not published yet.** Name up to eight people and their parts, so savings don't get lost with a wallet. They say yes with their own wallet, and nobody shows papers. After the quiet moons you chose, one of them asks, you get 30 more days to say you're here, and then each collects their own part. A custodian or a charity can be the last place. **Nothing ever comes to us unless you wrote us in yourself.** It's for savings on the chain only: a licensed fund follows the law on who inherits, and this isn't a will. |
+| Who you are | **We don't ask.** On testnet everyone approves themselves. With real money, a licensed fund manager checks each investor. **Papers** shows how that could work without us seeing anything: the answers are sealed on your device, a checker looks once, and an auditor gets one drawer if you press Share. **Built and tested, not published yet.** It's only for the made-up people we supply, because what's sealed on a chain stays on it. |
+| What fits | **Works today, on live rates.** Say how much, for how long, which side, and what matters. Bulan runs the same four rules for everyone, and shows the closest match, the sum, what could go wrong and what the others would add. It's a sum and not advice, and nobody can pay to be first. Ask Bulan answers the same question in words. |
+| A floor | **A calculator, with a plan you can follow by hand.** Most of the money grows slowly back to the full amount, and the rest takes a chance on Bitcoin. If Bitcoin went to nothing, the slow part would have brought you back. It depends on a rate that moves, so it's never called safe or guaranteed. |
+| Government treasuries | **Live rates, for comparing.** Seven funds of short US, UK and euro-area government bills on BNB, Base and Arbitrum, with who may buy each one, in Malaysia too. **None can be bought here:** each needs an agreement with its manager. |
+| A better home for each coin | **Live rates, for comparing.** What BNB, ETH and SOL would earn staked, beside what lending them on Venus pays. No vault of ours stakes anything yet. |
+| Get paid here | **Works on testnet.** One line with your address to send to whoever pays you. When it lands, one press splits it like last time, and you still check it and sign. |
+| Government Bond Fund | **A preview.** You can try it with test money. A real one opens only when a licensed manager runs it. |
 | USDC, Bitcoin, BNB and Solana vaults | **Work on testnet, since 26 Dec 2026.** Each one lends its coin on Venus and gives one share that grows. Nobody owns them, and they take no fee. The rates shown are Venus's mainnet rates, because the ones on its testnet are far from real. |
 | Both Sides | **Works on testnet, since 26 Dec 2026.** One deposit, split between the Stablecoin Vault and one fund, on a moon you drag. Both halves go through in one transaction, or neither does. Money can move from the vault into a fund in one go. The other way waits for the fund's trustee. The contract has no owner, takes no fee and keeps nothing. With real money, the fund's licensed manager has to accept it first. |
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
@@ -64,11 +74,11 @@ On top of the same encrypted balances:
 | Halal check | A coin's status is only ever the ruling of the Shariah Advisory Council, Securities Commission Malaysia, with its meeting and date (checked 24 Dec 2026). **We give no ruling of our own**, and the AI is never asked for one. |
 | Picks of the week | **Live.** One fixed and one floating rate, from seven days of real rates. The rules are on the page and are the same for everyone. It isn't personal advice, and nobody pays to be picked. |
 | Yield, and every mainnet pair and pool | Live **mainnet** numbers for comparing, after costs. **Nothing on mainnet can be bought or opened here**, and the buttons say so. |
-| Any coin, from any wallet | Live NEAR Intents **quotes** for about 200 coins on 30 chains, into USDT, USDC or BNB. NEAR Intents has no testnet, so deposits open on mainnet and no deposit address is ever made. |
+| Any coin, from any wallet | Live **quotes** for about 200 coins on 30 chains, into USDT, USDC or BNB. They come from NEAR Intents, and for USDG from LI.FI. Neither has a testnet, so deposits open on mainnet and no deposit address is ever made. |
 | Safety settings | **Work today, in your browser:** a safety word, a limit for one payment and for a day, a wait before a new address can receive, saved addresses, a look-alike check, a lock, and a list of the permissions you gave, each with a way to cancel it. |
 | Asking twice | Everything that moves money, signs you out or loosens a limit asks once here and once in your wallet. |
 | Profile | A name, a linked Solana wallet proved by a signature, and eight first steps. No points and no prizes. |
-| Bitcoin ETF, Shariah side of Multiply | **Planned.** Each needs an agreement with a licensed manager. |
+| Bitcoin ETF, a Bitcoin fund that pays a yearly rate, Shariah side of Multiply | **Planned.** Each needs an agreement with a licensed manager. We show no rate as promised until it's in writing. |
 | Manager desk | **Works on testnet.** From their own wallet, the manager signs the day's prices, the trustee pays withdrawals, and whoever runs the vault adds its interest. Everyone sees one total per private batch. A register of holders is **coming next.** |
 | Limit orders | **Coming next.** |
 | Ask Bulan | Compares yields, works out what-ifs, gives the facts for and against a purchase or a sale, explains money words and prepares steps that you approve. English and Malay. All of that works with no AI key. With `AI_API_KEY` set, an AI model takes the harder questions, Qwen by default. It never tells anyone what to buy. |

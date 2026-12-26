@@ -27,7 +27,7 @@ You need Node 22 or newer.
 ```bash
 cd contracts && npm ci    # the fund contracts these tests run against
 cd ../confidential && npm ci
-npm test                                     # 82 passing, on a local chain with Zama's test stack
+npm test                                     # 114 passing, on a local chain with Zama's test stack
 ```
 
 After changing a contract, run `npm run build`. It also refreshes `web/src/config/private-contracts.json`, which the Publish page uses.
@@ -54,7 +54,15 @@ Published from the owner's MetaMask between 25 and 27 December 2026. Each one wa
 
 The vault's two were made together by [`PrivateVaultLaunch`](https://testnet.bscscan.com/address/0xE9E4d95e0AfbC284740Bdc8E1b991CE054320a5a), with **Publish the private vault** on the same Publish page. Their [first batch](../docs/PRIVACY.md#the-vaults-first-batch) ran on 27 December.
 
-`SealedDollar`, `AuditBook` and the private side of the USDC Vault are written and tested, and not published yet. **Sealed USDC, and the auditors' book** on the Publish page does it with two confirmations.
+Written and tested, and **not published yet**: `SealedDollar` and the private side of the USDC Vault, `AuditBook`, `Papers`, `Moon` and `Family`. **Everything that's left** on the Publish page does it with three confirmations and about 22 million gas:
+
+| Confirmation | What it makes |
+|---|---|
+| `SecondLaunch` | `SealedDollar` (sealed USDC), `AuditBook` (who may ask) and `Papers` (five sealed drawers) |
+| `PrivateVaultLaunch` | Sealed shares and a desk for the USDC Vault, the same code as for the Stablecoin Vault |
+| `MoonLaunch` | `Family` (who may collect after a long silence) and `Moon` (sealed savings and the full-moon payday) |
+
+None of them has an owner, except that `AuditBook` and `Papers` ask the funds' own investor list who may decide on auditors and check papers. On testnet a quiet moon lasts ten minutes, and there's a practice payday every evening.
 
 Every fund's three contracts belong to the set of funds published on 25 December. The three made before them belonged to the first set, and nothing uses them.
 

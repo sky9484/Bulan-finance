@@ -20,6 +20,10 @@ We hold no key that opens them, and there is no Bulan server in this path: your 
 | **A private order for a vault** | That your wallet joined, when, and which way | Your amount | You |
 | **A closed vault batch** | One difference, and how many wallets went each way | Each order, both totals, and how many were big enough to count | Nobody opens those |
 | **An auditor's question** ¹ | Who asked whom, about which coins, why, when they looked, and how it ended | Nothing: no name, paper or amount is in it | |
+| **Full-moon savings** ¹ | That you have some, since when, where your interest goes, and how much plain USDT went in | Your balance, your interest, and your part of the fee | You |
+| **A payday** ¹ | One total for each place, and how many people chose it | Everybody's part, and how many had real interest | Nobody opens those |
+| **Your family plan** ¹ | That you made one, the parts, the waits, a fingerprint of each wallet, and the last place's own address. Once somebody says yes, that your two wallets belong together | What each of them gets | They do |
+| **Your papers** ¹ | That you put some in, who looked and when, and "checked, until this date" | Five answers, each in its own drawer | You, the checker once, and an auditor for a drawer you share |
 | **A certificate** | That two wallets share one, when, and the unit price used | The figure asked for, and the yes or no | Those two wallets. **Nobody learns the balance**, the reader included |
 | **The assistant's private copy** | That a wallet saved one, when, and where the file is | The chat, the notes, and the key to the file | You |
 
@@ -40,7 +44,7 @@ Bulan hides amounts from the public. It doesn't hide where money comes from.
 
 Nobody can open your amounts for somebody else, and that includes us. But when something goes wrong, a fund, a partner or a victim needs to know where money went. So there's one way in, and you hold the key to it.
 
-1. **Only an auditor on our list can ask.** The list is a contract, [`AuditBook`](../confidential/contracts/AuditBook.sol). Whoever runs the funds' investor list decides who is on it, and can do nothing else there.
+1. **Only an auditor on our list can ask.** The list is a contract, [`AuditBook`](../confidential/contracts/AuditBook.sol). Anyone can apply for a country, with a link to a licence that can be checked. The auditors already there are told, and what they say is kept beside the application. Then whoever runs the funds' investor list decides, and can do nothing else there. Everybody goes the same way, the police and government agencies included.
 2. **You get a note.** It says who asks, which balances they need, why, and for how long. A month is the most.
 3. **You press Share or No.** Share is your own signature on Zama's access list, for those coins, that auditor and that date.
 4. **They look.** Our app notes that on the chain before it opens anything, so you see that they looked, and when.
@@ -150,6 +154,49 @@ The vault saw one ordinary deposit of 45 USDT. How much came in, and how much we
 - The desk has no owner, no fee and no way to change a rule.
 
 Everyone can also see the vault's total, its share price, and how many of its shares are sealed in all.
+
+## Payday, every full moon
+
+Built and tested, not published yet. [`Moon`](../confidential/contracts/Moon.sol) holds sealed vault shares in your name.
+
+1. **You put savings in and say where the interest goes:** it stays in, it goes to your wallet or somebody else's, or it buys units of a fund. That choice is public. Your balance isn't.
+2. **At full moon anyone can start the payday.** The contract works out each person's interest since the last one, takes our part of it, and adds it up by destination. All of that happens while it's sealed.
+3. **One total opens for each destination,** and only if at least three people with real interest chose it. If fewer than three chose it, nothing opens. If three chose it and fewer had real interest, a zero opens. Either way the interest stays in and keeps earning.
+4. **Everybody is paid,** still sealed.
+
+You can take any part of your savings out on any day. The contract has no owner, and nobody can raise the fee.
+
+**What an attacker can still do.** Somebody who controls every other person in a payday can take their own parts away from the total, and what's left is the last person's interest. It isn't their savings, but it's a hint. A bigger crowd makes that harder. Putting plain USDT in shows that amount once, and sealing it first doesn't.
+
+## Family, when somebody can't open Bulan any more
+
+Built and tested, not published yet. [`Family`](../confidential/contracts/Family.sol) looks after full-moon savings only. It asks nobody for papers. Both sides agree with their own wallets.
+
+| When | What can happen |
+|---|---|
+| Any time | You press "I'm here", or do anything with your savings, and the clock starts again |
+| After 3 quiet moons | If you allowed it, one person you named may receive your **interest** at paydays, for example while you're in hospital. Your savings don't move |
+| After 6, 12 or 24 quiet moons, your choice | One of them asks. You get 30 days to say you're here |
+| After those 30 days | Each collects their own part, still sealed. We keep 1% of it, once |
+| 6 or 12 moons later | If nobody came, what's left goes to the last place **you** wrote in: a custodian, a charity, or us. If you wrote none, it stays yours for ever |
+
+- **The chain shows fingerprints, not addresses,** until somebody says yes. A fingerprint hides a wallet from a look, and not from somebody who tries every wallet there is.
+- **The names you type stay in your browser.**
+- **Once the first part is collected,** the contract keeps a public list of whose savings are being handed out, so the others and the last place can find it.
+- **It isn't a will.** Inheritance law still applies to what people leave, and for Muslims that includes faraid. A real fund's units go through its licensed manager.
+
+## Papers, with you holding the key
+
+Built and tested, not published yet, and **only for the made-up people in the app**. What's sealed on a chain stays on it, so real papers have to wait until lawyers and auditors agree on how.
+
+[`Papers`](../confidential/contracts/Papers.sol) has five drawers: a name, a birthday, a country, a number, and "over 18". Each is a contract of its own, because Zama shares access contract by contract. So sharing one drawer never shares another.
+
+1. Your browser seals the answers. You share them with a checker for one day.
+2. The checker looks once, and the contract notes when. They write down "checked, until this date", and nothing else.
+3. Change an answer and the check is gone.
+4. An auditor can ask for one drawer, and you press Share or No. "Over 18" is worked out while your birthday stays sealed, so they can get the yes without the date.
+
+If a checker turns you down, the chain only shows that they looked. We hold no copy and no key.
 
 ## What this doesn't hide
 

@@ -26,6 +26,15 @@ You need MetaMask and a little test BNB, from [BNB Chain](https://www.bnbchain.o
 
 The first encryption downloads about 5 MB from Zama and takes around 15 seconds in Chrome or Edge. After that it takes about 5.
 
+## What's new, and waits for one press
+
+Everything below runs on a local Zama chain in real browsers. It goes on BNB testnet with three confirmations from the owner's wallet.
+
+- **Payday, every full moon.** People keep sealed savings, and each says where the interest goes. On the night, the contract works out everybody's interest **while it's sealed**, adds it up by destination and opens one total for each. Three people have to share a destination. If they don't, no interest is shown and it stays in. Prices use powers of two, because Zama can shift a sealed number for a thirtieth of what dividing it costs. That's what lets one transaction count four people, and another pay six ([measured here](../confidential/test/moonlimits.test.ts)).
+- **Family.** Up to eight heirs and a last place, such as a custodian. Only fingerprints of their wallets are on the chain. The amounts stay sealed all the way: each heir's part is worked out and handed over without anybody reading it.
+- **Papers.** Five answers, each in its own contract drawer, so sharing one doesn't share the others. "Over 18" is worked out from a sealed birthday, so an auditor can get the yes without the date. A checker looks once and writes down only "checked, until this date". Made-up people only.
+- **Auditors by country.** Anyone can apply, and the ones already there have their say. [How that works](PRIVACY.md#sharing-with-an-auditor).
+
 ## Would it break if the data were public?
 
 Yes. A fund has to receive a real payment, and a payment shows its size. So somebody has to add up the orders first. On a server, that somebody reads every amount. Here a contract adds them without reading them. With public amounts there's no reason to wait for others and share one total, and a certificate that says "holds at least 500" proves nothing new.
@@ -77,21 +86,26 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Handing out a whole batch with one press | Built. A dry run against that real batch passes | Yes |
 | Sealed USDC, and earning with it in private | Not published yet | Yes |
 | An auditor asks, the person shares, and stops it again | Not published yet | Yes |
+| Payday: three people, one total, everybody paid | Not published yet | Yes |
+| Family: named, agreed, quiet, collected, and the last place | Not published yet | Yes |
+| Papers: sealed, checked once, one drawer for an auditor | Not published yet | Yes |
 | Sending sealed USDT to someone | Yes, twice on 25 December 2026, between wallets of ours | Yes |
 | Certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 82 for the private contracts, 98 for the fund and vault contracts and 1,318 for the app. All 1,498 passed on 27 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 114 for the private contracts, 98 for the fund and vault contracts and 1,409 for the app. All 1,621 passed on 27 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 
 **From before the hackathon:** the fund, price, router and vault contracts, and a first site, shown in November as Splashz Treasury. Nothing in it was encrypted.
 
-**Built during it:** everything in [`confidential/`](../confidential), the private screens, the certificates, the auditors' book, the assistant's sealed memory, the page that needs no wallet, and the app around them. The first encrypted code went in on 24 December, and the first batch ran 30 hours later.
+**Built during it:** everything in [`confidential/`](../confidential), the private screens, the certificates, the auditors' book, payday, family, papers, the assistant's sealed memory, the page that needs no wallet, and the app around them. The first encrypted code went in on 24 December, and the first batch ran 30 hours later.
 
 ## What we don't claim
 
 - The funds hold no assets, their prices are demo values, and a wallet of ours plays manager, trustee and registrar.
 - Nothing has been audited from outside.
+- Papers is a demonstration. Nobody should put real papers on a chain before lawyers and auditors have agreed on how.
+- Family isn't a will. The law on inheritance still applies to what people leave, and a licensed fund follows it.
 - Three wallets are a small crowd. Someone who controls the other two can work out the third. On testnet people approve themselves, so that's easy to do. On mainnet a fund checks each investor.
 
 ## What comes next
