@@ -55,7 +55,7 @@ export function SetupScreen() {
   const [half, setHalf] = useState<Half | null>(null), [pick, setPick] = useState<string[]>(!PUBLISHED ? [START] : REST_OUT ? OTHERS.map((f) => f.key) : []), [waiting, setWaiting] = useState(false);
   useEffect(() => { if (address) setHalf(read(address)); }, [address]);
   if (!mounted) return null;
-  if (!onThisComputer()) return <div className="panel gap s"><h2>This page works on your own computer only</h2><p>It’s for the person who publishes the contracts.</p><Link className="btn" href="/app">Back to your portfolio</Link></div>;
+  if (!onThisComputer()) return <div className="panel gap s"><h2>This page works on your own computer only</h2><p>It’s for the person who publishes the contracts.</p><Link className="btn" href="/app">Back to Home</Link></div>;
   if (!address) return <div className="panel gap s"><h2>Sign in first</h2><p>What you publish belongs to the wallet you sign in with.</p><button type="button" className="btn" onClick={askSignIn}><Icon name="Wallet" />Sign in</button></div>;
   if (!half) return null;
 

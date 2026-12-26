@@ -16,6 +16,7 @@ import { isUnits, readers } from "@/lib/products";
 import { vaultBy } from "@/lib/vaults";
 import { Icon } from "../icons";
 import { Iso } from "../Marks";
+import { bookRows, Tiles } from "../Tiles";
 import { TxNote } from "../TxNote";
 import { AmountField, Cert, Choice, Kv, Mine, Msg, StatusTag } from "../ui";
 import { FreeCoins } from "../vaults/parts";
@@ -115,7 +116,7 @@ export function SealedScreen() {
           )}
         </div>
         <section className="panel gap s" data-form>
-          {s.held.length > 1 && <div className="field"><span id="book">What</span><div className="chips" role="group" aria-labelledby="book">{s.held.map((x) => <button key={x.id} type="button" aria-pressed={x.id === h.id} onClick={() => { setPick(x.id); setInput(""); tx.reset(); }}>{x.name.replace("Sealed ", "")}</button>)}</div></div>}
+          {s.held.length > 1 && <div className="field"><span id="book">What</span><Tiles labelledby="book" rows={bookRows(s.held)} picked={(id) => id === h.id} onPick={(id) => { setPick(id); setInput(""); tx.reset(); }} /></div>}
           <Choice label="What to do" value={act} options={ACTS} onChange={(a) => { setAct(a); setInput(""); tx.reset(); }} />
           <AmountField id="seal-amt" label="Amount" unit={unit} value={input} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have === undefined ? undefined : (p) => setInput(plainMoney((have * BigInt(p)) / 100n))} hint={have === undefined ? (act === "seal" ? "Reading your wallet…" : "Open your balance first, so we can check you have enough.") : <Mine>{act === "seal" ? `In your wallet: ${money(have)}` : `Sealed: ${money(have)}`} {unit}</Mine>} />
           {act === "send" && <PersonField id="seal-to" label="To" value={to} onChange={setTo} me={address} hint={!units ? "Any BNB Chain wallet." : "Only wallets the fund has approved can receive units."} />}

@@ -32,7 +32,7 @@ export function PapersScreen() {
   const open = () => void zama.open(mine!.values.map((handle, i) => ({ handle, contract: tokens[i] })));
   return (
     <div className="gap">
-      {p.isChecker && <CheckerDesk p={p} />}
+      {p.isChecker && p.asking.length > 0 && <CheckerDesk p={p} />}
       {p.isError && <Msg kind="err">Couldn’t read the papers’ contract from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2">
         <section className="panel gap s" data-form data-guide="papers">
@@ -70,6 +70,7 @@ export function PapersScreen() {
           <Msg icon={<Icon name="Info" />}>With real money, the papers would stay on your device and go to the licensed checker directly. Which country’s rules apply is for our lawyers, so that part isn’t open yet.</Msg>
         </section>
       </div>
+      {p.isChecker && !p.asking.length && <CheckerDesk p={p} />}
     </div>
   );
 }

@@ -39,9 +39,9 @@ export default function MarketsPage() {
               return (
                 <Link key={f.key} className="cert fund" href={`/app/funds/${f.key}`}><div className="in">
                   <Iso name={m.emblem} size={92} />
-                  <span className="d h25">{f.name}</span><span className="note">{m.later ? "Opens later, with a licensed manager." : `${f.market}. ${RUN_BY}.`}</span>
+                  <span className="d h25">{f.name}</span><span className="note">{m.later ? "You can try it on testnet. Real money waits for a licensed manager." : `${f.market}. ${RUN_BY}.`}</span>
                   <span className="tags"><StatusTag s="Testnet" /><Tag kind={m.shelf}>{m.kind}</Tag>{m.later && <Tag kind="next">Preview</Tag>}</span>
-                  <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"], ["Yours", s?.units !== undefined ? <Mine key="m">{fmtAmount(s.units, 18, 2)} units</Mine> : "—"]]} />
+                  <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : m.later ? "Test money only" : "Open"], ["Yours", s?.units !== undefined ? <Mine key="m">{fmtAmount(s.units, 18, 2)} units</Mine> : "—"]]} />
                 </div></Link>
               );
             })}

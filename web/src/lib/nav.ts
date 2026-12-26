@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/icons";
 import type { Status } from "@/components/ui";
 import type { IsoName } from "./art";
+import { SHORT } from "./brand";
 import { BOTH, BOTH_NAME, bothOpen } from "./both";
 import { deployment } from "./deployment";
 import { SYMBOLS } from "./pools";
@@ -28,28 +29,22 @@ const MOON_AT = ["/app/moon", "/app/moon/family"], PAPERS_AT = "/app/papers";
 /** Screens that need a contract of ours turn on by themselves once it's there. */
 export const statusNow = (n: NavItem, side: PrivateSide | null): Status => ((MOON_AT.includes(n.href) ? side?.moon : n.href === PAPERS_AT ? side?.papers : n.sealed && side) || (n.href === BOTH_AT && bothOpen()) ? "Testnet" : n.status);
 
-/** Your own money first, then both sides of the moon at once, then each side by itself. Twelve lines, so it fits a small screen without scrolling. */
-export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; note?: string; /** One line that says enough by itself, so the menu leaves the title out. */ bare?: boolean; items: NavItem[] }[] = [
+/** Your own money first, then what is Bulan's own, which uses both sides of the moon at once, then each side by itself. Eleven lines, so it fits a small screen without scrolling. */
+export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; /** The whole moon. */ full?: boolean; note?: string; /** One line that says enough by itself, so the menu leaves the title out. */ bare?: boolean; items: NavItem[] }[] = [
   {
     title: "Your wallet",
     items: [
-      item("/app", "Portfolio", "Portfolio", "portfolio", "Everything you own, less what you owe, in one place."),
+      item("/app", "Home", "Portfolio", "portfolio", "Everything you own, less what you owe, and what to do next."),
       { ...together("Money", "Wallet", "wallet", "Add or send out", [
         item("/app/money", "Add money", "Add", "add", "Get free test coins, and see what any coin you have would become here."),
         item("/app/money/send", "Send money out", "Send", "send", "From your wallet to a friend, or to another wallet of yours."),
       ]), whole: true },
-      together("Private", "Lock", "sealed", "Sealed, proof, papers", [
-        secret("/app/sealed", "Sealed money", "Lock", "sealed", `Keep ${PUBLISHED?.usdc ? "USDT, USDC" : "USDT"}${VAULT_LIVE ? ", fund units and vault shares" : " and fund units"} where the public can’t read the amount.`),
-        secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
-        secret("/app/access", "Access", "Key", "access", "See which auditor asks to read your amounts, and why. Then press Share or No."),
-        secret(PAPERS_AT, "Papers", "Text", "papers", "Who you are, sealed. You keep the key, and share one drawer at a time."),
-      ]),
-      item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof."),
     ],
   },
   {
-    title: "Both at once",
-    bare: true,
+    title: SHORT,
+    full: true,
+    note: "Both together",
     items: [together(BOTH_NAME, "Moon", "both", "Split, fit, floor", [
         item(BOTH_AT, BOTH_NAME, "Moon", "both", "One deposit, split between DeFi and TradFi. You set the split on the moon.", BOTH ? "Testnet" : "Coming next"),
         item("/app/both/fit", "What fits", "Tune", "fit", "Say how much, for how long and what matters. Bulan does the sums and shows its working.", "Live rates"),
@@ -59,6 +54,18 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
         secret(MOON_AT[0], "Payday", "Moon", "moon", "Your savings earn every day. At full moon everybody’s interest lands on the same night."),
         secret(MOON_AT[1], "Family", "People", "family", "Name who gets your savings if you can’t open Bulan any more."),
       ])],
+  },
+  {
+    title: "Private",
+    bare: true,
+    items: [
+      together("Private", "Lock", "sealed", "Sealed, proof, papers", [
+        secret("/app/sealed", "Sealed money", "Lock", "sealed", `Keep ${PUBLISHED?.usdc ? "USDT, USDC" : "USDT"}${VAULT_LIVE ? ", fund units and vault shares" : " and fund units"} where the public can’t read the amount.`),
+        secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
+        secret("/app/access", "Access", "Key", "access", "See which auditor asks to read your amounts, and why. Then press Share or No."),
+        secret(PAPERS_AT, "Papers", "Text", "papers", "Who you are, sealed. You keep the key, and share one drawer at a time."),
+      ]),
+    ],
   },
   {
     title: SIDES.defi.name,
@@ -86,25 +93,35 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
   },
 ];
 /** At the foot of the menu, above Security and Guides: things that help, rather than places for money. */
+export const ACTIVITY: NavItem = item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof.");
 export const TOOLS: NavItem = item("/app/tools", "Tools", "Tools", "tools", "Choose what Bulan tells you about, and see what savings could earn in a year.");
 /** Swap is a named button in the top bar of every page, because you may need another coin in the middle of anything. So it needs no line in the menu. */
 export const SWAP: NavItem = item("/app/swap", "Swap", "Swap", "swap", "Change one coin for another on PancakeSwap.");
 /** For fund managers, not for investors, so it isn't in the menu. Funds and bonds, More and search lead to it. */
 export const MANAGER: NavItem = item("/app/manager", "Manager desk", "Manager", "manager", "Where a fund’s manager signs the unit price, and sees one total per batch.");
-/** Your profile opens from your wallet in the top bar, from Settings and from the Portfolio. */
+/** Your profile opens from your wallet in the top bar, from Settings and from Home. */
 export const PROFILE: NavItem = item("/app/profile", "Profile", "Wallet", "profile", "Your name here, your two wallets, and eight things worth trying first.");
 /** Settings sits in the top bar, not in the menu. */
 export const SETTINGS: NavItem = item("/app/settings", "Settings", "Settings", "settings", "Colours, menu, safety and privacy. Saved on this device only.");
 /** Every screen by group, with the ones that share a line in the menu laid out one by one. */
-export const ALL = [...NAV.map((g) => ({ ...g, items: g.items.flatMap((n) => n.tabs ?? [n]) })), { title: "More", items: [SWAP, TOOLS, PROFILE, SETTINGS, MANAGER] }];
+export const ALL = [...NAV.map((g) => ({ ...g, items: g.items.flatMap((n) => n.tabs ?? [n]) })), { title: "More", items: [ACTIVITY, TOOLS, SWAP, PROFILE, SETTINGS, MANAGER] }];
 export const SCREENS: NavItem[] = ALL.flatMap((g) => g.items);
+/** What each page behind one line is for, in a few words. They show on the tabs, so nobody has to open a page to find out. */
+export const TAB_SAYS: Record<string, string> = {
+  "/app/money": "Fill your wallet", "/app/money/send": "To a friend or yourself",
+  [BOTH_AT]: "Split one deposit", "/app/both/fit": "Find your best match", "/app/both/floor": "Protect most of it",
+  [MOON_AT[0]]: "Interest at full moon", [MOON_AT[1]]: "Who gets your savings",
+  "/app/sealed": "Hide how much you hold", "/app/certificates": "Prove you have enough", "/app/access": "Who asks to read it", [PAPERS_AT]: "Your ID, sealed",
+  "/app/pools": "Earn fees on trades", "/app/loop": "Save more with a loan",
+};
 /** The line in the menu that leads to a screen: itself, or the one it shares. */
 export const lineOf = (href: string): NavItem | undefined => NAV.flatMap((g) => g.items).find((n) => n.href === href || n.tabs?.some((t) => t.href === href));
 const at = (href: string) => SCREENS.find((n) => n.href === href)!;
 export const MORE: NavItem = item("/app/more", "More", "More", "more", "Every other screen, and what it’s for.");
-export const TABS: NavItem[] = [at("/app"), at("/app/markets"), at("/app/vault"), lineOf("/app/money")!, MORE];
+/** Both Sides is in the middle, with DeFi on its left and TradFi on its right, like the moon. */
+export const TABS: NavItem[] = [at("/app"), at("/app/vault"), lineOf(BOTH_AT)!, at("/app/markets"), MORE];
 /** What the phone's tab bar has room for. */
-export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/app/vault": "Vaults" };
+export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/app/vault": "Vaults", [BOTH_AT]: "Both" };
 
 /** Where people usually go once something is done: from free test coins to the vault, and from anything they earn with to their total. */
 export const nextAfter = (path: string): { name: string; href: string } | null =>

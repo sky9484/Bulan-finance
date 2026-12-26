@@ -32,7 +32,7 @@ export function StepCards({ s }: { s: ReturnType<typeof useFirstSteps> }) {
   );
 }
 
-/** On the Portfolio, until the moon is full or they send it away: what to try next. */
+/** On Home, until the moon is full or they send it away: what to try next. */
 export function NextStep() {
   const { address } = useAccount(), { firstSteps } = usePrefs(), mounted = useMounted();
   return mounted && address && firstSteps ? <NextRow /> : null;

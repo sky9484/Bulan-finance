@@ -19,6 +19,7 @@ import { useMounted } from "@/lib/useMounted";
 import { BackUp } from "./door/BackUp";
 import { useComingBack } from "./door/Door";
 import { SignIn } from "./door/SignIn";
+import { FlowHead, Knows } from "./FlowHead";
 import { useSignOut } from "./Twice";
 import { Icon } from "./icons";
 import { Msg, Tag } from "./ui";
@@ -64,7 +65,7 @@ export function WalletButton({ big = false, main = false }: { big?: boolean; /**
           </button>
         ) : (
           <a key={w.id} className="walletopt" data-wallet={w.id} href={app ?? w.get} {...(!app && { target: "_blank" })} rel="noreferrer">
-            <Icon name="Wallet" /><span><b>{w.name}</b><small>{!app ? "Not in this browser. Get it, then reload this page" : all ? `Opens ${SHORT} inside its app` : `Opens ${SHORT} inside its app, to look around`}</small></span>
+            <Icon name="Wallet" /><span><b>{w.name}</b><small>{!app ? "Not in this browser yet. Get it, then reload this page" : all ? `Opens ${SHORT} inside its app` : `Opens ${SHORT} inside its app, to look around`}</small></span>
           </a>
         );
       })}
@@ -78,11 +79,9 @@ export function WalletButton({ big = false, main = false }: { big?: boolean; /**
       </button>
       {open && mounted && createPortal(
         <div className="scrim" onClick={() => { if (!coding) setOpen(false); }}>
-          <div className="dialog sm" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="w-title" onClick={(e) => e.stopPropagation()}>
-            <div className="dhead">
-              <h2 id="w-title">{connected ? name || "Your wallet" : coding ? "Check your email" : "Sign in"}</h2>
-              <button className="iconbtn" aria-label="Close" onClick={() => setOpen(false)}><Icon name="Close" /></button>
-            </div>
+          <div className="dialog flowbox walletbox" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="w-title" onClick={(e) => e.stopPropagation()}>
+            <FlowHead id="w-title" scene={connected ? "success" : "signing"} title={connected ? name || "Your wallet" : coding ? "Check your email" : "Sign in"} text={connected ? "You’re signed in with this one." : coding ? undefined : "Your wallet is your account. There’s nothing else to fill in."} close="Close" onClose={() => setOpen(false)} />
+            <div className="flowbody">
             {connected ? (
               <>
                 {inside && signer?.who && <p>Signed in as <b>{signer.who}</b></p>}
@@ -101,8 +100,10 @@ export function WalletButton({ big = false, main = false }: { big?: boolean; /**
                 {DOOR_OPEN && !coding && <p className="orline"><span>or use your own wallet</span></p>}
                 {!coding && own}
                 {!DOOR_OPEN && <p className="soon"><Tag kind="next">Coming soon</Tag>Google or an email, with nothing to install.</p>}
+                {!coding && <Knows items={[["Shield", `${SHORT} never holds your money, and never asks for your secret phrase.`], ["Drop", "This is a test network, so all the money here is free practice money."]]} />}
               </>
             )}
+            </div>
           </div>
         </div>,
         document.body,

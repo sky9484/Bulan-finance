@@ -95,6 +95,7 @@ export function OneClick({ play, setPlay }: { play: PlayForm; setPlay: (p: PlayF
       {!v.ready ? <Skel w={220} /> : coin !== "USDC" ? (
         <>
           <IfItMoves coin={coin} times={times} sale={Number(m.sale) / 1e18} price={here} put={amount ? Number(amount) / 1e6 : 100} />
+          {truth !== null && Math.abs(here / truth - 1) > 0.03 && <p className="note">{coin} costs {inDollars(here)} here because Venus sets its own price on testnet. The real one is {inDollars(truth)}.</p>}
           <Kv rows={[
             ["You’d hold", amount ? `${coinsOf(m.supplied + gets, coin)} ${coin}` : "—"],
             ["You’d owe", amount ? `${units(usdc.debt + loan)} USDC` : "—"],

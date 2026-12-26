@@ -55,7 +55,7 @@ export function FitScreen() {
               <>
                 <div className="fithead"><Iso name="fit" size={92} /><div><small>Closest to what you said</small><h2 className="d">{best.name}</h2></div></div>
                 <dl className="rowx"><div><dt>Would add in {span}</dt><dd className="num big">{cash(best.earns)}</dd></div><div><dt>Rate a year</dt><dd className="num">{fmtPct(best.rate)}</dd></div></dl>
-                <ul className="ticks">{best.why.map((w) => <li key={w}><Icon name="Seal" />{w}</li>)}</ul>
+                <ul className="whyfits">{best.why.map((w) => <li key={w}><Icon name="Seal" />{w}</li>)}</ul>
                 <p className="fitrisk"><b>What could go wrong</b>{best.wrong}</p>
                 {best.until && <p className="note">Its rate ends on {day(best.until)}. After that, this sum counts {a.after === null ? "nothing" : `the Stablecoin Vault’s ${fmtPct(a.after)}`}, until you choose again.</p>}
                 {best.id === "vault-USDC" && <p className="note">This one takes USDC. If you hold USDT, <Link href="/app/swap">swap it</Link> first.</p>}

@@ -27,7 +27,7 @@ export function WalletGate({ screen, children }: { screen: NavItem; children: Re
     <div className="gap">
       <section className="cert"><div className="in gate">
         <div>
-          <h2>Sign in to open {screen.label === "Portfolio" ? "your portfolio" : screen.label}</h2>
+          <h2>Sign in to open {screen.label === "Home" ? "your portfolio" : screen.label}</h2>
           <p>{DOOR_OPEN ? "Use Google, an email, MetaMask or Phantom. Either way the wallet is yours, and you approve every move yourself." : "Your wallet is your account. There’s no password, and you approve every move yourself."}</p>
           <div data-guide="door"><WalletButton big /></div>
           <button type="button" className="btn line full" onClick={() => look(true)}><Icon name="Eye" />Look around first</button>

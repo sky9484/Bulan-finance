@@ -22,6 +22,7 @@ export function AnyCoin() {
   const chains = new Set(coins.map((c) => c.chain)).size, units = coin && parseAmount(typed, coin.decimals), value = coin && units ? worth(coin, units) : null, ask = coin && askable(coin, typed), why = ask && "why" in ask ? ask.why : null;
   const now = coin && !why ? `${coin.id}|${to}|${typed}` : "", late = useDebounced(now, 450), q = useQuoteIn(late && late === now && coin ? { coin: coin.id, to, amount: typed } : null);
   const live = late === now && q.data?.status === "live" ? q.data : null, cell = (x?: string | null) => (why ? "—" : list.isError ? "unavailable" : live ? x ?? "—" : q.data?.status === "unavailable" && late === now ? "—" : <Skel />);
+  const common = POPULAR.map((k) => coins.find((c) => keyOf(c) === k)).filter((c): c is CoinIn => !!c);
   const pick = (c: CoinIn) => { setId(c.id); setInput(startAmount(c)); setOpen(false); };
   return (
     <section className="panel gap s" data-guide="chains">
@@ -30,9 +31,12 @@ export function AnyCoin() {
       <div className="field"><span id="from-label">You have</span>
         <button type="button" className="coinpick" aria-haspopup="dialog" aria-describedby="from-label" disabled={!coins.length} onClick={() => setOpen(true)}>
           {coin ? <><CoinDot sym={coin.symbol} size={36} /><span><b>{coin.symbol}</b><small>on {coin.on}</small></span></> : <span><Skel w={120} /></span>}
-          <em>{coins.length ? `${coins.length} coins` : ""}</em><Icon name="Caret" />
+          <em>Change</em><Icon name="Caret" />
         </button>
-        <div className="chips" role="group" aria-label="Common ones">{POPULAR.map((k) => coins.find((c) => keyOf(c) === k)).filter((c): c is CoinIn => !!c).map((c) => <button key={c.id} type="button" aria-pressed={c.id === coin?.id} onClick={() => pick(c)}>{c.symbol} <small>{c.on}</small></button>)}</div>
+        <div className="cointiles" role="group" aria-label="Common ones">
+          {common.map((c) => <button key={c.id} type="button" aria-pressed={c.id === coin?.id} onClick={() => pick(c)}><CoinDot sym={c.symbol} size={28} /><b>{c.symbol}</b><small>{c.on}</small></button>)}
+          {!!common.length && <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}><i className="coindot" data-family="other" aria-hidden="true">+</i><b>More</b><small>{coins.length} coins</small></button>}
+        </div>
       </div>
       <AmountField id="add-amt" label="Amount" unit={coin?.symbol ?? ""} value={input} onChange={setInput} hint={why ?? (value !== null ? `About ${usd(value)}` : " ")} />
       <div className="field"><span>Arrives on BNB as</span><Choice label="Arrives on BNB as" value={to} onChange={setTo} options={ARRIVE.map((a) => [a, a] as const)} /></div>

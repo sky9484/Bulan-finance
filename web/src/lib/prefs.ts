@@ -33,7 +33,7 @@ export type Prefs = {
   autoMove: boolean;
   /** The most a helper may lose each time, in hundredths of a percent. */
   rangeCost: number;
-  /** Show the next of the eight first steps on the Portfolio. */
+  /** Show the next of the eight first steps on Home. */
   firstSteps: boolean;
 };
 export const DEFAULTS: Prefs = { theme: "system", menu: "open", review: true, hide: false, slip: 100, side: "all", calm: false, readChart: true, seeWallet: false, keepChat: true, orderAlerts: true, rangeAlerts: true, loanAlerts: true, rateAlerts: false, priceAlerts: false, browserNotes: false, autoMove: true, rangeCost: 100, firstSteps: true };

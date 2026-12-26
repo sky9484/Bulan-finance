@@ -65,8 +65,10 @@ export const Switch = ({ title, text, on, set, disabled }: { title: string; text
 );
 
 export function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  // Four long names don't fit beside each other on a phone. There they stand two by two.
+  const long = options.length > 3 && options.reduce((n, [, t]) => n + t.length, 0) > 34;
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className="seg" data-long={long || undefined} role="group" aria-label={label}>
       {options.map(([v, t]) => (
         <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>{t}</button>
       ))}

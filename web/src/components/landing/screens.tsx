@@ -33,7 +33,7 @@ const CROWD = [6, 9, 8, 13, 17, 16, 23, 30, 36, 45, 58, 66, 80, 88, 94, 86, 90, 
 const BARS = [[46, 60], [58, 52], [50, 66], [64, 58], [56, 74], [72, 66], [64, 80], [78, 70], [68, 62], [60, 78], [76, 88], [86, 80], [78, 94], [92, 86], [84, 104], [102, 94], [92, 112], [110, 104], [102, 122], [120, 112], [110, 130], [128, 122], [120, 140], [138, 132], [132, 144], [144, 136], [136, 148], [148, 140], [140, 150], [150, 146]];
 
 export type Shot = { id: string; art: IsoName; tab: string; status: Status; href: string; text: string; view: () => ReactNode };
-const portfolio: Shot = { id: "portfolio", art: "portfolio", tab: "Portfolio", status: "Testnet", href: "/app", text: "Everything you own on both sides, less what you owe, in one total.", view: () => (
+const portfolio: Shot = { id: "portfolio", art: "portfolio", tab: "Home", status: "Testnet", href: "/app", text: "Everything you own on both sides, less what you owe, in one total.", view: () => (
   <div className="sv home">
     <Hand x={27} y={70} />
     <div className="cert pcert"><div className="in"><span className="turncoin"><Coin size={128} spin /></span><div><p>Your total</p><p className="big d"><Peek w={250}>$12,480.50</Peek></p></div>

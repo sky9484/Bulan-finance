@@ -15,6 +15,8 @@ import { type Book, useOpened, useSealed } from "@/lib/useSealed";
 import { type Call, useTx } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
 import { Icon } from "../icons";
+import { Iso } from "../Marks";
+import { bookRows, Tiles } from "../Tiles";
 import { TxNote } from "../TxNote";
 import { Choice, Kv, Msg, Skel } from "../ui";
 import { Figure, isPerson, PersonField } from "./parts";
@@ -51,6 +53,14 @@ export function AccessScreen() {
               : !waiting.length && <p>When an auditor asks to see some of your sealed amounts, you’ll get a note, and it shows here. Nothing opens until you press Share.</p>}
             {waiting.map((r) => <Request key={String(r.id)} r={r} a={a} s={s} papers={papers} />)}
           </section>
+          <section className="panel gap s">
+            <h2>How asking works</h2>
+            <ol className="does three pics">
+              <li><Iso name="access" size={76} /><b>Only auditors we accept can ask</b><p>Anybody else is refused by the contract, whoever they are.</p></li>
+              <li><Iso name="sealed" size={76} /><b>You decide, each time</b><p>We can’t say yes for you, and we can’t see your amounts ourselves.</p></li>
+              <li><Iso name="moon" size={76} /><b>It ends by itself</b><p>After the time they asked for, a month at most. You can stop it sooner.</p></li>
+            </ol>
+          </section>
           {over.length > 0 && (
             <section className="panel gap s">
               <h2>Asked before</h2>
@@ -64,11 +74,6 @@ export function AccessScreen() {
             <h2>Who may ask</h2>
             {a.auditors.some((x) => x.accepted) ? a.auditors.filter((x) => x.accepted).map((x) => <div className="waiting" key={x.who}><div><b>{x.name}</b><p className="note">Official auditor for {countryName(x.country)}, {shortAddr(x.who)}</p></div></div>) : <p>{a.book ? "Nobody right now." : "Nobody yet."}</p>}
             <p className="note">Do you audit, or work for a regulator? <Link href="/app/access/apply">Apply for your country</Link></p>
-            <ol className="does">
-              <li><b>Only auditors we accept can ask</b><p>Anybody else is refused by the contract, whoever they are.</p></li>
-              <li><b>You decide, each time</b><p>We can’t say yes for you, and we can’t see your amounts ourselves.</p></li>
-              <li><b>It ends by itself</b><p>After the time they asked for, a month at most. You can stop it sooner.</p></li>
-            </ol>
           </section>
         </div>
       </div>
@@ -135,7 +140,7 @@ function AuditorDesk({ a, s, papers }: { a: Audit; s: Sealed; papers: Drawer[] }
       <section className="panel gap s">
         <h2>Ask somebody to share</h2>
         <PersonField id="ask-who" label="Their wallet" value={who} onChange={(v) => { setWho(v); tx.reset(); }} me={address} hint="One open question per person at a time." />
-        <div className="field"><span id="askwhat">What you need to see</span><div className="chips" role="group" aria-labelledby="askwhat">{all.map((h) => <button key={h.id} type="button" aria-pressed={picks.includes(h.id)} onClick={() => setPicks((p) => (p.includes(h.id) ? p.filter((x) => x !== h.id) : [...p, h.id]))}>{h.name.replace("Sealed ", "")}</button>)}</div></div>
+        <div className="field"><span id="askwhat">What you need to see</span><Tiles labelledby="askwhat" rows={bookRows(all)} picked={(id) => picks.includes(id)} onPick={(id) => setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} /></div>
         <div className="field"><span id="askwhy">Why</span><div className="chips" role="group" aria-labelledby="askwhy">{WHY.map((w, i) => <button key={w} type="button" aria-pressed={why === String(i)} onClick={() => setWhy(String(i))}>{w}</button>)}</div></div>
         <div className="field"><span aria-hidden="true">How long you need</span><Choice label="How long you need" value={lasts} options={LASTS} onChange={setLasts} /></div>
         <div className="field"><span aria-hidden="true">Time they have to answer</span><Choice label="Time they have to answer" value={wait} options={WAITS} onChange={setWait} /></div>

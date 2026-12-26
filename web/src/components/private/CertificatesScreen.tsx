@@ -11,6 +11,7 @@ import { useOpened, useSealed, type Held } from "@/lib/useSealed";
 import { useTx } from "@/lib/useTx";
 import { Icon } from "../icons";
 import { Seal } from "../landing/Pictures";
+import { bookRows, Tiles } from "../Tiles";
 import { TxNote } from "../TxNote";
 import { AmountField, Choice, Drawing, Kv, Msg } from "../ui";
 import { Art } from "@/lib/art";
@@ -49,7 +50,7 @@ export function CertificatesScreen() {
       <div className="g2">
         <section className="panel gap s" data-form>
           <h2>Prove you hold enough</h2>
-          {s.held.length > 1 && <div className="field"><span id="cbook">Count</span><div className="chips" role="group" aria-labelledby="cbook">{s.held.map((x) => <button key={x.id} type="button" aria-pressed={x.id === h.id} onClick={() => setPick(x.id)}>{x.unit === x.dollar ? x.name : x.name.replace("Sealed ", "")}</button>)}</div></div>}
+          {s.held.length > 1 && <div className="field"><span id="cbook">Count</span><Tiles labelledby="cbook" rows={bookRows(s.held)} picked={(id) => id === h.id} onPick={setPick} /></div>}
           <AmountField id="cert-amt" label="I hold at least" unit={h.dollar} value={input} onChange={(v) => { setInput(v); tx.reset(); }} hint={h.unit === h.dollar ? `Checked against your sealed ${h.dollar}.` : h.unit === "shares" ? "Checked against your sealed shares, at what the vault pays for them now." : "Checked against your sealed units, at the fund’s price today."} />
           <PersonField id="cert-to" label="Who may read it" value={to} onChange={(v) => { setTo(v); tx.reset(); }} me={address} hint="A landlord, a lender or a partner. Only this wallet and you can open it." />
           {empty && <Msg kind="warn">You have nothing sealed here yet, so the answer would be no. <Link href="/app/sealed">Seal some first</Link></Msg>}
