@@ -1,6 +1,6 @@
 # QA report · Payday, Family, Papers, and sums you can check · 27 Dec 2026, second report
 
-Three new contracts and the screens around them: savings that pay everybody at full moon, a family plan, and ID answers in sealed drawers. Beside those, "What fits", a floor, a shelf of government treasuries, a better home for each coin, and a way to get paid. **None of the new contracts is published yet.** We signed and sent nothing on the public testnet ourselves.
+Three new contracts and the screens around them: savings that pay everybody at full moon, a family plan, and ID answers in sealed drawers. Beside those, "What fits", a floor, a shelf of government treasuries, a better home for each coin, and a way to get paid. **The owner published all of them that morning,** in [three](https://testnet.bscscan.com/tx/0x0bfdea8050e9efd12e773bbbe7f13661152fc31027d6a58c9d6aa39caeb7d7a9) [confirmations](https://testnet.bscscan.com/tx/0xf304145f3c0551305dad315b2a27029c87d137fa776965edebdc2c2dabb3bb24) [from MetaMask](https://testnet.bscscan.com/tx/0x85838c784111680021b31003fa505d71713ca87f5e81a1da1d7a26e7a80fd0a1). We signed and sent nothing on the public testnet ourselves.
 
 ## Passed
 
@@ -8,7 +8,8 @@ Three new contracts and the screens around them: savings that pay everybody at f
 |---|---|---|
 | **The private contracts** | `npm test` in `confidential/` | 114 of 114. 32 are new: 21 for payday and family and 2 for their limits, and the rest for papers and for auditors who apply |
 | **The same, by pressing the real buttons** | The owner, three savers, an heir, a custodian, two firms and an auditor, each in their own browser, on a local Zama chain | On a computer in light and on a phone in dark: publish 9, save 16, payday 15, family 20, last place 6, papers 14, applying 18, sealed USDC 10, a USDC batch 13, asking and sharing 19, saying no 16. All of them passed on both |
-| **The publish, beside our real contracts** | A private copy of BNB testnet: the three confirmations the page asks for, then three people save, one names a family, and the first evening's payday is counted by Zama's own contracts | 4 of 4. 22,194,427 gas in all, about 0.0022 test BNB at today's price. Counting three people and closing took 2,052,590 |
+| **The publish, beside our real contracts** | A private copy of BNB testnet: the three confirmations the page asks for, then three people save, one names a family, and the first evening's payday is counted by Zama's own contracts | 4 of 4. 22,194,427 gas in all, 0.0022 test BNB at the network's lowest price and 0.022 at the one MetaMask picked. Counting three people and closing took 2,052,590 |
+| **What was really published** | Each of the three transactions compared with this folder's own build, then every contract asked which others it knows | Exactly our code and our settings. All eight links between them are right. `/security` now reads 39 contracts live and compares them on every visit |
 | Every page | 38 pages on the finished build, on a computer in light and a phone in dark | No errors, and nothing wider than the screen. 39 links, none broken. Every title fits at five widths |
 | The landing page | Compared with the version before, pixel by pixel | Not one pixel is different |
 | The assistant | 582 questions as before, in English and Malay, and 20 new ones | It answered 573 of the 582, half of them within 40 ms and the slowest in 428 ms. The other nine, such as the weather or a poem, it says it can't. All 20 new ones are answered |
@@ -16,6 +17,7 @@ Three new contracts and the screens around them: savings that pay everybody at f
 
 ## Found and fixed
 
+- **With the real addresses in, the app didn't start.** A list was used one line before it was made, and that line only runs once payday is published. The tests failed as soon as the addresses went in, so it never reached GitHub or anybody's screen. The Security page also left out three of the new contracts. A test now insists on all of them.
 - **An heir couldn't find their part once somebody else had collected.** The first to collect took the owner off the list of savers, and the other heirs and the custodian looked for them there. The contract keeps a list of its own for savings that are being handed out now, and a test follows it until the last part is gone. It's the reason we rehearse with every person in the story, and not only the first.
 - **A finished payday kept saying "One step left".** The app waited for a state that the contract never writes. A payday is done when no total waits to be opened and nobody waits to be paid, and that's what the app checks now.
 - **"Nobody can read" and "They can read until 3 January" showed on the same page** for up to 20 seconds after pressing Share. The list looks again as soon as an answer changes.
@@ -26,7 +28,7 @@ Three new contracts and the screens around them: savings that pay everybody at f
 
 ## Not tested here
 
-- On the public testnet: everything that isn't published yet, the hand-out button, a certificate and a private withdrawal. They need the owner's wallets.
+- On the public testnet: a real payday, a family plan, papers, an auditor's question, sealed USDC, the hand-out button, a certificate and a private withdrawal. They're live, and need the owner's wallets.
 - A real phone, Safari and Firefox.
 - What each government bill fund's manager says about who may buy. We read it on 27 December 2026 and nobody checks it for changes.
 

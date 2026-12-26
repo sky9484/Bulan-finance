@@ -27,7 +27,7 @@ We hold no key that opens them, and there is no Bulan server in this path: your 
 | **A certificate** | That two wallets share one, when, and the unit price used | The figure asked for, and the yes or no | Those two wallets. **Nobody learns the balance**, the reader included |
 | **The assistant's private copy** | That a wallet saved one, when, and where the file is | The chat, the notes, and the key to the file | You |
 
-¹ Built and tested, not published yet.
+¹ On testnet since 27 December 2026.
 
 The **registrar** exists because a licensed fund has to keep a register of its holders. It's one address per fund, fixed when the contract is created, and anyone can look it up. It can read units of its own fund. It can't read sealed USDT, and it can't move anything.
 
@@ -157,7 +157,7 @@ Everyone can also see the vault's total, its share price, and how many of its sh
 
 ## Payday, every full moon
 
-Built and tested, not published yet. [`Moon`](../confidential/contracts/Moon.sol) holds sealed vault shares in your name.
+On testnet since 27 December 2026. [`Moon`](../confidential/contracts/Moon.sol) holds sealed vault shares in your name.
 
 1. **You put savings in and say where the interest goes:** it stays in, it goes to your wallet or somebody else's, or it buys units of a fund. That choice is public. Your balance isn't.
 2. **At full moon anyone can start the payday.** The contract works out each person's interest since the last one, takes our part of it, and adds it up by destination. All of that happens while it's sealed.
@@ -170,7 +170,7 @@ You can take any part of your savings out on any day. The contract has no owner,
 
 ## Family, when somebody can't open Bulan any more
 
-Built and tested, not published yet. [`Family`](../confidential/contracts/Family.sol) looks after full-moon savings only. It asks nobody for papers. Both sides agree with their own wallets.
+On testnet since 27 December 2026. [`Family`](../confidential/contracts/Family.sol) looks after full-moon savings only. It asks nobody for papers. Both sides agree with their own wallets.
 
 | When | What can happen |
 |---|---|
@@ -187,7 +187,7 @@ Built and tested, not published yet. [`Family`](../confidential/contracts/Family
 
 ## Papers, with you holding the key
 
-Built and tested, not published yet, and **only for the made-up people in the app**. What's sealed on a chain stays on it, so real papers have to wait until lawyers and auditors agree on how.
+On testnet since 27 December 2026, and **only for the made-up people in the app**. What's sealed on a chain stays on it, so real papers have to wait until lawyers and auditors agree on how.
 
 [`Papers`](../confidential/contracts/Papers.sol) has five drawers: a name, a birthday, a country, a number, and "over 18". Each is a contract of its own, because Zama shares access contract by contract. So sharing one drawer never shares another.
 

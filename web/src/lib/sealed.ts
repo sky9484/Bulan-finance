@@ -42,6 +42,8 @@ export const privateLink = (id: string, out = false) => `/app/vault?${id === "US
 let here: { vaults: Set<string>; usdc: boolean; book: boolean; papers: boolean; moon: boolean };
 /** Our private desks. They pay nobody but the wallet that ordered, so asking one to pay somebody is always safe. */
 const desks = new Set<string>();
+/** The books that hold no coins, and the savings that pay at full moon. Everything they do is written in lib/plainly. */
+const books = new Set<string>();
 /** What works here: for everyone, or only on the computer that published it. */
 export const noteSide = (s: PrivateSide | null) => {
   here = { vaults: new Set(privateVaults(s).map((v) => v.id)), usdc: !!s?.usdc, book: !!s?.book, papers: !!s?.papers, moon: !!s?.moon };
@@ -54,8 +56,6 @@ export const vaultSealed = (id = "USDT") => here.vaults.has(id);
 export const usdcSealed = () => here.usdc;
 /** Whether auditors can ask here yet. */
 export const auditsOn = () => here.book;
-/** The books that hold no coins, and the savings that pay at full moon. Everything they do is written in lib/plainly. */
-const books = new Set<string>();
 export const isBook = (a: string) => books.has(a.toLowerCase());
 /** Whether savings pay at full moon here yet, and whether papers can be kept sealed. */
 export const moonOn = () => here.moon;

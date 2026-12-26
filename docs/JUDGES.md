@@ -26,14 +26,16 @@ You need MetaMask and a little test BNB, from [BNB Chain](https://www.bnbchain.o
 
 The first encryption downloads about 5 MB from Zama and takes around 15 seconds in Chrome or Edge. After that it takes about 5.
 
-## What's new, and waits for one press
+## What's new
 
-Everything below runs on a local Zama chain in real browsers. It goes on BNB testnet with three confirmations from the owner's wallet.
+All of this went on BNB testnet on 27 December 2026, in [three](https://testnet.bscscan.com/tx/0x0bfdea8050e9efd12e773bbbe7f13661152fc31027d6a58c9d6aa39caeb7d7a9) [confirmations](https://testnet.bscscan.com/tx/0xf304145f3c0551305dad315b2a27029c87d137fa776965edebdc2c2dabb3bb24) [from the owner's wallet](https://testnet.bscscan.com/tx/0x85838c784111680021b31003fa505d71713ca87f5e81a1da1d7a26e7a80fd0a1). We've run every part of it from start to end on a local Zama chain, in real browsers. On testnet it's live, and hasn't been used yet.
 
 - **Payday, every full moon.** People keep sealed savings, and each says where the interest goes. On the night, the contract works out everybody's interest **while it's sealed**, adds it up by destination and opens one total for each. Three people have to share a destination. If they don't, no interest is shown and it stays in. Prices use powers of two, because Zama can shift a sealed number for a thirtieth of what dividing it costs. That's what lets one transaction count four people, and another pay six ([measured here](../confidential/test/moonlimits.test.ts)).
 - **Family.** Up to eight heirs and a last place, such as a custodian. Only fingerprints of their wallets are on the chain. The amounts stay sealed all the way: each heir's part is worked out and handed over without anybody reading it.
 - **Papers.** Five answers, each in its own contract drawer, so sharing one doesn't share the others. "Over 18" is worked out from a sealed birthday, so an auditor can get the yes without the date. A checker looks once and writes down only "checked, until this date". Made-up people only.
 - **Auditors by country.** Anyone can apply, and the ones already there have their say. [How that works](PRIVACY.md#sharing-with-an-auditor).
+
+**To see one yourself:** open **Payday** and put 100 test USDT in. There's a practice payday every evening at 12:17 UTC until the full moon of 22 January 2027. Name a second wallet of yours under **Family**. On testnet a quiet moon lasts ten minutes, so you can watch the whole plan in an afternoon.
 
 ## Would it break if the data were public?
 
@@ -84,11 +86,11 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Withdrawing in private, to the money | Live, not used yet | Yes |
 | Earning in the vault in private, both ways in one batch | Yes, on 27 December 2026: 3 wallets, all ours, and one figure, 45.00 USDT | Yes |
 | Handing out a whole batch with one press | Built. A dry run against that real batch passes | Yes |
-| Sealed USDC, and earning with it in private | Not published yet | Yes |
-| An auditor asks, the person shares, and stops it again | Not published yet | Yes |
-| Payday: three people, one total, everybody paid | Not published yet | Yes |
-| Family: named, agreed, quiet, collected, and the last place | Not published yet | Yes |
-| Papers: sealed, checked once, one drawer for an auditor | Not published yet | Yes |
+| Sealed USDC, and earning with it in private | Live, not used yet | Yes |
+| An auditor asks, the person shares, and stops it again | Live, not used yet | Yes |
+| Payday: three people, one total, everybody paid | Live, not used yet | Yes |
+| Family: named, agreed, quiet, collected, and the last place | Live, not used yet | Yes |
+| Papers: sealed, checked once, one drawer for an auditor | Live, not used yet | Yes |
 | Sending sealed USDT to someone | Yes, twice on 25 December 2026, between wallets of ours | Yes |
 | Certificates, and the assistant's memory | Live, not used yet | Yes |
 

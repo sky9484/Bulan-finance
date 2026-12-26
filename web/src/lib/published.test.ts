@@ -32,7 +32,7 @@ describe("what's on testnet, and what the app says about it", () => {
   });
   it("copies the helper lines whole, so nothing in the file gets lost", () => expect(JSON.parse(helperLines({ ranges: HELPER, loops: LOOP_HELPER, both: BOTH }))).toEqual(helpers));
   it("watches every contract people can put money through, once each", () => {
-    const listed = CONTRACTS.map((c) => c[2]), out = [BOTH, HELPER, LOOP_HELPER, ...Object.values(PUBLISHED_VAULTS), PUBLISHED?.money, PUBLISHED?.vault?.desk, PUBLISHED?.vault?.shares, ...Object.values(PUBLISHED?.funds ?? {}).flatMap((f) => [f.units, f.buy, f.exit]), ...deployment.funds.flatMap((f) => [f.share, f.router, f.oracle])].filter((a): a is `0x${string}` => !!a);
+    const listed = CONTRACTS.map((c) => c[2]), out = [BOTH, HELPER, LOOP_HELPER, ...Object.values(PUBLISHED_VAULTS), PUBLISHED?.money, PUBLISHED?.vault?.desk, PUBLISHED?.vault?.shares, PUBLISHED?.usdc?.money, PUBLISHED?.usdc?.shares, PUBLISHED?.usdc?.desk, PUBLISHED?.book, PUBLISHED?.papers, PUBLISHED?.moon, PUBLISHED?.family, ...Object.values(PUBLISHED?.funds ?? {}).flatMap((f) => [f.units, f.buy, f.exit]), ...deployment.funds.flatMap((f) => [f.share, f.router, f.oracle])].filter((a): a is `0x${string}` => !!a);
     for (const a of out) { expect(listed.filter((x) => x === a), a).toHaveLength(1); expect(NOTED[a], a).toMatch(/^0x[0-9a-f]{64}$/); expect(getAddress(a.toLowerCase())).toBe(a); }
   });
 });

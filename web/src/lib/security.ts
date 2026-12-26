@@ -99,6 +99,7 @@ export const CONTRACTS: [string, string, string][] = [
   ...deployment.funds.flatMap((f): [string, string, string][] => [[f.name, "Units", f.share], [f.name, "Orders", f.router], [f.name, "Price", f.oracle]]),
   ...(PUBLISHED ? [["Sealed USDT", "Keeps the USDT behind encrypted balances", PUBLISHED.money], ...(PUBLISHED.memory ? [["Assistant’s memory", "Keeps each person’s sealed key", PUBLISHED.memory]] : []),
     ...(PUBLISHED.usdc ? [["Sealed USDC", "Keeps the USDC behind encrypted balances", PUBLISHED.usdc.money]] : []), ...(PUBLISHED.book ? [["Auditors’ book", "Who may ask, and what they asked", PUBLISHED.book]] : []),
+    ...(PUBLISHED.moon ? [["Payday", "Keeps sealed savings, and pays at full moon", PUBLISHED.moon]] : []), ...(PUBLISHED.family ? [["Family", "Who may collect after a long silence", PUBLISHED.family]] : []), ...(PUBLISHED.papers ? [["Papers", "Sealed ID answers, one drawer each", PUBLISHED.papers]] : []),
     ...privateVaults(PUBLISHED).flatMap((v) => [[v.name, "Sealed shares", v.shares], [v.name, "Private orders", v.desk]]),
     ...Object.entries(PUBLISHED.funds).flatMap(([k, f]) => { const name = fundByKey(k)?.name ?? k; return [[name, "Sealed units", f.units], [name, "Private buying", f.buy], [name, "Private withdrawals", f.exit]]; })] as [string, string, string][] : []),
 ];

@@ -51,16 +51,23 @@ Published from the owner's MetaMask between 25 and 27 December 2026. Each one wa
 | Government Bond Fund, withdrawal desk | [`0xc0FC11D395f84d6b98389a5ABa1c9f471f8E6BF2`](https://testnet.bscscan.com/address/0xc0FC11D395f84d6b98389a5ABa1c9f471f8E6BF2) |
 | Stablecoin Vault, sealed shares | [`0x337D65fC0773D57140e3af2816232A81cfb6Eaf6`](https://testnet.bscscan.com/address/0x337D65fC0773D57140e3af2816232A81cfb6Eaf6) |
 | Stablecoin Vault, private desk | [`0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA`](https://testnet.bscscan.com/address/0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA) |
+| Sealed USDC | [`0xCE520faD28eF1E582B6c124D2BaB9782c2Aa6aC4`](https://testnet.bscscan.com/address/0xCE520faD28eF1E582B6c124D2BaB9782c2Aa6aC4) |
+| USDC Vault, sealed shares | [`0xD35b90d77970538101684235757c79638645BAbd`](https://testnet.bscscan.com/address/0xD35b90d77970538101684235757c79638645BAbd) |
+| USDC Vault, private desk | [`0xE3FceFcc6dEaF7A165A46b2B82F8a9E2a96e4edE`](https://testnet.bscscan.com/address/0xE3FceFcc6dEaF7A165A46b2B82F8a9E2a96e4edE) |
+| Auditors' book | [`0xcDB922CC80fAF54c01F92DD777d4CDEBCF892663`](https://testnet.bscscan.com/address/0xcDB922CC80fAF54c01F92DD777d4CDEBCF892663) |
+| Papers | [`0x49A76dB30E24c86b35ee9879159a786562117b61`](https://testnet.bscscan.com/address/0x49A76dB30E24c86b35ee9879159a786562117b61) |
+| Payday (`Moon`) | [`0x4bF1035d06ea70339a647E08dDa7EbB8e1D27975`](https://testnet.bscscan.com/address/0x4bF1035d06ea70339a647E08dDa7EbB8e1D27975) |
+| Family | [`0x0D32777967299283c2eBdFacA1Ed99007Ae23842`](https://testnet.bscscan.com/address/0x0D32777967299283c2eBdFacA1Ed99007Ae23842) |
 
 The vault's two were made together by [`PrivateVaultLaunch`](https://testnet.bscscan.com/address/0xE9E4d95e0AfbC284740Bdc8E1b991CE054320a5a), with **Publish the private vault** on the same Publish page. Their [first batch](../docs/PRIVACY.md#the-vaults-first-batch) ran on 27 December.
 
-Written and tested, and **not published yet**: `SealedDollar` and the private side of the USDC Vault, `AuditBook`, `Papers`, `Moon` and `Family`. **Everything that's left** on the Publish page does it with three confirmations and about 22 million gas:
+The last seven went on testnet on 27 December, with **Everything that's left** on the Publish page. It took three confirmations, 22,072,385 gas, and 0.022 test BNB at the 1 gwei MetaMask picked:
 
-| Confirmation | What it makes |
+| Confirmation | What it made |
 |---|---|
-| `SecondLaunch` | `SealedDollar` (sealed USDC), `AuditBook` (who may ask) and `Papers` (five sealed drawers) |
-| `PrivateVaultLaunch` | Sealed shares and a desk for the USDC Vault, the same code as for the Stablecoin Vault |
-| `MoonLaunch` | `Family` (who may collect after a long silence) and `Moon` (sealed savings and the full-moon payday) |
+| [`SecondLaunch`](https://testnet.bscscan.com/tx/0x0bfdea8050e9efd12e773bbbe7f13661152fc31027d6a58c9d6aa39caeb7d7a9) | `SealedDollar` (sealed USDC), `AuditBook` (who may ask) and `Papers` (five sealed drawers) |
+| [`PrivateVaultLaunch`](https://testnet.bscscan.com/tx/0xf304145f3c0551305dad315b2a27029c87d137fa776965edebdc2c2dabb3bb24) | Sealed shares and a desk for the USDC Vault, the same code as for the Stablecoin Vault |
+| [`MoonLaunch`](https://testnet.bscscan.com/tx/0x85838c784111680021b31003fa505d71713ca87f5e81a1da1d7a26e7a80fd0a1) | `Family` (who may collect after a long silence) and `Moon` (sealed savings and the full-moon payday) |
 
 None of them has an owner, except that `AuditBook` and `Papers` ask the funds' own investor list who may decide on auditors and check papers. On testnet a quiet moon lasts ten minutes, and there's a practice payday every evening.
 
