@@ -21,7 +21,7 @@ export async function setup({ window = 600, patience = DAY, minOrders = 3, nav =
       return String(name).startsWith("decrypt") ? async (...a: unknown[]) => { await ahead(); return does.apply(on, a); } : does.bind(on);
     },
   }) as typeof kit.helpers;
-  const fhevm = { helpers, computeTransactionHCU: kit.computeTransactionHCU.bind(kit) };
+  const fhevm = { helpers, client: kit.client, computeTransactionHCU: kit.computeTransactionHCU.bind(kit) };
   const all = await viem.getWalletClients();
   const [admin, manager, trustee, fees, registrar, ann, ben, cho, dan, eve] = all;
   const reads = await viem.getPublicClient();

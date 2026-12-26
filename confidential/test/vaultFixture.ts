@@ -46,7 +46,7 @@ export async function usdcSide() {
   const f = await setup(), { viem, at, admin, eve } = f;
   const venus = await viem.deployContract(`${live}/mocks/MockSavings.sol:MockSavings` as "MockSavings", [6]), usdc = await viem.getContractAt(`${live}/mocks/MockVenus.sol:MockCoin` as "MockCoin", await venus.read.underlying());
   const vault = await viem.deployContract(`${live}/LendVault.sol:LendVault` as "LendVault", [usdc.address, venus.address, "Bulan USDC Vault", "bulanUSDC"]);
-  const second = await viem.deployContract("SecondLaunch", [usdc.address, "Sealed Test USDC", "cUSDC", f.registry.address, [at(eve)], ["Demo Audit Firm"]]);
+  const second = await viem.deployContract("SecondLaunch", [usdc.address, "Sealed Test USDC", "cUSDC", f.registry.address, 7 * DAY, [at(eve)], ["0x4d59"], ["Demo Audit Firm"]]);
   const money = await viem.getContractAt("SealedDollar", await second.read.coin()), book = await viem.getContractAt("AuditBook", await second.read.book());
   const launch = await viem.deployContract("PrivateVaultLaunch", [vault.address, money.address, "Sealed USDC Vault", "sUSDC", 300, DAY, 3, usd(1)]);
   const shares = await viem.getContractAt("SealedShares", await launch.read.shares()), desk = await viem.getContractAt("VaultDesk", await launch.read.desk());
