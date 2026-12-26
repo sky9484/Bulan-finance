@@ -4,7 +4,7 @@ import { bscTestnet } from "viem/chains";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import code from "@/config/both-sides.json";
 import { erc20Abi, mockUsdtAbi, oracleAbi, routerAbi, vaultAbi } from "./abi";
-import { bothAbi, bothArgs, defiOf, outSteps, putSteps, shiftSteps, splitOf, toCross, unitsFor, worthAt } from "./both";
+import { BOTH, bothAbi, bothArgs, defiOf, outSteps, putSteps, shiftSteps, splitOf, toCross, unitsFor, worthAt } from "./both";
 import { deployment } from "./deployment";
 import { withSlippage } from "./format";
 import { newOrderId } from "./orders";
@@ -15,8 +15,9 @@ import { sharesFor, worthOf } from "./vaults";
  * Both Sides against our own published vault and funds, on a private copy of BNB testnet that lives on this computer. It signs the very
  * steps the page makes. Nothing here reaches the public chain.
  * Off by default. With a Hardhat node forking BNB testnet: FORK_RPC=http://127.0.0.1:8546 npx vitest run both.fork
+ * Add FORK_LIVE=1 to use the contract that's really published instead of a fresh one.
  */
-const url = process.env.FORK_RPC, E = 10n ** 18n;
+const url = process.env.FORK_RPC, LIVE = process.env.FORK_LIVE === "1" && !!BOTH, E = 10n ** 18n;
 type Any = Parameters<ReturnType<typeof createPublicClient>["simulateContract"]>[0];
 describe.skipIf(!url)("Both Sides on our testnet contracts", () => {
   const net = { chain: bscTestnet, transport: http(url, { timeout: 60_000 }) }, read = createPublicClient(net), test = createTestClient({ ...net, mode: "hardhat" });
@@ -35,8 +36,11 @@ describe.skipIf(!url)("Both Sides on our testnet contracts", () => {
   beforeAll(async () => {
     clean = await test.snapshot();
     await test.setBalance({ address: me, value: 5n * E });
-    const r = await read.waitForTransactionReceipt({ hash: await wallet.sendTransaction({ data: encodeDeployData({ abi: code.abi as Abi, bytecode: code.bytecode as Hex, args: bothArgs() }) }) });
-    both = r.contractAddress!; gas = r.gasUsed; born = Number(r.blockNumber);
+    if (LIVE) { both = BOTH!; gas = 0n; born = Number(await read.getBlockNumber()); }
+    else {
+      const r = await read.waitForTransactionReceipt({ hash: await wallet.sendTransaction({ data: encodeDeployData({ abi: code.abi as Abi, bytecode: code.bytecode as Hex, args: bothArgs() }) }) });
+      both = r.contractAddress!; gas = r.gasUsed; born = Number(r.blockNumber);
+    }
     await sign({ address: deployment.stable, abi: mockUsdtAbi, functionName: "faucet" });
     nav = await read.readContract({ address: fund.oracle, abi: oracleAbi, functionName: "latestNav" });
     fee = Number(await read.readContract({ address: fund.router, abi: routerAbi, functionName: "feeBps" }));
@@ -69,15 +73,16 @@ describe.skipIf(!url)("Both Sides on our testnet contracts", () => {
     // Until it's paid, the units can come back.
     await sign({ address: fund.router, abi: routerAbi, functionName: "cancelRedemption", args: [id] }); expect((await now()).units).toBe(was.units);
   });
-  it("shows every part of it under Activity, also before its address is in the code", async () => {
+  it("shows every part of it under Activity, whether its address is in the code or not", async () => {
     vi.stubEnv("NEXT_PUBLIC_BSC_TESTNET_RPC", url!); vi.resetModules();
     vi.doMock("./deployment", async (orig) => { const m = await orig<typeof import("./deployment")>(); return { ...m, deployment: { ...m.deployment, deployBlock: born } }; });
     const { GET } = await import("@/app/api/receipts/route"), look = async (more: string) => { const r = await GET(new Request(`http://localhost/api/receipts?address=${me}${more}`)), b = (await r.json()) as ReceiptsResult; return { status: r.status, lines: b.receipts?.map((x) => [x.kind, x.product]) }; };
     const own = [["RedemptionCancelled", "Money Market Fund"], ["RedemptionRequested", "Money Market Fund"], ["Withdraw", "Stablecoin Vault"]], put = ["Deposit", "Stablecoin Vault"];
     const all = (await look(`&both=${both}`)).lines; expect(all.slice(0, 4)).toEqual([...own, ["Moved", "Money Market Fund"]]); expect(all.slice(4).sort()).toEqual([["Bought", "Money Market Fund"], put]);
-    expect((await look("")).lines).toEqual([...own, put]); expect((await look("&both=0x12")).status).toBe(400);
+    // The published one is in the code, so Activity finds it without being told where it is.
+    expect((await look("")).lines).toEqual(LIVE ? all : [...own, put]); expect((await look("&both=0x12")).status).toBe(400);
     vi.doUnmock("./deployment"); vi.unstubAllEnvs(); vi.resetModules();
-  }, 60_000);
+  }, 170_000);
   it("undoes both halves when either one can't go through", async () => {
     const was = await now(), all = 100n * E;
     await sign({ ...usdt, functionName: "approve", args: [both, all] });

@@ -1,3 +1,37 @@
+# QA report · Published, and checked against the chain · 26 Dec 2026, 23:59
+
+On 26 December the owner published the private vault, Both Sides, the USDC, Bitcoin, BNB and Solana vaults, and the two auto-rebalance helpers, from MetaMask. This checks that what's online is what we wrote, and that the app uses it. We signed and sent nothing on the public testnet ourselves.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **The code online** | Every new contract compared with this folder's own build, and what each one was given when it was made | Identical, all of them. None has an owner. `/security` reads all 26 contracts live and compares them again on every visit |
+| **Every flow, on the contracts that are really online** | A private copy of BNB testnet with `FORK_LIVE=1` | 30 of 30: the private vault, Both Sides, the four vaults, loops, pools and both helpers |
+| **What's still to publish** | The same copy: private orders for the other two funds, with the very steps the Publish page makes | 8 confirmations and 20,121,864 gas, about 0.02 test BNB. Then three sealed orders for each fund, one total asked for, and no single order opened |
+| The owner's first deposit through Both Sides | Read from the public chain | 200 test USDT: 120 went to the vault and 80 to the Money Market Fund, in one transaction |
+| Every page | 32 pages on the finished build, on a computer in light and a phone in dark, and 9 pages as the owner's address sees them | No errors, and nothing wider than the screen. 36 links, none broken |
+| Titles and the menu | 23 screens at nine widths, from 821 to 1720 pixels | Every title fits |
+| The landing page | Compared with the version before, pixel by pixel | Same height and look. Only words changed: what was "next" is now on testnet |
+| The assistant | 582 questions, in English and Malay | It answered 573, half of them within 37 ms and the slowest in 414 ms. For the other 9, such as the weather or a poem, it says it can't |
+| Unit tests | `npm test`, and types | 1,262 passing, no errors. The 98 and 56 for the contracts passed the same day, and no contract has changed since |
+
+## Found and fixed
+
+- **The app promised that Bulan moves a range or a loop for you.** The helpers are online, but a program has to press them, and it doesn't run day and night yet. Every place that offers auto-rebalance now says it can be late, until `"runs": true` is set in `helpers.bscTestnet.json`.
+- **The assistant's answer about what comes next was written by hand,** so it went on promising things that were out. It now follows the address files, and a test keeps the two in step.
+- **The Publish page still showed code to copy** for contracts that were in the code already. It shows only what's left now, with both funds picked.
+- **Our guide for judges said nobody had sent sealed USDT on testnet.** Two wallets of ours got some on 25 December.
+- **Three rehearsals failed at first, and the contracts were fine each time.** Two still expected the time before publishing, and one gave up after 60 seconds on a slow public node.
+
+## Not tested here
+
+- The private vault's first batch, a certificate and a private withdrawal, on the public testnet. They need the owner's wallets.
+- A real phone, Safari and Firefox.
+- Nobody can compare the source with the chain on a block explorer yet. None of the contracts is verified on Sourcify.
+
+---
+
 # QA report · Private vault: earn without showing how much · 26 Dec 2026, 22:29
 
 The Stablecoin Vault with a private side: sealed shares, and one desk where people going in and people coming out pay each other while every amount is sealed. Nothing was signed or sent on the public testnet.

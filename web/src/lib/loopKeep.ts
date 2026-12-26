@@ -3,6 +3,7 @@ import raw from "@/config/helpers.bscTestnet.json";
 import { deployment } from "./deployment";
 import { inOther, leastFrom, ONE_CLICK, oneClickAbi, type Play, type LoopQuote, sideOf, SWAP_FEE } from "./leverage";
 import { dropToSale } from "./multiply";
+import { LATE } from "./ranges";
 import type { Call, Step } from "./useTx";
 import { COMPTROLLER, comptrollerAbi, LOOP_IDS, LOOP_COINS, type LoopCoin, ONE, VENUS } from "./venus";
 
@@ -61,7 +62,7 @@ export function loopRule(r: readonly [Address, number, number, Address, number, 
 export const LOOP_AUTO = {
   name: "Auto-rebalance", yes: "Auto-rebalance is on", no: "Swipe to auto-rebalance",
   byHand: "You watch it yourself. Bulan tells you when your loan is close to its limit.",
-  means: (coin: string, fall: number, then: string, maxLoss: number) => `If ${coin} falls about ${fall.toFixed(0)}%, Bulan sells some of it and pays back part of the loan, so ${then}. It never borrows more, and no sale may lose over ${maxLoss / 100}%. For ${LOOP_DAYS} days.`,
+  means: (coin: string, fall: number, then: string, maxLoss: number) => `If ${coin} falls about ${fall.toFixed(0)}%, Bulan sells some of it and pays back part of the loan, so ${then}. It never borrows more, and no sale may lose over ${maxLoss / 100}%. For ${LOOP_DAYS} days.${LATE}`,
 } as const;
 /** What comes after "so". With other savings behind the loan the size isn't the point any more, but the distance is. */
 export const back = (times: number | null) => (times === null ? "a sale is as far away as before" : `you’re near ${times.toFixed(1)}× again`);

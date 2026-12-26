@@ -8,6 +8,7 @@ import { useVenusRates } from "@/lib/live";
 import { actPrice, back, type Change, changeLoop, endRule, fallToAct, letHelper, limitsFor, LOOP_AUTO, ruleFirst, setRule, timesWith, toTimes } from "@/lib/loopKeep";
 import { maxTimes } from "@/lib/multiply";
 import { usePrefs } from "@/lib/prefs";
+import { LATE } from "@/lib/ranges";
 import { coinsOf, dollars, useLoop } from "@/lib/useLoop";
 import { useLoopAuto, useOneClick } from "@/lib/useOneClick";
 import { type Choice, type Say, type Step, useTx } from "@/lib/useTx";
@@ -90,7 +91,7 @@ export function MyLoop({ onAdd }: { onAdd: (c: Play) => void }) {
           !!coin && usdc.debt > 0n && [`Venus sells if ${coin} falls`, room === null ? "Your other savings cover it" : `${room.toFixed(1)}%, to $${dollars(sold!)}`],
         ]} />
         {coin && usdc.debt > 0n && one.ready && inOther(m.supplied, m.price, usdc.price) > one.stock.USDC && <Msg kind="warn">Venus’s test swap has only {units(one.stock.USDC)} USDC to buy with, so this may not close in one go.</Msg>}
-        {helper && (rule || limits) && <Swipe on={on} set={(yes) => void turn(yes)} name={LOOP_AUTO.name} yes={LOOP_AUTO.yes} no={LOOP_AUTO.no} disabled={tx.busy || !auto.ready}>{on && rule ? `Then it sells some and pays back part of the loan, so ${size(rule.goal)}. Until ${dayOf(rule.until)}.` : on ? "Waiting for your wallet." : LOOP_AUTO.byHand}</Swipe>}
+        {helper && (rule || limits) && <Swipe on={on} set={(yes) => void turn(yes)} name={LOOP_AUTO.name} yes={LOOP_AUTO.yes} no={LOOP_AUTO.no} disabled={tx.busy || !auto.ready}>{on && rule ? `Then it sells some and pays back part of the loan, so ${size(rule.goal)}. Until ${dayOf(rule.until)}.${LATE}` : on ? "Waiting for your wallet." : LOOP_AUTO.byHand}</Swipe>}
         <div className="posbtns">
           {usdc.debt > 0n && mine > 0n && <button type="button" className="btn sm" aria-expanded={more} disabled={tx.busy} onClick={() => setMore(!more)}><Icon name={more ? "Close" : "Tune"} />{more ? "Close" : "Adjust"}</button>}
           <button type="button" className="btn line sm" disabled={tx.busy} onClick={() => onAdd(open)}>Add to it</button>

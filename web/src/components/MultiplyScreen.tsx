@@ -10,6 +10,7 @@ import { type Play, PLAYS } from "@/lib/leverage";
 import { useMultiply } from "@/lib/live";
 import { breakEven, dropToSale, hardToBuy, HOLD, inDollars, type Pair } from "@/lib/multiply";
 import { usePrefs } from "@/lib/prefs";
+import { RUNS } from "@/lib/ranges";
 import { loopApy } from "@/lib/venus";
 import { Icon } from "./icons";
 import { Iso } from "./Marks";
@@ -190,7 +191,7 @@ function Loops() {
           <section className="panel gap s">
             <div className="sh"><h2>It can look after itself</h2><StatusTag s={helper ? "Testnet" : "Coming next"} /></div>
             <p>With auto-rebalance on, {SHORT} steps in when half the distance to a sale is gone. It sells some of the coin and pays back part of the loan, so your loop is the size you chose again.</p>
-            <Kv rows={[["Can it borrow more?", "No"], ["Can it send your coins to anyone?", "No"], ["Can you turn it off?", "At any time"], ["Before real money", "An outside audit first"]]} />
+            <Kv rows={[["Can it borrow more?", "No"], ["Can it send your coins to anyone?", "No"], ["Can you turn it off?", "At any time"], helper && !RUNS && ["Is it on day and night?", "Not yet, so it can be late"], ["Before real money", "An outside audit first"]]} />
           </section>
           <InterestNote />
         </div>

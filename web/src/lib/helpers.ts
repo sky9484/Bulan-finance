@@ -5,7 +5,7 @@ import { BOTH, learnBoth } from "./both";
 import { deployment } from "./deployment";
 import { LOOP_HELPER } from "./loopKeep";
 import { onThisComputer } from "./private";
-import { cleanHelper, HELPER } from "./ranges";
+import { cleanHelper, HELPER, RUNS } from "./ranges";
 
 /**
  * Three small contracts of ours. One keeps pool ranges in range while you're away, one keeps loops at their size, and Both Sides splits
@@ -25,6 +25,6 @@ const now = (k: Helper): Address | null => {
 };
 export function saveHelper(k: Helper, a: Address) { try { localStorage.setItem(SLOT[k], a); } catch { /* no storage */ } listeners.forEach((f) => f()); }
 /** What goes into the code once they're published. All three share one file, so copying any one of them brings the others along. */
-export const helperLines = (h: Record<Helper, Address | null>) => JSON.stringify({ chainId: deployment.chainId, ranges: h.ranges, loops: h.loops, both: h.both }, null, 2);
+export const helperLines = (h: Record<Helper, Address | null>) => JSON.stringify({ chainId: deployment.chainId, ranges: h.ranges, loops: h.loops, both: h.both, runs: RUNS }, null, 2);
 /** Null until someone has published it. */
 export const useHelper = (k: Helper) => useSyncExternalStore(listen, () => now(k), () => LIVE[k]);

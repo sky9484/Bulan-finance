@@ -9,5 +9,9 @@
       "buy": "0xe8782F088165F07266D82187e87edCd01512FCE4",
       "exit": "0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8"
     }
+  },
+  "vault": {
+    "shares": "0x337D65fC0773D57140e3af2816232A81cfb6Eaf6",
+    "desk": "0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA"
   }
 }

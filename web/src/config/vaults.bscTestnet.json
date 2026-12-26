@@ -1,1 +1,9 @@
-{ "chainId": 97, "vaults": {} }
+{
+  "chainId": 97,
+  "vaults": {
+    "USDC": "0x144aBFDfAea5010216C8ef33330A5c1c49cFf9D5",
+    "BTC": "0xEF3C1c4c70AC85FE40832FFD7319c68021773BF5",
+    "BNB": "0x1789e5b6387502ED60fdF5C0E556d1d238dF0158",
+    "SOL": "0x2A9aCEEF5F32A077594360f4aFe3d1ef4f24cA49"
+  }
+}

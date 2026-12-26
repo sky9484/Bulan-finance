@@ -28,8 +28,8 @@ export function BothSetup() {
       {both ? (
         <>
           {BOTH ? <Msg kind="ok" icon={<Icon name="Seal" />}>It’s in the code, so it works for everyone.</Msg> : <Msg kind="ok" icon={<Icon name="Seal" />}>It works in this browser now. To switch it on for everyone, these lines go into <code>web/src/config/helpers.bscTestnet.json</code>.</Msg>}
-          <pre className="code">{text}</pre>
-          <div className="btns"><CopyButton text={text} label="Copy these lines" /><Link className="btn line sm" href="/app/both">Open {BOTH_NAME}</Link><a className="btn line sm" href={`${explorer}/address/${both}`} target="_blank" rel="noreferrer">See it on BscScan, {shortAddr(both)}</a></div>
+          {!BOTH && <pre className="code">{text}</pre>}
+          <div className="btns">{!BOTH && <CopyButton text={text} label="Copy these lines" />}<Link className="btn line sm" href="/app/both">Open {BOTH_NAME}</Link><a className="btn line sm" href={`${explorer}/address/${both}`} target="_blank" rel="noreferrer">See it on BscScan, {shortAddr(both)}</a></div>
         </>
       ) : (
         <>

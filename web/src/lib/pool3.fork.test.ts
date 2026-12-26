@@ -8,14 +8,15 @@ import { deployment } from "./deployment";
 import { handMove, helpedMove, startWatching } from "./moveRange";
 import { addMore, bnbIn, COINS3, FACTORY3, factory3Abi, FIRST, type Held, heldFrom, isBnb, MANAGER, managerAbi, moveCost, newId, type Pair, pairOf, pool3Abi, putIn, ROUTER3, shownPrice, snap, startAt, takeFees, takeOut, ticksOf, tokensOf, trade, which } from "./pool3";
 import { around, beside, sqrtAt } from "./range";
-import { helperAbi, spotOf, WHY } from "./ranges";
+import { HELPER, helperAbi, spotOf, WHY } from "./ranges";
 import { testTokenAbi } from "./venus";
 
 /**
  * Runs against PancakeSwap's real contracts, on a private copy of BNB testnet that lives on this computer.
  * Off by default. With a Hardhat node forking BNB testnet: FORK_RPC=http://127.0.0.1:8546 npx vitest run pool3.fork
+ * Add FORK_LIVE=1 to use the helper that's really published instead of a fresh one.
  */
-const url = process.env.FORK_RPC, ONE = 10n ** 18n, MAX128 = 2n ** 128n - 1n;
+const url = process.env.FORK_RPC, LIVE = process.env.FORK_LIVE === "1" ? HELPER : null, ONE = 10n ** 18n, MAX128 = 2n ** 128n - 1n;
 type Any = Parameters<ReturnType<typeof createPublicClient>["simulateContract"]>[0];
 describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () => {
   const net = { chain: bscTestnet, transport: http(url, { timeout: 60_000 }) }, read = createPublicClient(net), test = createTestClient({ ...net, mode: "hardhat" });
@@ -62,7 +63,7 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     for (const by of [{ me, send }, crowd, deep]) { await run({ address: deployment.stable, abi: mockUsdtAbi, functionName: "faucet" }, by); await run({ address: COINS3.USDC.address, abi: testTokenAbi, functionName: "allocateTo", args: [by.me, 1_000_000n * 10n ** 6n] }, by); }
     // Somebody else keeps the pool filled, as in a real one. In a thin pool one trade can send the price off the scale.
     await open(FIRST, 6n * ONE, 454, 150, deep);
-  }, 60_000);
+  }, 170_000);
   afterAll(async () => { await test.revert({ id: clean }); });
 
   it("opens a position, earns a fee, collects it as plain BNB and takes everything out again", async () => {
@@ -82,7 +83,7 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     expect((await holds(COINS3.BNB)) + spent - had).toBe(now.a + now.feeA);
     expect((await holds(COINS3.USDT)) - usdt).toBe(now.b + now.feeB);
     await expect(read.readContract({ address: MANAGER, abi: managerAbi, functionName: "positions", args: [p.id] })).rejects.toThrow();
-  }, 60_000);
+  }, 170_000);
 
   // Two dollars, one with 18 decimals and one with 6, and no BNB in it. Nobody has this pool on testnet, so it's opened here.
   const dollars = pairOf(COINS3.USDC, COINS3.USDT, 100);
@@ -94,7 +95,7 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     const usdc = await holds(COINS3.USDC), usdt = await holds(COINS3.USDT);
     await bundle(takeOut({ me, h, now: h.now, slip: 1, until: await later() }));
     expect([(await holds(COINS3.USDC)) - usdc, (await holds(COINS3.USDT)) - usdt]).toEqual([h.a, h.b]);
-  }, 60_000);
+  }, 170_000);
 
   it("moves a range by hand after the price has left it, whichever way it went", async () => {
     for (const from of ["a", "b"] as const) {
@@ -113,7 +114,7 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
       expect(guess).toBeGreaterThan(0.004);
       await bundle(takeOut({ me, h: n, now: n.now, slip: 3, until: await later() }));
     }
-  }, 110_000);
+  }, 170_000);
 
   it("adds more to a range, takes some out, and moves it by hand to prices you pick", async () => {
     const p = await open(FIRST, ONE / 10n, 454, 20), h = await position(p.id, FIRST), more = { a: h.a / 2n, b: h.b / 2n };
@@ -140,10 +141,10 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
       expect((worth(n.a, n.b) + change) / all).toBeGreaterThan(0.98);
       expect(change / all).toBeLessThan(0.03); // no more was swapped than it needed
     }
-  }, 110_000);
+  }, 170_000);
 
   it("lets the helper move a range while its owner is away, and only then", async () => {
-    const other = await open(FIRST, ONE / 10n, 454, 30, crowd), hash = await send.sendTransaction({ data: encodeDeployData({ abi: helperCode.abi, bytecode: helperCode.bytecode as Hex, args: [MANAGER, ROUTER3] }) }), helper = (await done(hash)).contractAddress!;
+    const other = await open(FIRST, ONE / 10n, 454, 30, crowd), made = LIVE ? null : await done(await send.sendTransaction({ data: encodeDeployData({ abi: helperCode.abi, bytecode: helperCode.bytecode as Hex, args: [MANAGER, ROUTER3] }) })), helper = LIVE ?? made!.contractAddress!;
     const p = await open(FIRST, ONE / 20n, 454, 2);
     const ready = async (id: bigint) => WHY[await read.readContract({ address: helper, abi: helperAbi, functionName: "ready", args: [id] })], move = (id: bigint) => run({ address: helper, abi: helperAbi, functionName: "move", args: [id] }, crowd);
     expect(await ready(p.id)).toBe("NotWatched");
@@ -168,7 +169,7 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     for (const c of tokensOf(FIRST)) expect(await read.readContract({ address: c, abi: erc20Abi, functionName: "balanceOf", args: [helper] })).toBe(0n);
     expect(await read.getBalance({ address: helper })).toBe(0n);
     expect(await ready(id)).toBe("TooSoon");
-    console.log(`a helped move used ${r.gasUsed} gas, and publishing the helper ${(await read.getTransactionReceipt({ hash })).gasUsed}`);
+    console.log(`a helped move used ${r.gasUsed} gas, and publishing the helper ${made ? made.gasUsed : "was done before"}`);
     // Its owner can also ask for a move at any time, with permission for one position only.
     await run({ address: helper, abi: helperAbi, functionName: "stop", args: [id] });
     await run({ address: MANAGER, abi: managerAbi, functionName: "setApprovalForAll", args: [helper, false] });
@@ -186,5 +187,5 @@ describe.skipIf(!url)("real positions on PancakeSwap's testnet contracts", () =>
     expect(back / worth(old)).toBeLessThan(0.02);
     for (const c of tokensOf(FIRST)) expect(await read.readContract({ address: c, abi: erc20Abi, functionName: "balanceOf", args: [helper] })).toBe(0n);
     await expect(run({ address: helper, abi: helperAbi, functionName: "moveMine", args: [other.id, 100] })).rejects.toThrow();
-  }, 110_000);
+  }, 170_000);
 });

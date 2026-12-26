@@ -1,7 +1,10 @@
 import noted from "@/config/code.bscTestnet.json";
 import type { IsoName } from "./art";
+import { BOTH, BOTH_NAME } from "./both";
 import { SHORT } from "./brand";
 import { deployment, fundByKey } from "./deployment";
+import { LOOP_HELPER } from "./loopKeep";
+import { HELPER, RUNS } from "./ranges";
 import { LIVE, PUBLISHED } from "./sealed";
 import { PUBLISHED_VAULTS, VAULTS } from "./vaults";
 
@@ -63,7 +66,7 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 1412, on: "26 December 2026" };
+export const TESTED = { count: 1416, on: "26 December 2026" };
 
 /** Our launch contract gives up the right to print units before it ends. Funds published one by one, like the first set, kept it. */
 const NOBODY_PRINTS = deployment.verify?.some((v) => v.name === "TreasuryLaunch") ?? false;
@@ -83,14 +86,16 @@ export const NOT_YET: [string, string][] = [
   ["Outside audit", "Nobody independent has read our contracts yet."],
   ["Paid bug hunting", "There’s no reward for finding a fault yet."],
   ["Insurance", "Nothing here is insured."],
-  ["A team on watch", "The checks run when somebody looks. Nobody is on call at night."],
+  ["A team on watch", `The checks run when somebody looks. Nobody is on call at night${HELPER && !RUNS ? ", and auto-rebalance isn’t started day and night yet" : ""}.`],
   ...(NOBODY_PRINTS ? [] : [["Newest fund contracts", "The funds online are the first version. The wallet that published them could still let itself print units. In the new one, nobody can."]] as [string, string][]),
   ["A real fund manager", `For now our own wallet plays the manager and the trustee. It can change the fee up to 1%, the trustee, the limits on a price and who may invest.`],
 ];
 
 /** Every contract we published, and what it's for. */
 export const CONTRACTS: [string, string, string][] = [
-  ["Stablecoin Vault", "Keeps the vault’s USDT", deployment.vault], ...VAULTS.filter((v) => v.market && PUBLISHED_VAULTS[v.id]).map((v): [string, string, string] => [v.name, "Lends its coins on Venus", PUBLISHED_VAULTS[v.id]!]), ["Investor list", "Who may hold fund units", deployment.registry], ["Test USDT", "The practice coin", deployment.stable],
+  ["Stablecoin Vault", "Keeps the vault’s USDT", deployment.vault], ...VAULTS.filter((v) => v.market && PUBLISHED_VAULTS[v.id]).map((v): [string, string, string] => [v.name, "Lends its coins on Venus", PUBLISHED_VAULTS[v.id]!]),
+  ...([[BOTH_NAME, "Splits one deposit, and keeps nothing", BOTH], ["Auto-rebalance", "Moves a pool range", HELPER], ["Auto-rebalance", "Makes a loop smaller", LOOP_HELPER]] as [string, string, string | null][]).filter((c): c is [string, string, string] => !!c[2]),
+  ["Investor list", "Who may hold fund units", deployment.registry], ["Test USDT", "The practice coin", deployment.stable],
   ...deployment.funds.flatMap((f): [string, string, string][] => [[f.name, "Units", f.share], [f.name, "Orders", f.router], [f.name, "Price", f.oracle]]),
   ...(PUBLISHED ? [["Sealed USDT", "Keeps the USDT behind encrypted balances", PUBLISHED.money], ...(PUBLISHED.memory ? [["Assistant’s memory", "Keeps each person’s sealed key", PUBLISHED.memory]] : []),
     ...(PUBLISHED.vault ? [["Stablecoin Vault", "Sealed shares", PUBLISHED.vault.shares], ["Stablecoin Vault", "Private orders", PUBLISHED.vault.desk]] : []),

@@ -2,7 +2,7 @@
 
 **Buy a tokenized fund without showing how much.** Orders are encrypted in the browser and added up while they stay encrypted. Only the total opens. Everything here runs on BNB Smart Chain testnet, with test money.
 
-**Or earn in a vault the same way.** People going in and people coming out pay each other while every amount is sealed, and only the difference opens. This part is built and tested, and its owner publishes it next.
+**Or earn in a vault the same way.** People going in and people coming out pay each other while every amount is sealed, and only the difference opens. It went on BNB testnet on 26 December 2026, and its first batch is still to come.
 
 ## One minute, no wallet
 
@@ -72,10 +72,11 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Buying in private | Yes, on 25 December 2026: 3 wallets, 4 orders, 1 total. All three wallets were ours | Yes |
 | Taking an order back | Yes | Yes |
 | Withdrawing in private, to the money | Live, not used yet | Yes |
-| Earning in the vault in private, both ways in one batch | Not published yet | Yes |
-| Sending sealed USDT to someone, certificates, and the assistant's memory | Live, not used yet | Yes |
+| Earning in the vault in private, both ways in one batch | Live since 26 December 2026, no batch yet | Yes |
+| Sending sealed USDT to someone | Yes, twice on 25 December 2026, between wallets of ours | Yes |
+| Certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 56 for the private contracts, 98 for the fund and vault contracts and 1,258 for the app. All 1,412 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 56 for the private contracts, 98 for the fund and vault contracts and 1,262 for the app. All 1,416 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 

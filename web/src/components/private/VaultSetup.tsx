@@ -33,8 +33,8 @@ export function VaultSetup() {
       {ready ? (
         <>
           {inCode ? <Msg kind="ok" icon={<Icon name="Seal" />}>They’re in the code, so they work for everyone.</Msg> : <Msg kind="ok" icon={<Icon name="Seal" />}>They work in this browser now. To switch them on for everyone, these lines go into <code>web/src/config/vaults.bscTestnet.json</code>.</Msg>}
-          <pre className="code">{text}</pre>
-          <div className="btns"><CopyButton text={text} label="Copy these lines" /><Link className="btn line sm" href="/app/vault">Open Vaults</Link></div>
+          {!inCode && <pre className="code">{text}</pre>}
+          <div className="btns">{!inCode && <CopyButton text={text} label="Copy these lines" />}<Link className="btn line sm" href="/app/vault">Open Vaults</Link></div>
         </>
       ) : (
         <>

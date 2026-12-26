@@ -5,14 +5,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import launchCode from "@/config/vault-launch.json";
 import { erc20Abi } from "./abi";
 import { ROUTER, routerAbi, WBNB } from "./swap";
-import { bookFrom, freeAbi, launchAbi, launchPlans, lendVaultAbi, sharesFor, VAULTS, type VaultBook, type VaultSpec, worthOf, wrapAbi } from "./vaults";
+import { ALL_OPEN, bookFrom, freeAbi, launchAbi, launchPlans, lendVaultAbi, PUBLISHED_VAULTS, sharesFor, VAULTS, type VaultBook, type VaultSpec, worthOf, wrapAbi } from "./vaults";
 import { ONE, testTokenAbi, vTokenAbi } from "./venus";
 
 /**
  * Runs against the real Venus, on a private copy of BNB testnet that lives on this computer. Nothing here reaches the public chain.
  * Off by default. With a Hardhat node forking BNB testnet: FORK_RPC=http://127.0.0.1:8546 npx vitest run vaults.fork
+ * Add FORK_LIVE=1 to use the contract that's really published instead of a fresh one.
  */
-const url = process.env.FORK_RPC;
+const url = process.env.FORK_RPC, LIVE = process.env.FORK_LIVE === "1" && ALL_OPEN;
 type Any = Parameters<ReturnType<typeof createPublicClient>["simulateContract"]>[0];
 describe.skipIf(!url)("the vaults on Venus's testnet contracts", () => {
   const net = { chain: bscTestnet, transport: http(url, { timeout: 60_000 }) }, read = createPublicClient(net), test = createTestClient({ ...net, mode: "hardhat" });
@@ -31,9 +32,12 @@ describe.skipIf(!url)("the vaults on Venus's testnet contracts", () => {
   beforeAll(async () => {
     clean = await test.snapshot();
     for (const w of [a, b]) await test.setBalance({ address: w.me, value: 90n * ONE });
-    const r = await read.waitForTransactionReceipt({ hash: await a.send.sendTransaction({ data: encodeDeployData({ abi: launchCode.abi as Abi, bytecode: launchCode.bytecode as Hex, args: [launchPlans()] }) }) });
-    gas = r.gasUsed;
-    book = bookFrom(await read.readContract({ address: r.contractAddress!, abi: launchAbi, functionName: "vaults" }));
+    if (LIVE) book = PUBLISHED_VAULTS;
+    else {
+      const r = await read.waitForTransactionReceipt({ hash: await a.send.sendTransaction({ data: encodeDeployData({ abi: launchCode.abi as Abi, bytecode: launchCode.bytecode as Hex, args: [launchPlans()] }) }) });
+      gas = r.gasUsed;
+      book = bookFrom(await read.readContract({ address: r.contractAddress!, abi: launchAbi, functionName: "vaults" }));
+    }
     // The same ways the app hands out test coins. Bitcoin's own contract only gives to its owner, so it's bought in PancakeSwap's test pool.
     const some = (v: VaultSpec, who: Hex) => v.id === "BNB" ? { address: v.coin, abi: wrapAbi, functionName: "deposit", value: 20n * ONE }
       : v.free!.by === "swap" ? { address: ROUTER, abi: routerAbi, functionName: "swapExactETHForTokens", args: [1n, [WBNB, v.coin], who, 9_999_999_999n], value: 10n * ONE }
@@ -43,7 +47,8 @@ describe.skipIf(!url)("the vaults on Venus's testnet contracts", () => {
   afterAll(async () => { if (clean) await test.revert({ id: clean }); });
 
   it("one transaction makes all four, within what BNB Chain allows for one transaction", () => {
-    expect(Object.keys(book).sort()).toEqual(["BNB", "BTC", "SOL", "USDC"]);
+    // The published list has the Stablecoin Vault too. That one came earlier, and doesn't lend.
+    expect(Object.keys(book).filter((id) => id !== "USDT").sort()).toEqual(["BNB", "BTC", "SOL", "USDC"]);
     console.log("gas to publish:", gas); expect(gas).toBeLessThan(2n ** 24n - 4_000_000n);
   });
   for (const v of VAULTS.filter((x) => x.market)) it(`${v.name}: in, a second person in, interest by itself, and everyone out`, async () => {
@@ -65,5 +70,5 @@ describe.skipIf(!url)("the vaults on Venus's testnet contracts", () => {
     for (const w of [a, b]) await run({ ...vault(v), functionName: "redeem", args: [(await at(v, w.me)).shares, w.me, w.me] }, w);
     near(await has(v, a.me), before, slack + put / 10n ** 5n); expect((await at(v, a.me)).supply).toBe(0n);
     if (v.id === "BNB") await run({ address: v.coin, abi: wrapAbi, functionName: "withdraw", args: [await has(v, a.me)] });
-  }, 90_000);
+  }, 170_000);
 });

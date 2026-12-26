@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hideWallets, isCard, looksSecret, prepare, readAmount, readFact, walletsIn, type Ctx } from "./actions";
-import { learnBoth } from "./both";
+import { BOTH, learnBoth } from "./both";
 import { aboutMine, complete, hear, hearAll, smallTalk, splitIn } from "./quick";
 import { SCREENS } from "./nav";
 import { TOOL_NAMES, TOOLS } from "./server/tools";
@@ -179,9 +179,9 @@ describe("one deposit on both sides", () => {
     expect(hearAll("move 200 from the vault to the money market fund")).toEqual({ acts: [{ name: "vault", args: { move: "out", amount: "200" } }, { name: "buy_fund", args: { fund: "money-market", amount: "200" } }] });
     expect(hear("move 200 from the money market fund to the vault")).toMatchObject({ missing: "units", need: { name: "withdraw_fund" } });
   });
-  it("says it opens next, with the two steps that work today, and fills the form in once it's there", () => {
+  it("fills the form in once it's there, and until then says it opens next, with the two steps that work today", () => {
     const put = (args: Record<string, unknown>) => prepare({ name: "both_sides", args }, ctx());
-    expect(put({ move: "in", amount: "1000", defi: 60 })).toEqual({ problem: "Both Sides opens next. Until then, do it in two steps: put 600 USDT in the Stablecoin Vault, then buy the Money Market Fund with 400 USDT." });
+    if (!BOTH) expect(put({ move: "in", amount: "1000", defi: 60 })).toEqual({ problem: "Both Sides opens next. Until then, do it in two steps: put 600 USDT in the Stablecoin Vault, then buy the Money Market Fund with 400 USDT." });
     learnBoth(A);
     expect(put({ move: "in", amount: "1000", defi: 62 })).toMatchObject({ href: "/app/both", fill: { act: "in", amount: "1000", split: 60, into: "money-market" }, rows: [["You put in", "1,000 test USDT"], ["DeFi, 60%", "600 USDT in the Stablecoin Vault"], ["TradFi, 40%", "400 USDT in the Money Market Fund"]] });
     expect(put({ move: "in", amount: "10", defi: 100 })).toMatchObject({ rows: [["You put in", "10 test USDT"], ["DeFi, 100%", "10 USDT in the Stablecoin Vault"]] });

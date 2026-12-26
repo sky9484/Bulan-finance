@@ -31,7 +31,7 @@ After changing a contract, run `npm run build`. It also refreshes `web/src/confi
 
 ## On BNB testnet
 
-Published on 25 December 2026 from the owner's MetaMask. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, and an order the fund refuses for a day is given back.
+Published from the owner's MetaMask: the vault's two on 26 December 2026, and the others the day before. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, and an order the fund refuses for a day is given back.
 
 | Contract | Address |
 |---|---|
@@ -40,8 +40,12 @@ Published on 25 December 2026 from the owner's MetaMask. Each one was created wi
 | Money Market Fund, sealed units | [`0xe991d6d93450c21418a430d36d70FEFF10C7022E`](https://testnet.bscscan.com/address/0xe991d6d93450c21418a430d36d70FEFF10C7022E) |
 | Money Market Fund, buying desk | [`0xe8782F088165F07266D82187e87edCd01512FCE4`](https://testnet.bscscan.com/address/0xe8782F088165F07266D82187e87edCd01512FCE4) |
 | Money Market Fund, withdrawal desk | [`0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8`](https://testnet.bscscan.com/address/0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8) |
+| Stablecoin Vault, sealed shares | [`0x337D65fC0773D57140e3af2816232A81cfb6Eaf6`](https://testnet.bscscan.com/address/0x337D65fC0773D57140e3af2816232A81cfb6Eaf6) |
+| Stablecoin Vault, private desk | [`0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA`](https://testnet.bscscan.com/address/0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA) |
 
-**The vault's private side isn't published yet.** One confirmation does it: **Publish the private vault**, on the same Publish page. Its two addresses then go under `"vault"` in `web/src/config/private.bscTestnet.json`.
+The vault's two were made together by [`PrivateVaultLaunch`](https://testnet.bscscan.com/address/0xE9E4d95e0AfbC284740Bdc8E1b991CE054320a5a), with **Publish the private vault** on the same Publish page. Their first batch hasn't run yet.
+
+**Still to publish:** private orders for the Shariah Income Fund and the Government Bond Fund. That's 4 confirmations each, on the same page.
 
 The three Money Market contracts belong to the set of funds published the same morning. The three made before them belonged to the first set, and nothing uses them.
 

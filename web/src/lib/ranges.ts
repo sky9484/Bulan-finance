@@ -29,13 +29,21 @@ export const WHY_NOT: Record<Why, string> = {
   Empty: "There’s nothing in it.", TooSoon: "It moved a short while ago and is resting.", InRange: "The price is in range.", PriceJumping: "The price is jumping. It waits until that settles.", NoHistory: "Someone just traded here. It waits five minutes, so nobody can trick it.",
 };
 
+/**
+ * Somebody has to start each move, and that's `npm run helpers` on a server. Set "runs" to true in helpers.bscTestnet.json once it runs
+ * day and night. Until then the app says it can be late, wherever it offers auto-rebalance.
+ */
+export const RUNS = raw.runs === true;
+export const LATE = RUNS ? "" : " On testnet nobody watches day and night yet, so it can be late.";
+export const LATE_MS = RUNS ? "" : " Di testnet belum ada yang berjaga siang dan malam, jadi ia boleh lewat.";
+
 /** One set of limits for everyone. The app fills these in, and the contract would refuse anything looser than its own. */
 export const RULE = { days: 30, rest: 6 * 3600 } as const;
 /** The same words wherever auto-rebalance is offered. */
 export const AUTO = {
   name: "Auto-rebalance", yes: "Auto-rebalance is on", no: "Swipe to auto-rebalance",
   byHand: "You move it yourself. Bulan tells you when the price is nearly out.",
-  means: (maxLoss: number) => `If the price leaves your range, Bulan moves it back around the price. For ${RULE.days} days, at most once in ${RULE.rest / 3600} hours, and never for more than ${maxLoss / 100}% a move.`,
+  means: (maxLoss: number) => `If the price leaves your range, Bulan moves it back around the price. For ${RULE.days} days, at most once in ${RULE.rest / 3600} hours, and never for more than ${maxLoss / 100}% a move.${LATE}`,
 } as const;
 /** The end is a little under the longest the contract allows, so a slow signature still fits. */
 export const untilWhen = (now = Date.now()) => Math.floor(now / 1000) + RULE.days * 86_400 - 600;

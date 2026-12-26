@@ -115,9 +115,9 @@ describe("asking the assistant to do it", () => {
     expect(card("put 1 btc in the bitcoin vault in private")).toMatchObject({ problem: expect.stringMatching(/Only the Stablecoin Vault/) });
     noteVault(undefined); expect(vaultSealed()).toBe(false);
     for (const q of ["put 100 in the vault in private", "put money in the vault in private"]) expect(card(q)).toMatchObject({ problem: expect.stringMatching(/opens next/) });
-    expect(know("can i earn in private")).toMatchObject({ id: "private-vault", text: expect.stringMatching(/^Not yet/) }); expect(know("who can see my money")!.text).toMatch(/a vault, savings/);
+    expect(know("what is the private vault")).toMatchObject({ id: "private-vault", text: expect.stringMatching(/^Not yet/) }); expect(know("who can see my money")!.text).toMatch(/a vault, savings/);
     knowSide(side);
-    expect(know("can i earn in private")!.text).toMatch(/while nobody else reads your amount/); expect(know("who can see my money")!.text).toMatch(/Nobody but you can read your sealed vault shares/);
+    expect(know("what is the private vault")!.text).toMatch(/while nobody else reads your amount/); expect(know("who can see my money")!.text).toMatch(/Nobody but you can read your sealed vault shares/);
     expect(know("what are the risks of the private vault")!.text).toMatch(/somebody who controls the other two can work out yours/);
   });
   it("seals, sends, proves and shows vault shares, and never takes USDT in their place", () => {

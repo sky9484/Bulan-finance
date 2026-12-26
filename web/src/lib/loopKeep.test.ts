@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { laid } from "./flow";
 import { fmtAmount } from "./format";
 import { inOther, leastFrom, ONE_CLICK, oneClickAbi, roomToSale, salePrice, SWAP_FEE } from "./leverage";
+import { LATE } from "./ranges";
 import { actPrice, back, changeLoop, fallToAct, keeperAbi, letHelper, limitsAt, limitsFor, LOOP_AUTO, LOOP_DAYS, loopRule, ruleFirst, setRule, timesWith, toTimes, untilThen } from "./loopKeep";
 import { dropToSale, maxTimes } from "./multiply";
 import { knowLoopHelper, plainCall } from "./plainly";
@@ -37,7 +38,7 @@ describe("the helper's limits", () => {
     expect(Number(actPrice(sold, 1875)) / 1e18).toBeCloseTo(76.923, 2);
     expect(fallToAct(room, 1875)).toBeCloseTo(23.08, 1);
     expect(fallToAct(18, 1875)).toBe(0);
-    expect(LOOP_AUTO.means("BTC", 23.08, back(2), 100)).toBe(`If BTC falls about 23%, Bulan sells some of it and pays back part of the loan, so you’re near 2.0× again. It never borrows more, and no sale may lose over 1%. For ${LOOP_DAYS} days.`);
+    expect(LOOP_AUTO.means("BTC", 23.08, back(2), 100)).toBe(`If BTC falls about 23%, Bulan sells some of it and pays back part of the loan, so you’re near 2.0× again. It never borrows more, and no sale may lose over 1%. For ${LOOP_DAYS} days.${LATE}`);
     expect(LOOP_AUTO.means("SOL", 10, back(null), 50)).toContain("so a sale is as far away as before. It never");
   });
   it("puts the rule before the loop only when the new one can't act on the old size", () => {

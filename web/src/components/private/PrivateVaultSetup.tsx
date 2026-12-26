@@ -34,8 +34,8 @@ export function PrivateVaultSetup() {
       {vault ? (
         <>
           {PUBLISHED?.vault ? <Msg kind="ok" icon={<Icon name="Seal" />}>It’s in the code, so it works for everyone.</Msg> : <Msg kind="ok" icon={<Icon name="Seal" />}>It works in this browser now. To switch it on for everyone, these lines go into <code>web/src/config/private.bscTestnet.json</code>.</Msg>}
-          <pre className="code">{text}</pre>
-          <div className="btns"><CopyButton text={text} label="Copy these lines" /><Link className="btn line sm" href="/app/vault?private">Open the private vault</Link><a className="btn line sm" href={`${explorer}/address/${vault.desk}`} target="_blank" rel="noreferrer">See the desk on BscScan, {shortAddr(vault.desk)}</a></div>
+          {!PUBLISHED?.vault && <pre className="code">{text}</pre>}
+          <div className="btns">{!PUBLISHED?.vault && <CopyButton text={text} label="Copy these lines" />}<Link className="btn line sm" href="/app/vault?private">Open the private vault</Link><a className="btn line sm" href={`${explorer}/address/${vault.desk}`} target="_blank" rel="noreferrer">See the desk on BscScan, {shortAddr(vault.desk)}</a></div>
         </>
       ) : side ? (
         <>

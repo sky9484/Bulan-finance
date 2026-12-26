@@ -22,7 +22,7 @@ We hold no key that opens them, and there is no Bulan server in this path: your 
 | **A certificate** | That two wallets share one, when, and the unit price used | The figure asked for, and the yes or no | Those two wallets. **Nobody learns the balance**, the reader included |
 | **The assistant's private copy** | That a wallet saved one, when, and where the file is | The chat, the notes, and the key to the file | You |
 
-¹ Built and tested, not published yet. See [earning in private](#earning-in-private).
+¹ On testnet since 26 December 2026. Its first batch hasn't run yet. See [earning in private](#earning-in-private).
 
 The **registrar** exists because a licensed fund has to keep a register of its holders. It's one address per fund, fixed when the contract is created, and anyone can look it up. It can read units of its own fund. It can't read sealed USDT, and it can't move anything.
 
@@ -74,7 +74,7 @@ Withdrawing works the same way in reverse: sealed units go in, the trustee pays 
 
 ## Earning in private
 
-**Built and tested, not published yet.** The Stablecoin Vault keeps test USDT and gives shares that grow. Its private side is two contracts beside it, and the vault itself doesn't change:
+**On BNB testnet since 26 December 2026. Its first batch hasn't run yet.** The Stablecoin Vault keeps test USDT and gives shares that grow. Its private side is two contracts beside it, and the vault itself doesn't change:
 
 - [`SealedShares`](../confidential/contracts/SealedShares.sol) holds the vault's shares with encrypted balances. It has no owner and no registrar, so nobody but you can read yours, and that includes us.
 - [`VaultDesk`](../confidential/contracts/VaultDesk.sol) takes orders in both directions, in one batch.

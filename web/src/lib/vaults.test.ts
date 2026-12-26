@@ -7,7 +7,7 @@ import { lendTour } from "./explain";
 import { doesWhat, isKnown, knowVaults, plainCall } from "./plainly";
 import { dollarsOut } from "./spend";
 import { WBNB } from "./swap";
-import { bookFrom, cleanVaults, couldEarn, freeAbi, launchPlans, lendVaultAbi, sharesFor, VAULTS, vaultBy, vaultOpen, venusDays, venusNow, weekFrom, worthOf, wrapAbi } from "./vaults";
+import { bookFrom, cleanVaults, couldEarn, freeAbi, launchPlans, lendVaultAbi, PUBLISHED_VAULTS, sharesFor, VAULTS, vaultBy, vaultOpen, venusDays, venusNow, weekFrom, worthOf, wrapAbi } from "./vaults";
 
 const at = (n: number) => `0x${String(n).repeat(40)}` as `0x${string}`, me = at(9);
 const book = { USDC: at(1), BTC: at(2), BNB: at(3), SOL: at(4) };
@@ -71,7 +71,7 @@ describe("rates from Venus", () => {
 
 describe("what the window says before you sign", () => {
   const say = (to: `0x${string}`, functionName: string, args: unknown[], value?: bigint) => plainCall({ from: me, to, value, data: encodeFunctionData({ abi: functionName === "deposit" && !args.length || (functionName === "withdraw" && args.length === 1) ? wrapAbi : functionName === "faucet" ? freeAbi : lendVaultAbi, functionName, args } as never) });
-  it("knows nothing about a vault until it's told", () => { expect(isKnown(at(1))).toBe(false); expect(vaultOpen("USDC")).toBe(false); expect(say(at(1), "deposit", [1n, me]).warn).toMatch(/isn’t on Bulan’s list/); });
+  it("knows nothing about a vault until it's told", () => { expect(isKnown(at(1))).toBe(false); expect(vaultOpen("USDC")).toBe(!!PUBLISHED_VAULTS.USDC); expect(say(at(1), "deposit", [1n, me]).warn).toMatch(/isn’t on Bulan’s list/); });
   it("then reads each one in its own coin", () => {
     knowVaults(book);
     expect(say(at(1), "deposit", [250_000_000n, me])).toMatchObject({ action: "Put money in", place: "USDC Vault", lines: [["You put in", "250 USDC"]], warn: undefined });

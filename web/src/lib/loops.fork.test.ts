@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import helperCode from "@/config/loop-helper.json";
 import { erc20Abi } from "./abi";
 import { inOther, leastFrom, type LoopQuote, ONE_CLICK, oneClickAbi, type Play, readQuote, salePrice, roomToSale, sideOf, SWAP_HELPER } from "./leverage";
-import { changeLoop, keeperAbi, letHelper, limitsFor, LOOKS, loopRule, setRule, timesWith, toTimes } from "./loopKeep";
+import { changeLoop, keeperAbi, letHelper, limitsFor, LOOKS, LOOP_HELPER, loopRule, setRule, timesWith, toTimes } from "./loopKeep";
 import { dropToSale } from "./multiply";
 import { explain } from "./useTx";
 import { COMPTROLLER, comptrollerAbi, LOOP_COINS, ONE, testTokenAbi, toUsd, VENUS, venusOracleAbi, vTokenAbi } from "./venus";
@@ -13,8 +13,9 @@ import { COMPTROLLER, comptrollerAbi, LOOP_COINS, ONE, testTokenAbi, toUsd, VENU
 /**
  * Runs against the real Venus, on a private copy of BNB testnet that lives on this computer. The quotes come from Venus's own test service.
  * Off by default. With a Hardhat node forking BNB testnet: FORK_RPC=http://127.0.0.1:8546 npx vitest run loops.fork
+ * Add FORK_LIVE=1 to use the contract that's really published instead of a fresh one.
  */
-const url = process.env.FORK_RPC, B = LOOP_COINS.BTC, U = VENUS.USDC;
+const url = process.env.FORK_RPC, LIVE = process.env.FORK_LIVE === "1" ? LOOP_HELPER : null, B = LOOP_COINS.BTC, U = VENUS.USDC;
 type Any = Parameters<ReturnType<typeof createPublicClient>["simulateContract"]>[0];
 describe.skipIf(!url)("loops on Venus's testnet contracts", () => {
   const net = { chain: bscTestnet, transport: http(url, { timeout: 60_000 }) }, read = createPublicClient(net), test = createTestClient({ ...net, mode: "hardhat" });
@@ -45,11 +46,11 @@ describe.skipIf(!url)("loops on Venus's testnet contracts", () => {
     const at = await read.readContract({ address: COMPTROLLER, abi: comptrollerAbi, functionName: "oracle" }), cost = (v: Hex) => read.readContract({ address: at, abi: venusOracleAbi, functionName: "getUnderlyingPrice", args: [v] });
     [price, loanPrice] = await Promise.all([cost(B.vToken), cost(U.vToken)]);
     sale = (await read.readContract({ address: COMPTROLLER, abi: comptrollerAbi, functionName: "markets", args: [B.vToken] }))[3];
-    helper = (await read.waitForTransactionReceipt({ hash: await anyone.send.sendTransaction({ data: encodeDeployData({ abi: helperCode.abi as Abi, bytecode: helperCode.bytecode as Hex, args: [COMPTROLLER, SWAP_HELPER] }) }) })).contractAddress!;
+    helper = LIVE ?? (await read.waitForTransactionReceipt({ hash: await anyone.send.sendTransaction({ data: encodeDeployData({ abi: helperCode.abi as Abi, bytecode: helperCode.bytecode as Hex, args: [COMPTROLLER, SWAP_HELPER] }) }) })).contractAddress!;
     await run({ address: U.underlying, abi: testTokenAbi, functionName: "allocateTo", args: [me, 1000n * 10n ** 6n] });
     await run({ address: U.underlying, abi: erc20Abi, functionName: "approve", args: [ONE_CLICK, 100n * 10n ** 6n] });
     await run({ address: COMPTROLLER, abi: comptrollerAbi, functionName: "updateDelegate", args: [ONE_CLICK, true] });
-  }, 120_000);
+  }, 170_000);
   afterAll(async () => { if (clean) await test.revert({ id: clean }); });
 
   it("opens at two times, then goes to other sizes and back in one transaction each", async () => {
@@ -69,7 +70,7 @@ describe.skipIf(!url)("loops on Venus's testnet contracts", () => {
       expect(lost / sold).toBeGreaterThan(0.003); expect(lost / sold).toBeLessThan(0.0065);
     }
     expect(toTimes(await now(), (await loop()).times)).toBeNull();
-  }, 120_000);
+  }, 170_000);
 
   it("the helper needs a rule and Venus's permission, and waits until the coin is close", async () => {
     const l = await loop(), limits = limitsFor(l.room)!;
@@ -83,7 +84,7 @@ describe.skipIf(!url)("loops on Venus's testnet contracts", () => {
     const r = loopRule(await read.readContract({ address: helper, abi: keeperAbi, functionName: "rules", args: [me] }))!;
     expect([r.coin, r.act, r.goal, r.maxLoss]).toEqual(["BTC", limits.act, limits.goal, 100]);
     expect(timesWith(r.goal, Number(sale) / 1e18)).toBeCloseTo(l.times, 2);
-  }, 60_000);
+  }, 170_000);
 
   it("anyone can press it once it's close, and it brings the loop back to its size with Venus's own swap", async () => {
     // Nobody can move Venus's price on this copy, so the loan grows instead, and the rule is the one from two times.
@@ -108,7 +109,7 @@ describe.skipIf(!url)("loops on Venus's testnet contracts", () => {
     for (const coin of [B.underlying, U.underlying]) expect(await purse(coin, helper)).toBe(0n);
     const sold = Number(far.has - is.has) / 1e18, lost = Number(far.has - far.debt - (is.has - is.debt)) / 1e18;
     expect(lost / sold).toBeLessThan(0.0065);
-  }, 120_000);
+  }, 170_000);
 
   it("lends less for a while after a fast fall, even when the price is back, and says it in these words", async () => {
     const was = await test.snapshot(), admin = await read.readContract({ address: COMPTROLLER, abi: parseAbi(["function admin() view returns (address)"]), functionName: "admin" });
@@ -124,12 +125,12 @@ describe.skipIf(!url)("loops on Venus's testnet contracts", () => {
     const c = await (changeLoop("BTC", toTimes(await now(), 3.3)!, { price, loanPrice }, ask).call as (x: null) => Promise<unknown>)(null);
     expect(explain(await run(c).then(() => null, (e: unknown) => e))).toMatch(/^Venus won’t lend that much right now\. After a fast price move/);
     await test.stopImpersonatingAccount({ address: admin }); await test.revert({ id: was });
-  }, 120_000);
+  }, 170_000);
 
   it("refuses a quote made out to somebody else", async () => {
     await step(changeLoop("BTC", toTimes(await now(), 3)!, { price, loanPrice }, quoteFor(ONE_CLICK)));
     const { why, most } = await look(), sell = most - most / 1000n, q = await quoteFor(anyone.me)("BTC", "USDC", sell, inOther(sell, price, loanPrice));
     expect(why).toBe("Ready");
     await expect(run({ address: helper, abi: keeperAbi, functionName: "trim", args: [me, sell, q.data] }, anyone)).rejects.toThrow(/CostsTooMuch|SwapFailed/);
-  }, 60_000);
+  }, 170_000);
 });

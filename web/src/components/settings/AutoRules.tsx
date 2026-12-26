@@ -3,6 +3,7 @@ import { useAccount } from "wagmi";
 import { SHORT } from "@/lib/brand";
 import { useHelper } from "@/lib/helpers";
 import { MOVE_COSTS, setPrefs, usePrefs } from "@/lib/prefs";
+import { LATE } from "@/lib/ranges";
 import { useLoopAuto } from "@/lib/useOneClick";
 import { useMyRanges } from "@/lib/usePool3";
 import { type Permission, usePermissions } from "@/lib/usePermissions";
@@ -20,7 +21,7 @@ export function AutoRules() {
   return (
     <section className="panel">
       <div className="sethead"><Iso name="pools" size={48} /><h2>Auto-rebalance</h2>{!ranges && !loops && <StatusTag s="Coming next" />}</div>
-      <Switch title="Start new ranges and loops with it on" text={ranges || loops ? `${SHORT} moves a range back when the price leaves it, and makes a loop smaller before Venus would sell. We ask you again each time.` : "The contracts that do this aren’t on testnet yet. Until then, we tell you when something needs you."} on={p.autoMove && !!(ranges || loops)} disabled={!ranges && !loops} set={(autoMove) => setPrefs({ autoMove })} />
+      <Switch title="Start new ranges and loops with it on" text={ranges || loops ? `${SHORT} moves a range back when the price leaves it, and makes a loop smaller before Venus would sell. We ask you again each time.${LATE}` : "The contracts that do this aren’t on testnet yet. Until then, we tell you when something needs you."} on={p.autoMove && !!(ranges || loops)} disabled={!ranges && !loops} set={(autoMove) => setPrefs({ autoMove })} />
       <Row title="The most it may cost each time" text="Moving a range swaps half of it and pays a fee. Making a loop smaller sells some of the coin. If it would cost more, it waits."><Choice label="The most it may cost each time" value={String(p.rangeCost)} onChange={(x) => setPrefs({ rangeCost: Number(x) })} options={MOVE_COSTS.map((c) => [String(c), `${c / 100}%`] as const)} /></Row>
       {pools && row(pools, "It may move your pool ranges", watched ? `It looks after ${watched} ${watched === 1 ? "range" : "ranges"}. Taking this back stops that at once.` : "It isn’t looking after any now.")}
       {loopsMay && row(loopsMay, "It may make your loop smaller", loop.rule ? "It looks after your loop. Taking this back stops that at once." : "It isn’t looking after one now.")}
