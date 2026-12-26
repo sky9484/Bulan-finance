@@ -83,9 +83,11 @@ export function SetupScreen() {
   const text = side ? JSON.stringify(side, null, 2) : "";
   return (
     <div className="gap">
+      {/* What still has to be published comes first, so nobody has to look for it. Once it’s all out, it goes back to its place. */}
+      {!REST_OUT && <SecondSetup />}
       <OwnFunds onWaiting={setWaiting} />
       {/* Private contracts belong to one set of funds. Between publishing a new set and using it, adding to the old one would be a waste. */}
-      {waiting ? <Msg icon={<Icon name="Seal" />}>Private orders for the other funds come back here once your addresses are in the code.</Msg> : <>{PUBLISHED && <Msg icon={<Icon name="Seal" />}>{!OTHERS.length ? (REST_OUT ? "Everything we wrote is on testnet and in the code. There’s nothing left to publish." : "Every fund’s private contracts are in the code already. If anything still waits, it’s below.") : REST_OUT ? `One thing is left to publish: private orders for ${OTHERS.map((f) => `the ${f.name}`).join(" and ")}. It takes ${OTHERS.length * 4} confirmations and about 0.0${OTHERS.length} test BNB. Everything else we wrote is on testnet already.` : `Sealed USDT is live${Object.keys(PUBLISHED.funds).length ? `, with ${Object.keys(PUBLISHED.funds).map((k) => fundByKey(k)!.name).join(" and ")}` : ""}. You can add the other funds here any time, with 4 confirmations each.`}</Msg>}
+      {waiting ? <Msg icon={<Icon name="Seal" />}>Private orders for the other funds come back here once your addresses are in the code.</Msg> : <>{PUBLISHED && <Msg icon={<Icon name="Seal" />}>{!OTHERS.length ? (REST_OUT ? "Everything we wrote is on testnet and in the code. There’s nothing left to publish." : "Every fund’s private contracts are in the code already. What still waits is at the top.") : REST_OUT ? `One thing is left to publish: private orders for ${OTHERS.map((f) => `the ${f.name}`).join(" and ")}. It takes ${OTHERS.length * 4} confirmations and about 0.0${OTHERS.length} test BNB. Everything else we wrote is on testnet already.` : `Sealed USDT is live${Object.keys(PUBLISHED.funds).length ? `, with ${Object.keys(PUBLISHED.funds).map((k) => fundByKey(k)!.name).join(" and ")}` : ""}. You can add the other funds here any time, with 4 confirmations each.`}</Msg>}
       <div className="g2">
         <section className="panel gap s">
           <h2>Publish from your own wallet</h2>
@@ -108,7 +110,7 @@ export function SetupScreen() {
         </section>
       </div></>}
       <PrivateVaultSetup />
-      <SecondSetup />
+      {REST_OUT && <SecondSetup />}
       <BothSetup />
       <VaultSetup />
       <HelperSetup />
