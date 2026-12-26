@@ -66,7 +66,7 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 1621, on: "27 December 2026" };
+export const TESTED = { count: 1626, on: "27 December 2026" };
 
 /** Our launch contract gives up the right to print units before it ends. Funds published one by one, like the first set, kept it. */
 const NOBODY_PRINTS = deployment.verify?.some((v) => v.name === "TreasuryLaunch") ?? false;
@@ -78,7 +78,7 @@ export const PARTS: { art: "wallet" | "cover" | "shield" | "card" | "chain" | "a
   { art: "card", title: "Prices with a guard", points: ["Only the fund manager’s signature is accepted.", "A jump of more than 5% is refused.", "After 7 days without a new price, buying stops by itself."] },
   { art: "cover", title: "Amounts you can seal", next: !LIVE, points: ["Money comes in and goes out in the open. Only inside is it sealed.", PUBLISHED?.book ? "Only an auditor we accept can ask to look, and only you can say yes." : "Your browser encrypts the amount before it leaves.", "Zama splits the key between 13 operators, so none can open it alone."] },
   { art: "ask", title: "An assistant that can’t sign", points: ["It fills in forms. Only you can approve them.", "It never sees your wallet address or a sealed amount.", "An address must be one you typed yourself."] },
-  { art: "shield", title: "Tested before it ships", points: [`${TESTED.count} automated tests passed on ${TESTED.on}.`, "Money moves are rehearsed on a copy of BNB testnet.", "Every release is searched for leaked keys."] },
+  { art: "shield", title: "Tested before it ships", points: [`${TESTED.count.toLocaleString("en-US")} automated tests passed on ${TESTED.on}.`, "Money moves are rehearsed on a copy of BNB testnet.", "Every release is searched for leaked keys."] },
 ];
 
 /** What isn't done. It stays on the page until it is. */

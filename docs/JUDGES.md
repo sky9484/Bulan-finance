@@ -94,7 +94,7 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Sending sealed USDT to someone | Yes, twice on 25 December 2026, between wallets of ours | Yes |
 | Certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 114 for the private contracts, 98 for the fund and vault contracts and 1,409 for the app. All 1,621 passed on 27 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 114 for the private contracts, 98 for the fund and vault contracts and 1,414 for the app. All 1,626 passed on 27 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 

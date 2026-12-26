@@ -52,7 +52,7 @@ describe("what the security page says", () => {
   });
   it("has a real test count, and says times in words", () => {
     expect(TESTED.count).toBeGreaterThan(400);
-    expect(PARTS.at(-1)!.points[0]).toContain(String(TESTED.count));
+    expect(PARTS.at(-1)!.points[0]).toContain(TESTED.count.toLocaleString("en-US"));
     expect([span(1), span(89), span(120), span(7200), span(3 * day + 5)]).toEqual(["1 second", "89 seconds", "2 minutes", "2 hours", "3 days"]);
     expect([brief(29.4), brief(89), brief(200), brief(7200)]).toEqual(["29s", "89s", "3 min", "2 hours"]);
   });

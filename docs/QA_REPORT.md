@@ -1,3 +1,40 @@
+# QA report · Easier to see, easier to find · 27 Dec 2026, third report
+
+The owner used the app on a computer and through a shared link, and sent a list: broken boxes, a broken window at sign-in, faint text in the dark, a page that's too bright by day, and tabs nobody notices. No contract changed.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| Every page | 38 pages on the finished build, on a computer and a phone, in light and dark | No errors, and nothing wider than the screen. 39 links, none broken |
+| **Boxes that look broken** | A new check opens each page and looks for words squeezed into one per line, text that's cut off or sticks out of its card, tiny buttons, and text that's too faint for its background | Nothing left on 30 pages, on a computer and a phone. It found the four tabs on a phone, which are fixed |
+| **What a new visitor meets** | A browser that has never been here: the welcome window, signing in, and the terms, on a computer and a phone | All three read properly, and stand in the middle of the screen |
+| Text in the dark | The contrast of every line of text against what's behind it | At least 4.5 to 1 everywhere, and about 7 to 1 or more on the cards and in the menu |
+| The menu | Titles and tabs at five widths, and the menu on low screens | Nothing hidden, and every title fits |
+| The landing page | Compared with the version before, pixel by pixel | Only one word changed, in the small copy of the app: Portfolio is called Home |
+| Unit tests | `npm test`, and types | 1,414 passing, no errors |
+
+## Found and fixed
+
+- **The terms window showed one word per line.** Two styles had the same name, and the newer one won. Only people who hadn't agreed yet could see it, so our own tests, which arrive with the terms agreed, never did. The new check signs in as a stranger.
+- **Rows of choices broke wherever a word ended,** on Money, Sealed money, Certificates, Papers and Payday. They stand in straight rows now, with a picture on each.
+- **The logo on the green cards was cut off** at the edge. It's smaller and whole.
+- **The dark mode had thin, glassy cards.** It has the same solid blocks as daylight now, and two colours of its own for words: ice for labels and gold for figures.
+- **By day, white cards sat on a page nearly as bright.** The page is a fifth darker, in the same green.
+- **Tabs looked like small print.** Each is a card with a picture, a name and what the page is for.
+- **The menu mixed things up.** Both Sides and Payday are together under Bulan, Private is on its own, and Activity moved to the foot with Tools. The first page is called Home.
+- **Two coins were both called USDT.** One buys funds and the other is only for Venus, and now their names say so.
+- **A preview fund said "Opens later" and "Buying: Open".** It says "Test money only".
+- **Bitcoin showed at more than two million dollars on Multiply.** That's the price Venus uses on testnet, and the page now says so and shows the real one.
+- **The Access page was half empty,** and buttons that can't be pressed yet were hard to read.
+
+## Not tested here
+
+- A real phone, Safari and Firefox.
+- Signing in with a real Phantom wallet.
+
+---
+
 # QA report · Payday, Family, Papers, and sums you can check · 27 Dec 2026, second report
 
 Three new contracts and the screens around them: savings that pay everybody at full moon, a family plan, and ID answers in sealed drawers. Beside those, "What fits", a floor, a shelf of government treasuries, a better home for each coin, and a way to get paid. **The owner published all of them that morning,** in [three](https://testnet.bscscan.com/tx/0x0bfdea8050e9efd12e773bbbe7f13661152fc31027d6a58c9d6aa39caeb7d7a9) [confirmations](https://testnet.bscscan.com/tx/0xf304145f3c0551305dad315b2a27029c87d137fa776965edebdc2c2dabb3bb24) [from MetaMask](https://testnet.bscscan.com/tx/0x85838c784111680021b31003fa505d71713ca87f5e81a1da1d7a26e7a80fd0a1). We signed and sent nothing on the public testnet ourselves.
