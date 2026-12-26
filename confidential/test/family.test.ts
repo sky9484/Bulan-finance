@@ -8,12 +8,11 @@ import { finger, Goes, interest, MOON, moonSide, part, worth } from "./moonFixtu
 type Side = Awaited<ReturnType<typeof moonSide>>;
 type Person = Side["ann"];
 /** Ann names Ben for 60% and Cho for 40%. Six quiet moons here, because a test can't read sealed numbers more than a year ahead. */
-async function family({ wait = 6, care = true, last = zeroAddress as Address, put = "5000" } = {}) {
+async function family({ wait = 6, care = true, last = zeroAddress as Address, later = 6, put = "5000" } = {}) {
   const f = await moonSide(), { ann, ben, cho, at } = f;
   await f.stock(ann, "10"); await f.move(ann, put);
-  for (const p of [ben, cho]) await f.registry.write.selfCertify({ account: p.account });
   const names = [ben, cho].map((p) => finger(at(ann), at(p)));
-  await f.family.write.name([names, [6000, 4000], wait, care, last], { account: ann.account });
+  await f.family.write.name([names, [6000, 4000], wait, care, last, later], { account: ann.account });
   const quiet = async (moons: number) => f.until(Number((await f.family.read.planOf([at(ann)])).seenAt) + moons * MOON + 5);
   const by = (p: Person) => ({ account: p.account });
   return { ...f, names, quiet, by, me: at(ann) };
@@ -29,7 +28,10 @@ describe("Family", () => {
     await refused(book.write.collect([me, 0n], by(eve)), "NotNamed"); await refused(book.write.collect([me, 1n], by(ben)), "NotNamed");
     await book.write.collect([me, 0n], by(ben)); const six = part(before.shares, 6000); assert.equal(await f.holds("shares", ben), six - part(six, 100));
     await refused(book.write.collect([me, 0n], by(ben)), "AlreadyTaken");
+    // Ann has left the list of savers. Cho still finds what's hers, because the book says whose savings are being handed out.
+    assert.deepEqual([await moon.read.people(), await book.read.handingOut()], [[], [me]]);
     await book.write.collect([me, 1n], by(cho)); const four = part(before.shares, 4000); assert.equal(await f.holds("shares", cho), four - part(four, 100));
+    assert.deepEqual(await book.read.handingOut(), [], "and the list is empty once everything is gone");
     // It's the savings with all their interest: more than Ann ever put in.
     assert.ok(worth(six + four, await moon.read.priceNow()) > usd(5000));
     const h = await f.shares.read.confidentialBalanceOf([at(ben)]); await sealedFrom(() => f.fhevm.helpers.decryptUint64({ euint64: h, contractAddress: f.shares.address, userAddress: at(eve) }));
@@ -61,32 +63,46 @@ describe("Family", () => {
     await book.write.here(by(ann)); assert.equal(await book.read.carerOf([me]), zeroAddress);
   });
 
-  it("only looks after somebody who allowed it, and only pays a checked wallet", async () => {
+  it("only looks after somebody who allowed it, and asks nobody for documents", async () => {
     const f = await family({ care: false }), { ben, family: book, me, by, registry, at } = f; await f.quiet(12); await refused(book.write.lookAfter([me, 0n], by(ben)), "BadPlan");
     await book.write.ask([me, 0n], by(ben)); await refused(book.write.ask([me, 1n], by(f.cho)), "AlreadyTaken"); await f.until((await f.now()) + 30 * DAY + 5);
-    await registry.write.setEligible([at(ben), false]); await refused(book.write.collect([me, 0n], by(ben)), "NotChecked"); await registry.write.setEligible([at(ben), true]); await book.write.collect([me, 0n], by(ben));
+    assert.equal(await registry.read.isEligible([at(ben)]), false, "no fund ever approved Ben"); await book.write.collect([me, 0n], by(ben));
   });
 
   it("gives the owner the rest, with no fee, if they come back after somebody collected", async () => {
     const f = await family({ put: "4000" }), { ann, ben, family: book, me, by, moon } = f, before = await f.saved(ann), had = await f.holds("shares", ann); await f.quiet(6); await book.write.ask([me, 0n], by(ben)); await f.until((await f.now()) + 30 * DAY + 5); await book.write.collect([me, 0n], by(ben));
-    await refused(book.write.here(by(ann)), "AlreadyTaken"); await refused(book.write.name([[], [], 12, false, zeroAddress], by(ann)), "AlreadyTaken");
+    await refused(book.write.here(by(ann)), "AlreadyTaken"); await refused(book.write.name([[], [], 12, false, zeroAddress, 0], by(ann)), "AlreadyTaken");
     // New savings are a new start, and don't get mixed up with what's still to be collected.
     await f.move(ann, "100"); assert.equal((await f.saved(ann)).shares, usd(100));
-    await book.write.takeRest(by(ann)); assert.equal((await f.holds("shares", ann)) - had, part(before.shares, 4000) - usd(100)); await refused(book.write.takeRest(by(ann)), "BadPlan");
-    assert.deepEqual((await moon.read.people()).length, 1); await book.write.name([f.names, [5000, 5000], 6, false, zeroAddress], by(ann));
+    assert.deepEqual(await book.read.handingOut(), [me]); await book.write.takeRest(by(ann)); assert.deepEqual(await book.read.handingOut(), []); assert.equal((await f.holds("shares", ann)) - had, part(before.shares, 4000) - usd(100)); await refused(book.write.takeRest(by(ann)), "BadPlan");
+    assert.deepEqual((await moon.read.people()).length, 1); await book.write.name([f.names, [5000, 5000], 6, false, zeroAddress, 0], by(ann));
   });
 
-  it("sends what's left to the last place, only if the owner named one and nobody came for two years", async () => {
-    const f = await family({ last: "0x00000000000000000000000000000000000c4a21" }), { ben, eve, family: book, me, by } = f; await f.quiet(20); await refused(book.write.sendToLast([me], by(eve)), "NotYet");
-    await book.write.ask([me, 0n], by(ben)); await f.until((await f.now()) + 30 * DAY + 5); await book.write.collect([me, 0n], by(ben)); await f.quiet(26); await book.write.sendToLast([me], by(eve));
+  it("sends what's left to the last place, only if the owner named one and nobody came for as long as they said", async () => {
+    const f = await family({ last: "0x00000000000000000000000000000000000c4a21", later: 18 }), { ben, eve, family: book, me, by } = f; await f.quiet(20); await refused(book.write.sendToLast([me], by(eve)), "NotYet");
+    await book.write.ask([me, 0n], by(ben)); await f.until((await f.now()) + 30 * DAY + 5); await book.write.collect([me, 0n], by(ben)); await f.quiet(26); assert.deepEqual(await book.read.handingOut(), [me], "the last place finds it too"); await book.write.sendToLast([me], by(eve)); assert.deepEqual(await book.read.handingOut(), []);
     assert.notEqual(await f.shares.read.confidentialBalanceOf(["0x00000000000000000000000000000000000c4a21"]), zeroHash); await refused(book.write.sendToLast([me], by(eve)), "BadPlan");
     const g = await family({ wait: 12 }), kept = (await g.moon.read.memberOf([g.me])).shares; await g.quiet(11); await refused(g.family.write.ask([g.me, 0n], g.by(g.ben)), "NotYet"); await g.quiet(60);
     await refused(g.family.write.sendToLast([g.me]), "BadPlan"); assert.equal((await g.moon.read.memberOf([g.me])).shares, kept, "without one, the money just stays Ann's");
   });
 
+  it("needs a yes from both sides, and shows who said it", async () => {
+    const f = await family({ last: "0x00000000000000000000000000000000000c4a21" }), { ann, ben, cho, eve, family: book, me, by, at } = f, said = async () => Number((await book.read.planOf([me])).accepted);
+    assert.equal(await said(), 0); await refused(book.write.accept([me, 0n], by(eve)), "NotNamed"); await refused(book.write.accept([me, 0n], by(cho)), "NotNamed"); await refused(book.write.accept([me, 2n], by(eve)), "NotNamed");
+    await book.write.accept([me, 0n], by(ben)); await book.write.accept([me, 0n], by(ben)); assert.equal(await said(), 1); await f.quiet(6); await book.write.ask([me, 1n], by(cho)); assert.equal(await said(), 3, "asking says yes too");
+    // Ann changes her mind about a custodian. Everybody says yes again, and so does the custodian.
+    await book.write.name([f.names, [6000, 4000], 6, false, at(eve), 6], by(ann)); assert.equal(await said(), 0); await book.write.accept([me, 2n], by(eve)); assert.equal(await said(), 256);
+  });
+
+  it("pays a custodian when a couple is gone together, half a year after the family could have asked", async () => {
+    const f = await family({ wait: 6 }), { ann, eve, dan, family: book, me, by, at } = f; await book.write.name([f.names, [6000, 4000], 6, false, at(eve), 6], by(ann));
+    await f.quiet(12); await refused(book.write.sendToLast([me], by(dan)), "NotYet"); await f.until((await f.now()) + 30 * DAY + 5); await book.write.sendToLast([me], by(dan));
+    assert.notEqual(await f.shares.read.confidentialBalanceOf([at(eve)]), zeroHash); assert.deepEqual(await f.moon.read.people(), []);
+  });
+
   it("turns away plans that don't add up, and strangers", async () => {
-    const f = await family(), { ann, ben, eve, family: book, by, names, me } = f, plan = (who: typeof names, parts: number[], wait = 12, last: Address = zeroAddress) => book.write.name([who, parts, wait, false, last], by(ann));
-    for (const bad of [() => plan(names, [6000, 3999]), () => plan(names, [10_000, 0]), () => plan([names[0], names[0]], [5000, 5000]), () => plan([finger(me, me)], [10_000]), () => plan(names, [6000]), () => plan(names, [6000, 4000], 5), () => plan(names, [6000, 4000], 61), () => plan([zeroHash], [10_000]), () => plan(names, [6000, 4000], 12, me)]) await refused(bad(), "BadPlan");
+    const f = await family(), { ann, ben, eve, family: book, by, names, me } = f, plan = (who: typeof names, parts: number[], wait = 12, last: Address = zeroAddress, later = 6) => book.write.name([who, parts, wait, false, last, later], by(ann));
+    for (const bad of [() => plan(names, [6000, 3999]), () => plan(names, [10_000, 0]), () => plan([names[0], names[0]], [5000, 5000]), () => plan([finger(me, me)], [10_000]), () => plan(names, [6000]), () => plan(names, [6000, 4000], 5), () => plan(names, [6000, 4000], 61), () => plan([zeroHash], [10_000]), () => plan(names, [6000, 4000], 12, me), () => plan(names, [6000, 4000], 12, f.at(eve), 5), () => plan(names, [6000, 4000], 12, f.at(eve), 61)]) await refused(bad(), "BadPlan");
     await refused(book.write.seen([me], by(eve)), "OnlyTheMoon"); await refused(book.write.setMoon([f.moon.address]), "OnlyOnce"); await plan([], []); await f.quiet(12); await refused(book.write.ask([me, 0n], by(ben)), "NotNamed"); assert.equal(await book.read.askFrom([me]), 0);
   });
 });

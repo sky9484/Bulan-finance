@@ -1,4 +1,4 @@
-import { encodeAbiParameters, keccak256, parseEther, zeroAddress, zeroHash, type Address, type Hex } from "viem";
+import { encodeAbiParameters, getContractAddress, keccak256, parseEther, zeroAddress, zeroHash, type Address, type Hex } from "viem";
 import { usd } from "./fixture.js";
 import { vaultSide } from "./vaultFixture.js";
 
@@ -14,8 +14,10 @@ type Person = Base["ann"];
 export async function moonSide({ fees = [1000, 500, 100] as [number, number, number], first = 1000, yielded = "23.4567" } = {}) {
   const f = await vaultSide({ yielded }), { viem, money, shares, registry, trustee, at, router, units, fhevm, time, now, eve } = f;
   const start = await now(), nights = [first, first + MOON, first + 2 * MOON].map((n) => start + n);
-  const launch = await viem.deployContract("MoonLaunch", [money.address, shares.address, registry.address, at(trustee), fees, HOUR, MOON, [30 * 86_400, MOON], nights, [{ units: units.address, router: router.address }]]);
+  const launch = await viem.deployContract("MoonLaunch", [money.address, shares.address, at(trustee), fees, HOUR, MOON, [30 * 86_400, MOON], nights, [{ units: units.address, router: router.address }]]);
   const moon = await viem.getContractAt("Moon", await launch.read.moon()), family = await viem.getContractAt("Family", await launch.read.family());
+  /** The app works these addresses out from the launch’s own, so their order must never change. */
+  const worked = [1n, 2n].map((nonce) => getContractAddress({ from: launch.address, nonce }));
 
   /** Move sealed shares in, without showing how many. */
   const move = async (p: Person, amount: string | bigint, goes: number = Goes.stay, to: Address = goes ? at(p) : zeroAddress) => {
@@ -46,7 +48,7 @@ export async function moonSide({ fees = [1000, 500, 100] as [number, number, num
     for (const p of due) await moon.write.pay([id, [p]], { account: eve.account });
     return { wallet, fund, night: await moon.read.night([id]) };
   };
-  return { ...f, launch, moon, family, nights, move, read, saved, holds, until, fullMoon, settleSide: settle, payday, treasury: trustee };
+  return { ...f, launch, worked, moon, family, nights, move, read, saved, holds, until, fullMoon, settleSide: settle, payday, treasury: trustee };
 }
 /** The contract's own sums. Rounded down, always. */
 export const worth = (shares: bigint, price: bigint) => (shares * price) / ONE, asShares = (money: bigint, price: bigint) => (money * ((ONE * ONE) / price)) / ONE;

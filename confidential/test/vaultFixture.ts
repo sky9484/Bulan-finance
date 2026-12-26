@@ -1,4 +1,4 @@
-import { parseEther, zeroHash, type Address, type Hex } from "viem";
+import { getContractAddress, parseEther, zeroHash, type Address, type Hex } from "viem";
 import { DAY, setup, usd } from "./fixture.js";
 
 export const ONE = 10n ** 12n;
@@ -48,6 +48,8 @@ export async function usdcSide() {
   const vault = await viem.deployContract(`${live}/LendVault.sol:LendVault` as "LendVault", [usdc.address, venus.address, "Bulan USDC Vault", "bulanUSDC"]);
   const second = await viem.deployContract("SecondLaunch", [usdc.address, "Sealed Test USDC", "cUSDC", f.registry.address, 7 * DAY, [at(eve)], ["0x4d59"], ["Demo Audit Firm"]]);
   const money = await viem.getContractAt("SealedDollar", await second.read.coin()), book = await viem.getContractAt("AuditBook", await second.read.book());
+  /** The app works these addresses out from the launches’ own, so their order must never change. */
+  const worked = [1n, 2n, 3n].map((nonce) => getContractAddress({ from: second.address, nonce })), papersAt = await second.read.papers();
   const launch = await viem.deployContract("PrivateVaultLaunch", [vault.address, money.address, "Sealed USDC Vault", "sUSDC", 300, DAY, 3, usd(1)]);
   const shares = await viem.getContractAt("SealedShares", await launch.read.shares()), desk = await viem.getContractAt("VaultDesk", await launch.read.desk());
   const MAX = 2n ** 256n - 1n;
@@ -63,7 +65,7 @@ export async function usdcSide() {
   };
   // Venus has already paid some interest, so a share isn't worth exactly one dollar.
   await stock(admin, "0", "0"); await vault.write.deposit([usd(1_000), at(admin)]); await venus.write.grow([234n]); await venus.write.accrueInterest();
-  return { ...f, venus, usdc, vault, second, book, money, launch, shares, desk, stock, ...deskWork(f, money, shares, desk, 300) };
+  return { ...f, venus, usdc, vault, second, worked, papersAt, book, money, launch, shares, desk, stock, ...deskWork(f, money, shares, desk, 300) };
 }
 
 /** Everything people do at a vault's desk, whichever coin it takes. */

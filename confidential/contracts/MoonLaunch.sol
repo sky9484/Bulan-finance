@@ -2,7 +2,6 @@
 pragma solidity ^0.8.27;
 
 import {Family, IMoon} from "./Family.sol";
-import {IInvestorRegistry} from "./interfaces/ITreasury.sol";
 import {Moon} from "./Moon.sol";
 import {SealedShares} from "./SealedShares.sol";
 import {SealedUSDT} from "./SealedUSDT.sol";
@@ -16,7 +15,6 @@ contract MoonLaunch {
     constructor(
         SealedUSDT money,
         SealedShares shares,
-        IInvestorRegistry registry,
         address treasury,
         uint16[3] memory fees,
         uint48 counting,
@@ -25,7 +23,7 @@ contract MoonLaunch {
         uint48[] memory nights,
         Moon.Fund[] memory funds
     ) {
-        family = new Family(registry, familyTimes[0], familyTimes[1]);
+        family = new Family(familyTimes[0], familyTimes[1]);
         moon = new Moon(money, shares, family, treasury, fees, counting, fills, nights, funds);
         family.setMoon(IMoon(address(moon)));
     }

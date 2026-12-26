@@ -7,7 +7,7 @@ import { ONE, State, usdcSide } from "./vaultFixture.js";
 /** A second dollar, sealed. Everything the first one does, with a coin that has six decimals and a vault that lends on Venus by itself. */
 describe("sealed USDC, and the private side of the USDC vault", () => {
   it("is born right, with nobody in charge", async () => {
-    const f = await usdcSide(), { money, usdc, shares, desk, vault, second } = f;
+    const f = await usdcSide(), { money, usdc, shares, desk, vault, second } = f; assert.deepEqual(f.worked.map((x) => x.toLowerCase()), [money.address, f.book.address, f.papersAt].map((x) => x.toLowerCase()));
     assert.deepEqual([await money.read.name(), await money.read.symbol(), await money.read.decimals(), await money.read.rate()], ["Sealed Test USDC", "cUSDC", 6, 1n]);
     assert.equal((await money.read.underlying()).toLowerCase(), usdc.address.toLowerCase()); assert.equal((await desk.read.vault()).toLowerCase(), vault.address.toLowerCase()); assert.equal((await desk.read.money()).toLowerCase(), money.address.toLowerCase());
     assert.equal(await shares.read.rate(), 10n ** 6n);

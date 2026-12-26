@@ -3,7 +3,6 @@ pragma solidity ^0.8.27;
 
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
-import {IInvestorRegistry} from "./interfaces/ITreasury.sol";
 import {IFamily} from "./Moon.sol";
 
 interface IMoon {
@@ -11,15 +10,19 @@ interface IMoon {
 }
 
 /// @title Family: who gets your savings if you can't open Bulan any more.
-/// @notice You name the people and their parts, and how long a silence has to be. As long as you give a sign of life now and then,
-///         nothing happens. After that silence one of them can ask. Then you still have thirty days to say "I'm here". Only after
-///         those days can each of them collect their own part, once their wallet has been checked.
+/// @notice You name the people and their parts, and how long a silence has to be. They say yes with their own wallet, so both sides
+///         know. As long as you give a sign of life now and then, nothing happens. After that silence one of them can ask. Then you
+///         still have thirty days to say "I'm here". Only after those days can each of them collect their own part.
+///
+///         Nobody is asked for documents here. These are savings in DeFi, and the agreement is between the two of you. Units of a
+///         fund are different: those are kept by a licensed manager, who follows the law on who inherits.
 ///
 ///         One of them may also look after you before that. If you allowed it, the interest goes to the first who steps in after
 ///         {CARE} quiet moons, for the bills, while your savings stay where they are. It stops the moment you're back.
 ///
-///         If you named nobody, or nobody comes, your savings simply stay yours, and keep earning. No time ever makes them ours.
-///         You can also name a last place, such as a charity, for when nobody came for {LAST} moons.
+///         What if everybody you named is gone too? You can name a last place: a custodian who keeps it for your children, or a
+///         charity. It's paid if nobody came for as many moons more as you say. If you named no last place, your savings simply stay
+///         yours, and keep earning. No time ever makes them ours.
 ///
 ///         Nothing here shows whom you named: only a fingerprint of each wallet is written down. Their own app finds it. That hides
 ///         it from a look, not from somebody who tries every wallet there is.
@@ -28,12 +31,11 @@ contract Family is IFamily, EIP712 {
     uint8 public constant LATEST = 60;
     /// @notice Quiet moons before somebody may look after the interest.
     uint8 public constant CARE = 3;
-    /// @notice Quiet moons before the last place may be paid.
-    uint8 public constant LAST = 24;
+    /// @notice The fewest quiet moons more, after the family could have asked, before the last place may be paid.
+    uint8 public constant LATER = 6;
     uint8 public constant MOST = 8;
     bytes32 private constant HERE = keccak256("Here(address owner,uint48 at)");
 
-    IInvestorRegistry public immutable registry;
     /// @notice How long you can still say "I'm here" after somebody asks.
     uint48 public immutable notice;
     /// @notice Seconds in one quiet moon. A real one, 29.53 days, except where a test chain needs it shorter.
@@ -55,10 +57,18 @@ contract Family is IFamily, EIP712 {
         uint16[] parts;
         /// @dev One bit for each part that has been collected.
         uint8 taken;
+        /// @dev One bit for each person who said yes, and the ninth for the last place.
+        uint16 accepted;
+        /// @dev Quiet moons more, after the family could have asked, before the last place is paid.
+        uint8 later;
     }
     mapping(address owner => Plan) private _plans;
+    /// @dev Owners whose savings are being handed out, and one more than where each stands in that list.
+    address[] private _handing;
+    mapping(address owner => uint256) private _spot;
 
-    event Named(address indexed owner, bytes32[] who, uint16[] parts, uint8 wait, bool care, address last);
+    event Named(address indexed owner, bytes32[] who, uint16[] parts, uint8 wait, bool care, address last, uint8 later);
+    event Accepted(address indexed owner, address indexed by);
     event Here(address indexed owner);
     event Asked(address indexed owner, address indexed by, uint48 collectFrom);
     event LooksAfter(address indexed owner, address indexed carer);
@@ -67,15 +77,14 @@ contract Family is IFamily, EIP712 {
     error BadPlan();
     error NotNamed(address owner, address who);
     error NotYet(uint48 from);
-    error NotChecked(address who);
     error AlreadyTaken();
     error BadSignature();
     error OnlyOnce();
     error OnlyTheMoon();
 
-    constructor(IInvestorRegistry registry_, uint48 notice_, uint48 moonLength_) EIP712("Bulan Family", "1") {
-        if (address(registry_).code.length == 0 || notice_ == 0 || moonLength_ == 0) revert BadPlan();
-        (registry, notice, moonLength, _deployer) = (registry_, notice_, moonLength_, msg.sender);
+    constructor(uint48 notice_, uint48 moonLength_) EIP712("Bulan Family", "1") {
+        if (notice_ == 0 || moonLength_ == 0) revert BadPlan();
+        (notice, moonLength, _deployer) = (notice_, moonLength_, msg.sender);
     }
 
     /// @notice Name the savings this book looks after. Works once, for the contract that made this one.
@@ -88,6 +97,12 @@ contract Family is IFamily, EIP712 {
 
     function planOf(address owner) external view returns (Plan memory) {
         return _plans[owner];
+    }
+
+    /// @notice Owners whose savings are being handed out. They've left the list of savers, so the rest of the family, and the last place,
+    ///         find them here until the last part is gone.
+    function handingOut() external view returns (address[] memory) {
+        return _handing;
     }
 
     /// @notice The fingerprint of one person in one owner's plan.
@@ -108,9 +123,11 @@ contract Family is IFamily, EIP712 {
 
     /* ---------- the owner ---------- */
 
-    /// @notice Name your family. `who` holds their fingerprints and `parts` come to 10,000. Calling it again replaces everything.
-    function name(bytes32[] calldata who, uint16[] calldata parts, uint8 wait, bool care, address last) external {
+    /// @notice Name your family. `who` holds their fingerprints and `parts` come to 10,000. Calling it again replaces everything,
+    ///         so they say yes again too. `later` only matters with a last place.
+    function name(bytes32[] calldata who, uint16[] calldata parts, uint8 wait, bool care, address last, uint8 later) external {
         if (who.length != parts.length || who.length > MOST || wait < SOONEST || wait > LATEST) revert BadPlan();
+        if (last != address(0) && (later < LATER || later > LATEST)) revert BadPlan();
         uint256 sum;
         bytes32 self = fingerprint(msg.sender, msg.sender);
         for (uint256 i; i < parts.length; ++i) {
@@ -122,8 +139,9 @@ contract Family is IFamily, EIP712 {
         Plan storage p = _plans[msg.sender];
         if (p.taken != 0) revert AlreadyTaken();
         (p.who, p.parts, p.wait, p.care, p.last) = (who, parts, wait, care, last);
+        (p.accepted, p.later) = (0, later);
         _here(msg.sender);
-        emit Named(msg.sender, who, parts, wait, care, last);
+        emit Named(msg.sender, who, parts, wait, care, last, later);
     }
 
     /// @notice "I'm here." The clock starts again, and whatever was asked is off.
@@ -150,12 +168,20 @@ contract Family is IFamily, EIP712 {
         Plan storage p = _plans[msg.sender];
         if (p.taken == 0) revert BadPlan();
         uint16 rest = _left(p);
-        delete _plans[msg.sender];
+        _close(msg.sender);
         moon.passOn(msg.sender, msg.sender, rest, true);
         emit Collected(msg.sender, msg.sender, rest);
     }
 
     /* ---------- the family ---------- */
+
+    /// @notice "Yes, that's me." Said once with your own wallet, so the owner knows it works and you know what to do. The last place
+    ///         says it with `place` one past the last person. It shows in public that the two wallets belong together.
+    function accept(address owner, uint256 place) external {
+        Plan storage p = _plans[owner];
+        if (place == p.who.length && p.last == msg.sender) _yes(p, owner, MOST);
+        else _yes(_named(owner, place), owner, place);
+    }
 
     /// @notice Look after the interest of somebody who has been quiet for {CARE} moons. Only the first who steps in, and only if they allowed it.
     function lookAfter(address owner, uint256 place) external {
@@ -164,6 +190,7 @@ contract Family is IFamily, EIP712 {
         if (!p.care || p.carer != address(0)) revert BadPlan();
         if (block.timestamp < from) revert NotYet(from);
         p.carer = msg.sender;
+        _yes(p, owner, place);
         emit LooksAfter(owner, msg.sender);
     }
 
@@ -173,32 +200,37 @@ contract Family is IFamily, EIP712 {
         if (block.timestamp < askFrom(owner)) revert NotYet(askFrom(owner));
         if (p.askedAt != 0) revert AlreadyTaken();
         (p.askedAt, p.askedBy) = (uint48(block.timestamp), msg.sender);
+        _yes(p, owner, place);
         emit Asked(owner, msg.sender, uint48(block.timestamp) + notice);
     }
 
-    /// @notice Collect your part. Everyone collects their own, with a checked wallet, so nobody can take somebody else's.
+    /// @notice Collect your part. Everyone collects their own, so nobody can take somebody else's.
     function collect(address owner, uint256 place) external {
         Plan storage p = _named(owner, place);
         if (p.askedAt == 0 || block.timestamp < p.askedAt + notice) revert NotYet(p.askedAt == 0 ? askFrom(owner) : p.askedAt + notice);
         if (p.taken & (1 << place) != 0) revert AlreadyTaken();
-        if (!registry.isEligible(msg.sender)) revert NotChecked(msg.sender);
         p.taken |= uint8(1 << place);
         uint16 part = p.parts[place];
         bool done = _left(p) == 0;
-        if (done) delete _plans[owner];
+        if (done) {
+            _close(owner);
+        } else if (_spot[owner] == 0) {
+            _handing.push(owner);
+            _spot[owner] = _handing.length;
+        }
         moon.passOn(owner, msg.sender, part, done);
         emit Collected(owner, msg.sender, part);
     }
 
-    /// @notice If nobody came for {LAST} moons, and the owner named a last place, send what's left there. Anyone can press it.
+    /// @notice If nobody came for as long as the owner chose, and they named a last place, send what's left there. Anyone can press it.
     function sendToLast(address owner) external {
         Plan storage p = _plans[owner];
-        uint48 from = p.seenAt + uint48(LAST > p.wait ? LAST : p.wait) * moonLength + notice;
+        uint48 from = p.seenAt + (uint48(p.wait) + p.later) * moonLength + notice;
         address to = p.last;
         if (to == address(0)) revert BadPlan();
         if (block.timestamp < from || (p.askedAt != 0 && block.timestamp < p.askedAt + 2 * notice)) revert NotYet(from);
         uint16 rest = _left(p);
-        delete _plans[owner];
+        _close(owner);
         moon.passOn(owner, to, rest, true);
         emit Collected(owner, to, rest);
     }
@@ -208,6 +240,24 @@ contract Family is IFamily, EIP712 {
     function _named(address owner, uint256 place) private view returns (Plan storage p) {
         p = _plans[owner];
         if (place >= p.who.length || p.who[place] != fingerprint(owner, msg.sender)) revert NotNamed(owner, msg.sender);
+    }
+
+    function _yes(Plan storage p, address owner, uint256 place) private {
+        if (p.accepted & (1 << place) != 0) return;
+        p.accepted |= uint16(1 << place);
+        emit Accepted(owner, msg.sender);
+    }
+
+    /// @dev The plan is over, and nothing is left to hand out.
+    function _close(address owner) private {
+        delete _plans[owner];
+        uint256 spot = _spot[owner];
+        if (spot == 0) return;
+        address moved = _handing[_handing.length - 1];
+        _handing[spot - 1] = moved;
+        _spot[moved] = spot;
+        _handing.pop();
+        delete _spot[owner];
     }
 
     /// @dev The parts nobody has collected yet.

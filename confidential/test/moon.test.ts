@@ -139,12 +139,12 @@ describe("Payday, every full moon", () => {
   });
 
   it("turns away wrong places, wrong coins and wrong settings", async () => {
-    const f = await moonSide(), { ann, moon, at, viem, money, shares, registry } = f; await f.stock(ann, "100");
+    const f = await moonSide(), { ann, moon, at, viem, money, shares, registry } = f; assert.deepEqual(f.worked.map((x) => x.toLowerCase()), [f.family.address, moon.address].map((x) => x.toLowerCase())); await f.stock(ann, "100");
     await refused(moon.write.choose([Goes.wallet, at(ann)], { account: ann.account }), "NotHere"); await f.move(ann, "100");
     for (const [goes, to] of [[Goes.wallet, zeroAddress], [Goes.wallet, moon.address], [3, at(ann)], [Goes.fund, money.address]] as const) await refused(moon.write.choose([goes, to], { account: ann.account }), "NotAPlace");
     const [h, proof] = await f.seal(usd(5), money.address, ann); await refused(money.write.confidentialTransferAndCall([moon.address, h, proof, "0x"], { account: ann.account }), "NotOurCoin");
     await refused(moon.write.sell([0, 1, 5n]), "OnlyTheMoon"); await refused(moon.write.passOn([at(ann), at(f.eve), 10_000, true]), "OnlyTheFamily");
-    const make = (fees: [number, number, number], nights: number[]) => viem.deployContract("MoonLaunch", [money.address, shares.address, registry.address, at(ann), fees, HOUR, MOON, [DAY, MOON], nights, []]);
+    const make = (fees: [number, number, number], nights: number[]) => viem.deployContract("MoonLaunch", [money.address, shares.address, at(ann), fees, HOUR, MOON, [DAY, MOON], nights, []]);
     for (const [fees, nights] of [[[1001, 500, 100], [1]], [[500, 600, 100], [1]], [[1000, 500, 1001], [1]], [[1000, 500, 100], []], [[1000, 500, 100], [5, 5]]] as [[number, number, number], number[]][]) await refused(make(fees, nights), "BadSettings");
     assert.equal(ONE, BigInt(await moon.read.ONE())); assert.equal(asShares(ONE, ONE), ONE);
   });

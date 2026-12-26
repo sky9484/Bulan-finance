@@ -90,8 +90,7 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
     enum State {
         Waiting,
         Counting,
-        Closing,
-        Done
+        Closing
     }
     struct Night {
         State state;
