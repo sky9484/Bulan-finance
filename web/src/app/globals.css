@@ -1530,7 +1530,7 @@ button.coinpick{display:flex;align-items:center;gap:12px;width:100%;min-height:6
 button.coinpick:hover:not(:disabled){background:var(--pale)}
 button.coinpick b,button.coinpick small{display:block;line-height:1.25}button.coinpick b{font-size:18px}button.coinpick small{color:var(--soft);font-size:15px}
 button.coinpick em{margin-left:auto;font-style:normal;font-size:15px;color:var(--soft);white-space:nowrap}
-button.coinpick+.chips{margin-top:10px}.chips button small{font-weight:400;font-size:14px;color:inherit;opacity:.78}
+button.coinpick+.chips{margin-top:10px}.chips button small{font-weight:400;font-size:14px;color:inherit;opacity:.92}
 .dialog.picker{grid-template-rows:auto auto minmax(0,1fr) auto;height:min(720px,calc(100dvh - 40px));align-content:stretch}
 .coinlist{overflow-y:auto;overscroll-behavior:contain;margin-inline:-8px;padding-inline:8px;border-radius:12px}
 .coinlist h3{position:sticky;top:0;z-index:1;padding:8px 0 6px;font-size:15px;font-weight:600;color:var(--soft);background:var(--solid)}

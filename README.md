@@ -8,20 +8,20 @@ Like the moon, it has **two sides**:
 |---|---|---|
 | What it is | Open markets, run by code | Funds and bonds. Demo funds that we run for now. Real ones need a licensed manager |
 | Who can join | Anyone with a wallet | Approved investors |
-| What's there | Vault, yield, lending, multiply, pools, swap | Money market, government bond and Shariah income funds, stock charts |
+| What's there | Vaults, yield, lending, multiply, pools, swap | Money market, government bond and Shariah income funds, stock charts |
 
 One wallet holds both, and both run on BNB. Each product is marked **conventional** or **Shariah**, so people pick what suits them. It's for everyone.
 
 This is the testnet build behind `earn.splashz.xyz`. Its private orders are built with **Zama** for the BNB Privacy Hackathon.
 
 ```
-contracts/      the funds, vault and helper  Solidity 0.8.24 · Hardhat 2 · OpenZeppelin     69 tests
+contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    84 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            616 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            792 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
-**Judging the Zama track?** [Start here](docs/JUDGES.md): one minute without a wallet, five minutes with one.
+**Judging the Zama track?** [Start here](docs/JUDGES.md). The page at `/try` seals a real amount and runs an order on the live contracts, with no wallet.
 
 Start with [what stays encrypted, and who can open it](docs/PRIVACY.md), then [how signing in works](docs/SIGN_IN.md), [what the assistant can and can't do](docs/AI_SAFETY.md) and [what was tested](docs/QA_REPORT.md).
 
@@ -43,6 +43,7 @@ On top of the same encrypted balances:
 | Who holds the money | Payments go straight from the investor to the trustee. The router's own balance is always zero (tested). |
 | Private orders, sealed USDT, certificates, access | **On testnet since 25 Dec 2026, encrypted with Zama.** Sealed USDT, certificates, access and the assistant's memory work for everyone. The Money Market Fund has private buying and withdrawing; the other two funds follow, 4 transactions each. The five contracts are [listed here](confidential/README.md#on-bnb-testnet). A private order needs a fresh fund price and three different wallets. **The first real batch ran on 25 Dec 2026:** three wallets, one total of 1,620 USDT, and [no single amount on the chain](docs/PRIVACY.md#the-first-batch-on-the-real-testnet). |
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
+| USDC, Bitcoin, BNB and Solana vaults | **Built and tested, not published yet.** Each one lends its coin on Venus and gives one share that grows. We rehearsed them on a private copy of BNB testnet, against Venus's own contracts. The app says "Coming next" until their owner publishes them. |
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |
 | Multiply (loops) | **Works on testnet** for BTC, SOL, BNB and USDC: borrow, buy and save in one transaction, through Venus's own one-click contract. Swap prices are signed by Venus's quote service, which is open but undocumented, so **we ask Venus before mainnet**. ETH is paused on Venus's testnet. |
 | Pools | **Works on testnet** for BNB/USDT, on PancakeSwap v3: drag your own price range, add, collect fees, take out. One row per pair, best first after costs. Anyone can paste a coin’s address and open a new pool. |
@@ -54,6 +55,7 @@ On top of the same encrypted balances:
 | Swap | **Works on testnet** with PancakeSwap's own contracts. We add no fee. Test prices drift far from real ones. |
 | Stocks | Live prices and charts you can draw on. The on-chain price from the Atlas oracle is the price of record. A gap above 2% pauses the order preview. **Buying is off** until a licensed tokenizer signs. |
 | Halal check | A coin's status is only ever the ruling of the Shariah Advisory Council, Securities Commission Malaysia, with its meeting and date (checked 24 Dec 2026). **We give no ruling of our own**, and the AI is never asked for one. |
+| Picks of the week | **Live.** One fixed and one floating rate, from seven days of real rates. The rules are on the page and are the same for everyone. It isn't personal advice, and nobody pays to be picked. |
 | Yield, and every mainnet pair and pool | Live **mainnet** numbers for comparing, after costs. **Nothing on mainnet can be bought or opened here**, and the buttons say so. |
 | Any coin, from any wallet | Live NEAR Intents **quotes** for about 200 coins on 30 chains, into USDT, USDC or BNB. NEAR Intents has no testnet, so deposits open on mainnet and no deposit address is ever made. |
 | Safety settings | **Work today, in your browser:** a safety word, a limit for one payment and for a day, a wait before a new address can receive, saved addresses, a look-alike check, a lock, and a list of the permissions you gave, each with a way to cancel it. |
@@ -62,7 +64,7 @@ On top of the same encrypted balances:
 | Bitcoin ETF, Shariah side of Multiply | **Planned.** Each needs an agreement with a licensed manager. |
 | Manager desk | **Works on testnet.** From their own wallet, the manager signs the day's prices, the trustee pays withdrawals, and whoever runs the vault adds its interest. Everyone sees one total per private batch. A register of holders is **coming next.** |
 | Limit orders | **Coming next.** |
-| Ask Bulan | Chats, answers, and prepares steps that you approve. Without a key it answers by itself. With `AI_API_KEY` set, an AI model answers, Qwen by default. |
+| Ask Bulan | Compares yields, works out what-ifs, gives the facts for and against a purchase or a sale, explains money words and prepares steps that you approve. English and Malay. All of that works with no AI key. With `AI_API_KEY` set, an AI model takes the harder questions, Qwen by default. It never tells anyone what to buy. |
 | Activity | Read from contract events on the chain, back to the first day. There's no database. |
 | MetaMask | **Works**, on chain 97. |
 | Phantom | **Signs in, looks around and links.** It works on BNB, but not on BNB’s test network yet, so it can’t send here until mainnet. The app says so before anyone tries. Trust Wallet, WalletConnect and others come later. |

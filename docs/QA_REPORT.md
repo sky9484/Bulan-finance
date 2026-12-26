@@ -1,3 +1,34 @@
+# QA report · Vaults to pick, a page for judges, a stronger assistant · 26 Dec 2026, 08:45
+
+Four new vaults, two weekly picks, an assistant that answers by itself, and a page that runs a private order with no wallet. Nothing was signed or sent on the public testnet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **The page for judges, with no wallet** | `/try` on the finished build, with Zama's real service and our live contracts. Computer and phone | Sealing took 15 to 17 seconds the first time. The order ran in under a second on block 150,631,762, and the desk refused to close early. Zama opened the total, 1,620 USDT, and refused all four orders |
+| The amount someone types stays theirs | A unit test reads the bytes of all eight calls | It's in none of them |
+| **The new vault contract** | `npm test` in `contracts/` | 84 of 84. 15 are for `LendVault` |
+| The four vaults against Venus's own contracts | A private copy of BNB testnet: publish, put in, take some out, take the rest | One transaction publishes all four, for 7.04 million gas. All four paid back in full |
+| The same, by pressing the real buttons | USDC, BNB and Solana on a computer, Bitcoin on a phone | All passed. One outside server once said "too many requests", and the app asked the next one |
+| The assistant | English, Malay and spelling mistakes, on a computer and a phone, light and dark | Right each time. On the finished build seven questions took 15 to 375 milliseconds |
+| The weekly picks | 12 tests of the rules, then today's real rates | The page, the assistant and the rules agree |
+| **The private side** | On a fresh local Zama chain: set up, seal, order, certificates, access, leave. Then a batch of three new wallets | 64 of 64, and 27 of 27 |
+| Every page | 24 pages opened on the finished build | No page errors, and no failed requests |
+| Unit tests | `npm test`, and types | 792 passing, no errors. 15 more need a private copy |
+
+## Found and fixed
+
+- **The first version of the judges' page gave the amount away.** To seal 250 USDT it first turned 250 plain coins into sealed ones, and that step is public. Now it seals all 10,000 free coins, and the order is a hidden part of them.
+- **One server on our list gives up when it's busy, and Zama's kit could pick it,** because it's often the fastest. It's now asked only when no other server answers.
+- **On a small laptop the app preview on the front page had empty sides.** It fills its frame now.
+- **One of our two rate lists writes every coin in capitals,** so reUSD and REUSD looked like two coins. The picks say when both depend on the same one.
+
+## Not tested here
+
+- The four new vaults on the public testnet. Their owner has to publish them first.
+- A real AI model, a real phone, Safari and Firefox.
+
 # QA report · Every line a judge could check · 26 Dec 2026, 04:06
 
 We read the app the way a strict judge would, and changed every line that said more than is true today. Two kinds of claim were wrong. We signed and sent nothing on the real testnet.

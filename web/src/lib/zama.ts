@@ -1,4 +1,5 @@
 import { parseAbi, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
+import { ACL } from "./sealed";
 
 /**
  * Zama's encryption, loaded only when a private screen needs it. Three jobs:
@@ -66,6 +67,16 @@ export async function total(wallet: WalletClient, reads: PublicClient, handle: H
       await new Promise((r) => setTimeout(r, 5_000));
     }
   }
+}
+
+/** Load the kit before anybody presses a button. */
+export const warm = async (wallet: WalletClient, reads: PublicClient) => { await sdkFor(wallet, reads); };
+
+/** For anybody: the number when a contract has made it public, and null when Zama's access list says it's still sealed. */
+export async function peek(wallet: WalletClient, reads: PublicClient, handle: Hex): Promise<bigint | null> {
+  const open = await reads.readContract({ address: ACL, abi: parseAbi(["function isAllowedForDecryption(bytes32 handle) view returns (bool)"]), functionName: "isAllowedForDecryption", args: [handle] });
+  if (!open) return null;
+  return (await (await sdkFor(wallet, reads)).decryption.decryptPublicValues([handle]).catch(anew)).clearValues[handle] as bigint;
 }
 
 /** Throw away the reading permission kept in this browser. */

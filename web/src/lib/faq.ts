@@ -22,6 +22,7 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   { id: "price", q: "How is a fund’s unit price set?", a: "The fund’s manager signs each unit price, and a contract checks it before any order. The contract refuses a price that’s too old, repeated or moves too far. If the price is too old, buying pauses until a new one arrives." },
   { id: "withdraw", q: "How do I get my money out of a fund?", a: "Ask to withdraw, and your units lock until the fund’s trustee pays you at that day’s unit price. You can cancel before you’re paid and get your units back. Withdrawals stay open even when buying is paused." },
   { id: "privacy", q: "Can other people see my amounts?", a: LIVE ? "Not if you pick Private. Zama encrypts your amount, orders are added up while they’re sealed, and only the total opens. People still see that your wallet took part, and a fund’s manager can read its holders’ units. Public orders, savings, loans and swaps show their amounts." : "Yes, today. Anyone who knows your wallet address can look up its orders on BNB. Private orders, coming next, will hide each amount and show only the total. Your wallet address will still be visible." },
+  ...(LIVE ? [{ id: "no-wallet", q: "Can I try a private order without a wallet?", a: "Yes, on the Try page. Your browser seals a real amount with Zama, our live contracts run your order as a rehearsal, and you can ask Zama to open other people’s orders. It costs nothing, and nothing is saved." }] : []),
   { id: "identity", q: "Do I need an identity check?", a: `Not on testnet, where one button marks your wallet as approved. Real funds check each investor once, and the fund manager does it. ${SHORT} never sees your documents. Saving and borrowing need no check from us.` },
   { id: "shariah", q: `Is ${BRAND} Shariah compliant?`, a: "Only some products are meant to be. A fund goes on the Shariah side when its licensed manager and Shariah adviser say so. The vaults, Save, Borrow and Multiply involve interest, so they’re on the conventional side." },
   { id: "everyone", q: `Who is ${SHORT} for?`, a: "Everyone. Some people want interest, some want Shariah funds, and some want both. Every product says which side it’s on, and you decide what to see first in Settings. You can change your mind at any time." },
@@ -53,7 +54,7 @@ export const structuredData = () => ({
 });
 /** The Questions page, in reading order. A test checks that every question has its place. */
 export const GROUPS: [string, string[]][] = [
-  ["Start here", ["real-money", "today", "sides", "path", "everyone", "why", "wallets", "signin", "chains", "name"]],
+  ["Start here", ["real-money", "today", "sides", "path", "everyone", "why", "wallets", "signin", "no-wallet", "chains", "name"]],
   ["Funds and vault", ["funds", "price", "withdraw", "vault", "vault-yield", "vault-or-save"]],
   ["Rates, pools and Multiply", ["fixed", "rates", "picks", "pools", "multiply"]],
   ["Safety and privacy", ["custody", "privacy", "identity", "shariah", "halal", "assistant", "memory", "audit", "risk"]],

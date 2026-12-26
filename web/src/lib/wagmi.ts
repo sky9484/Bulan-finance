@@ -27,7 +27,9 @@ export async function awake(urls: readonly string[] = BSC_TESTNET_RPCS): Promise
     if (!r.ok || !((await r.json()) as { result?: string }).result) throw new Error("No answer");
     return url;
   };
-  return Promise.any(urls.map(ask)).catch(() => urls[0]);
+  // The last one on the list gives up under load, so it's only asked when none of the others answer.
+  const [last, ...others] = [...urls].reverse();
+  return Promise.any(others.map(ask)).catch(() => ask(last)).catch(() => urls[0]);
 }
 export const testnetReads = (ms = 6_000) => fallback(BSC_TESTNET_RPCS.map((u) => http(u, { timeout: ms, retryCount: 0 })), { retryCount: 1, retryDelay: 400 });
 

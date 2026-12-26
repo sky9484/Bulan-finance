@@ -170,7 +170,7 @@ export const Art = (() => {
     out: () => wrap(V, 'Stacks of coins back in your wallet', slab(-70, -84, -56, 140, 168, 14, C.ox) + slab(-60, -74, -42, 120, 148, 4, C.sage) + stack(-14, -34, -38, 7, 28, C.moon) + stack(6, 36, -38, 4, 28, C.paper)),
     seal: () => wrap(V, 'An order with its amount covered by a solid bar', shadow(-50, -72, -44, 100, 146) + envelope(-46, -64, 12) + stack(74, -40, -44, 3, 22, C.moon)),
     batch: () => wrap(V, 'Several sealed orders stacked in one tray', slab(-66, -86, -56, 132, 172, 16, C.sage) + [0, 1, 2, 3].map(i => envelope(-44, -63, -38 + i * 22, i === 3 ? C.ox : C.paper)).join('')),
-    total: () => wrap(V, 'One sheet showing only the total for the day', slab(-64, -86, -50, 128, 172, 12, C.sage) + cert(-58, -80, -12, 116, 160, 8, (w, h) => frame(w, h, 7) + T(18, 36, 'All orders', 18, { w: 600 }) + T(18, 80, '42,000', 38, { serif: 1, w: 600 }))),
+    total: (sum = '42,000') => wrap(V, 'One sheet showing only the total for the day', slab(-64, -86, -50, 128, 172, 12, C.sage) + cert(-58, -80, -12, 116, 160, 8, (w, h) => frame(w, h, 7) + T(18, 36, 'All orders', 18, { w: 600 }) + T(18, 80, sum, 38, { serif: 1, w: 600 }))),
     units: () => wrap(V, 'A fund certificate in the holder’s wallet', slab(-66, -86, -54, 132, 172, 14, C.ox) + slab(-58, -78, -40, 116, 156, 4, C.sage) + cert(-56, -76, 10, 112, 152, 7, (w, h) => frame(w, h, 7) + T(18, 40, 'Yours', 22, { serif: 1, w: 600 }) + bar(18, 58, 52, 18) + `<g transform="translate(${w - 42} ${h / 2 + 4})">${stamp(32)}</g>`)),
   };
   // A thick shape lying flat: the path is in floor units, and it's raised by h

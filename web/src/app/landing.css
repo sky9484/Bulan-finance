@@ -1058,3 +1058,53 @@ html:has(.landing){scroll-padding-top:0}
 .landing .vaultboard .stop{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);margin-top:12px}
 .landing .vaultboard .tournav{padding-top:12px}
 }
+
+/* Trying a private order without a wallet: three cards, one job each. Apricot is yours, sage is sealed, moon is public. */
+:where(.landing).trypage .band{padding-block:116px 60px}
+:where(.landing).trypage .head{margin-bottom:26px;align-items:end}
+:where(.landing).trypage .head p{max-width:none;padding-bottom:8px}
+:where(.landing) .trygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin:0;padding:0 0 0 8px;list-style:none}
+:where(.landing) .trycard{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:14px;align-content:start;padding:18px 20px 20px}
+:where(.landing) .trycard[data-side=you]{--side:#edb878;background:linear-gradient(#fff5ea,#fff 46%)}
+:where(.landing) .trycard[data-side=sealed]{--side:#8fc2aa;background:linear-gradient(#e6f2ea,#fff 46%)}
+:where(.landing) .trycard[data-side=public]{--side:#e9cd84;background:linear-gradient(#fff7dd,#fff 46%)}
+:where(.landing) .tryhead{display:grid;justify-items:center;gap:2px}
+:where(.landing) .tryhead svg{display:block;width:auto;max-width:100%;height:clamp(150px,18.5svh,190px);margin:-12px 0 -6px}
+:where(.landing) .tryhead h2{justify-self:start;display:flex;align-items:center;gap:11px;font-size:27px}
+:where(.landing) .tryhead h2 i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;font:700 16px/1 var(--sans);font-style:normal}
+:where(.landing) .trycard>p{min-height:3em;font-size:16.5px;line-height:1.5}
+:where(.landing) .trycard .field{margin:0}
+:where(.landing) .trycard>.btn{width:100%}
+:where(.landing) .tryout{display:grid;gap:10px;align-content:start;min-height:206px}
+:where(.landing) .tryout .note{font-size:15.5px}
+:where(.landing) .tryout .note a{font-weight:600}
+:where(.landing) .tryout>:is(dl,ul){animation:l-settle .45s cubic-bezier(.2,.8,.3,1)}
+:where(.landing) .working{display:flex;align-items:center;gap:10px}
+:where(.landing) .working::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--acc);border-top-color:transparent;animation:try-turn .9s linear infinite}
+@keyframes try-turn{to{transform:rotate(1turn)}}
+:where(.landing) .twoviews{display:grid;gap:9px;margin:0}
+:where(.landing) .twoviews>div{padding:11px 14px 12px;border-radius:13px;background:#ffe7d2}
+:where(.landing) .twoviews>div+div{background:#dcece3}
+:where(.landing) .twoviews dt{display:flex;align-items:center;gap:7px;font-size:14.5px;color:var(--soft)}
+:where(.landing) .twoviews dd{margin:3px 0 0;font-size:21px;font-weight:700}
+:where(.landing) .twoviews dd.cipher{font-size:14px;font-weight:600;color:var(--ink)}
+:where(.landing) .tryticks,:where(.landing) .trylines{display:grid;margin:0;padding:0;list-style:none}
+:where(.landing) .tryticks{gap:9px}
+:where(.landing) .tryticks li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:9px;font-size:16px;line-height:1.42}
+:where(.landing) .tryticks .ph{margin-top:2px;color:var(--acc)}
+:where(.landing) .tryticks li[data-no]{padding:10px 12px;margin-inline:-2px;border-radius:12px;background:#ffefc4}
+:where(.landing) .tryticks li[data-no] .ph{color:var(--ink)}
+:where(.landing) .trylines li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:37px;border-top:1px solid var(--rule);font-size:16px}
+:where(.landing) .trylines li:first-child{border-top:0}
+:where(.landing) .trylines b{display:inline-flex;align-items:center;gap:7px}
+:where(.landing) .trylines li:is([data-is=sealed],[data-is=asking],[data-is=silent]) b{color:var(--soft);font-weight:600}
+:where(.landing) .trylines li[data-is=refused] b{color:#9a3d22}
+:where(.landing) .trylines li[data-is=open]{margin-inline:-10px;padding-inline:10px;border-radius:11px;border-color:transparent;background:#ffe08a}
+:where(.landing) .trylines li[data-is=open] b{font-size:20px}
+:where(.landing) .trynext{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 34px;margin-top:28px}
+:where(.landing) .trynext p{flex:1 1 420px;max-width:44em;font-size:17px}
+:where(.landing) .trynext .btns{display:flex;flex-wrap:wrap;gap:12px}
+@media(prefers-reduced-motion:reduce){:where(.landing) .working::before{animation-duration:3s}:where(.landing) .tryout>:is(dl,ul){animation:none}}
+@media(max-width:1080px){:where(.landing) .trygrid{grid-template-columns:minmax(0,1fr);gap:30px;max-width:640px;margin-inline:auto}:where(.landing) .tryout{min-height:0}:where(.landing) .trycard>p{min-height:0}:where(.landing) .tryhead svg{height:160px}}
+@media(max-width:620px){:where(.landing).trypage .band{padding-block:98px 48px}:where(.landing) .trynext .btn{width:100%}:where(.landing) .trynext .btns{width:100%}}
+@media(min-width:1081px) and (max-height:830px){:where(.landing).trypage .band{padding-block:104px 34px}:where(.landing) .tryhead svg{height:clamp(104px,17svh,150px)}:where(.landing) .trynext{margin-top:22px}:where(.landing) .tryout{min-height:178px}}

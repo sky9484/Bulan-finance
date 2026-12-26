@@ -4,9 +4,15 @@
 
 ## One minute, no wallet
 
-1. Open the app. Press **No, I know my way**, then **Look around first**.
-2. Go to **Funds and bonds**, open the **Money Market Fund** and pick **Private**. The page reads the chain while you look. Batch 1 is finished: its total was 1,620 USDT, from 3 wallets.
-3. Open [the transaction that revealed that total](https://testnet.bscscan.com/tx/0x0640a3da2d32a38d9cca93b943eeb69a882e90926188fbea7e4a805c2a4e05b8) and look for what any one person ordered. It isn't there.
+Open `/try` on the site. It's also in the footer, as **Try without a wallet**.
+
+1. **Seal an amount.** Zama's kit encrypts it in your browser, for our live contract. This is real.
+2. **Send the order.** Our live contracts run all of it on BNB testnet's newest block: free test USDT, sealing, the demo check, the sealed order. It's one read (`eth_call`), so nothing is saved. At the end it tries to close the batch early, and the contract refuses.
+3. **Try to read them.** Ask Zama to open the first batch. It refuses four orders and opens one total, 1,620 USDT. This is real too.
+
+The amount you type is never in a call. [A test](../web/src/lib/tryout.test.ts) checks that.
+
+Then open [the transaction that revealed that total](https://testnet.bscscan.com/tx/0x0640a3da2d32a38d9cca93b943eeb69a882e90926188fbea7e4a805c2a4e05b8) and look for what any one person ordered. It isn't there.
 
 ## Five minutes, one wallet
 
@@ -58,13 +64,13 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Withdrawing in private, to the money | Live, not used yet | Yes |
 | Sending sealed USDT to someone, certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 30 for the private contracts, 69 for the fund contracts and 616 for the app. All 715 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 30 for the private contracts, 84 for the fund and vault contracts and 792 for the app. All 906 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 
 **From before the hackathon:** the fund, price, router and vault contracts, and a first site, shown in November as Splashz Treasury. Nothing in it was encrypted.
 
-**Built during it:** everything in [`confidential/`](../confidential), the private screens, the certificates, the assistant's sealed memory, and the app around them. The first encrypted code went in on 24 December, and the first batch ran 30 hours later.
+**Built during it:** everything in [`confidential/`](../confidential), the private screens, the certificates, the assistant's sealed memory, the page that needs no wallet, and the app around them. The first encrypted code went in on 24 December, and the first batch ran 30 hours later.
 
 ## What we don't claim
 
