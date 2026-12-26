@@ -5,7 +5,7 @@ import { createPublicClient, fallback, getAddress, http, keccak256 } from "viem"
 
 const at = (file) => new URL(`../src/config/${file}`, import.meta.url), read = (file) => JSON.parse(readFileSync(at(file), "utf8"));
 const open = read("deployment.bscTestnet.json"), sealed = read("private.bscTestnet.json"), was = read("code.bscTestnet.json").code;
-const all = [open.stable, open.registry, open.vault, ...open.funds.flatMap((f) => [f.share, f.router, f.oracle]), sealed.money, sealed.memory, ...Object.values(sealed.funds).flatMap((f) => [f.units, f.buy, f.exit])]
+const all = [open.stable, open.registry, open.vault, ...open.funds.flatMap((f) => [f.share, f.router, f.oracle]), sealed.money, sealed.memory, sealed.vault?.shares, sealed.vault?.desk, ...Object.values(sealed.funds).flatMap((f) => [f.units, f.buy, f.exit])]
   .filter((a) => /^0x[0-9a-fA-F]{40}$/.test(a ?? "") && !/^0x0+$/.test(a)).map((a) => getAddress(a));
 const client = createPublicClient({ transport: fallback(["https://bsc-testnet-rpc.publicnode.com", "https://bsc-testnet.drpc.org"].map((u) => http(u))) });
 

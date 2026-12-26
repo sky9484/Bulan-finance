@@ -87,13 +87,13 @@ export function deskNews(seen: Seen, left: number, at: number): { news: News[]; 
   return { news: [{ key: "desk", kind: "warn", text: state === "out" ? "Your fund prices ran out, so nobody can buy. Sign new ones to open buying again." : `Your fund prices run out in about ${span}. Sign new ones so buying stays open.`, go: "Sign them", href: "/app/manager" }], seen: { ...seen, desk: { state, told: at } } };
 }
 
-export type OrderNow = { id: string; fund: string; name: string; way: "buy" | "out"; /** The batch can close, your share is ready, or it was called off. */ state: "close" | "collect" | "back" };
+export type OrderNow = { id: string; /** A fund, or "vault". */ fund: string; name: string; way: "buy" | "out"; /** The batch can close, your share is ready, or it was called off. */ state: "close" | "collect" | "back"; /** Set when it brings both shares and USDT. */ both?: boolean };
 /** A private order needs you at three moments. The rest of the time it only waits for other people. */
 export function orderNews(seen: Seen, now: readonly OrderNow[]): { news: News[]; seen: Seen } {
   const news = now.filter((o) => seen.orders[o.id] !== o.state).map((o): News => ({
-    key: `order-${o.id}`, kind: o.state === "back" ? "warn" : "good", href: `/app/funds/${o.fund}?private${o.way === "out" ? "&do=out" : ""}`,
+    key: `order-${o.id}`, kind: o.state === "back" ? "warn" : "good", href: `${o.fund === "vault" ? "/app/vault" : `/app/funds/${o.fund}`}?private${o.way === "out" ? "&do=out" : ""}`,
     ...(o.state === "close" ? { text: `Enough wallets are in. Your private ${o.name} order can be closed now.`, go: "Close it" }
-      : o.state === "collect" ? { text: `The total is open. Your ${o.way === "buy" ? `${o.name} units are` : "USDT is"} ready to collect.`, go: "Collect" }
+      : o.state === "collect" ? { text: `Your batch is finished. Your ${o.both ? "shares and USDT are" : o.way === "buy" ? `${o.name} ${o.fund === "vault" ? "shares" : "units"} are` : "USDT is"} ready to collect.`, go: "Collect" }
       : { text: `Your private ${o.name} order didn’t go through. Your money is waiting for you.`, go: "Take it back" }),
   }));
   return { news, seen: { ...seen, orders: Object.fromEntries(now.map((o) => [o.id, o.state])) } };

@@ -8,6 +8,12 @@ export const MINE = "#mine";
 let next: { path: string; fill: Fill } | null = null;
 const listeners = new Set<() => void>();
 export const sendFill = (path: string, fill: Fill) => { next = { path, fill }; listeners.forEach((f) => f()); };
+const bare = (path: string) => path.split(/[?#]/)[0].replace(/(.)\/$/, "$1");
+/**
+ * After `sendFill`, does the page still have to be opened? Not when it's open already. It has just put what was picked in its own address,
+ * and opening it again would wipe that and keep the amount: "take 30 out in private" would turn into "put 30 in, for all to see".
+ */
+export const stillToOpen = (href: string, here: string) => href.includes("?") || bare(href) !== bare(here);
 
 /** Brings it into view as soon as it's there. A range or a loop is read from the chain first, so its panel can take a moment. Scrolling, or leaving the page, ends the wait. */
 export function bring(at: string) {

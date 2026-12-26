@@ -4,8 +4,11 @@ import type { Address } from "viem";
 export const RULES = { window: 300, patience: 86_400, minOrders: 3, minOrder: 1_000_000n };
 export type Fund = { key: string; name: string; symbol: string; router: Address };
 
-/** Publishes sealed USDT and the assistant's memory book, then sealed units and two desks for each fund. The same order the app's own setup page uses. */
-export async function publish(viem: any, stable: Address, funds: Fund[], registrar: Address, rules = RULES) {
+/**
+ * Publishes sealed USDT and the assistant's memory book, then sealed units and two desks for each fund, and last the private side of the
+ * vault. The same order the app's own setup page uses.
+ */
+export async function publish(viem: any, stable: Address, funds: Fund[], registrar: Address, vault?: Address, rules = RULES) {
   const reads = await viem.getPublicClient();
   const money = await viem.deployContract("SealedUSDT", [stable]);
   const block = Number(await reads.getBlockNumber());
@@ -22,5 +25,11 @@ export async function publish(viem: any, stable: Address, funds: Fund[], registr
     out[f.key] = { units: units.address, buy: buy.address, exit: exit.address };
     console.log(f.name, out[f.key]);
   }
-  return { chainId: await reads.getChainId(), block, money: money.address as Address, memory: memory.address as Address, funds: out };
+  const side = { chainId: await reads.getChainId(), block, money: money.address as Address, memory: memory.address as Address, funds: out };
+  if (!vault) return side;
+  // One transaction makes both contracts, so the vault's private side is either all there or not there at all.
+  const launch = await viem.deployContract("PrivateVaultLaunch", [vault, money.address, "Sealed Stablecoin Vault", "sVault", rules.window, rules.patience, rules.minOrders, rules.minOrder]);
+  const made = { shares: (await launch.read.shares()) as Address, desk: (await launch.read.desk()) as Address };
+  console.log("Stablecoin Vault", made);
+  return { ...side, vault: made };
 }

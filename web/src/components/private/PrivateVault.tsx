@@ -1,0 +1,128 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { type Hex, zeroHash } from "viem";
+import { useAccount, usePublicClient } from "wagmi";
+import { parseAmount } from "@/lib/format";
+import { usePress } from "@/lib/look";
+import { SEALED_DECIMALS, sealedAbi, sharesAt, usdtAt, vaultDeskAbi } from "@/lib/sealed";
+import { useMine, useOpened, useSealed } from "@/lib/useSealed";
+import { useTx, type Step } from "@/lib/useTx";
+import { useVaultDesk, type VaultBatch } from "@/lib/useVaultDesk";
+import { CHAIN } from "@/lib/wagmi";
+import { Icon } from "../icons";
+import { TxNote } from "../TxNote";
+import { AmountField, Kv, Mine, Msg, Skel } from "../ui";
+import { Figure, money, OpenBar, plainMoney, span, useNow } from "./parts";
+
+const wallets = (n: number) => `${n} wallet${n === 1 ? "" : "s"}`;
+/** With people on both sides it's what's left after they paid each other. With one side it's simply their sum. */
+export const whatOpens = (b: Pick<VaultBatch, "goingIn" | "goingOut">) => (b.goingIn && b.goingOut ? "difference" : "total");
+/** What the public learned from a finished batch, in one sentence. */
+export const whatOpened = (b: VaultBatch) => `Only the ${whatOpens(b)} opened: ${b.movedOut > 0n ? `${money(b.movedOut)} shares came out` : `${money(b.movedIn)} USDT went in`}, from ${wallets(b.wallets)}.`;
+
+/**
+ * Into the vault, or out of it, without showing how much. People going both ways share a batch and pay each other inside it, still sealed.
+ * Only what's left over opens, and only that touches the vault. `slot` is where the batches go.
+ */
+export function PrivateVault({ way, slot, start = "", onChange }: { way: "in" | "out"; slot: HTMLElement | null; /** An amount the assistant filled in. */ start?: string; onChange?: () => Promise<unknown> }) {
+  const { address } = useAccount(), s = useSealed(), tx = useTx(), now = useNow(), opened = useOpened(), reads = usePublicClient({ chainId: CHAIN.id }), press = usePress();
+  const desk = s.side?.vault?.desk, d = useVaultDesk(desk), [input, setInput] = useState(start);
+  const from = s.held.find((h) => h.id === (way === "in" ? "usdt" : "vault"));
+  useMine(desk, [d.now, ...d.past].flatMap((b) => (b?.isIn ? [b.mine.money, b.mine.shares] : [])));
+  if (!desk || !from) return null;
+
+  const amount = parseAmount(input, SEALED_DECIMALS), have = from.value, unit = from.unit, need = d.minOrders ?? 3;
+  const about = amount && d.price ? (way === "in" ? sharesAt(amount, d.price) : usdtAt(amount, d.price)) : undefined;
+  const small = !!amount && d.minOrder !== undefined && amount < d.minOrder;
+  const problem = !amount ? null : small ? `The smallest order that counts is ${money(d.minOrder!)} ${unit}.` : have !== undefined && amount > have ? `You have ${money(have)} ${unit} sealed.` : null;
+  const again = async () => { await Promise.all([d.refetch(), s.refetch(), onChange?.()]); };
+  const send = async () => {
+    if (!amount || problem || have === undefined) return;
+    if (await tx.runAll([{ label: "Send your sealed order", note: "Everyone can see that you took part, and which way. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
+      { title: way === "in" ? "Put money in the vault in private" : "Take money out of the vault in private", done: `Your sealed order is in. Anyone can close the batch once ${need} wallets are in and ${Math.round(Number(d.window ?? 300n) / 60)} minutes have passed.` })) setInput("");
+    await again();
+  };
+  const openStep = (b: Pick<VaultBatch, "id" | "goingIn" | "goingOut">): Step => ({
+    label: `Open the ${whatOpens(b)}`, note: "One figure for the whole batch. Zama signs a proof, and the contract checks it.", wait: `Zama is opening the ${whatOpens(b)}, and nothing else. This takes up to a minute.`,
+    call: async () => {
+      const sealed = await reads!.readContract({ address: desk, abi: vaultDeskAbi, functionName: "toOpen", args: [b.id] });
+      const [came, went] = await Promise.all(sealed.map(async (h): Promise<{ value: bigint; proof: Hex }> => (h === zeroHash ? { value: 0n, proof: "0x" } : s.zama.total(h))));
+      return { address: desk, abi: vaultDeskAbi, functionName: "finish", args: [b.id, came.value, came.proof, went.value, went.proof] };
+    },
+  });
+  const close = async (b: VaultBatch) => { await tx.runAll([{ label: "Close the batch", note: "Adds up both sides while they’re still sealed.", call: { address: desk, abi: vaultDeskAbi, functionName: "close" } }, openStep(b)], { title: `Close batch ${b.id}`, done: "Done. Everyone can collect their part." }); await again(); };
+  const finish = async (b: VaultBatch) => { await tx.runAll([openStep(b)], { title: `Open the ${whatOpens(b)} of batch ${b.id}`, done: "Done. Look below for your part." }); await again(); };
+  const collect = async (b: VaultBatch) => { if (!address) return; await tx.run({ address: desk, abi: vaultDeskAbi, functionName: "claim", args: [b.id, address] }, b.state === "off" ? "Take your money back" : "Collect your part", { done: b.state === "off" ? "It’s back in your sealed balance." : "Collected. It’s in your sealed balance." }); await again(); };
+  const back = async () => { await tx.run({ address: desk, abi: vaultDeskAbi, functionName: "takeBack" }, "Take your order back", { done: "It’s back in your sealed balance." }); await again(); };
+
+  const seen = (h?: Hex) => (h ? (opened[h] as bigint | undefined) : undefined);
+  const mine = (b: VaultBatch): ([string, React.ReactNode] | null)[] => [
+    b.mine.money ? ["Your order, going in", <Figure key="i" value={seen(b.mine.money)} unit="USDT" w={80} />] : null,
+    b.mine.shares ? ["Your order, coming out", <Figure key="o" value={seen(b.mine.shares)} unit="shares" w={80} />] : null,
+  ];
+  const due = (b: VaultBatch): ([string, React.ReactNode] | null)[] => {
+    const usdt = seen(b.mine.money), shares = seen(b.mine.shares);
+    return [
+      b.mine.money ? ["You get", <Figure key="s" value={usdt === undefined ? undefined : sharesAt(usdt, b.inPrice)} unit="shares" w={80} />] : null,
+      b.mine.shares ? [b.mine.money ? "And" : "You get", <Figure key="u" value={shares === undefined ? undefined : usdtAt(shares, b.outPrice)} unit="USDT" w={80} />] : null,
+    ];
+  };
+  const b = d.now, full = !!b && b.wallets >= need, over = !!b && b.closesAt > 0 && now >= b.closesAt, blocked = d.past[0]?.state === "closing";
+  // The last finished one shows for everybody. It proves the point: one figure opened, and no order ever did.
+  const last = d.past.find((x) => x.state === "done"), show = d.past.filter((x) => x.isIn || x.state === "closing" || x === last).slice(0, 4);
+  const batches = (
+    <>
+      <section className="batch" aria-label="This batch">
+        {!b ? <Skel w={200} /> : (
+          <>
+            <div className="batchhead"><b>Batch {String(b.id)}</b><span>{b.wallets === 0 ? "Nobody in yet" : over ? (full ? "Ready to close" : "Waiting for others") : `Closes in ${span(b.closesAt - now)}`}</span></div>
+            <div className="crowd" role="img" aria-label={`${wallets(b.wallets)} in, ${need} needed`}>{Array.from({ length: Math.max(need, Math.min(b.wallets, 12)) }, (_, i) => <i key={i} className={i < b.wallets ? "in" : ""} />)}</div>
+            <p className="note">{full ? `${b.wallets} wallets are in. Only their ${whatOpens(b)} will open.` : `Needs ${need} wallets, so no single order can be guessed. ${b.wallets ? `${need - b.wallets} more to go.` : ""}`}</p>
+            {b.wallets > 0 && <Kv rows={[["Going in", wallets(b.goingIn)], ["Coming out", wallets(b.goingOut)], ...mine(b)]} />}
+            {(b.isIn || (over && full)) && <div className="btns">
+              {over && full && <button type="button" className="btn sm" disabled={tx.busy || blocked} onClick={() => void close(b)}>Close it and open the {whatOpens(b)}</button>}
+              {b.isIn && <button type="button" className="btn line sm" disabled={tx.busy} onClick={() => void back()}>Take my order back</button>}
+            </div>}
+            {over && full && blocked && <p className="note">Batch {String(b.id - 1n)} has to finish first.</p>}
+          </>
+        )}
+      </section>
+      {show.map((x) => {
+        const late = x.state === "closing" && d.patience !== undefined && now > x.closedAt + Number(d.patience);
+        return (
+          <section className="batch" key={String(x.id)} aria-label={`Batch ${x.id}`}>
+            <div className="batchhead"><b>Batch {String(x.id)}</b><span>{x.state === "done" ? (x.isIn ? "Ready to collect" : "Finished") : x.state === "off" ? "Called off" : "Not open yet"}</span></div>
+            <p className="note">{x.state === "done" ? `${whatOpened(x)}${x.isIn ? "" : " No single order ever opened."}`
+              : x.state === "off" ? (x.movedIn || x.movedOut ? "The vault didn’t accept it, so everyone gets their own money back." : "Nothing opened. Too few orders were real, or both sides matched exactly. Everyone gets their own money back.")
+              : late ? "It has waited a day. Opening it now finishes it, or gives everyone their money back." : `Both sides are added up. Anyone can open the ${whatOpens(x)} now.`}</p>
+            {x.isIn && <Kv rows={[...mine(x), ...(x.state === "done" ? due(x) : [])]} />}
+            {(x.isIn || x.state === "closing") && <div className="btns">
+              {x.state === "closing" ? <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void finish(x)}>Open the {whatOpens(x)}</button>
+                : x.state === "off" ? <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void collect(x)}>Take my money back</button>
+                : <button type="button" className="btn sm" disabled={tx.busy} onClick={() => void collect(x)}>{x.mine.money && x.mine.shares ? "Collect both" : `Collect my ${x.mine.money ? "shares" : "USDT"}`}</button>}
+            </div>}
+          </section>
+        );
+      })}
+    </>
+  );
+  return (
+    <>
+      {d.isError && <Msg kind="err">Couldn’t read the private desk from BNB Chain. We’ll keep trying.</Msg>}
+      <AmountField id="vault-amt" label="Amount" unit={unit} value={input} disabled={tx.busy} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have ? (p) => setInput(plainMoney((have * BigInt(p)) / 100n)) : undefined}
+        hint={have === undefined ? "Open your sealed balance first, so you don’t send an order it can’t cover." : <Mine>Sealed: {money(have)} {unit}</Mine>} />
+      <Kv rows={[["Shows in public", "That you took part, and which way"], ["Stays sealed", "Your amount, always"], ["You get, about", about !== undefined ? `${money(about)} ${way === "in" ? "shares" : "USDT"}` : "—"], ["Fee", "None"]]} />
+      {have === undefined && <OpenBar s={s} what="your sealed balance" />}
+      {have === 0n && ((way === "in" ? b?.mine.money : b?.mine.shares)
+        ? <Msg>All your sealed {unit === "USDT" ? "USDT is" : "shares are"} in this batch.</Msg>
+        : way === "in" ? <Msg>You have no sealed USDT. <Link href="/app/sealed">Seal some</Link> first. Do it early, and seal more than you’ll put in.</Msg>
+        : <Msg>You have no sealed shares yet. Put some in with Private, or <Link href="/app/sealed">seal shares</Link> you already hold.</Msg>)}
+      {problem && <Msg kind="err">{problem}</Msg>}
+      <button type="button" className="btn full" data-guide="vault-go" {...press(!!amount && !problem && !!have && !tx.busy, send)}><Icon name="Seal" />{tx.busy ? "Working…" : way === "in" ? "Seal it and put it in" : "Seal it and take it out"}</button>
+      <TxNote state={tx.state} />
+      {slot && createPortal(batches, slot)}
+    </>
+  );
+}

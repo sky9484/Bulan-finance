@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { zeroAddress, zeroHash, type Address, type Hex, type PublicClient } from "viem";
 import { useAccount, usePublicClient, useReadContracts, useWalletClient } from "wagmi";
-import { erc20Abi } from "./abi";
+import { erc20Abi, SHARE_DECIMALS } from "./abi";
 import { deployment, fundByKey } from "./deployment";
 import { useWho } from "./look";
 import { usePrivate } from "./private";
@@ -18,11 +18,12 @@ const NONE: Record<Hex, Clear> = {};
 export const useOpened = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => opened, () => NONE);
 export function hideAll() { opened = {}; unlocked = false; tell(); }
 
-export type Book = { id: string; name: string; unit: string; token: Address; plain: Address };
-/** The two or more kinds of sealed money: USDT, and the units of each fund that has a private desk. */
+export type Book = { id: string; name: string; unit: string; token: Address; plain: Address; /** The plain coin's decimals. A sealed one always has six. */ places: number };
+/** The kinds of sealed money: USDT, shares of the vault, and the units of each fund that has a private desk. */
 export const booksOf = (side: PrivateSide | null): Book[] => !side ? [] : [
-  { id: "usdt", name: "Sealed USDT", unit: "USDT", token: side.money, plain: deployment.stable },
-  ...Object.entries(side.funds).map(([k, f]) => ({ id: k, name: `Sealed ${fundByKey(k)!.name}`, unit: "units", token: f.units, plain: fundByKey(k)!.share })),
+  { id: "usdt", name: "Sealed USDT", unit: "USDT", token: side.money, plain: deployment.stable, places: 18 },
+  ...(side.vault ? [{ id: "vault", name: "Sealed Stablecoin Vault", unit: "shares", token: side.vault.shares, plain: deployment.vault, places: SHARE_DECIMALS }] : []),
+  ...Object.entries(side.funds).map(([k, f]) => ({ id: k, name: `Sealed ${fundByKey(k)!.name}`, unit: "units", token: f.units, plain: fundByKey(k)!.share, places: 18 })),
 ];
 
 export function useZama() {
@@ -30,7 +31,7 @@ export function useZama() {
   const { data: wallet } = useWalletClient({ chainId: CHAIN.id }), reads = usePublicClient({ chainId: CHAIN.id }) as PublicClient | undefined;
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   useEffect(() => { if ((address ?? "") !== owner) { owner = address ?? ""; hideAll(); } }, [address]);
-  const all = useMemo(() => (side ? [side.money, ...Object.values(side.funds).flatMap((f) => [f.units, f.buy, f.exit])] : []), [side]);
+  const all = useMemo(() => (side ? [side.money, ...(side.vault ? [side.vault.shares, side.vault.desk] : []), ...Object.values(side.funds).flatMap((f) => [f.units, f.buy, f.exit])] : []), [side]);
   const need = useCallback(() => { if (!wallet || !reads) throw new Error("Your wallet isn’t ready yet. Try again in a moment."); return [wallet, reads] as const; }, [wallet, reads]);
 
   const open = useCallback(async (items: { handle?: Hex; contract: Address }[], from?: Address) => {
@@ -50,7 +51,7 @@ export function useZama() {
   }, [all, need]);
   const seal = useCallback(async (contract: Address, value: bigint) => sealWith(...need(), contract, value), [need]);
   const total = useCallback(async (handle: Hex) => totalWith(...need(), handle), [need]);
-  // The assistant's private copy has its own permission, because one permission covers ten contracts at most.
+  // The assistant's private copy has its own permission. One covers ten contracts at most, and Zama's kit asks for a second when there are more.
   const book = side?.memory;
   const openKey = useCallback(async (handle: Hex) => (await openWith(...need(), [{ handle, contract: book! }], [book!]))[handle] as bigint, [book, need]);
   const sealKey = useCallback(async (key: bigint) => sealWith(...need(), book!, key, "euint256"), [book, need]);

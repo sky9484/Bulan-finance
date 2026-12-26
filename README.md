@@ -16,8 +16,8 @@ This is the testnet build behind `earn.splashz.xyz`. Its private orders are buil
 
 ```
 contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    98 tests
-confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  30 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,208 tests
+confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  56 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,258 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 
@@ -28,6 +28,8 @@ Start with [what stays encrypted, and who can open it](docs/PRIVACY.md), then [h
 ## Why it's private
 
 A licensed fund's trustee must receive a real payment, and on a public chain everyone sees its size. So Bulan collects sealed orders from several people, adds them up **while they're still encrypted**, and opens only the total. The trustee is paid once. Everyone collects their own units, sealed again.
+
+A vault has the same problem: every deposit is public. So the Stablecoin Vault gets a private side too. People going in and people coming out pay each other while every amount is sealed, and only the difference opens.
 
 On top of the same encrypted balances:
 
@@ -43,6 +45,7 @@ On top of the same encrypted balances:
 | Who holds the money | Payments go straight from the investor to the trustee. The router's own balance is always zero (tested). |
 | Private orders, sealed USDT, certificates, access | **On testnet since 25 Dec 2026, encrypted with Zama.** Sealed USDT, certificates, access and the assistant's memory work for everyone. The Money Market Fund has private buying and withdrawing; the other two funds follow, 4 transactions each. The five contracts are [listed here](confidential/README.md#on-bnb-testnet). A private order needs a fresh fund price and three different wallets. **The first real batch ran on 25 Dec 2026:** three wallets, one total of 1,620 USDT, and [no single amount on the chain](docs/PRIVACY.md#the-first-batch-on-the-real-testnet). |
 | Stablecoin Vault | **Works on testnet.** A real ERC-4626 vault. A script copies the live Venus USDT rate and pays matching test interest. When it hasn't run for two days, the app says no interest is being added. |
+| Private vault | **Built and tested, not published yet.** The Stablecoin Vault with your amount sealed by Zama. Money in and money out meet in one batch of three wallets or more, and [one figure opens for all of them](docs/PRIVACY.md#earning-in-private). Sealed shares earn the same as plain ones, and only their holder can read them. No owner and no fee. It takes one confirmation on the Publish page, and the app switches it on by itself. |
 | USDC, Bitcoin, BNB and Solana vaults | **Built and tested, not published yet.** Each one lends its coin on Venus and gives one share that grows. We rehearsed them on a private copy of BNB testnet, against Venus's own contracts. The app says "Coming next" until their owner publishes them. |
 | Both Sides | **Built and tested, not published yet.** One deposit, split between the Stablecoin Vault and one fund, on a moon you drag. Both halves go through in one transaction, or neither does. Money can move from the vault into a fund in one go. The other way waits for the fund's trustee. The contract has no owner, takes no fee and keeps nothing. With real money, the fund's licensed manager has to accept it first. |
 | Lend, borrow | **Works on testnet** with Venus's own contracts, straight from the user's wallet. The rates shown are Venus's mainnet rates. |

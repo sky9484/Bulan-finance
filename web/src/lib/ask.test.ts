@@ -68,8 +68,8 @@ describe("what may go to the AI", () => {
     expect(rest).toBe('data: {"n"');
   });
   it("only links to our own pages", () => {
-    for (const ok of ["/app/yield", "/app/yield?m=1-0xabc", "/questions#fees", "/legal", "/security"]) expect(safeHref(ok)).toBe(ok);
-    for (const bad of ["https://evil.example", "//evil.example", "javascript:alert(1)", "/app/../x", "/api/ask"]) expect(safeHref(bad)).toBeNull();
+    for (const ok of ["/app/yield", "/app/vault?private", "/app/vault?private&do=out", "/app/yield?m=1-0xabc", "/questions#fees", "/legal", "/security"]) expect(safeHref(ok)).toBe(ok);
+    for (const bad of ["/app/vault?private&do=x", "https://evil.example", "//evil.example", "javascript:alert(1)", "/app/../x", "/api/ask"]) expect(safeHref(bad)).toBeNull();
   });
 });
 

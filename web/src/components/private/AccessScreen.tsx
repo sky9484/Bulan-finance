@@ -57,7 +57,7 @@ export function AccessScreen() {
         <div className="gap">
           <section className="panel gap s">
             <h2>Who can read now</h2>
-            {active.length === 0 ? <p>Nobody but you{s.held.some((x) => x.id !== "usdt") ? ", and each fund’s own manager for that fund’s units. On testnet that’s us" : ""}.</p> : active.map((x) => (
+            {active.length === 0 ? <p>Nobody but you{s.held.some((x) => x.unit === "units") ? ", and each fund’s own manager for that fund’s units. On testnet that’s us" : ""}.</p> : active.map((x) => (
               <div className="waiting" key={x.p + x.b.id}><div><b>{shortAddr(x.p)}</b><p className="note">{x.b.name}, until {day(x.until)}</p></div><button type="button" className="btn line sm" disabled={tx.busy} onClick={() => void stop(x.p, x.b.token)}>Stop</button></div>
             ))}
             <p className="note">Stopping works at once for anything new. It can’t erase what they’ve already read. This list shows people you added in this browser.</p>

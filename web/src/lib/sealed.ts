@@ -4,7 +4,9 @@ import { deployment, fundByKey, LOCAL_PRIVATE } from "./deployment";
 
 /** The encrypted side: sealed USDT, sealed fund units, and the desks that add up sealed orders. Source: /confidential. */
 export type PrivateFund = { units: Address; buy: Address; exit: Address };
-export type PrivateSide = { chainId: number; block: number; money: Address; /** Where each wallet keeps the sealed key to its assistant's memory. */ memory?: Address; funds: Record<string, PrivateFund> };
+/** The vault's private side: sealed shares, and one desk where people going in and out meet. Only their difference ever opens. */
+export type PrivateVault = { shares: Address; desk: Address };
+export type PrivateSide = { chainId: number; block: number; money: Address; /** Where each wallet keeps the sealed key to its assistant's memory. */ memory?: Address; funds: Record<string, PrivateFund>; vault?: PrivateVault };
 
 const ZERO = /^0x0+$/i;
 const ok = (a: unknown): a is Address => typeof a === "string" && isAddress(a, { strict: false }) && !ZERO.test(a);
@@ -14,12 +16,19 @@ export function cleanSide(x: unknown): PrivateSide | null {
   if (!s || !ok(s.money) || typeof s.chainId !== "number" || s.chainId !== deployment.chainId) return null;
   const funds: Record<string, PrivateFund> = {};
   for (const [k, f] of Object.entries(s.funds ?? {})) if (fundByKey(k) && ok(f?.units) && ok(f?.buy) && ok(f?.exit)) funds[k] = { units: f.units, buy: f.buy, exit: f.exit };
-  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds };
+  const vault = ok(s.vault?.shares) && ok(s.vault.desk) ? { vault: { shares: s.vault.shares, desk: s.vault.desk } } : {};
+  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds, ...vault };
 }
 /** The addresses in the code, the same for every visitor. Null until the contracts are on this network. */
 export const PUBLISHED = cleanSide(LOCAL_PRIVATE ?? raw);
 /** True once every visitor has private screens. Words like "Coming next" follow it by themselves. */
 export const LIVE = PUBLISHED !== null;
+/** The same for the vault, which came later. */
+export const VAULT_LIVE = !!PUBLISHED?.vault;
+let vaultSide: PrivateVault | undefined = PUBLISHED?.vault;
+/** Whether the vault's private side works here: for everyone, or only on the computer that published it. */
+export const vaultSealed = () => vaultSide !== undefined;
+export const noteVault = (v: PrivateVault | undefined) => { vaultSide = v; };
 
 /** Zama's access list. It decides who may open what. */
 export const ACL: Address = deployment.chainId === 31337 ? "0x50157CFfD6bBFA2DECe204a89ec419c23ef5755D" : "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36";
@@ -29,10 +38,10 @@ export const aclAbi = parseAbi([
   "function getUserDecryptionDelegationExpirationDate(address delegator, address delegate, address contractAddress) view returns (uint64)",
 ]);
 
-/** Sealed amounts have six decimals. Plain test USDT and fund units have eighteen. */
+/** Sealed amounts have six decimals. Plain test USDT and fund units have eighteen, and shares of the vault twenty-four. */
 export const SEALED_DECIMALS = 6;
-export const toPlain = (sealed: bigint) => sealed * 10n ** 12n;
-export const toSealed = (plain: bigint) => plain / 10n ** 12n;
+export const toPlain = (sealed: bigint, places = 18) => sealed * 10n ** BigInt(places - SEALED_DECIMALS);
+export const toSealed = (plain: bigint, places = 18) => plain / 10n ** BigInt(places - SEALED_DECIMALS);
 
 export const sealedAbi = parseAbi([
   "function confidentialBalanceOf(address account) view returns (bytes32)",
@@ -79,6 +88,34 @@ export const deskAbi = parseAbi([
   "error StaleNav(uint64 asOf, uint64 maxAge)",
   "error NotEligible(address account)",
 ]);
+/** The vault's desk takes orders both ways in one batch, so it says more about each batch than the others do. */
+export const vaultDeskAbi = parseAbi([
+  "function current() view returns (uint256)",
+  "function window() view returns (uint48)",
+  "function patience() view returns (uint48)",
+  "function minOrders() view returns (uint16)",
+  "function minOrder() view returns (uint64)",
+  "function priceNow() view returns (uint64)",
+  "struct Batch { uint48 firstOrderAt; uint48 closedAt; uint32 wallets; uint32 goingIn; uint32 goingOut; uint8 state; uint64 price; uint64 inPrice; uint64 outPrice; uint64 movedIn; uint64 movedOut; }",
+  "function batch(uint256 id) view returns (Batch info, uint48 closesAt)",
+  "function orderOf(uint256 id, address who) view returns (bool here, bytes32 money, bytes32 shares)",
+  "function toOpen(uint256 id) view returns (bytes32 money, bytes32 shares)",
+  "function takeBack()",
+  "function close()",
+  "function finish(uint256 id, uint64 movedIn, bytes moneyProof, uint64 movedOut, bytes sharesProof)",
+  "function claim(uint256 id, address who)",
+  "error TooFewOrders(uint256 id, uint32 wallets, uint16 needed)",
+  "error StillOpen(uint256 id, uint48 closesAt)",
+  "error LastBatchNotDone(uint256 id)",
+  "error NotReady(uint256 id, uint8 state)",
+  "error NothingHere(uint256 id, address who)",
+  "error PriceMoved(uint256 id, uint64 closingPrice, uint64 priceNow)",
+]);
+/** A price at the vault's desk is sealed USDT for one sealed share, with twelve decimals. Both ways round down, as the contract does. */
+export const PRICE_ONE = 10n ** 12n;
+export const sharesAt = (usdt: bigint, price: bigint) => (price ? (usdt * PRICE_ONE) / price : 0n);
+export const usdtAt = (shares: bigint, price: bigint) => (shares * price) / PRICE_ONE;
+
 export const BATCH = ["open", "closing", "done", "off"] as const;
 export type BatchState = (typeof BATCH)[number];
 

@@ -1,3 +1,39 @@
+# QA report · Private vault: earn without showing how much · 26 Dec 2026, 22:29
+
+The Stablecoin Vault with a private side: sealed shares, and one desk where people going in and people coming out pay each other while every amount is sealed. Nothing was signed or sent on the public testnet.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **The new private contracts** | `npm test` in `confidential/` | 56 of 56. 26 are new: 19 for the desk, 4 for the sealed shares and 3 for its sums. One of those runs 100,000 made-up batches |
+| What it asks of Zama | The same tests, against what Zama allows in one transaction | The dearest step uses 29% of the work allowed and 50% of the depth |
+| Beside our published vault, our published sealed USDT and Zama's own contracts | A private copy of BNB testnet: publish it, send three sealed orders both ways, leave and come back, close, then try to finish with a made-up proof | 6 of 6. Publishing costs 6,560,894 gas |
+| **The same, by pressing the real buttons** | Three people in three browsers, on a local Zama chain, before and after publishing. Two put money in while one takes shares out, a batch where everyone leaves, one that matches to the last digit, alerts, certificates, access and the manager's table | After publishing, 94 of 94. Before it, 77 of 80: one miss was the assistant’s mistake below, and two were our own check looking for a bell the app doesn’t have |
+| The assistant | The same 537 questions as before, 15 about Both Sides and 30 about earning in private, in English and Malay | It answered 528 of the 537 and all 45 others, half of them within 51 ms and the slowest in 521 ms. For the other 9, such as the weather or a poem, it says it can’t |
+| Titles and the menu | 23 screens at nine widths, from 821 to 1720 pixels, measured to a hundredth of a pixel | Every title fits, and the menu hides nothing |
+| Every page | 32 pages on the finished build, on a computer in light and a phone in dark | No errors, and nothing wider than the screen. 37 links, none broken. The landing page is the same as before, pixel for pixel |
+| Unit tests | `npm test`, and types | 1,258 passing, no errors. The 27 that need a private copy pass there too: the private vault, Both Sides, vaults, loops and pools. The 98 for the older contracts pass as well |
+
+## Found and fixed
+
+- **The assistant could turn an order around.** Asked to take money out while the Vaults page was already open, it filled in the amount, but the form went back to "Put in" and to Public. A withdrawal on a fund's page did the same. That was true before the private vault too. It no longer opens a page that's open already, and a test holds every card to that.
+- **"Unseal 30 vault shares" prepared 30 USDT.** The assistant knows sealed vault shares now: to seal, send, prove and show.
+- **It promised too much about a stuck batch.** It said your money always comes back after a day. When Zama itself is down, a closed batch has to wait, and it says so now, in English and Malay.
+- **A laptop that slept could get an alert late.** Bulan looks again when you come back to its tab.
+- **It had no answer to “what if nobody else joins my batch?”** It also didn’t say which vault is private, or whether vault shares can be sent. It knows all three now.
+- **Some long titles lost their last letters.** “Certificates” showed as “Certificat…”, because its box was 0.03 pixels too narrow. Our older check rounded that away, so it measures finer now.
+- **The fifth vault card stood alone on a second row.** On a laptop all five share one row, and the page is 300 pixels shorter.
+- **The Publish page said “You don’t need this page”** while it still had something to publish.
+- **The first design of the desk could leave coins halfway.** What it does with the vault now happens completely or is undone.
+
+## Not tested here
+
+- The private vault on the public testnet. Its owner has to publish it first.
+- A real phone, Safari and Firefox.
+
+---
+
 # QA report · Both Sides: one deposit, split in two · 26 Dec 2026, 12:47
 
 One deposit, cut between the Stablecoin Vault and one fund, on a moon that people drag. Nothing was signed or sent on the public testnet.

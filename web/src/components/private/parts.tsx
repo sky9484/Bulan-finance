@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Hex } from "viem";
 import { fmtAmount } from "@/lib/format";
 import { onThisComputer, usePrivate } from "@/lib/private";
@@ -12,6 +12,14 @@ import { Bar, Mine, Msg } from "../ui";
 
 export const money = (v: bigint, d = 2) => fmtAmount(v, SEALED_DECIMALS, d);
 export const plainMoney = (v: bigint) => fmtAmount(v, SEALED_DECIMALS, SEALED_DECIMALS).replace(/,/g, "").replace(/\.?0+$/, "");
+
+/** Chain time and clock time are close enough for a countdown. The contract has the last word. */
+export function useNow() {
+  const [now, set] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => { const t = setInterval(() => set(Math.floor(Date.now() / 1000)), 1000); return () => clearInterval(t); }, []);
+  return now;
+}
+export const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 
 /** Shows the real screen once the private contracts are on this network, and says so plainly when they aren't. */
 export function PrivateGate({ soon, children }: { soon: ReactNode; children: ReactNode }) {

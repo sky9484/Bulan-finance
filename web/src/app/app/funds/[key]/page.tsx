@@ -70,8 +70,8 @@ export default function FundPage() {
   });
   const [eligible, selfCert, wallet, allowance, supply] = (reads.data ?? []).map((r) => r.result) as [boolean?, boolean?, bigint?, bigint?, bigint?];
 
-  const [start, setStart] = useState("");
-  useFill(`/app/funds/${key}`, (f) => { touched.current = true; go({ mode: f.act === "out" ? "out" : "buy", who: f.hidden ? "me" : "all" }); setInput(f.hidden ? "" : (f.amount ?? "")); setStart(f.hidden ? (f.amount ?? "") : ""); setNote(""); tx.reset(); });
+  const [start, setStart] = useState({ amount: "", n: 0 }), prefill = (amount: string) => setStart((x) => ({ amount, n: x.n + 1 }));
+  useFill(`/app/funds/${key}`, (f) => { touched.current = true; go({ mode: f.act === "out" ? "out" : "buy", who: f.hidden ? "me" : "all" }); setInput(f.hidden ? "" : (f.amount ?? "")); prefill(f.hidden ? (f.amount ?? "") : ""); setNote(""); tx.reset(); });
   const amount = parseAmount(input);
   const buyable = mode === "buy" && !!amount && !!s && !s.stale;
   const quote = useReadContract({ address: fund?.router, abi: routerAbi, functionName: "quote", args: [amount ?? 0n], query: { enabled: isDeployed && !!fund && buyable } });
@@ -86,7 +86,7 @@ export default function FundPage() {
   const have = mode === "buy" ? wallet : s?.units;
   const problem = amount && have !== undefined && amount > have ? (mode === "buy" ? `You have ${fmtAmount(wallet)} test USDT.` : `You hold ${fmtAmount(s?.units, 18, 4)} units.`) : null;
   const worth = s?.units !== undefined && s.nav ? (s.units * s.nav) / 10n ** 18n : undefined;
-  const change = (to: Parameters<typeof go>[0]) => { touched.current = true; go(to); setInput(""); setNote(""); tx.reset(); };
+  const change = (to: Parameters<typeof go>[0]) => { touched.current = true; go(to); setInput(""); prefill(""); setNote(""); tx.reset(); };
   const refresh = async () => { await Promise.all([reads.refetch(), refetch(), qc.invalidateQueries({ queryKey: ["withdrawals"] }), qc.invalidateQueries({ queryKey: ["receipts"] })]); };
 
   const certify = async () => {
@@ -158,7 +158,7 @@ export default function FundPage() {
               <p>Real funds check who you are once. On testnet it’s one button, and nobody asks for documents.</p>
               <button className="btn full" disabled={!selfCert || tx.busy} onClick={certify}><Icon name="Seal" />{tx.busy ? "Working…" : selfCert ? "Pass the demo check" : "The manager approves wallets"}</button>
             </>
-          ) : hidden ? <PrivateOrder key={`${mode}${start}`} fund={fund} side={mode} slot={slot} start={start} onChange={refresh} /> : (
+          ) : hidden ? <PrivateOrder key={`${mode}${start.n}`} fund={fund} side={mode} slot={slot} start={start.amount} onChange={refresh} /> : (
             <>
               <AmountField id="fund-amt" label="Amount" unit={mode === "buy" ? "USDT" : "units"} value={input} onChange={(v) => { touched.current = true; setInput(v); setNote(""); tx.reset(); }} onPart={(p) => have !== undefined && setInput(plain18((have * BigInt(p)) / 100n))} disabled={have === undefined || tx.busy}
                 hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "buy" ? `In your wallet: ${fmtAmount(wallet)} test USDT` : `You hold: ${fmtAmount(s?.units, 18, 4)} units`}</Mine>} />

@@ -5,7 +5,7 @@ import { BOTH, BOTH_NAME, bothOpen } from "./both";
 import { deployment } from "./deployment";
 import { SYMBOLS } from "./pools";
 import { RUN_BY, SIDES, type Side } from "./products";
-import type { PrivateSide } from "./sealed";
+import { type PrivateSide, VAULT_LIVE } from "./sealed";
 
 /** `what` is the one line that explains a screen. It shows at the top of the page, in search and before you connect. */
 export type NavItem = {
@@ -37,7 +37,7 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
         item("/app/money/send", "Send money out", "Send", "send", "From your wallet to a friend, or to another wallet of yours."),
       ]), whole: true },
       together("Private", "Lock", "sealed", "Sealed, proof, access", [
-        secret("/app/sealed", "Sealed money", "Lock", "sealed", "Keep USDT and fund units where the public can’t read the amount."),
+        secret("/app/sealed", "Sealed money", "Lock", "sealed", `Keep USDT${VAULT_LIVE ? ", fund units and vault shares" : " and fund units"} where the public can’t read the amount.`),
         secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
         secret("/app/access", "Access", "Key", "access", "Let one person, like your accountant, read your amounts until a date you pick."),
       ]),

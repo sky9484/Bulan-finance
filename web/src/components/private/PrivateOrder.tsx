@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { zeroHash, type Hex } from "viem";
 import { useAccount, usePublicClient, useReadContract, useReadContracts } from "wagmi";
@@ -16,15 +16,7 @@ import { CHAIN } from "@/lib/wagmi";
 import { Icon } from "../icons";
 import { TxNote } from "../TxNote";
 import { AmountField, Kv, Mine, Msg, Skel } from "../ui";
-import { Figure, money, OpenBar, plainMoney } from "./parts";
-
-/** Chain time and clock time are close enough for a countdown. The contract has the last word. */
-function useNow() {
-  const [now, set] = useState(() => Math.floor(Date.now() / 1000));
-  useEffect(() => { const t = setInterval(() => set(Math.floor(Date.now() / 1000)), 1000); return () => clearInterval(t); }, []);
-  return now;
-}
-const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
+import { Figure, money, OpenBar, plainMoney, span, useNow } from "./parts";
 
 /** Seal an order, wait for a crowd, open one total, collect your share. Nobody learns what you put in. `slot` is where the batches go. */
 export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { fund: FundDeployment; side: "buy" | "out"; slot: HTMLElement | null; /** An amount the assistant filled in. */ start?: string; /** The page has public numbers of its own, such as all units issued. */ onChange?: () => Promise<unknown> }) {

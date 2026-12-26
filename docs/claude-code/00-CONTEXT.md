@@ -101,6 +101,7 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 43. **Vaults** (`vaults.ts`, `picks.ts`, `Desk.tsx`): the Stablecoin Vault is published. The USDC, Bitcoin, BNB and Solana ones are `LendVault.sol`, which lends on Venus. They wait for one confirmation on the Publish page, and their addresses go in `web/src/config/vaults.bscTestnet.json`. The weekly picks follow rules that are written on the page, and are the same for everyone.
 44. **Both Sides** (`BothSides.sol`, `both.ts`, `BothScreen.tsx`, `SplitMoon.tsx`): one deposit, cut between the Stablecoin Vault and one fund. `put` does both halves or neither, and `shift` moves vault shares into a fund. It can only use the vault and the three funds it was published with, it has no owner and no fee, and it never keeps a coin. Going from a fund to the vault isn't one step, because a fund pays when its trustee does. Say so. A fund gives its units to whoever orders them, so the contract has to be on the fund's investor list, and passes the units on in the same transaction. They refuse to move to a wallet that isn't on that list too. Until it's published, the page shows the same split as two steps. Its address goes in `web/src/config/helpers.bscTestnet.json`.
 45. **When one job has several steps that each move money**, give each step a `part`. The window before you sign then lists all of them, not only the last.
+46. **The private vault** (`SealedShares.sol`, `VaultDesk.sol`, `PrivateVault.tsx`, `useVaultDesk.ts`): the Stablecoin Vault with sealed amounts. One desk takes both directions in one batch, and opens only the difference, or the total when everyone goes the same way. Never say "the total" for a mixed batch. A plain vault share has 24 decimals and a sealed one 6, so use `places` from `booksOf`. It has no registrar: only the holder reads sealed shares. Publish it from `/app/setup`; its addresses go under `"vault"` in `web/src/config/private.bscTestnet.json`, and `VAULT_LIVE` switches the words on the site. On the computer that published it, it already works from a draft. A closed batch needs Zama's proof, also to give money back, so never promise that it comes back while Zama is down.
 
 ## Repo map
 
@@ -110,9 +111,9 @@ contracts/                Hardhat 2.22, solc 0.8.24 (solcjs), OpenZeppelin 5.1
   scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), use-set.ts (checks a set published from a wallet, then writes the same files), post-nav.ts (today’s price for every fund), let-post.ts (lets another wallet post prices), keeper.ts + reference.ts (the vault’s interest and rate), settle.ts, helpers.ts (moves ranges and shrinks loops that people put under watch), export-web.mjs (what the Publish page needs)
   test/                   98 tests
 confidential/             Hardhat 3, solc 0.8.28, Zama FHEVM, ERC-7984. Needs Node 22+
-  contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook
+  contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook, and for the vault SealedShares, VaultDesk, PrivateVaultLaunch
   scripts/                publish.ts, deploy.ts, export.mjs (run it after a contract change)
-  test/                   30 tests
+  test/                   56 tests
 web/                      Next.js 15 App Router, React 19, wagmi 2, viem 2, TanStack Query 5, vitest
   src/app/page.tsx        landing (/), questions/ and legal/ beside it
   src/app/app/*           wallet-gated app. Every screen is listed in src/lib/nav.ts. setup/ opens on localhost only

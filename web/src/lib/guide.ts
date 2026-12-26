@@ -37,6 +37,7 @@ export const LESSONS: Lesson[] = [
   on("/app/vault", true,
     [G("vault-pick"), "Pick a vault", "One card for each coin. It shows what the coin pays now, and over the last seven days."],
     [G("vault-way"), "Put in, or take out", "Choose one here. It starts on Put in."],
+    [G("vault-who"), "Public or private", "Public works at once. With Private, Zama seals your amount. Your order waits for two others, and nobody can read it.", true],
     FREE,
     [`.field:has(#vault-amt)`, "Type how much", "Max fills in all you have."],
     [G("vault-go"), "Then press this", "First you see each step in plain words. Nothing moves until you approve."],

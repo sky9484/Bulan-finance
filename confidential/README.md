@@ -1,6 +1,6 @@
 # Private contracts, built with Zama
 
-Encrypted balances, private fund orders, yes-or-no certificates, and the key to the assistant's memory, on BNB Smart Chain testnet. [What stays encrypted, and who can open it](../docs/PRIVACY.md) explains the promises. This page is for building, testing and publishing.
+Encrypted balances, private orders for funds and for a vault, yes-or-no certificates, and the key to the assistant's memory, on BNB Smart Chain testnet. [What stays encrypted, and who can open it](../docs/PRIVACY.md) explains the promises. This page is for building, testing and publishing.
 
 | Contract | What it does |
 |---|---|
@@ -9,10 +9,13 @@ Encrypted balances, private fund orders, yes-or-no certificates, and the key to 
 | `PrivateDesk` | The rules every batch follows: a time window, at least 3 real orders, and a way back when something fails |
 | `BuyDesk` | Many sealed USDT orders in, one ordinary fund order, sealed units out |
 | `ExitDesk` | Many sealed withdrawals in, one payment from the trustee, sealed USDT out |
+| `SealedShares` | Shares of the Stablecoin Vault with encrypted balances. No owner and no registrar: only the holder can read them. Issues certificates, worked out in USDT |
+| `VaultDesk` | Orders in and out of that vault, in one batch. Both sides pay each other while everything is sealed, and only the difference opens |
+| `PrivateVaultLaunch` | Publishes those two in one transaction |
 | `Certificates` | "Do I hold at least this much?", compared while encrypted, and answered to one reader |
 | `MemoryBook` | Where each wallet's encrypted assistant file is, and the key that opens it |
 
-They work with the fund contracts in `../contracts` as those are today. Nothing there had to change.
+They work with the fund and vault contracts in `../contracts` as those are today. Nothing there had to change.
 
 ## Test
 
@@ -21,14 +24,14 @@ You need Node 22 or newer.
 ```bash
 cd contracts && npm ci --legacy-peer-deps    # the fund contracts these tests run against
 cd ../confidential && npm ci
-npm test                                     # 30 passing, on a local chain with Zama's test stack
+npm test                                     # 56 passing, on a local chain with Zama's test stack
 ```
 
 After changing a contract, run `npm run build`. It also refreshes `web/src/config/private-contracts.json`, which the Publish page uses.
 
 ## On BNB testnet
 
-Published on 25 December 2026 from the owner's MetaMask. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, unfinished orders returned after a day.
+Published on 25 December 2026 from the owner's MetaMask. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, and an order the fund refuses for a day is given back.
 
 | Contract | Address |
 |---|---|
@@ -37,6 +40,8 @@ Published on 25 December 2026 from the owner's MetaMask. Each one was created wi
 | Money Market Fund, sealed units | [`0xe991d6d93450c21418a430d36d70FEFF10C7022E`](https://testnet.bscscan.com/address/0xe991d6d93450c21418a430d36d70FEFF10C7022E) |
 | Money Market Fund, buying desk | [`0xe8782F088165F07266D82187e87edCd01512FCE4`](https://testnet.bscscan.com/address/0xe8782F088165F07266D82187e87edCd01512FCE4) |
 | Money Market Fund, withdrawal desk | [`0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8`](https://testnet.bscscan.com/address/0x0cF4a8d03d5e6B34202392E79241E03f3aDe52f8) |
+
+**The vault's private side isn't published yet.** One confirmation does it: **Publish the private vault**, on the same Publish page. Its two addresses then go under `"vault"` in `web/src/config/private.bscTestnet.json`.
 
 The three Money Market contracts belong to the set of funds published the same morning. The three made before them belonged to the first set, and nothing uses them.
 
@@ -60,8 +65,9 @@ Build the web app again afterwards. Every private screen, the landing page and t
 
 ## Good to know
 
-- **Buying in private needs a fresh fund price**, no older than 7 days, and at least three different wallets.
+- **Buying a fund in private needs a fresh fund price**, no older than 7 days, and at least three different wallets. The vault needs three wallets and no price from us, because its share price is on the chain.
+- **A closed batch needs Zama's proof**, to finish it or to give the money back. Until a batch closes, anyone in it can leave without Zama's help.
 - **Nothing here can be upgraded, and the desks have no owner.** To change a rule, publish new contracts.
 - **Encrypted transfers don't fail when you send too much.** They move an encrypted zero, so the chain can't tell anyone that you were short. The app checks first.
-- **One reading permission covers ten contracts at most.** Three funds use all ten, so `MemoryBook` has its own.
+- **One reading permission covers ten contracts at most.** Zama's kit splits a longer list by itself, and the person signs once for every ten. `MemoryBook` always has its own.
 - `@openzeppelin/confidential-contracts` is pinned to 0.5.3. Read its changelog before moving it.

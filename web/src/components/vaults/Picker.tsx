@@ -20,7 +20,7 @@ export function VaultPicker({ all, rates, waiting, pick, onPick }: { all: VaultN
     document.getElementById(`vault-${next}`)?.focus();
   };
   return (
-    <div className="vpicks" role="radiogroup" aria-label="Pick a vault" data-guide="vault-pick" onKeyDown={keys}>
+    <div className="vpickbox"><div className="vpicks" role="radiogroup" aria-label="Pick a vault" data-guide="vault-pick" onKeyDown={keys}>
       {all.map((v) => {
         const { id, name, art, dollar, sym } = v.spec, r = rates?.[id], on = id === pick;
         return (
@@ -37,6 +37,6 @@ export function VaultPicker({ all, rates, waiting, pick, onPick }: { all: VaultN
           </button>
         );
       })}
-    </div>
+    </div></div>
   );
 }

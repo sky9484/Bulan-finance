@@ -50,7 +50,7 @@ export function CertificatesScreen() {
         <section className="panel gap s" data-form>
           <h2>Prove you hold enough</h2>
           {s.held.length > 1 && <div className="field"><span id="cbook">Count</span><div className="chips" role="group" aria-labelledby="cbook">{s.held.map((x) => <button key={x.id} type="button" aria-pressed={x.id === h.id} onClick={() => setPick(x.id)}>{x.id === "usdt" ? "Sealed USDT" : x.name.replace("Sealed ", "")}</button>)}</div></div>}
-          <AmountField id="cert-amt" label="I hold at least" unit="USDT" value={input} onChange={(v) => { setInput(v); tx.reset(); }} hint={h.id === "usdt" ? "Checked against your sealed USDT." : "Checked against your sealed units, at the fund’s price today."} />
+          <AmountField id="cert-amt" label="I hold at least" unit="USDT" value={input} onChange={(v) => { setInput(v); tx.reset(); }} hint={h.id === "usdt" ? "Checked against your sealed USDT." : h.id === "vault" ? "Checked against your sealed shares, at what the vault pays for them now." : "Checked against your sealed units, at the fund’s price today."} />
           <PersonField id="cert-to" label="Who may read it" value={to} onChange={(v) => { setTo(v); tx.reset(); }} me={address} hint="A landlord, a lender or a partner. Only this wallet and you can open it." />
           {empty && <Msg kind="warn">You have nothing sealed here yet, so the answer would be no. <Link href="/app/sealed">Seal some first</Link></Msg>}
           {!empty && h.value !== undefined && figure && h.id === "usdt" && figure > h.value && <Msg kind="warn">You hold less than this, so the answer will be no.</Msg>}
@@ -82,7 +82,7 @@ function OneCertificate({ c, s, mine }: { c: Cert; s: ReturnType<typeof useSeale
       <div className="proofhead"><div><p>Certificate {String(c.id + 1n).padStart(4, "0")}</p><h3 className="d h34">{c.book.name.replace("Sealed ", "")}</h3></div><Seal /></div>
       <p className="d yesbig" aria-live="polite">{answer === undefined ? <span className="shut">Sealed</span> : answer ? "Yes" : "No"}</p>
       <p>{answer === undefined ? "Open it to see the answer." : answer ? "Held at least this much." : "Held less than this."}</p>
-      <Kv rows={[["Figure", <Figure key="f" value={figure} unit="USDT" />], [mine ? "Reader" : "Holder", shortAddr(mine ? c.reader : c.holder)], ["Issued", new Date(c.issuedAt * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })], c.book.id === "usdt" ? null : ["Unit price then", (Number(c.price) / 1e6).toFixed(4)]]} />
+      <Kv rows={[["Figure", <Figure key="f" value={figure} unit="USDT" />], [mine ? "Reader" : "Holder", shortAddr(mine ? c.reader : c.holder)], ["Issued", new Date(c.issuedAt * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })], c.book.id === "usdt" ? null : [c.book.id === "vault" ? "Share price then" : "Unit price then", (Number(c.price) / 1e6).toFixed(4)]]} />
       {answer === undefined && <button type="button" className="btn line full" disabled={busy || !s.zama.ready} onClick={async () => { setBusy(true); await s.zama.open([{ handle: c.answer, contract: c.book.token }, { handle: c.figure, contract: c.book.token }]); setBusy(false); }}><Icon name="Eye" />{busy ? "Opening…" : "Open it"}</button>}
       {s.zama.error && answer === undefined && !busy && <Msg kind="err">{s.zama.error}</Msg>}
     </div></article>

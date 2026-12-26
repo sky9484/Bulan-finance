@@ -1029,7 +1029,8 @@ html[data-menu=small] .sidefoot{grid-template-columns:minmax(0,1fr)}
 @media(min-width:821px){.finder li{scroll-margin:10px}}
 /* a page's name comes first: the search field gives up its room before the title is cut, and drops the words that no longer fit */
 @media(min-width:821px){.page>.top h1{flex:0 1 auto;min-width:0}
-.searchbtn{container-type:inline-size;flex:0 999 min(300px,28vw);width:auto;min-width:46px;overflow:hidden}
+/* The search field gives way alone. If the title gave up even a hundredth of a pixel, the browser would cut its last letters. */
+.searchbtn{container-type:inline-size;flex:0 999999 min(300px,28vw);width:auto;min-width:46px;overflow:hidden}
 @container(max-width:196px){.searchbtn kbd{display:none}}
 @container(max-width:134px){.searchbtn .orask{display:none}}
 @container(max-width:82px){.searchbtn>span{display:none}}}
@@ -1633,7 +1634,8 @@ html[data-theme=dark] .mainp thead :is(th,td){color:#d3e6dc}
 .side .iso,.tabbar .iso,html[data-theme=dark] :is(.iso,.art:not(.moonlight)){--o0:#68bd9d;--o1:#43967a;--o2:#2c7059}
 
 /* ---------- Vaults: a card for each one, and the one you picked opens below ---------- */
-.vpicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(194px,1fr));gap:18px}
+.vpickbox{container-type:inline-size}
+.vpicks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
 .vpick{position:relative;display:grid;align-content:start;gap:4px;min-width:0;padding:14px 16px 16px;border:1px solid var(--edge);border-radius:20px;background:var(--glass);box-shadow:var(--lift);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .16s}
 .vpick>.iso{margin:0 0 2px -6px}
 .vpick small{color:var(--soft);font-size:15px;line-height:1.3}
@@ -1643,6 +1645,9 @@ html[data-theme=dark] .mainp thead :is(th,td){color:#d3e6dc}
 .vfoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:30px}.vfoot small b{color:var(--ink)}
 .tag.top.top{background:#f9d98f;border-color:#8a6416;color:#33240a;font-style:normal}
 .vmark{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--field);color:transparent;font-size:19px}
+/* Five in a row while the words fit. On less room, three over two, so none stands alone. */
+@container(max-width:1041px){.vpick{padding:12px 13px 14px}.vname b{font-size:17px}.vweek{flex-wrap:wrap;gap:0 8px}}
+@container(max-width:899px){.vpicks{grid-template-columns:repeat(6,minmax(0,1fr))}.vpick{grid-column:span 2;padding:14px 16px 16px}.vpick:nth-last-child(-n+2){grid-column:span 3}.vname b{font-size:18px}}
 .vpick:hover{transform:translateY(-3px)}
 .vpick[aria-checked=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc),var(--lift)}
 .vpick[aria-checked=true] .vmark{border-color:var(--acc);background:var(--acc);color:#fff}
@@ -1657,6 +1662,7 @@ html[data-theme=dark] .vpick[aria-checked=true] .vmark{color:#0b1713}
 .vmini{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.vmini span:not(.iso){display:grid;justify-items:center;gap:2px;text-align:center}.vmini small{color:var(--soft);font-size:15px}
 @media(max-width:620px){
 .vpicks{grid-template-columns:minmax(0,1fr);gap:14px!important}
+.vpick,.vpick:nth-last-child(-n+2){grid-column:auto}
 .vpick{grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:10px 14px 12px 8px}
 .vpick>.iso{grid-row:1/3;width:62px!important;height:62px!important;margin:0}
 .vrate{display:grid;justify-items:end;gap:0;margin:0}.vrate b{font-size:22px}.vrate small{font-size:14.5px}

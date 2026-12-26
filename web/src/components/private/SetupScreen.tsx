@@ -6,7 +6,7 @@ import { useAccount, usePublicClient } from "wagmi";
 import { deployment, fundByKey } from "@/lib/deployment";
 import { shortAddr } from "@/lib/format";
 import { askSignIn } from "@/lib/look";
-import { onThisComputer, saveDraft } from "@/lib/private";
+import { onThisComputer, saveDraft, usePrivate } from "@/lib/private";
 import { type Built, type HalfFund, inARow, privateLeft, privateSteps, RULES } from "@/lib/publishing";
 import { cleanSide, type PrivateSide, PUBLISHED } from "@/lib/sealed";
 import { useMounted } from "@/lib/useMounted";
@@ -15,6 +15,7 @@ import { CHAIN } from "@/lib/wagmi";
 import { CopyButton } from "../CopyButton";
 import { BothSetup } from "./BothSetup";
 import { HelperSetup } from "./HelperSetup";
+import { PrivateVaultSetup } from "./PrivateVaultSetup";
 import { VaultSetup } from "./VaultSetup";
 import { OwnFunds } from "./OwnFunds";
 import { Icon } from "../icons";
@@ -43,7 +44,7 @@ function read(by: Address): Half {
 
 /** For the owner, on their own computer: put the private contracts on testnet from their own wallet. We never see a key. */
 export function SetupScreen() {
-  const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), mounted = useMounted(), tx = useTx();
+  const { address } = useAccount(), reads = usePublicClient({ chainId: CHAIN.id }), mounted = useMounted(), tx = useTx(), vault = usePrivate()?.vault;
   const [half, setHalf] = useState<Half | null>(null), [pick, setPick] = useState<string[]>(PUBLISHED ? [] : [START]), [waiting, setWaiting] = useState(false);
   useEffect(() => { if (address) setHalf(read(address)); }, [address]);
   if (!mounted) return null;
@@ -55,7 +56,8 @@ export function SetupScreen() {
   const done = (k: string) => !!half.funds[k]?.linked;
   /** Works from the first contract on: sealed USDT and certificates don't need a fund. */
   const sideOf = (h: Half): PrivateSide | null => cleanSide({ chainId: h.chainId, block: h.block, money: h.money, memory: h.memory, funds: Object.fromEntries(Object.entries(h.funds).filter(([, f]) => f.linked).map(([k, f]) => [k, { units: f.units, buy: f.buy, exit: f.exit }])) });
-  const side = sideOf(half);
+  // The vault's private side has its own card below. Copying these lines must never drop it.
+  const own = sideOf(half), side = own && vault ? { ...own, vault } : own;
   const left = pick.filter((k) => !done(k)), count = (half.money ? 0 : 1) + (half.memory ? 0 : 1) + left.reduce((n, k) => n + privateLeft(half.funds[k]), 0);
 
   const go = async () => {
@@ -76,7 +78,7 @@ export function SetupScreen() {
     <div className="gap">
       <OwnFunds onWaiting={setWaiting} />
       {/* Private contracts belong to one set of funds. Between publishing a new set and using it, adding to the old one would be a waste. */}
-      {waiting ? <Msg icon={<Icon name="Seal" />}>Private orders for the other funds come back here once your addresses are in the code.</Msg> : <>{PUBLISHED && <Msg icon={<Icon name="Seal" />}>{deployment.funds.every((f) => PUBLISHED!.funds[f.key]) ? "Every private contract is already in the code. You don’t need this page." : `Sealed USDT is live${Object.keys(PUBLISHED.funds).length ? `, with ${Object.keys(PUBLISHED.funds).map((k) => fundByKey(k)!.name).join(" and ")}` : ""}. You can add the other funds here any time, with 4 confirmations each.`}</Msg>}
+      {waiting ? <Msg icon={<Icon name="Seal" />}>Private orders for the other funds come back here once your addresses are in the code.</Msg> : <>{PUBLISHED && <Msg icon={<Icon name="Seal" />}>{deployment.funds.every((f) => PUBLISHED!.funds[f.key]) ? "Every fund’s private contracts are in the code already. If anything still waits, it’s below." : `Sealed USDT is live${Object.keys(PUBLISHED.funds).length ? `, with ${Object.keys(PUBLISHED.funds).map((k) => fundByKey(k)!.name).join(" and ")}` : ""}. You can add the other funds here any time, with 4 confirmations each.`}</Msg>}
       <div className="g2">
         <section className="panel gap s">
           <h2>Publish from your own wallet</h2>
@@ -98,6 +100,7 @@ export function SetupScreen() {
           ) : <ol className="does"><li><b>Sign each transaction</b><p>If you stop halfway, come back and press the button again. It carries on from where you were.</p></li><li><b>Try it here first</b><p>Sealed money and certificates open in this browser after the first one. Private orders open as each fund is done.</p></li><li><b>Copy the addresses</b><p>One small change to the code turns them on for everyone.</p></li></ol>}
         </section>
       </div></>}
+      <PrivateVaultSetup />
       <BothSetup />
       <VaultSetup />
       <HelperSetup />

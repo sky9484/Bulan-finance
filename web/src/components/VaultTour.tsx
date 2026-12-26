@@ -2,6 +2,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Art } from "@/lib/art";
 import { VAULT_TOUR, type Stage } from "@/lib/explain";
+import { VAULT_LIVE } from "@/lib/sealed";
 import { useSeen } from "@/lib/useSeen";
 import { Icon, type IconName } from "./icons";
 import { Choice, Drawing, StatusTag } from "./ui";
@@ -9,12 +10,12 @@ import { Choice, Drawing, StatusTag } from "./ui";
 const FACTS: [keyof Pick<Stage, "hold" | "public" | "wrong">, string, IconName][] = [["hold", "You hold", "Wallet"], ["public", "The public sees", "Eye"], ["wrong", "What could go wrong", "Warning"]];
 
 /**
- * Follow the money through the vault, one stop at a time: the version that runs today and the private one we build next. The picture shows
+ * Follow the money through the vault, one stop at a time: the public way and the private one. The picture shows
  * the whole trip, and your money moves along the belt to the stop you're reading about.
  * `head` goes beside the switch at the top, and `foot` beside the buttons at the bottom. With `play` it walks by itself until someone takes over.
  */
-export function VaultTour({ head, foot, play = false, today = VAULT_TOUR.today }: { head?: ReactNode; foot?: ReactNode; play?: boolean; /** The stops of the vault someone picked, when it isn't the first one. */ today?: Stage[] }) {
-  const [which, setWhich] = useState<"today" | "next">("today"), [at, setAt] = useState(0), [auto, setAuto] = useState(play), box = useRef<HTMLDivElement>(null);
+export function VaultTour({ head, foot, play = false, today = VAULT_TOUR.today, start = "today", live = VAULT_LIVE }: { head?: ReactNode; foot?: ReactNode; play?: boolean; /** The stops of the vault someone picked, when it isn't the first one. */ today?: Stage[]; /** Which way to open on. */ start?: "today" | "next"; /** Whether the private way is open yet. */ live?: boolean }) {
+  const [which, setWhich] = useState(start), [at, setAt] = useState(0), [auto, setAuto] = useState(play), box = useRef<HTMLDivElement>(null);
   const stages = which === "today" ? today : VAULT_TOUR.next, s = stages[at];
   useSeen(box);
   const open = (n: number) => { setAuto(false); setAt(n); };
@@ -30,8 +31,8 @@ export function VaultTour({ head, foot, play = false, today = VAULT_TOUR.today }
     <div className="tour" ref={box}>
       <div className="tourhead">
         {head}
-        <Choice label="Version" value={which} onChange={(v) => { setWhich(v); open(0); }} options={[["today", "Today"], ["next", "Private version"]] as const} />
-        <StatusTag s={which === "today" ? "Testnet" : "Coming next"} />
+        <Choice label="Version" value={which} onChange={(v) => { setWhich(v); open(0); }} options={[["today", live ? "Public" : "Today"], ["next", live ? "Private" : "Private version"]] as const} />
+        <StatusTag s={which === "today" || live ? "Testnet" : "Coming next"} />
       </div>
       <div className="stops" role="tablist" aria-label="Follow the money" onKeyDown={move}>
         {stages.map((x, i) => (

@@ -63,7 +63,7 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 1336, on: "26 December 2026" };
+export const TESTED = { count: 1412, on: "26 December 2026" };
 
 /** Our launch contract gives up the right to print units before it ends. Funds published one by one, like the first set, kept it. */
 const NOBODY_PRINTS = deployment.verify?.some((v) => v.name === "TreasuryLaunch") ?? false;
@@ -93,6 +93,7 @@ export const CONTRACTS: [string, string, string][] = [
   ["Stablecoin Vault", "Keeps the vault’s USDT", deployment.vault], ...VAULTS.filter((v) => v.market && PUBLISHED_VAULTS[v.id]).map((v): [string, string, string] => [v.name, "Lends its coins on Venus", PUBLISHED_VAULTS[v.id]!]), ["Investor list", "Who may hold fund units", deployment.registry], ["Test USDT", "The practice coin", deployment.stable],
   ...deployment.funds.flatMap((f): [string, string, string][] => [[f.name, "Units", f.share], [f.name, "Orders", f.router], [f.name, "Price", f.oracle]]),
   ...(PUBLISHED ? [["Sealed USDT", "Keeps the USDT behind encrypted balances", PUBLISHED.money], ...(PUBLISHED.memory ? [["Assistant’s memory", "Keeps each person’s sealed key", PUBLISHED.memory]] : []),
+    ...(PUBLISHED.vault ? [["Stablecoin Vault", "Sealed shares", PUBLISHED.vault.shares], ["Stablecoin Vault", "Private orders", PUBLISHED.vault.desk]] : []),
     ...Object.entries(PUBLISHED.funds).flatMap(([k, f]) => { const name = fundByKey(k)?.name ?? k; return [[name, "Sealed units", f.units], [name, "Private buying", f.buy], [name, "Private withdrawals", f.exit]]; })] as [string, string, string][] : []),
 ];
 export const SECURITY_WHAT = `How ${SHORT} protects your money, checked live, and what isn’t done yet.`;

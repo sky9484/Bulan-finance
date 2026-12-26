@@ -32,10 +32,10 @@ export const VAULT_TOUR: Record<"today" | "next", Stage[]> = {
     { name: "You take it out", art: "out", happens: "You give shares back and get USDT at once.", hold: "USDT in your wallet.", public: "Your wallet and the amount.", wrong: "Only the network fee applies. There’s no exit fee." },
   ],
   next: [
-    { name: "You seal an amount", art: "seal", happens: "Your browser encrypts it, and it waits for the daily cut-off.", hold: "A sealed order. You can still cancel.", public: "That your wallet took part. Not how much.", wrong: "The amount shows once, at the moment you turn USDT private." },
-    { name: "Only the total opens", art: "total", happens: "Once a day, everyone’s orders open as one figure.", hold: "Sealed shares in your own wallet.", public: "The day’s total.", wrong: "Too few orders could give one away, so the total waits." },
-    { name: "Venus pays interest", art: "save", happens: "The vault lends the total on Venus, at a rate that changes.", hold: "The same sealed shares, worth a little more.", public: "The vault’s total and its share price.", wrong: "Bad loans on Venus would cost the vault too." },
-    { name: "You’re paid out", art: "out", happens: "Ask before the cut-off. You’re paid when the day closes.", hold: "Sealed USDT, which you can turn back.", public: "The day’s total going out.", wrong: "If Venus is short of cash that day, payment waits." },
+    { name: "You seal an amount", art: "seal", happens: "Your browser encrypts it. It joins a batch that stays open for five minutes.", hold: "A sealed order. You can still take it back.", public: "That your wallet took part, and which way. Not how much.", wrong: "An amount shows once, when you first turn USDT private." },
+    { name: "Both ways meet", art: "total", happens: "People going in pay the people coming out, still sealed. Only the difference opens.", hold: "Sealed shares in your own wallet.", public: "One figure for the whole batch.", wrong: "Too few orders could give one away, so it waits for three wallets." },
+    { name: "Interest is added", art: "save", happens: "Our team pays in test USDT, at the rate Venus pays. Sealed shares earn the same as plain ones.", hold: "The same sealed shares, worth a little more.", public: "The vault’s total and its share price.", wrong: "Our team can stop. Then your shares earn nothing." },
+    { name: "You take it out", art: "out", happens: "Send sealed shares to the next batch, and collect sealed USDT when it closes.", hold: "Sealed USDT, which you can turn back.", public: "That your wallet took part, and which way.", wrong: "If nobody else joins, your batch waits. You can leave it any time." },
   ],
 };
 

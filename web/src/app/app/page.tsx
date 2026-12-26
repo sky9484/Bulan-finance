@@ -104,7 +104,7 @@ export default function PortfolioPage() {
         <section className="panel">
           <h2>What the public sees</h2>
           <p>{sealedSide ? "Only what you haven’t sealed. Anyone with your address can look it up." : "Today, everything. Anyone with your wallet address can look up each amount on this page."}</p>
-          <Kv rows={[sealedSide ? ["Sealed money", "That it’s there"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Wallet and amount"], ["Vault, savings, pools, loans", "Wallet and amount"], ["Your name", "Never on chain"]]} />
+          <Kv rows={[sealedSide ? ["Sealed money", "That it’s there"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Wallet and amount"], sealedSide?.vault ? ["Vault", "Wallet and amount, unless you picked Private"] : null, [sealedSide?.vault ? "Savings, pools, loans" : "Vault, savings, pools, loans", "Wallet and amount"], ["Your name", "Never on chain"]]} />
           <p className="note">{sealedSide ? <><Link href="/app/sealed">Seal some money</Link> to hide the amount. Venus stays public.</> : "Private orders come next. They cover the amounts for funds. Venus stays public."}</p>
         </section>
       </div>

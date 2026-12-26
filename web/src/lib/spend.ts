@@ -24,7 +24,7 @@ export function pricedAs(a: string): Coin | null {
 }
 const market = (a: string): Coin | null => { const x = low(a), usd = VENUS_ASSETS.find((v) => low(VENUS[v].vToken) === x), c = LOOP_IDS.find((v) => low(LOOP_COINS[v].vToken) === x); return usd ? { sym: "usd", decimals: VENUS_DECIMALS } : c ? { sym: c, decimals: 18 } : null; };
 
-const FREE = /^(approve|faucet|allocateTo|selfCertify|requestRedeem|cancelRedemption|redeem|redeemUnderlying|withdraw|borrow|repayBorrow|enterMarkets|removeLiquidity|removeLiquidityETH|updateDelegate|exitLeverage|exitSingleAssetLeverage|unwrap|finalizeUnwrap|issueCertificate|setApprovalForAll|watch|stop|move|moveMine|moveTo|delegateForUserDecryption|revokeDelegationForUserDecryption|dispatchBatch|dispatchBatchCallback|claim|quit|save|forget|setExitDesk|submit)$/;
+const FREE = /^(approve|faucet|allocateTo|selfCertify|requestRedeem|cancelRedemption|redeem|redeemUnderlying|withdraw|borrow|repayBorrow|enterMarkets|removeLiquidity|removeLiquidityETH|updateDelegate|exitLeverage|exitSingleAssetLeverage|unwrap|finalizeUnwrap|issueCertificate|setApprovalForAll|watch|stop|move|moveMine|moveTo|delegateForUserDecryption|revokeDelegationForUserDecryption|dispatchBatch|dispatchBatchCallback|claim|quit|close|finish|takeBack|save|forget|setExitDesk|submit)$/;
 type Made = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint } | { bytecode: Hex } | { to: Address; value: bigint };
 
 /** Null when the request isn't one we can weigh. */

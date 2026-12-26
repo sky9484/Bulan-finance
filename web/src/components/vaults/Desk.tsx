@@ -6,13 +6,17 @@ import { useAccount } from "wagmi";
 import { erc20Abi } from "@/lib/abi";
 import { fmtAmount, fmtPct, parseAmount } from "@/lib/format";
 import { usePress } from "@/lib/look";
-import { onThisComputer } from "@/lib/private";
+import { onThisComputer, usePrivate } from "@/lib/private";
+import { usdtAt } from "@/lib/sealed";
+import { useSealed } from "@/lib/useSealed";
 import { type Step, useTx } from "@/lib/useTx";
 import type { VaultNow } from "@/lib/useVaults";
 import { couldEarn, lendVaultAbi, sharePlaces, sharesFor, type VaultRate, wrapAbi } from "@/lib/vaults";
 import { FromTo } from "../FromTo";
 import { Icon } from "../icons";
 import { Iso } from "../Marks";
+import { Figure } from "../private/parts";
+import { PrivateVault } from "../private/PrivateVault";
 import { RateChart } from "../RateChart";
 import { TxNote } from "../TxNote";
 import { AmountField, Choice, Kv, Mine, Moonlight, Msg, Skel, StatusTag, Tag, Value } from "../ui";
@@ -23,14 +27,17 @@ const PLAN = { USDT: "1000", USDC: "1000", BTC: "0.1", BNB: "10", SOL: "50" } as
 /** A test coin's figure is never rounded up, so nobody sees more than they have. */
 const roughly = (n: number, places: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: Math.max(places, 2) });
 
+export type Way = { mode: "in" | "out"; /** Whether to do it sealed, where the vault can. */ hidden: boolean };
 /** Everything about the vault someone picked: what they have in it, putting in, taking out, and what it could earn. */
-export function VaultDesk({ v, rate, waiting, note, fill, refetch }: { v: VaultNow; rate?: VaultRate; waiting: boolean; note?: React.ReactNode; fill: { act: "in" | "out"; amount: string; n: number }; refetch: () => Promise<unknown> }) {
+export function VaultDesk({ v, rate, waiting, note, way, onWay, fill, touch, refetch }: { v: VaultNow; rate?: VaultRate; waiting: boolean; note?: React.ReactNode; way: Way; onWay: (to: Partial<Way>) => void; /** An amount somebody asked us to fill in. */ fill: { amount: string; n: number }; /** They started typing, so nothing may switch the form under them. */ touch: () => void; refetch: () => Promise<unknown> }) {
   const { address } = useAccount(), press = usePress(), tx = useTx(), { spec, at } = v, { sym, places, name } = spec, bnb = spec.id === "BNB";
-  const [mode, setMode] = useState<"in" | "out">(fill.act), [input, setInput] = useState(fill.amount), [months, setMonths] = useState<"1" | "6" | "12">("12"), [plan, setPlan] = useState<string>(PLAN[spec.id]);
+  const { mode } = way, [input, setInput] = useState(fill.amount), [months, setMonths] = useState<"1" | "6" | "12">("12"), [plan, setPlan] = useState<string>(PLAN[spec.id]);
   const [mine, setMine] = useState(false);
   useEffect(() => setMine(onThisComputer()), []);
+  // Only the vault that keeps its own USDT has a private side.
+  const own = !spec.market, desk = usePrivate()?.vault, hide = own && !!desk, hidden = hide && way.hidden, sealed = useSealed().held.find((h) => h.id === "vault")?.value, [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const { reset } = tx;
-  useEffect(() => { setMode(fill.act); setInput(fill.amount); reset(); }, [fill, reset]);
+  useEffect(() => { setInput(fill.amount); reset(); }, [fill, reset]);
 
   const amount = parseAmount(input, places), stuck = v.position !== undefined && v.free !== undefined && v.free < v.position - v.position / 1_000_000n;
   const have = mode === "in" ? v.wallet : stuck ? v.free : v.position;
@@ -41,7 +48,7 @@ export function VaultDesk({ v, rate, waiting, note, fill, refetch }: { v: VaultN
     : amount > have && !whole ? (mode === "in" ? `You have ${show(have)} test ${sym}.` : stuck ? `${show(have)} test ${sym} can come out right now. Venus’s borrowers hold the rest.` : `You have ${show(have)} test ${sym} in the vault.`)
     : mode === "in" && v.room !== undefined && amount > v.room ? (v.room === 0n ? "Venus isn’t taking more of this coin right now." : `The vault can take ${show(v.room)} more ${sym} right now.`) : null;
   const shares = amount && v.total !== undefined && v.supply !== undefined ? sharesFor(amount, v.total, v.supply) : undefined;
-  const change = (m: "in" | "out") => { setMode(m); setInput(""); reset(); };
+  const change = (to: Partial<Way>) => { onWay(to); setInput(""); reset(); };
 
   const go = async () => {
     if (!amount || !address || !at || v.shares === undefined) return;
@@ -73,12 +80,12 @@ export function VaultDesk({ v, rate, waiting, note, fill, refetch }: { v: VaultN
           <Moonlight />
           <div>
             <Iso name={spec.art} size={92} />
-            <p>Your money in the {name}</p>
-            <p className="big d num">{!at ? "Not open yet" : v.position !== undefined ? <Mine>{show(v.position)} {sym}</Mine> : <Skel w={220} />}</p>
+            <p>Your {hidden ? "sealed money" : "money"} in the {name}</p>
+            <p className="big d num">{!at ? "Not open yet" : hidden ? <Figure value={sealed !== undefined && v.price !== undefined ? usdtAt(sealed, v.price / 10n ** 6n) : undefined} unit={sym} w={190} /> : v.position !== undefined ? <Mine>{show(v.position)} {sym}</Mine> : <Skel w={220} />}</p>
             <p className="tags"><StatusTag s={at ? "Testnet" : "Coming next"} /><Tag kind="conv">Conventional</Tag><Tag>{spec.dollar ? "Stays near $1" : "Its price moves"}</Tag><Tag>No fee</Tag></p>
           </div>
           <dl className="rowx">
-            {at && <><div><dt>Your shares</dt><dd className="num">{v.shares !== undefined ? <Mine>{neat(v.shares, sharePlaces(spec), placesFor(spec))}</Mine> : <Skel />}</dd></div>
+            {at && <><div><dt>{hidden ? "Your sealed shares" : "Your shares"}</dt><dd className="num">{hidden ? <Figure value={sealed} unit="" /> : v.shares !== undefined ? <Mine>{neat(v.shares, sharePlaces(spec), placesFor(spec))}</Mine> : <Skel />}</dd></div>
             <div><dt>Share price</dt><dd className="num">{v.price !== undefined ? neat(v.price, places, 4) : <Skel />}</dd></div>
             <div><dt>Everyone’s total</dt><dd className="num">{v.total !== undefined ? `${show(v.total)} ${sym}` : <Skel />}</dd></div></>}
             <div><dt>Venus pays today</dt><dd className="num"><Value v={rate?.now ?? undefined} loading={waiting}>{fmtPct(rate?.now)}</Value></dd></div>
@@ -86,14 +93,17 @@ export function VaultDesk({ v, rate, waiting, note, fill, refetch }: { v: VaultN
           </dl>
         </div></div>
         {note}
+        {hidden && <div className="gap" ref={setSlot} />}
         <section className="panel later"><h2>What Venus has paid for {sym}</h2><RateChart h={300} coin={spec.id} /></section>
       </div>
       <div className="gap">
         {at ? (
           <section className="panel gap s" data-form>
             <h2>{mode === "in" ? `Put ${sym} in` : `Take ${sym} out`}</h2>
-            <div data-guide="vault-way"><Choice label="Direction" value={mode} onChange={change} options={[["in", "Put in"], ["out", "Take out"]] as const} /></div>
-            <AmountField id="vault-amt" label="Amount" unit={sym} value={input} onChange={(x) => { setInput(x); reset(); }} onPart={(p) => have !== undefined && setInput(wholeOf((have * BigInt(p)) / 100n, places))} disabled={!v.ready || tx.busy}
+            <div data-guide="vault-way"><Choice label="Direction" value={mode} onChange={(m) => change({ mode: m })} options={[["in", "Put in"], ["out", "Take out"]] as const} /></div>
+            {hide && <div data-guide="vault-who"><Choice label="Who can see the amount" value={hidden ? "me" : "all"} onChange={(x) => change({ hidden: x === "me" })} options={[["all", "Public"], ["me", "Private"]] as const} /></div>}
+            {hidden ? <PrivateVault key={`${mode}${fill.n}`} way={mode} slot={slot} start={fill.amount} onChange={refetch} /> : <>
+            <AmountField id="vault-amt" label="Amount" unit={sym} value={input} onChange={(x) => { touch(); setInput(x); reset(); }} onPart={(p) => have !== undefined && setInput(wholeOf((have * BigInt(p)) / 100n, places))} disabled={!v.ready || tx.busy}
               hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "in" ? `In your wallet: ${show(have)} test ${sym}` : stuck ? `Ready to take out: ${show(have)} test ${sym}` : `In the vault: ${show(have)} test ${sym}`}</Mine>} />
             <Kv rows={mode === "in"
               ? [["Shares you get, about", shares ? fmtAmount(shares, sharePlaces(spec), placesFor(spec)) : "—"], ["Fee", "None"], ["Take it out", spec.market ? "Any time, while Venus has cash" : "Any time"]]
@@ -105,6 +115,9 @@ export function VaultDesk({ v, rate, waiting, note, fill, refetch }: { v: VaultN
             <TxNote state={tx.state} success={mode === "in" ? "Done. The shares are in your wallet." : "It’s back in your wallet."} />
             {mode === "in" && <p className="note">You approve this exact amount, never an unlimited one.{!spec.dollar && ` The vault pays in ${sym}. It can’t stop the price of ${sym} from falling.`}</p>}
             {mode === "in" && (v.wallet === 0n || v.wallet === undefined) && <FreeCoins v={spec} onDone={refetch} />}
+            </>}
+            {own && (hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. Nobody else can read it, and that includes us.</Msg>
+              : <Msg icon={<Icon name="Eye" />}>This is public: anyone can see your wallet and the amount. {hide ? "Pick Private to seal it." : <>Private comes next.{mine && <> <Link href="/app/setup">Publish it</Link></>}</>}</Msg>)}
           </section>
         ) : (
           <section className="panel gap s">

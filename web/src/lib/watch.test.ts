@@ -10,11 +10,11 @@ describe("watching private orders", () => {
   const said = (looks: OrderNow[][]) => { let seen: Seen = NOTHING_SEEN; return looks.flatMap((l) => { const x = orderNews(seen, l); seen = cleanSeen(JSON.parse(JSON.stringify(x.seen))); return x.news; }); };
   it("speaks once at each moment, and links straight to the batch", () => {
     const news = said([[], [o("close")], [o("close")], [o("collect")], [o("collect")], []]);
-    expect(news.map((n) => n.text)).toEqual(["Enough wallets are in. Your private Money Market Fund order can be closed now.", "The total is open. Your Money Market Fund units are ready to collect."]);
+    expect(news.map((n) => n.text)).toEqual(["Enough wallets are in. Your private Money Market Fund order can be closed now.", "Your batch is finished. Your Money Market Fund units are ready to collect."]);
     expect(news.every((n) => n.href === "/app/funds/money-market?private" && n.kind === "good")).toBe(true);
   });
   it("knows a withdrawal from an order, and warns when one was called off", () => {
-    expect(said([[o("collect", { way: "out", id: "money-market-out-1" })]])[0]).toMatchObject({ text: "The total is open. Your USDT is ready to collect.", href: "/app/funds/money-market?private&do=out" });
+    expect(said([[o("collect", { way: "out", id: "money-market-out-1" })]])[0]).toMatchObject({ text: "Your batch is finished. Your USDT is ready to collect.", href: "/app/funds/money-market?private&do=out" });
     expect(said([[o("back")]])[0]).toMatchObject({ kind: "warn", go: "Take it back" });
   });
   it("forgets a finished batch, and speaks again about the next one", () => expect(said([[o("collect")], [], [o("collect", { id: "money-market-buy-2" })]])).toHaveLength(2));

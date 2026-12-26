@@ -18,6 +18,7 @@ import { holds, useDesk } from "@/lib/useDesk";
 import { useFunds } from "@/lib/useFunds";
 import { useLoop } from "@/lib/useLoop";
 import { useLoopAuto } from "@/lib/useOneClick";
+import { useVaultDesk } from "@/lib/useVaultDesk";
 import { useMyRanges } from "@/lib/usePool3";
 import { useVenus } from "@/lib/useVenus";
 import { limitUsed } from "@/lib/venus";
@@ -53,20 +54,45 @@ export function Watch() {
   if (!address) return null;
   return <>{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}<Signer key={`s${address}`} me={address} /></>;
 }
+/** Is that batch on screen already? A fund shows one way at a time. The vault's batch is the same one, whichever way you're looking. */
+const onScreen = ({ href }: News) => href === location.pathname + location.search || (href.startsWith("/app/vault?private") && location.pathname === "/app/vault" && new URLSearchParams(location.search).has("private"));
 /** Each private desk is read on its own, and the notes are told together. Where the batch is already on screen, it speaks for itself. */
 function Orders({ me }: { me: Address }) {
   const side = usePrivate(), tell = useTell(me), [found, set] = useState<Record<string, OrderNow[]>>({});
   const desks = Object.entries(side?.funds ?? {}).flatMap(([fund, f]) => (["buy", "out"] as const).map((way) => ({ id: `${fund}-${way}`, fund, way, desk: way === "buy" ? f.buy : f.exit })));
-  const ready = desks.length > 0 && desks.every((d) => found[d.id]);
+  const vault = side?.vault?.desk, ids = [...desks.map((d) => d.id), ...(vault ? ["vault"] : [])], ready = ids.length > 0 && ids.every((id) => found[id]);
   const report = useCallback((id: string, list: OrderNow[]) => set((x) => (JSON.stringify(x[id]) === JSON.stringify(list) ? x : { ...x, [id]: list })), []);
-  useEffect(() => { if (ready) tell((seen) => { const x = orderNews(seen, Object.values(found).flat()); return { seen: x.seen, news: x.news.filter((n) => n.href !== location.pathname + location.search) }; }); }, [ready, found, tell]);
-  return <>{desks.map((d) => <DeskWatch key={d.id} {...d} report={report} />)}</>;
+  useEffect(() => { if (ready) tell((seen) => { const x = orderNews(seen, Object.values(found).flat()); return { seen: x.seen, news: x.news.filter((n) => !onScreen(n)) }; }); }, [ready, found, tell]);
+  return <>{desks.map((d) => <DeskWatch key={d.id} {...d} report={report} />)}{vault && <VaultWatch key="vault" desk={vault} report={report} />}</>;
+}
+/** Nothing changes on the chain when the waiting time ends, so we look again at that moment. */
+function useWake(closes: number) {
+  const [, wake] = useState(0);
+  useEffect(() => {
+    const left = closes * 1000 - Date.now();
+    if (left <= 0 || left > 864e5) return;
+    // A computer that slept is late with its timers, so coming back to this tab counts too.
+    const look = () => wake((x) => x + 1), t = setTimeout(look, left + 500);
+    document.addEventListener("visibilitychange", look);
+    return () => { clearTimeout(t); document.removeEventListener("visibilitychange", look); };
+  }, [closes]);
+}
+/** The vault's desk takes orders both ways in one batch, so one look covers it. */
+function VaultWatch({ desk, report }: { desk: Address; report: (id: string, list: OrderNow[]) => void }) {
+  const [mine, setMine] = useState(false), d = useVaultDesk(desk, mine ? 15_000 : 60_000, mine), b = d.now;
+  useWake(b?.isIn ? b.closesAt : 0);
+  useEffect(() => {
+    if (!b) return;
+    setMine(b.isIn || d.past.some((x) => x.isIn));
+    const one = (x: typeof b, state: OrderNow["state"]): OrderNow => ({ id: `vault-${x.id}`, fund: "vault", name: "Stablecoin Vault", way: x.mine.money ? "buy" : "out", state, ...(x.mine.money && x.mine.shares && { both: true }) }), late = b.closesAt > 0 && Date.now() / 1000 >= b.closesAt;
+    report("vault", [...(b.isIn && late && b.wallets >= (d.minOrders ?? 3) ? [one(b, "close")] : []), ...d.past.filter((x) => x.isIn && x.state !== "closing").map((x) => one(x, x.state === "done" ? "collect" : "back"))]);
+  });
+  return null;
 }
 function DeskWatch({ id, fund, way, desk, report }: { id: string; fund: string; way: "buy" | "out"; desk: Address; report: (id: string, list: OrderNow[]) => void }) {
   // With nothing in it, a look a minute is plenty. With an order in it, we also look while Bulan is behind another tab.
-  const [mine, setMine] = useState(false), d = useDesk(desk, mine ? 15_000 : 60_000, mine), b = d.now, name = deployment.funds.find((f) => f.key === fund)?.name ?? "fund", closes = b?.isIn ? b.closesAt : 0, [, wake] = useState(0);
-  // Nothing changes on the chain when the waiting time ends, so we look again at that moment.
-  useEffect(() => { const left = closes * 1000 - Date.now(); if (left <= 0 || left > 864e5) return; const t = setTimeout(() => wake((x) => x + 1), left + 500); return () => clearTimeout(t); }, [closes]);
+  const [mine, setMine] = useState(false), d = useDesk(desk, mine ? 15_000 : 60_000, mine), b = d.now, name = deployment.funds.find((f) => f.key === fund)?.name ?? "fund";
+  useWake(b?.isIn ? b.closesAt : 0);
   useEffect(() => {
     if (!b) return;
     setMine(holds(d));

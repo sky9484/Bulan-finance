@@ -2,6 +2,8 @@
 
 **Buy a tokenized fund without showing how much.** Orders are encrypted in the browser and added up while they stay encrypted. Only the total opens. Everything here runs on BNB Smart Chain testnet, with test money.
 
+**Or earn in a vault the same way.** People going in and people coming out pay each other while every amount is sealed, and only the difference opens. This part is built and tested, and its owner publishes it next.
+
 ## One minute, no wallet
 
 Open `/try` on the site. It's also in the footer, as **Try without a wallet**.
@@ -36,9 +38,10 @@ Yes. A fund has to receive a real payment, and a payment shows its size. So some
 | Your order | You |
 | Your sealed USDT | You, and anyone you name until a date you pick |
 | Your sealed fund units | You, anyone you name, and the fund's registrar. **On testnet the registrar is a wallet of ours** |
+| Your sealed vault shares | You, and anyone you name until a date you pick. There is no registrar |
 | How many orders were big enough to count | Nobody |
 | A certificate's figure, and its yes or no | The two wallets on it |
-| The batch's total | Everyone, once it opens |
+| The batch's total, or for the vault the difference between both ways | Everyone, once it opens |
 
 Wallet addresses, times, which fund, and amounts at the moment of sealing are public. [PRIVACY.md](PRIVACY.md) has the whole list, with what an attacker could still work out.
 
@@ -52,7 +55,14 @@ OpenZeppelin's `BatcherConfidential` lets anyone close a batch at any time, and 
 
 The desks have no owner, so nobody can loosen this while orders wait.
 
-**The fund never changed.** [`BuyDesk`](../confidential/contracts/BuyDesk.sol) pays the fund's ordinary router once, at the price its manager signed. The fund contracts in `contracts/` have no encryption in them, so the same desks could sit in front of other tokenized funds.
+**In and out, settled against each other while encrypted.** A vault has people coming and going at once. [`VaultDesk`](../confidential/contracts/VaultDesk.sol) takes both in one batch. When it closes, it works out what the leavers are owed at the vault's share price, compares that with what's coming in, and asks Zama to open only the gap. If 650 comes in and 300 goes out, the public sees 350 and never 650 or 300.
+
+- It compares and picks a side without learning which side is bigger, so at most one of the two figures it opens isn't zero.
+- A sealed transfer that's one unit short moves nothing at all. So every sum is rounded in the desk's favour, by about a millionth of a USDT or a share, and [a test](../confidential/test/vaultsums.test.ts) checks 100,000 made-up batches for a promise it couldn't keep.
+- What it does with the vault either happens completely or is undone. If the vault keeps refusing for a day, everything is sealed again and everyone gets their own money back.
+- The dearest step uses 29% of what Zama allows in one transaction, and 50% of the depth.
+
+**The fund and the vault never changed.** [`BuyDesk`](../confidential/contracts/BuyDesk.sol) pays the fund's ordinary router once, at the price its manager signed. The fund contracts in `contracts/` have no encryption in them, so the same desks could sit in front of other tokenized funds. `VaultDesk` works with any vault that follows ERC-4626 and earns, as long as nothing is taken out on the way in or out.
 
 ## What has run where
 
@@ -62,9 +72,10 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Buying in private | Yes, on 25 December 2026: 3 wallets, 4 orders, 1 total. All three wallets were ours | Yes |
 | Taking an order back | Yes | Yes |
 | Withdrawing in private, to the money | Live, not used yet | Yes |
+| Earning in the vault in private, both ways in one batch | Not published yet | Yes |
 | Sending sealed USDT to someone, certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 30 for the private contracts, 98 for the fund and vault contracts and 1,208 for the app. All 1,336 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 56 for the private contracts, 98 for the fund and vault contracts and 1,258 for the app. All 1,412 passed on 26 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 

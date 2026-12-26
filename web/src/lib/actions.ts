@@ -9,6 +9,7 @@ import { lessonAt } from "./guide";
 import { SCREENS } from "./nav";
 import type { Prefs } from "./prefs";
 import { fundMeta, SHELF } from "./products";
+import { vaultSealed } from "./sealed";
 import { type Sendable, SENDABLE, SENDABLES } from "./sendOut";
 import { STOCKS } from "./stocks";
 import { COIN_IDS } from "./swap";
@@ -40,7 +41,7 @@ export type Prepared = Card | { problem: string };
 /** `said` is everything the person typed in this chat. A wallet address must come from there, never from the AI. */
 export type Ctx = { said: string; sealedOn: boolean };
 export const isCard = (p: Prepared): p is Card => "title" in p;
-export const FUNDS = deployment.funds.map((f) => f.key), KINDS = ["usdt", ...FUNDS];
+export const FUNDS = deployment.funds.map((f) => f.key), KINDS = ["usdt", "vault", ...FUNDS];
 
 /* ---------- wallet addresses ---------- */
 const ADDRESS = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/g;
@@ -83,6 +84,7 @@ export function readFact(v: unknown): string | null {
 
 const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | null => (list.includes(v as T) ? (v as T) : null);
 const ASK_AMOUNT = { problem: "How much? Tell me a number, such as 100." }, NOT_ON = { problem: "Private amounts aren’t published on testnet yet, so I can’t prepare that one." };
+const VAULT_NEXT = { problem: "The private side of the vault opens next, so its shares can’t be sealed yet." };
 
 export function prepare(act: Act, ctx: Ctx): Prepared {
   const a = act.args ?? {}, fund = deployment.funds.find((f) => f.key === a.fund);
@@ -93,7 +95,8 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
     return hit && isAddress(hit, { strict: false }) ? hit : null;
   };
   const NO_PERSON = { problem: "Paste the full wallet address in your message, so nobody has to guess it." };
-  const kind = oneOf(a.kind, KINDS), kindName = kind === "usdt" ? "USDT" : `${deployment.funds.find((f) => f.key === kind)?.name ?? ""} units`;
+  const kind = oneOf(a.kind, KINDS), kindName = kind === "usdt" ? "USDT" : kind === "vault" ? "Stablecoin Vault shares" : `${deployment.funds.find((f) => f.key === kind)?.name ?? ""} units`;
+  const noShares = kind === "vault" && !vaultSealed();
 
   switch (act.name) {
     case "buy_fund": {
@@ -113,8 +116,13 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
     case "vault": {
       const v = vaultBy(typeof a.coin === "string" ? a.coin : "USDT") ?? VAULTS[0], amount = readAmount(a.amount, v.places), move = oneOf(a.move, ["in", "out"] as const);
       if (!move) return { problem: "In or out of the vault?" };
+      const hidden = a.hidden === true;
+      if (hidden && v.market) return { problem: `Only the Stablecoin Vault has a private side. The ${v.name} shows its amounts.` };
       if (!vaultOpen(v.id)) return { problem: `The ${v.name} opens next. Today you can use the Stablecoin Vault, with USDT.` };
+      if (hidden && !ctx.sealedOn) return NOT_ON;
+      if (hidden && !vaultSealed()) return { problem: "The private side of the vault opens next. Today the vault shows your amount. A private order for the Money Market Fund already works." };
       if (!amount) return ASK_AMOUNT;
+      if (hidden) return { title: move === "in" ? "Put money in the vault in private" : "Take money out of the vault in private", art: "sealed", rows: [[move === "in" ? "You send" : "You give back", `${show(amount)} sealed ${move === "in" ? "USDT" : "vault shares"}`], ["You get", `Sealed ${move === "in" ? "vault shares" : "USDT"}, once your batch closes`], ["Who can read it", "Only you"], ["Side", "Conventional, it earns interest"]], note: "It needs three wallets and five minutes. You can take it back until the batch closes.", yes: "Fill it in", href: "/app/vault", fill: { act: move, coin: v.id, amount, hidden } };
       return { title: move === "in" ? `Put money in the ${v.name}` : `Take money out of the ${v.name}`, art: v.art, rows: [[move === "in" ? "You put in" : "You take out", `${show(amount)} test ${v.sym}`], ["Side", "Conventional, it earns interest"]], ...(!v.dollar && { note: `The price of ${v.sym} goes up and down. The vault doesn’t change that.` }), yes: "Fill it in", href: "/app/vault", fill: { act: move, coin: v.id, amount } };
     }
     case "both_sides": {
@@ -167,8 +175,9 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
     }
     case "sealed_money": {
       const move = oneOf(a.move, ["seal", "send", "unseal"] as const), amount = readAmount(a.amount, 6);
-      if (!move || !kind) return { problem: "What should I seal: USDT, or units of a fund?" };
+      if (!move || !kind) return { problem: "What should I seal: USDT, units of a fund, or vault shares?" };
       if (!ctx.sealedOn) return NOT_ON;
+      if (noShares) return move === "send" ? { problem: "Vault shares can’t be sent from here yet. Take the money out of the vault first, then send the USDT." } : VAULT_NEXT;
       if (!amount) return ASK_AMOUNT;
       const to = move === "send" ? person() : null;
       if (move === "send" && !to) return NO_PERSON;
@@ -176,16 +185,18 @@ export function prepare(act: Act, ctx: Ctx): Prepared {
     }
     case "make_certificate": {
       const amount = readAmount(a.at_least, 6), who = person();
-      if (!kind) return { problem: "What should it count: sealed USDT, or units of a fund?" };
+      if (!kind) return { problem: "What should it count: sealed USDT, units of a fund, or vault shares?" };
       if (!ctx.sealedOn) return NOT_ON;
+      if (noShares) return VAULT_NEXT;
       if (!amount) return { problem: "At least how much should it prove? Tell me a number." };
       if (!who) return NO_PERSON;
       return { title: "Prove you hold enough", art: "certificate", rows: [["It proves", `At least ${show(amount)} USDT`], ["Counted from", kind === "usdt" ? "Your sealed USDT" : `Your sealed ${kindName}`], ["Who may read it", short(who)]], yes: "Fill it in", href: "/app/certificates", fill: { coin: kind, amount, who } };
     }
     case "give_access": {
       const days = oneOf(String(a.days), ["7", "30", "90", "365"] as const) ?? "30", who = person();
-      if (!kind) return { problem: "Which sealed balance: USDT, or units of a fund?" };
+      if (!kind) return { problem: "Which sealed balance: USDT, units of a fund, or vault shares?" };
       if (!ctx.sealedOn) return NOT_ON;
+      if (noShares) return VAULT_NEXT;
       if (!who) return NO_PERSON;
       return { title: "Let someone read", art: "access", rows: [["Who", short(who)], ["What", `Your sealed ${kindName}`], ["For", `${days} days`]], note: "They can read the balance. They can’t move it.", yes: "Fill it in", href: "/app/access", fill: { coin: kind, who, days } };
     }

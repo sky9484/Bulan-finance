@@ -11,7 +11,7 @@ import { SHORT } from "@/lib/brand";
 import { intervalWord } from "@/lib/candles";
 import { sendMarks, useOpenChart } from "@/lib/chartnow";
 import type { Shape } from "@/lib/draw";
-import { sendFill } from "@/lib/fill";
+import { sendFill, stillToOpen } from "@/lib/fill";
 import { startBasics, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
 import { coinAsked } from "@/lib/halal";
@@ -245,7 +245,7 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
     if (c.fill) sendFill(c.href.split("?")[0], c.fill);
     // The panel sits over the form, so it folds away and leaves the form in view.
     if (c.fill || innerWidth < 1100) setFolded(!c.fill ? c.title.replace("Open ", "") : address ? "The form is filled in. Check it, then press its button." : "Sign in, and I’ll fill in the form.");
-    router.push(c.href);
+    if (!c.fill || stillToOpen(c.href, path)) router.push(c.href);
   };
   const fresh = () => { need.current = null; topic.current = null; setUndo(memory.lines); changeMemory(owner, (m) => ({ ...m, lines: [], gone: [...m.gone, ...m.lines.map((l) => l.id)] })); box.current?.focus(); };
   const bringBack = () => { const back = undo ?? [], ids = new Set(back.map((l) => l.id)); changeMemory(owner, (m) => ({ ...m, gone: m.gone.filter((g) => !ids.has(g)), lines: [...back, ...m.lines] })); setUndo(null); };

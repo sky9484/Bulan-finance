@@ -3,7 +3,7 @@ import { erc20Abi, mockUsdtAbi, oracleAbi, registryAbi, routerAbi, SHARE_DECIMAL
 import { BOTH, BOTH_NAME, bothAbi, learnBoth } from "./both";
 import { deployment } from "./deployment";
 import { shortAddr } from "./format";
-import { ACL, aclAbi, deskAbi, memoryAbi, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi } from "./sealed";
+import { ACL, aclAbi, deskAbi, memoryAbi, noteVault, type PrivateSide, PUBLISHED, SEALED_DECIMALS, sealedAbi, vaultDeskAbi } from "./sealed";
 import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, myRange, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
 import { fmtPrice, isEvery } from "./range";
 import { BUNDLER, bundlerAbi, PRICE_NAMES, showPrice, type Update } from "./prices";
@@ -21,7 +21,7 @@ import { COMPTROLLER, comptrollerAbi, LOOP_COINS, LOOP_IDS, testTokenAbi, VENUS,
 export type Plain = { action: string; place: string; lines: [string, string][]; warn?: string };
 export type Typed = { domain?: { name?: string; chainId?: number | string | bigint; verifyingContract?: Address }; primaryType: string; message: Record<string, unknown>; types: Record<string, { name: string; type: string }[]> };
 
-type Coin = { sym: string; decimals: number };
+type Coin = { sym: string; decimals: number; /** For a sealed coin: how many decimals the plain one has, when that isn’t eighteen. */ plain?: number };
 type Entry = { name: string; abi: Abi; coin?: Coin };
 const low = (a: string) => a.toLowerCase();
 const book = new Map<string, Entry>();
@@ -58,6 +58,7 @@ put(BUNDLER, "Multicall3", bundlerAbi);
 export const knowVaults = (b: VaultBook) => { VAULTS.forEach((v) => { const a = b[v.id]; if (a) put(a, v.name, [...tokenAbi, ...lendVaultAbi], { sym: "vault shares", decimals: sharePlaces(v) }); }); learnVaults(b); };
 knowVaults(PUBLISHED_VAULTS);
 export function knowSide(side: PrivateSide | null) {
+  noteVault(side?.vault);
   if (!side) return;
   put(side.money, "Sealed USDT", sealedAbi, { sym: "USDT", decimals: SEALED_DECIMALS });
   if (side.memory) put(side.memory, "Your assistant’s private copy", memoryAbi);
@@ -66,6 +67,10 @@ export function knowSide(side: PrivateSide | null) {
     put(f.units, `Sealed ${name} units`, sealedAbi, { sym: "units", decimals: SEALED_DECIMALS });
     put(f.buy, `${name} private orders`, deskAbi);
     put(f.exit, `${name} private withdrawals`, deskAbi);
+  }
+  if (side.vault) {
+    put(side.vault.shares, "Sealed Stablecoin Vault shares", sealedAbi, { sym: "vault shares", decimals: SEALED_DECIMALS, plain: SHARE_DECIMALS });
+    put(side.vault.desk, "Stablecoin Vault private orders", vaultDeskAbi);
   }
   put(ACL, "Zama’s access list", aclAbi);
 }
@@ -125,7 +130,7 @@ export const WORDS: Record<string, string> = {
   updateDelegate: "Let a contract act for you", enterLeverageFromBorrow: "Open a loop", enterSingleAssetLeverage: "Open a loop", exitLeverage: "Make your loop smaller, or close it", exitSingleAssetLeverage: "Make your loop smaller, or close it",
   wrap: "Seal money", unwrap: "Unseal money", finalizeUnwrap: "Finish unsealing", confidentialTransfer: "Send a sealed amount", confidentialTransferAndCall: "Send a sealed order", issueCertificate: "Make a certificate",
   setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range", moveTo: "Move your range",
-  delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect units", quit: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
+  delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect your part", quit: "Take an order back", close: "Close the batch", finish: "Open one figure for the batch", takeBack: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
   submit: "Post a fund’s price", settleRedemption: "Pay a withdrawal", accrue: "Add interest to the vault", aggregate3: "Several things at once",
 };
 const SEALED = "Sealed. Nobody can read it, not even this window";
@@ -272,7 +277,7 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "settleRedemption": return { lines: [["You pay", "Today’s price for the units they gave back"], ["Never more than", "The amount you allowed before this"]] };
     case "accrue": return { lines: [["You pay in", exact(n(0), usdt)], ["The rate it notes", `${Number(n(1)) / 100}% a year`], ["From", source(String(a[2]))]] };
     case "aggregate3": return priceBundle(a[0] as Parameters<typeof priceBundle>[0], value);
-    case "wrap": return { lines: [["You seal", exact(n(1), { sym: mine?.sym ?? "", decimals: 18 })]], goes: at(0) };
+    case "wrap": return { lines: [["You seal", exact(n(1), { sym: mine?.sym ?? "", decimals: mine?.plain ?? 18 })]], goes: at(0) };
     case "unwrap": return { lines: [["Amount", SEALED]], goes: at(1) };
     case "finalizeUnwrap": return { lines: [["Amount", exact(n(1), mine)]] };
     case "confidentialTransfer": case "confidentialTransferAndCall": return { lines: [["To", who(at(0))], ["Amount", SEALED]], warn: fn === "confidentialTransferAndCall" && !book.has(low(at(0))) ? "This sends a sealed amount to a contract that isn’t on Bulan’s list." : undefined };
@@ -280,6 +285,8 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "delegateForUserDecryption": return { lines: [["Who may read", who(at(0))], ["What", nameOf(at(1))], ["Until", day(n(2))]] };
     case "revokeDelegationForUserDecryption": return { lines: [["Who stops reading", shortAddr(at(0))], ["What", nameOf(at(1))]] };
     case "claim": return { lines: [["For", shortAddr(at(1))]] };
+    // What the vault's desk opens: how much more went in than out, or the other way round.
+    case "finish": return { lines: [["Batch", String(n(0))], ["What opened", n(1) > 0n ? `${exact(n(1), { sym: "USDT", decimals: SEALED_DECIMALS })} more going in` : n(3) > 0n ? `${exact(n(3), { sym: "vault shares", decimals: SEALED_DECIMALS })} more coming out` : "Nothing. Everyone takes their own back"]] };
     default: return { lines: [] };
   }
 }

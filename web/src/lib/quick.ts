@@ -2,6 +2,7 @@ import type { Act, Args } from "./actions";
 import { SHORT } from "./brand";
 import { swapIn } from "./fx";
 import { SCREENS } from "./nav";
+import { vaultSealed } from "./sealed";
 import { STOCKS } from "./stocks";
 
 /**
@@ -67,6 +68,8 @@ export function numberIn(q: string): string | undefined {
   return a + b.slice(0, 3).padEnd(3, "0") + (b.length > 3 ? `.${b.slice(3)}` : "");
 }
 const has = (s: string, ...w: string[]) => new RegExp(`(^|[^\\p{L}\\p{N}])(${w.join("|")})($|[^\\p{L}\\p{N}])`, "iu").test(s);
+/** They want nobody else to read the amount. */
+const inSecret = (s: string) => has(s, "private(ly)?", "sealed", "secret(ly)?", "sulit", "rahsia");
 const fundIn = (s: string) => (has(s, "money market", "pasaran wang", "mmf") ? "money-market" : has(s, "government bonds?", "govt bonds?", "bonds?", "bon kerajaan", "bon") ? "govt-bond" : has(s, "shariah", "syariah", "sharia", "income fund", "dana syariah") ? "shariah-income" : undefined);
 const COINS: [string, RegExp][] = [["tBNB", /(^|\W)t?bnb($|\W)/i], ["BUSD", /(^|\W)busd($|\W)/i], ["USDC", /(^|\W)usdc($|\W)/i], ["tUSDT", /(^|\W)t?usdt($|\W)/i]];
 const coinsIn = (s: string) => COINS.flatMap(([id, r]) => { const m = r.exec(s); return m ? [{ id, at: m.index }] : []; }).sort((a, b) => a.at - b.at).map((c) => c.id);
@@ -91,7 +94,7 @@ const vaultCoin = (s: string): string | undefined => { const m = /\b(stablecoin|
 const POLITE = "(?:(?:please|pls|plz|tolong|bulan|hey bulan|hi bulan|ok|okay|now|and|then|so|just)\\s+)*";
 const WANT = "(?:(?:can|could|would|will) (?:you|u) (?:please )?|help me (?:to )?|i (?:want|need|would like|wanna) (?:to )?|i'd like to |i wanna |let'?s |let me |(?:saya |aku )?(?:nak|mahu|ingin) |boleh(?:kah)? (?:tolong )?(?:awak |kamu |anda )?)?";
 /** True when the sentence tells us to do something. "What is borrowing?" doesn't. */
-const tells = (s: string, verbs: string) => new RegExp(`^${POLITE}${WANT}${POLITE}(?:${verbs})(?:$|[^\\p{L}])`, "iu").test(s);
+const tells = (s: string, verbs: string) => new RegExp(`^${POLITE}${WANT}${POLITE}(?:(?:privately|secretly|in private|in secret) )?(?:${verbs})(?:$|[^\\p{L}])`, "iu").test(s);
 
 /** Screens people call by other names. */
 const ALIAS: [string, string[]][] = [
@@ -109,7 +112,7 @@ const ask = (question: string, name: string, args: Args, missing: string): Heard
 
 export function hear(q: string): Heard | null {
   const s = tidy(q), n = numberIn(q), who = ADDRESS.exec(q)?.[0], coins = coinsIn(q), fund = fundIn(s);
-  const kind = fund && has(s, "units?", "fund", "dana") ? fund : "usdt", money = (o: Args, key = "amount") => ({ ...o, ...(n && { [key]: n }) });
+  const shares = has(s, "shares?", "vault", "peti") && !stockIn(s), kind = fund && has(s, "units?", "fund", "dana") ? fund : shares ? "vault" : "usdt", money = (o: Args, key = "amount") => ({ ...o, ...(n && { [key]: n }) });
   const needs = (name: string, args: Args, key = "amount", question = "How much?"): Heard => (n ? act(name, args) : ask(question, name, args, key));
 
   // "Save 3 months, which is better?" and "invest 500 a month for 5 years" ask something. They don't tell us to do it.
@@ -130,8 +133,10 @@ export function hear(q: string): Heard | null {
   if (tells(s, "prove|(make|issue|create|buat) .*(certificate|sijil)")) return n ? act("make_certificate", { kind, at_least: n, person: who }) : ask("At least how much should it prove?", "make_certificate", { kind, person: who }, "at_least");
   if (tells(s, "(give|grant|beri|let) .*(access|read|akses)")) return act("give_access", { kind, person: who, days: has(s, "week", "minggu") ? "7" : has(s, "3 months?", "three months?") ? "90" : has(s, "year", "tahun") ? "365" : "30" });
   if (tells(s, "unseal|un-seal")) return needs("sealed_money", money({ move: "unseal", kind }));
+  // "Seal 100 in the vault" puts money in. "Seal my vault shares" hides what's there already.
+  if (tells(s, "seal") && /\bin(to)? (the |my |a )?(stablecoin )?vault\b/.test(s) && !has(s, "shares?")) return vaultSealed() ? needs("vault", money({ move: "in", hidden: true }), "amount", "How much sealed USDT should go in?") : act("vault", { move: "in", hidden: true });
   if (tells(s, "seal|make .*private|sembunyikan")) return needs("sealed_money", money({ move: "seal", kind }));
-  if (tells(s, "send|transfer|hantar|pay") && who && !fund && !has(s, "sealed", "private(ly)?")) { const c = coins.find((x) => x !== "BUSD") ?? "tUSDT"; return needs("send_out", money({ coin: c, person: who }), "amount", `How much ${c}?`); }
+  if (tells(s, "send|transfer|hantar|pay") && who && !fund && !has(s, "sealed", "private(ly)?") && !(shares && has(s, "shares?"))) { const c = coins.find((x) => x !== "BUSD") ?? "tUSDT"; return needs("send_out", money({ coin: c, person: who }), "amount", `How much ${c}?`); }
   if (tells(s, "send|transfer|hantar") && (who || has(s, "sealed", "private(ly)?"))) return needs("sealed_money", money({ move: "send", kind, person: who }));
   // loans before savings: "pay back what I borrowed"
   const coin = coins.includes("USDC") ? "USDC" : coins.includes("tUSDT") ? "USDT" : undefined;
@@ -159,9 +164,9 @@ export function hear(q: string): Heard | null {
     const from = s.slice(s.search(/\b(?:from|out of|dari(?:pada)?)\b/)), first = (names: string) => { const i = from.search(new RegExp(`\\b(?:${names})\\b`)); return i < 0 ? 1e9 : i; };
     if (first(TRADFI) < first(DEFI) && fund) return ask("How many units should come out? The trustee pays your wallet first, and then you can put it in the vault.", "withdraw_fund", { fund }, "units");
   }
-  if (has(s, "vault", "peti") && tells(s, `${IN}|${OUT}`)) { const move = tells(s, OUT) ? "out" : "in", c = vaultCoin(s), sym = c ?? "USDT"; return needs("vault", money({ move, ...(c && { coin: c }) }), "amount", move === "in" ? `How much test ${sym} should go in?` : `How much test ${sym} should come out?`); }
+  if (has(s, "vault", "peti") && tells(s, `${IN}|${OUT}`)) { const move = tells(s, OUT) ? "out" : "in", c = vaultCoin(s), sym = c ?? "USDT", hidden = inSecret(s); if (hidden && !vaultSealed()) return act("vault", { move, ...(c && { coin: c }), hidden }); return needs("vault", money({ move, ...(c && { coin: c }), ...(hidden && { hidden }) }), "amount", hidden ? (move === "in" ? "How much sealed USDT should go in?" : "How many sealed shares should come out?") : `How much test ${sym} should ${move === "in" ? "go in" : "come out"}?`); }
   if (fund && tells(s, OUT)) return needs("withdraw_fund", money({ fund }, "units"), "units", "How many units?");
-  if (fund && tells(s, IN)) return needs("buy_fund", { ...money({ fund }), ...(has(s, "private(ly)?", "sealed") && { hidden: true }) }, "amount", "For how much test USDT?");
+  if (fund && tells(s, IN)) return needs("buy_fund", { ...money({ fund }), ...(inSecret(s) && { hidden: true }) }, "amount", "For how much test USDT?");
   if (has(s, "savings?", "saved", "venus", "simpanan") && tells(s, OUT)) return needs("lend_or_borrow", money({ move: "take_out", coin: coin ?? "USDC" }), "amount", "How much do you want to take out?");
   if (tells(s, "save|lend|simpan|earn interest (on|with)") && (n || coin)) return needs("lend_or_borrow", money({ move: "save", coin: coin ?? "USDC" }), "amount", "How much do you want to save?");
   if (tells(s, "invest|buy|beli|labur(kan)?") && has(s, "funds?", "dana", "units?")) return ask("Which fund: Money Market, Government Bond or Shariah Income?", "buy_fund", money({}), "fund");

@@ -9,12 +9,12 @@ import { rail } from "@/lib/rail";
 import { Icon, type IconName } from "../icons";
 import { Iso, LogoPic, type LogoName } from "../Marks";
 import { Drawing } from "../ui";
-import { LIVE } from "@/lib/sealed";
+import { LIVE, VAULT_LIVE } from "@/lib/sealed";
 
 const AMOUNT = 500;
 type Dest = { id: string; name: string; kind: string; href: string; get: (rate: string) => string; sees: string; pic: ReactNode };
 const DESTS: Dest[] = [
-  { id: "vault", name: "Stablecoin Vault", kind: "Conventional", href: "/app/vault", get: () => "Vault shares in your wallet", sees: "Your deposit, until shares are sealed", pic: <Iso name="vault" size={42} /> },
+  { id: "vault", name: "Stablecoin Vault", kind: "Conventional", href: "/app/vault", get: () => "Vault shares in your wallet", sees: VAULT_LIVE ? "Your deposit, unless you pick Private" : "Your deposit, until shares are sealed", pic: <Iso name="vault" size={42} /> },
   { id: "money", name: "Money Market Fund", kind: "Conventional", href: "/app/funds/money-market", get: () => "Fund units in your wallet", sees: LIVE ? "Your order, unless you pick Private" : "Your order, until orders are sealed", pic: <Iso name="money" size={42} /> },
   { id: "shariah", name: "Shariah Income Fund", kind: "Shariah", href: "/app/funds/shariah-income", get: () => "Fund units in your wallet", sees: LIVE ? "Your order, unless you pick Private" : "Your order, until orders are sealed", pic: <Iso name="shariah" size={42} /> },
   { id: "save", name: "Save on Venus", kind: "Conventional", href: "/app/lend", get: (r) => `A Venus receipt${r}`, sees: "Everything. Venus is public", pic: <Iso name="lend" size={42} /> },

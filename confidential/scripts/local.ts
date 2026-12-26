@@ -6,7 +6,8 @@ import { publish } from "./publish.js";
 /**
  * A whole throwaway Bulan on this computer: demo funds with fresh prices and test USDT, where Zama's kit simulates the
  * encryption. Start `npm run node` first, then `npm run local -- <file>`. Point the app at it with
- * NEXT_PUBLIC_LOCAL_STACK=<the file's contents>. With WITH_PRIVATE=1 it publishes the private side too.
+ * NEXT_PUBLIC_LOCAL_STACK=<the file's contents>. With WITH_PRIVATE=1 it publishes the private side too, and with WITH_VAULT=1 the
+ * vault's private side as well.
  */
 const file = process.env.OUT ?? "local-stack.json";
 const { viem } = await network.create({ network: "localhost" });
@@ -23,6 +24,6 @@ const [{ registry, vault }] = await said("Launched"), made = await said("FundLau
 const funds = list.map(([key, name, symbol, price], i) => ({ key, name, symbol, navE18: price, market: "Malaysia", ccy: "USD (testnet)", share: made[i].share, oracle: made[i].oracle, router: made[i].router }));
 for (const f of funds) await usdt.write.approve([f.router, 2n ** 256n - 1n]); // the trustee pays withdrawals from this wallet
 const deployment = { network: "local", chainId: 31337, deployedAt: new Date().toISOString(), deployBlock: 0, explorer: "https://testnet.bscscan.com", roles: { deployer: me, manager: me, trustee: me, feeRecipient: me, keeper: me, feeBps: 25 }, stable: usdt.address, registry, vault, funds, liveFeeds: [], dvp: null };
-const side = process.env.WITH_PRIVATE ? await publish(viem, usdt.address, funds, me) : null;
+const side = process.env.WITH_PRIVATE ? await publish(viem, usdt.address, funds, me, process.env.WITH_VAULT ? vault : undefined) : null;
 writeFileSync(file, JSON.stringify({ deployment, private: side }));
 console.log("Wrote", file);

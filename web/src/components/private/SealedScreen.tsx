@@ -39,7 +39,7 @@ export function SealedScreen() {
   const funds = s.side?.funds ?? {}, first = "money-market" in funds ? "money-market" : Object.keys(funds)[0];
   const h: Held | undefined = s.held.find((x) => x.id === pick) ?? s.held[0];
   if (!h) return null;
-  const plain = h.plainBalance === undefined ? undefined : toSealed(h.plainBalance);
+  const plain = h.plainBalance === undefined ? undefined : toSealed(h.plainBalance, h.places);
   const have = act === "seal" ? plain : h.value, amount = parseAmount(input, SEALED_DECIMALS);
   const problem = !amount || have === undefined ? null : amount > have ? (act === "seal" ? `You have ${money(have)} ${h.unit} to seal.` : `You have ${money(have)} sealed.`) : null;
   const unit = h.unit, done = () => { setInput(""); void s.refetch(); };
@@ -58,7 +58,7 @@ export function SealedScreen() {
     if (!amount || problem || !address) return;
     const say = `${money(amount)} ${unit}`;
     if (act === "seal") {
-      const raw = toPlain(amount);
+      const raw = toPlain(amount, h.places);
       const steps: Step[] = [
         ...((h.allowance ?? 0n) < raw ? [{ label: `Approve ${say}`, call: { address: h.plain, abi: erc20Abi, functionName: "approve", args: [h.token, raw] } } as Step] : []),
         { label: `Seal ${say}`, note: "This amount shows in public once, right now. After this it’s sealed.", call: { address: h.token, abi: sealedAbi, functionName: "wrap", args: [address, raw] } },
@@ -98,11 +98,11 @@ export function SealedScreen() {
             <p>{readers(h.id)}</p>
             <p className="d h34"><Figure value={h.value} unit={h.unit} w={190} /></p>
             <p className="tags"><StatusTag s="Testnet" /></p>
-            <Kv rows={[["What everyone else sees", <Cipher key="c" handle={h.handle} />], ["Plain, in your wallet", plain === undefined ? "—" : <Mine key="p">{fmtAmount(h.plainBalance)} {h.unit}</Mine>]]} />
+            <Kv rows={[["What everyone else sees", <Cipher key="c" handle={h.handle} />], ["Plain, in your wallet", plain === undefined ? "—" : <Mine key="p">{fmtAmount(h.plainBalance, h.places)} {h.unit}</Mine>]]} />
             <OpenBar s={s} />
-            {!!h.value && (h.id === "usdt" ? first && <Link className="btn line full" href={`/app/funds/${first}?private`}>Buy a fund in private</Link> : <Link className="btn line full" href={`/app/funds/${h.id}?private&do=out`}>Withdraw in private</Link>)}
+            {!!h.value && (h.id === "usdt" ? <>{s.side?.vault && <Link className="btn line full" href="/app/vault?private">Put it in the vault in private</Link>}{first && <Link className="btn line full" href={`/app/funds/${first}?private`}>Buy a fund in private</Link>}</> : <Link className="btn line full" href={h.id === "vault" ? "/app/vault?private&do=out" : `/app/funds/${h.id}?private&do=out`}>{h.id === "vault" ? "Take it out in private" : "Withdraw in private"}</Link>)}
           </Cert>
-          <Msg icon={<Icon name="Lock" />}>Zama encrypts the amounts. {h.id === "usdt" ? `${SHORT} never sees them and can’t open them.` : "The fund’s manager can open them too, because a fund has to know who holds how much. On testnet that’s us."} These are test coins with no value.</Msg>
+          <Msg icon={<Icon name="Lock" />}>Zama encrypts the amounts. {h.id === "usdt" || h.id === "vault" ? `${SHORT} never sees them and can’t open them.` : "The fund’s manager can open them too, because a fund has to know who holds how much. On testnet that’s us."} These are test coins with no value.</Msg>
           {waiting.length > 0 && (
             <section className="panel gap s">
               <h2>Not collected yet</h2>
@@ -114,8 +114,8 @@ export function SealedScreen() {
         <section className="panel gap s" data-form>
           {s.held.length > 1 && <div className="field"><span id="book">What</span><div className="chips" role="group" aria-labelledby="book">{s.held.map((x) => <button key={x.id} type="button" aria-pressed={x.id === h.id} onClick={() => { setPick(x.id); setInput(""); tx.reset(); }}>{x.id === "usdt" ? "USDT" : x.name.replace("Sealed ", "")}</button>)}</div></div>}
           <Choice label="What to do" value={act} options={ACTS} onChange={(a) => { setAct(a); setInput(""); tx.reset(); }} />
-          <AmountField id="seal-amt" label="Amount" unit={unit === "USDT" ? "USDT" : "units"} value={input} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have === undefined ? undefined : (p) => setInput(plainMoney((have * BigInt(p)) / 100n))} hint={have === undefined ? (act === "seal" ? "Reading your wallet…" : "Open your balance first, so we can check you have enough.") : <Mine>{act === "seal" ? `In your wallet: ${money(have)}` : `Sealed: ${money(have)}`} {unit}</Mine>} />
-          {act === "send" && <PersonField id="seal-to" label="To" value={to} onChange={setTo} me={address} hint={h.id === "usdt" ? "Any BNB Chain wallet." : "Only wallets the fund has approved can receive units."} />}
+          <AmountField id="seal-amt" label="Amount" unit={unit} value={input} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have === undefined ? undefined : (p) => setInput(plainMoney((have * BigInt(p)) / 100n))} hint={have === undefined ? (act === "seal" ? "Reading your wallet…" : "Open your balance first, so we can check you have enough.") : <Mine>{act === "seal" ? `In your wallet: ${money(have)}` : `Sealed: ${money(have)}`} {unit}</Mine>} />
+          {act === "send" && <PersonField id="seal-to" label="To" value={to} onChange={setTo} me={address} hint={h.id === "usdt" || h.id === "vault" ? "Any BNB Chain wallet." : "Only wallets the fund has approved can receive units."} />}
           <Kv rows={act === "seal"
             ? [["Shows in public", "This amount, once"], ["After that", "Your balance is sealed"]]
             : act === "send" ? [["Shows in public", "That you two traded"], ["Stays sealed", "How much"]]
