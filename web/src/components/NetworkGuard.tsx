@@ -23,9 +23,9 @@ export function NetworkGuard() {
   );
   if (chainId === CHAIN.id) return null;
   return (
-    <Msg kind="warn">
+    <div className="netbar"><Msg kind="warn">
       <p>Your wallet is on another network. {BRAND} runs on BNB Smart Chain testnet.{error ? ` ${error.message.split("\n")[0]}` : ""}</p>
       <button className="btn sm" disabled={isPending} onClick={() => switchChain({ chainId: CHAIN.id })}>{isPending ? `Confirm in ${name}` : "Switch network"}</button>
-    </Msg>
+    </Msg></div>
   );
 }

@@ -2,7 +2,7 @@ import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encod
 import { afterEach, describe, expect, it } from "vitest";
 import built from "@/config/private-contracts.json";
 import { prepare } from "./actions";
-import { auditAbi, daysOf, readPage, shareCall, STANDS, STANDS_FOR_THEM, stopCall, WHY } from "./audit";
+import { auditAbi, type Auditor, countryName, COUNTRIES, daysOf, fromCode, goodLink, mayAccept, readApplied, REMARKS, toCode, readPage, shareCall, STANDS, STANDS_FOR_THEM, stopCall, WHY } from "./audit";
 import { deployment } from "./deployment";
 import { know } from "./know";
 import { knowAuditors, knowSide, plainCall } from "./plainly";
@@ -19,23 +19,23 @@ const a = (n: number) => getAddress(`0x${n.toString(16).padStart(2, "0").repeat(
 const FUNDS = Object.fromEntries(deployment.funds.map((f, i) => [f.key, { units: a(0x41 + i * 3), buy: a(0x42 + i * 3), exit: a(0x43 + i * 3) }]));
 const first = { chainId: deployment.chainId, block: 5, money: a(0x11), funds: FUNDS, vault: { shares: a(0x12), desk: a(0x13) } };
 const FIRST = first;
-const side = cleanSide({ ...first, usdc: { money: a(0x21), shares: a(0x22), desk: a(0x23) }, book: a(0x31) })!, coins = [side.money, side.usdc!.money];
+const side = cleanSide({ ...first, usdc: { money: a(0x21), shares: a(0x22), desk: a(0x23) }, book: a(0x31), papers: a(0x32), moon: a(0x33), family: a(0x34) })!, one = (accepted = true): Auditor => ({ who: auditor, name: "Demo auditor", accepted, country: "MY", licence: "", since: 1 }), coins = [side.money, side.usdc!.money];
 knowSide(side);
-afterEach(() => { knowSide(side); knowAuditors([{ who: auditor, name: "Demo auditor", accepted: true }]); });
+afterEach(() => { knowSide(side); knowAuditors([one()]); });
 const say = (address: Address, abi: Abi, functionName: string, args: readonly unknown[] = [], value = 0n) => plainCall({ from: me, to: address, value, data: encodeFunctionData({ abi, functionName, args }) });
 const sent = (call: unknown, value = 0n) => { const c = call as { address: Address; abi: Abi; functionName: string; args: readonly unknown[] }; return { plain: say(c.address, c.abi, c.functionName, c.args, value), takes: dollarsOut(me, value ? { ...c, value } : c, () => 1) }; };
 
 describe("sharing with an auditor", () => {
   const until = 1_800_000_000;
   it("is one signature for everything they asked for, and the window names them, the coins and the end", () => {
-    knowAuditors([{ who: auditor, name: "Demo auditor", accepted: true }]);
+    knowAuditors([one()]);
     const { plain, takes } = sent(shareCall(auditor, coins, until));
     expect(plain).toMatchObject({ action: "Share with an auditor", place: "Zama’s access list", warn: undefined, lines: [["Who may read", `Demo auditor, ${auditor}`], ["What", "Sealed USDT, Sealed USDC"], ["Until", "15 Jan 2027"], ["They can move", "Nothing"]] });
     expect(takes).toBe(0);
   });
   it("warns about anybody we didn't accept, or don't accept any more", () => {
-    for (const list of [[], [{ who: auditor, name: "Demo auditor", accepted: false }]]) { knowAuditors(list); expect(sent(shareCall(auditor, coins, until)).plain.warn).toMatch(/isn’t an auditor Bulan accepted/); }
-    knowAuditors([{ who: auditor, name: "Demo auditor", accepted: true }]);
+    for (const list of [[], [one(false)]]) { knowAuditors(list); expect(sent(shareCall(auditor, coins, until)).plain.warn).toMatch(/isn’t an auditor Bulan accepted/); }
+    knowAuditors([one()]);
     expect(sent(shareCall(stranger, coins, until)).plain.warn).toMatch(/isn’t an auditor Bulan accepted/);
     // The same goes for one coin at a time, which is how another site might ask.
     expect(say(ACL, aclAbi as Abi, "delegateForUserDecryption", [stranger, side.money, BigInt(until)]).warn).toMatch(/isn’t an auditor/);
@@ -60,21 +60,22 @@ describe("the auditors' book", () => {
   it("asks the published contract only for things it has", () => {
     const code = built.SecondLaunch.bytecode, missing = (abi: Abi) => abi.filter((x) => x.type === "function").filter((f) => !code.includes(toFunctionSelector(f).slice(2))).map((f) => f.name);
     expect(missing(auditAbi as Abi)).toEqual([]); expect(missing(sealedAbi as Abi)).toEqual([]);
-    expect(built.SecondLaunch.abi.filter((x) => x.type === "function").map((x) => (x as { name: string }).name).sort()).toEqual(["book", "coin"]);
+    expect(built.SecondLaunch.abi.filter((x) => x.type === "function").map((x) => (x as { name: string }).name).sort()).toEqual(["book", "coin", "papers"]);
   });
   it("puts each step in plain words, and none of them takes money", () => {
     expect(b("ask", [me, coins, 1, 604_800, 259_200])).toEqual(["Ask somebody to share", "Who you ask", me, "What", "Sealed USDT, Sealed USDC", "Why", "After an exploit", "You could read for", "1 week", "They have", "3 days to answer"]);
     expect(b("refuse", [4n])).toEqual(["Say no to an auditor", "Request", "Number 4", "What they can read", "Nothing"]);
     // The vault's desk has a "close" too, and it means something else there.
     expect(b("open", [4n])).toEqual(["Note that you’re looking", "Request", "Number 4", "What they see", "That you opened it, and when"]); expect(b("close", [4n])).toEqual(["Finish an audit", "Request", "Number 4"]); expect(say(side.vault!.desk, vaultDeskAbi as Abi, "close").action).toBe("Close the batch");
-    expect(b("accept", [stranger, "Some firm"]).slice(0, 5)).toEqual(["Accept an auditor", "Name", "Some firm", "Their wallet", stranger]);
-    knowAuditors([{ who: auditor, name: "Demo auditor", accepted: true }]);
+    expect(b("applyFor", [fromCode("UG"), "Some firm", "https://regulator.example/1"])).toEqual(["Apply to be an auditor", "Country", "Uganda", "Name", "Some firm", "Licence", "https://regulator.example/1", "Everyone can see", "All of this, and how it ends"]);
+    expect(b("decide", [2n, true]).slice(0, 3)).toEqual(["Accept an auditor", "Application", "Number 2"]); expect(b("decide", [2n, false])[0]).toBe("Turn an application down"); expect(b("remark", [2n, 3])).toContain(REMARKS[3]); expect(b("takeBack", [2n])[0]).toBe("Take your application back");
+    knowAuditors([one()]);
     expect(b("drop", [auditor])).toEqual(["Stop accepting an auditor", "Who", `Demo auditor, ${auditor}`, "What changes", "They can’t ask anybody any more"]);
-    for (const [functionName, args] of [["ask", [me, coins, 1, 604_800, 259_200]], ["refuse", [4n]], ["open", [4n]], ["close", [4n]], ["accept", [stranger, "x"]], ["drop", [auditor]]] as const) expect(dollarsOut(me, { address: book, abi: auditAbi as Abi, functionName, args }, () => 1), functionName).toBe(0);
+    for (const [functionName, args] of [["ask", [me, coins, 1, 604_800, 259_200]], ["refuse", [4n]], ["open", [4n]], ["close", [4n]], ["applyFor", [fromCode("MY"), "x", "https://a.example"]], ["decide", [1n, true]], ["remark", [1n, 0]], ["takeBack", [1n]], ["drop", [auditor]]] as const) expect(dollarsOut(me, { address: book, abi: auditAbi as Abi, functionName, args }, () => 1), functionName).toBe(0);
   });
   it("has plain words for every way it, or Zama's list, can refuse", () => {
     const names = (abi: Abi) => abi.filter((x) => x.type === "error").map((x) => (x as { name: string }).name), ours = names(built.SecondLaunch.abi as Abi).concat(names(auditAbi as Abi), names(aclAbi as Abi));
-    expect(names(auditAbi as Abi).length).toBe(7); expect(names(aclAbi as Abi).length).toBe(4);
+    expect(names(auditAbi as Abi).length).toBe(8); expect(names(aclAbi as Abi).length).toBe(4);
     const refusal = (abi: Abi, errorName: string) => new ContractFunctionRevertedError({ abi, functionName: "x", data: encodeErrorResult({ abi, errorName, args: (abi.find((x) => x.type === "error" && x.name === errorName) as unknown as { inputs: { type: string }[] }).inputs.map((i) => (i.type === "address" ? me : 1n)) } as never) });
     for (const abi of [auditAbi, aclAbi] as Abi[]) for (const n of names(abi)) { const says = explain(new BaseError("no", { cause: refusal(abi, n) })); expect(says, n).not.toMatch(/BNB Chain refused|something went wrong/i); expect(says, n).not.toContain(n); }
     expect(ours).not.toContain("StillOpen");
@@ -88,6 +89,21 @@ describe("the auditors' book", () => {
     expect(WHY).toHaveLength(4); expect(Object.keys(STANDS)).toEqual(Object.keys(STANDS_FOR_THEM));
     expect([3_600, 86_400, 259_200, 604_800, 2_592_000].map(daysOf)).toEqual(["1 hour", "1 day", "3 days", "1 week", "1 month"]);
   });
+});
+
+describe("becoming an auditor", () => {
+  const raw = { who: stranger, country: fromCode("UG"), stage: 0, at: 100, decideFrom: 700, name: "Some firm", licence: "https://regulator.example/1", remarks: [{ by: auditor, says: 2 }, { by: auditor, says: 77 }] };
+  it("reads an application, and never invents an answer it doesn't know", () => {
+    expect(readApplied(3n, raw)).toEqual({ id: 3, who: stranger, country: "UG", stage: "open", at: 100, decideFrom: 700, name: "Some firm", licence: raw.licence, remarks: [{ by: auditor, says: REMARKS[2] }, { by: auditor, says: "Something we don’t know" }] });
+    expect([1, 2, 3, 9].map((stage) => readApplied(1n, { ...raw, stage }).stage)).toEqual(["accepted", "turned down", "taken back", "taken back"]);
+  });
+  it("waits for the country's own auditor, and not for anybody when there isn't one", () => {
+    expect([mayAccept({ decideFrom: 700, remarks: [] }, 1, 699), mayAccept({ decideFrom: 700, remarks: [] }, 1, 700), mayAccept({ decideFrom: 700, remarks: [{ by: auditor, says: "" }] }, 1, 5), mayAccept({ decideFrom: 700, remarks: [] }, 0, 5)]).toEqual([false, true, true, true]);
+  });
+  it("knows every country by name, ours first, each once", () => {
+    const all = COUNTRIES(); expect(all.slice(0, 5).map((c) => c[1])).toEqual(["Malaysia", "Indonesia", "Philippines", "Thailand", "Singapore"]); expect(new Set(all.map((c) => c[0])).size).toBe(all.length); expect(all.length).toBeGreaterThan(180); expect(all.every(([c, n]) => /^[A-Z]{2}$/.test(c) && n !== c)).toBe(true); expect(countryName("UG")).toBe("Uganda"); expect(toCode(fromCode("MY"))).toBe("MY");
+  });
+  it("only takes a licence link people can press safely", () => { expect(["https://www.sc.com.my/x", " https://a.example "].map(goodLink)).toEqual([true, true]); expect(["http://a.example", "javascript:alert(1)", "https://localhost", "sc.com.my", "", `https://a.example/${"x".repeat(160)}`].map(goodLink)).toEqual(Array(6).fill(false)); });
 });
 
 describe("the ping", () => {
@@ -120,14 +136,16 @@ describe("sealed USDC", () => {
     noteSide(cleanSide({ ...first, usdc: { money: a(0x21) } })); expect([usdcSealed(), vaultSealed("USDC"), vaultSealed(), auditsOn()]).toEqual([true, false, true, false]);
   });
   it("takes a draft only when it was made beside this sealed USDT, and the code always wins", () => {
-    const bare = cleanSide(first)!, draft: SecondDraft = { chainId: deployment.chainId, beside: first.money, usdc: a(0x21), book: a(0x31), shares: a(0x22), desk: a(0x23) };
+    const bare = cleanSide(first)!, draft: SecondDraft = { chainId: deployment.chainId, beside: first.money, usdc: a(0x21), book: a(0x31), shares: a(0x22), desk: a(0x23), papers: a(0x32), moon: a(0x33), family: a(0x34) };
     expect(withSecond(bare, draft)).toEqual(side); expect(withSecond(bare, { ...draft, shares: undefined, desk: undefined })).toMatchObject({ usdc: { money: a(0x21) }, book: a(0x31) });
     for (const bad of [{ ...draft, beside: a(7) }, { ...draft, chainId: 56 }, null, "x"]) expect(withSecond(bare, bad)).toBe(bare);
     expect(withSecond(null, draft)).toBeNull();
-    expect(withSecond(side, { ...draft, usdc: a(0x77), book: a(0x78), shares: a(0x79), desk: a(0x7a) })).toEqual(side);
+    expect(withSecond(side, { ...draft, usdc: a(0x77), book: a(0x78), shares: a(0x79), desk: a(0x7a), papers: a(0x7b), moon: a(0x7c), family: a(0x7d) })).toEqual(side);
     // Half of it in the code already: a draft may add the desk, but only to that same coin.
     const half = cleanSide({ ...first, usdc: { money: a(0x21) }, book: a(0x31) })!;
-    expect(withSecond(half, draft)).toEqual(side); expect(withSecond(half, { ...draft, usdc: a(0x77) })).toEqual(half);
+    expect(withSecond(half, draft)).toEqual(side); expect(withSecond(half, { ...draft, usdc: a(0x77) })).toEqual({ ...half, papers: a(0x32), moon: a(0x33), family: a(0x34) });
+    // Full-moon savings and their family book only ever come as a pair.
+    expect(cleanSide({ ...first, moon: a(0x33) })?.moon).toBeUndefined();
   });
   it("sits beside sealed USDT, each with its own vault", () => {
     expect(booksOf(side).map((x) => [x.id, x.unit, x.dollar, x.places]).slice(0, 5)).toEqual([["usdt", "USDT", "USDT", 18], ["usdc", "USDC", "USDC", 6], ["vault", "shares", "USDT", 24], ["usdc-vault", "shares", "USDC", 12], ["shariah-income", "units", "USDT", 18]]);
@@ -136,12 +154,12 @@ describe("sealed USDC", () => {
   });
   it("needs one signature for all its balances, and the desk on screen comes along", () => {
     const all = contracts(side), desk = side.usdc!.desk!;
-    // Fifteen contracts in all, and one signature covers ten: the seven balances first, then the vaults' desks.
-    expect(all).toHaveLength(15); expect(new Set(all).size).toBe(15); expect(all.slice(0, 7)).toEqual(booksOf(side).map((x) => x.token));
+    // Sixteen contracts in all, and one signature covers ten: the seven balances first, then full-moon savings, then the vaults' desks.
+    expect(all).toHaveLength(16); expect(new Set(all).size).toBe(16); expect(all[7]).toBe(side.moon); expect(all.slice(0, 7)).toEqual(booksOf(side).map((x) => x.token));
     const got = covering(booksOf(side).map((x) => x.token), all); expect(got).toHaveLength(10); expect(got).toEqual(expect.arrayContaining([side.vault!.desk, desk]));
     const fund = FUNDS["govt-bond"].buy; expect(covering([fund], contracts(side, [fund]))).toHaveLength(10); expect(covering([fund], all)[0]).toBe(fund);
     // Asked for more than ten at once, it leaves nothing out: Zama's kit then asks twice.
-    expect(covering(all, all)).toHaveLength(15); expect(covering([side.money, side.money.toUpperCase().replace("0X", "0x") as Address], [])).toEqual([side.money]);
+    expect(covering(all, all)).toHaveLength(16); expect(covering([side.money, side.money.toUpperCase().replace("0X", "0x") as Address], [])).toEqual([side.money]);
   });
   it("is read in plain words, with six places and its own name", () => {
     const zero = `0x${"00".repeat(32)}` as const, desk = side.usdc!.desk!;

@@ -9,8 +9,10 @@ import { curAlone, curBy, type Fx, inCur, type Swap, swapIn } from "./fx";
 import { COINS } from "./halal";
 import { isMalay } from "./know";
 import { type Move, PRICED, type Priced } from "./moves";
+import { type Ask, beside, fitFor, whyNot } from "./fit";
 import { failFixed, failFloating, type Picks, RULES, versus, waitOf } from "./picks";
 import { tidy } from "./quick";
+import { type Listed, rateOfFund, TREASURIES } from "./treasuries";
 import { VAULTS, vaultBy, type VaultId, type VaultRates, type Week } from "./vaults";
 
 /**
@@ -20,6 +22,7 @@ import { VAULTS, vaultBy, type VaultId, type VaultRates, type Week } from "./vau
  * It never tells anyone to buy, sell or pick something. It lays out what is known, what speaks for and against, and what to ask yourself.
  */
 export const SKILLS: { id: string; title: string; art: IsoName; what: string; tries: string[] }[] = [
+  { id: "fit", title: "Find what fits you", art: "fit", what: "Your amount, your time, and the sums", tries: ["What fits 5,000 for one year?", "What fits 2,000 for 6 months if I can wait?", "What fits me on the Shariah side?"] },
   { id: "yield", title: "Compare yields", art: "yield", what: "From seven days of real rates", tries: ["Which yield is better this week?", "Fixed or floating?", "Why not the highest rate?", "Which vault should I pick?", "Is this better than a fixed deposit?"] },
   { id: "whatif", title: "Work out a what-if", art: "tools", what: "Any amount, any time", tries: ["What if I put 1,000 in for 6 months?", "What if I put everything in one place?", "What if rates drop?", "How much do I need to earn 100 a month?", "100 USDT in ringgit"] },
   { id: "trade", title: "Think through a buy or sell", art: "stocks", what: "Facts for and against", tries: ["Should I buy Bitcoin?", "Should I sell my BNB?", "Bitcoin or gold?", "How is Apple doing?"] },
@@ -32,7 +35,7 @@ export const SKILLS: { id: string; title: string; art: IsoName; what: string; tr
 /** One thing someone holds, in dollars. It's read and used on their own device. */
 export type Holding = { name: string; worth: number; kind: "cash" | "vault" | "fund" | "savings" | "loan" | "range" | "gas"; rate?: number | null };
 export type Facts = {
-  rates?: VaultRates["rates"]; picks?: Picks | null; fixed?: FixedMarket[]; floating?: FloatingPool[];
+  rates?: VaultRates["rates"]; /** Funds of government bills, from the public list. */ bills?: Record<string, Listed>; picks?: Picks | null; fixed?: FixedMarket[]; floating?: FloatingPool[];
   borrow?: Record<"USDC" | "USDT", number>; moves?: Record<string, Move | null>;
   /** The vaults that are open here now. */
   open?: readonly VaultId[]; /** The dollar in local money. */ fx?: Fx | null; /** What one unit of each fund costs, and when that price was signed. */ units?: Record<string, { price: number; at: number; old: boolean }>; holds?: Holding[]; /** Dollar coins ready to use. */ ready?: number;
@@ -44,12 +47,12 @@ export type Thing =
   | { kind: "fixed"; id: string } | { kind: "floating"; id: string };
 export type Sum = { kind: "share"; pct: number; of: number } | { kind: "double"; pct: number } | { kind: "need"; month: number; pct: number | null } | { kind: "plan"; each: number; months: number; pct: number | null } | { kind: "goal"; amount: number; months: number; pct: number | null } | { kind: "reach"; amount: number; each: number[]; pct: number | null } | { kind: "grow"; amount: number; pct: number; days: number } | { kind: "plain"; text: string; is: number };
 export type Topic = {
-  skill: "trade" | "price" | "market" | "yield" | "why" | "highest" | "whatif" | "compare" | "risk" | "vaults" | "funds" | "borrow" | "maths" | "wallet" | "start" | "target" | "drop" | "low" | "bank" | "swap" | "zakat" | "dip" | "unit" | "fair" | "amount" | "lockin" | "split" | "rate";
+  skill: "trade" | "price" | "market" | "yield" | "why" | "highest" | "whatif" | "compare" | "risk" | "vaults" | "funds" | "borrow" | "maths" | "bills" | "wallet" | "start" | "target" | "drop" | "low" | "bank" | "swap" | "zakat" | "dip" | "unit" | "fair" | "amount" | "lockin" | "split" | "rate" | "fit";
   things: Thing[]; side?: "buy" | "sell" | "will" | "why"; amount?: number; cur?: string; all?: boolean; days?: number; ms: boolean; sum?: Sum; coin?: "USDT" | "USDC"; which?: "fixed" | "floating"; unknown?: string; safer?: boolean;
   /** A rate they hope for, whether rates go up instead of down, whether they want to leave at any time, and money to change. */
   pct?: number; up?: boolean; free?: boolean; swap?: Swap;
   /** How many of a coin, a price they imagine it at, one chain only, and whether they asked what a fund pays. */
-  n?: number; grams?: number; at?: number; chain?: string; earns?: boolean;
+  n?: number; grams?: number; at?: number; chain?: string; earns?: boolean; /** What they said beside the amount and the time. */ fit?: Pick<Ask, "side" | "leave" | "care">;
 };
 
 /* ---------- reading a question ---------- */
@@ -169,6 +172,7 @@ const TRADE = [
   /\b(buy|sell|beli|jual)\b.*\b(or|atau|now|sekarang|today|hari ini|the dip)\b/, new RegExp(`^(${BUY}|${SELL})\\b[^\\d]{0,40}$`),
 ];
 const WILL = /\b(will|would|is|does|going to|gonna|could|can|akan|bakal)\b.*\b(go(es|ing)? (back )?(up|down|to)|dead|dying|finished|over|rise|rising|fall|falling|drop|dropping|crash|pump|moon|recover|double|reach|hit|naik|turun|jatuh)\b|\b(predict\w*|forecast\w*|price target|ramal\w*)\b/;
+const BILLS = /\b(usdy|usyc|buidl|vbill|ustbl|uktbl|eutbl|t-?bills?|(treasury|treasuries|government|govt)( bills?)? (funds?|bills?|rates?|yields?)|treasuries|bil (perbendaharaan|kerajaan))\b/;
 const RATE = /\b(yields?|rates?|earn\w*|returns?|interest|apy|apr|pays?|paying|income|hasil|kadar|faedah|pulangan|untung)\b/;
 const RISK = /\b(risk\w*|risiko|riski\w*|safe(r|st|ty|ly)?|danger\w*|go(es)? wrong|lose|fail\w*|collapse|de ?peg\w*|selamat|bahaya|scam|trust\w*)\b/;
 
@@ -187,6 +191,8 @@ function few(s: string, named: Thing[]): Partial<Topic> | null {
   return null;
 }
 
+/** "What fits 5,000 for a year?", "which one suits me?", "apa yang sesuai untuk saya?" */
+const FITS = /\b(what|which|whats|show|find|anything|something|apa|mana)\b.*\b(fits?|suits?|sesuai|padan)\b|\b(best|better|good|perfect|right|closest) (fit|match)\b/;
 /** What a question is asking for, or null when it isn't one of these. `f` supplies the names of today's markets. */
 export function understand(q: string, f: Facts): Topic | null {
   const s = tidy(q), ms = isMalay(q);
@@ -207,6 +213,12 @@ export function understand(q: string, f: Facts): Topic | null {
 
   if (is(/\b(check|review|look at|look over|analy[sz]e|rate|improve|semak|periksa) (my|our|the)? ?(wallet|portfolio|money|holdings|investments?|dompet|duit|pelaburan)\b|\b(my|our) (wallet|money|portfolio|investments?|savings) (is )?(doing|working|earning|idle|ok|okay)\b|\bhow am i doing\b|\bwhat am i doing wrong\b|\b(is|are) my (portfolio|wallet|money|investments?|holdings) (good|ok|okay|fine|healthy|balanced|safe enough)\b|\bam i (diversified|too risky|doing (ok|okay|well|fine))\b|\bis (my|our) (money|wallet|portfolio) (working|earning|idle|doing|ok|okay|diversified)\b|\b(semak|periksa) (dompet|duit|portfolio)\b/)) return t("wallet");
   if (is(/\bzakat\b/)) return t("zakat");
+  if (!named.length && ((is(FITS) && (money.amount || span.days || is(/\b(me|my|us|saya|kami|money|duit)\b/))) || (money.amount && span.days && is(/\b(suggest\w*|recommend\w*|calculate|work out|cadang\w*|kira\w*|find|show)\b/) && is(/\b(best|better|good|right|where|place|option|terbaik|sesuai|bagus)\b/))))
+    return t("fit", { fit: { side: is(/\b(shariah|syariah|sharia|halal|islamic|patuh)\b/) ? "shariah" : "conv", leave: is(/\b(can wait|lock\w*|no (rush|hurry)|(don'?t|won'?t|do not) need (it|the money)|leave it|boleh tunggu|kunci)\b/) ? "end" : "any", care: is(/\b(earn (the )?more|earn (the )?most|risk more|more risk|more risky|highest|aggressive|maximum|don'?t mind (the )?risk|paling (tinggi|banyak))\b/) ? "more" : "steady" } });
+  // "Best for 2,000 for 6 months" names no place, so it's a question for all of them.
+  if (money.amount && span.days && !named.length && !payers.length && is(/\b(which|what|where|mana|apa)\b.*\b(best|better|safest|terbaik|sesuai|selamat|bagus)\b/) && !is(/\b(yields?|rates?|vaults?|funds?|coins?|apy|pay(s|ing)?|kadar|peti|dana)\b/))
+    return t("fit", { fit: { side: is(/\b(shariah|syariah|sharia|halal|islamic|patuh)\b/) ? "shariah" : "conv", leave: "any", care: "steady" } });
+  if (is(BILLS) && !money.amount && (is(RATE) || is(/\b(best|highest|top|compare|today|now|which|terbaik|tertinggi|mana|hari ini)\b/))) return t("bills", { things: [] });
   const coin = few(s, named), chain = /\b(?:on|in|di) (?:the )?(bnb(?: smart)?(?: chain)?|bsc|ethereum|eth|base|arbitrum|monad|hyperliquid|solana|polygon|avalanche|sui|tron)(?: chain| network)?\b/.exec(s)?.[1];
   if (coin) return t("amount", { things: named.slice(0, 1), ...coin });
   if (named.length && is(/\bif i( had|'d| would have)? (bought|put|invested|got)\b|\bkalau saya (dah |sudah )?beli\b/)) return t("whatif");
@@ -271,12 +283,45 @@ export function understand(q: string, f: Facts): Topic | null {
   return null;
 }
 
+/** Bulan's sums for one amount and one time, on live rates, with the reasons and what could go wrong. The same rules for everybody. */
+function fits(t: Topic, f: Facts): Reply {
+  const { ms } = t, said = t.fit ?? { side: "conv", leave: "any", care: "steady" }, myr = t.cur === "RM" ? f.fx?.rates.MYR : undefined, typed = t.amount ?? 1000;
+  if (t.cur === "RM" && !myr) return { text: NOT_IN(ms ? "kadar ringgit" : "the ringgit rate", ms), links: [] };
+  const ask: Ask = { amount: Math.round((myr ? typed / myr : typed) * 100) / 100, days: t.days ?? 365, ...said }, open = { label: ms ? "Buka What fits" : "Change the answers", href: `/app/both/fit#${[ask.amount, ask.days, ask.side, ask.leave, ask.care].join("-")}` }, time = span(ask.days, ms), sum = `${cash(ask.amount)} USDT`;
+  if (ask.side === "shariah") {
+    const u = f.units?.["shariah-income"];
+    return { text: ms ? `Di bahagian Shariah ada satu dana di sini: **Shariah Income Fund**.${u ? ` Satu unit berharga ${u.price.toFixed(4)} USDT.` : ""}\nDana tidak membayar kadar yang tetap, jadi tiada kiraan yang jujur untuk ${sum} dalam ${time}. Anda untung bila harga unitnya naik, dan rugi bila ia turun. Di testnet ia dana demo.` : `On the Shariah side there’s one fund here: the **Shariah Income Fund**.${u ? ` One unit costs ${u.price.toFixed(4)} USDT.` : ""}\nA fund doesn’t pay a set rate, so there’s no honest sum to make for ${sum} over ${time}. You gain when its unit price rises, and lose when it falls. On testnet it’s a demo.`,
+      links: [{ label: ms ? "Buka dana" : "Open the fund", href: "/app/funds/shariah-income" }], next: ms ? ["Adakah Bitcoin halal?", "Apa itu dana Shariah?"] : ["Is Bitcoin halal?", "What does the Shariah fund hold?"] };
+  }
+  const a = fitFor(ask, f, f.bills), b = a.best, plain = beside(ask, f.bills);
+  if (!b) return { text: f.rates || f.picks ? (ms ? "Tiada yang memenuhi semuanya buat masa ini. Tukar satu jawapan dan saya kira semula." : "Nothing fits all of that right now. Change one answer and I’ll run it again.") : NOT_IN(ms ? "kadar" : "the rates", ms), links: [open] };
+  const others = a.others.slice(0, 2), how = [t.amount ? null : ms ? "jumlah 1,000 USDT" : "an amount of 1,000 USDT", t.days ? null : ms ? "setahun" : "one year", ask.leave === "any" ? (ms ? "wang yang mungkin anda perlukan pada bila-bila masa" : "money you may need any day") : ms ? "wang yang boleh menunggu" : "money that can wait", ask.care === "steady" ? (ms ? "hasil yang stabil" : "keeping it steady") : ms ? "hasil lebih tinggi dengan risiko lebih tinggi" : "earning more, with more risk"];
+  return {
+    text: ms
+      ? `**Paling hampir dengan apa yang anda kata: ${b.name}.** ${sum} selama ${time} akan menambah kira-kira **${cash(b.earns)} USDT**, pada ${fmtPct(b.rate)} setahun.\n${bullets([...others.map((x) => `**${x.name}:** +${cash(x.earns)}`), plain && `**Bil kerajaan AS:** kira-kira +${cash(plain.earns)}, tetapi pengurusnya menentukan siapa boleh membeli`])}\nSaya kira untuk ${list(how, "dan")}. Kadar berubah setiap hari. Ini kiraan, bukan nasihat, dan kami bukan penasihat berlesen.`
+      : `**Closest to what you said: ${b.name}.** ${sum} for ${time} would add about **${cash(b.earns)} USDT**, at ${fmtPct(b.rate)} a year.\n${bullets([`**Why:** ${b.why.slice(0, 2).map((w, i) => (i ? w[0].toLowerCase() + w.slice(1) : w)).join(", and ")}`, `**What could go wrong:** ${b.wrong}`, ...others.map((x) => `**${x.name}:** +${cash(x.earns)}. ${whyNot(x, b)}`), plain && `**US government bills:** about +${cash(plain.earns)}, but each manager decides who may buy`])}\nI counted on ${list(how)}. Rates move every day. This is a sum, not advice, and we aren’t a licensed adviser.`,
+    links: [open, b.link.href.startsWith("/") ? b.link : YIELD], next: ms ? ["Mana lebih selamat?", "Bagaimana kalau kadar turun?"] : [ask.leave === "any" ? `What fits ${cash(typed)} for ${time} if I can wait?` : "Which one is safer?", "What if rates drop?", "What fits me on the Shariah side?"],
+  };
+}
+
+/** What the funds of government bills pay today, highest first, and who may buy them. */
+function billsNow(t: Topic, f: Facts): Reply {
+  const { ms } = t, rows = TREASURIES.flatMap((x) => { const r = rateOfFund(x, f.bills); return r ? [{ x, r }] : []; }).sort((a, b) => b.r.rate - a.r.rate), links = [{ label: ms ? "Bandingkan" : "Compare them", href: "/app/markets#treasuries" }];
+  if (!rows.length) return { text: NOT_IN(ms ? "kadar" : "the rates", ms), links };
+  const [top] = rows, home = { us: ms ? "AS" : "US", uk: "UK", eu: ms ? "Eropah" : "Europe" } as const;
+  return {
+    text: ms
+      ? `**${top.x.by} ${top.x.symbol} membayar paling tinggi hari ini: ${fmtPct(top.r.rate)} setahun.**\n${bullets(rows.map(({ x, r }) => `**${x.symbol}, ${home[x.home]}:** ${fmtPct(r.rate)}, di ${x.chains.map((c) => c.chain).join(", ")}`))}\nPengurus setiap dana menentukan siapa boleh membeli, dan kebanyakannya hanya untuk pelabur besar. Anda belum boleh membelinya di Bulan. Kadar daripada DefiLlama, dan berubah setiap hari.`
+      : `**${top.x.by} ${top.x.symbol} pays the most today: ${fmtPct(top.r.rate)} a year.** ${top.x.who} may buy it.\n${bullets(rows.map(({ x, r }) => `**${x.symbol}, ${home[x.home]}:** ${fmtPct(r.rate)}, on ${x.chains.map((c) => c.chain).join(" and ")}`))}\nEach fund’s manager decides who may buy, and most are only for large investors. You can’t buy them in Bulan yet. The rates come from DefiLlama, and move every day.`,
+    links, next: ms ? ["Apa yang sesuai untuk 5,000 selama setahun?"] : ["What fits 5,000 for one year?", "Can I buy USDY from Malaysia?"],
+  };
+}
 /** "And for 6 months?", "what about BNB?", "why?": a reply that only makes sense beside the last question. */
 export function follow(q: string, last: Topic | null, f: Facts): Topic | null {
   const s = tidy(q);
   if (!last || !s || s.split(" ").length > 9) return null;
   const ms = last.ms && (isMalay(q) || s.split(" ").length < 3), base = { ...last, ms };
-  if (/^(but |and |ok |so )?(why|why is that|how come|kenapa|mengapa)$/.test(s)) return ["yield", "whatif", "split", "lockin", "highest"].includes(last.skill) ? { ...base, skill: "why" } : last.things.length ? { ...base, skill: "risk" } : null;
+  if (/^(but |and |ok |so )?(why|why is that|how come|kenapa|mengapa)$/.test(s)) return ["yield", "whatif", "split", "lockin", "highest", "fit"].includes(last.skill) ? { ...base, skill: "why" } : last.things.length ? { ...base, skill: "risk" } : null;
   if (/^(so |and |ok )?(which( one)?( is)?|what('s| is)|mana) (the )?(safer|safest|less risky|lower risk|(lebih|lagi) selamat)( one)?$/.test(s)) return { ...base, skill: "risk", safer: true };
   if (/^(so |and |ok )?(what (could|can|might) go wrong|(what are )?the risks?|risks?|is (it|that|this) safe|apa risikonya?|selamat (ke|tak))$/.test(s)) return { ...base, skill: "risk", safer: false };
   if (/^(so |and |ok )?(which( one)?( is| pays)?|what('s| is)|mana) (the )?(better|best|more|(lebih|lagi) (baik|bagus))( one)?$/.test(s)) return last.things.length > 1 ? { ...base, skill: "compare" } : { ...base, skill: "yield" };
@@ -308,7 +353,7 @@ export function follow(q: string, last: Topic | null, f: Facts): Topic | null {
   // "BTC or ETH?" after a question about gold is a new pair, not one more question about gold.
   if (named.things.length > 1 && /\b(or|vs|versus|and|atau|dan)\b/.test(s)) return { skill: "compare", things: named.things, ms };
   const more = !!(money.amount || span.days);
-  const skill = last.skill === "split" && more && !named.things.length ? "split" : (last.skill === "risk" || last.skill === "compare") && more && last.things.some(earns) ? "whatif" : last.skill === "price" || last.skill === "trade" || last.skill === "risk" || last.skill === "compare" || last.skill === "whatif" || last.skill === "zakat" ? last.skill : span.days || money.amount || all ? "whatif" : null;
+  const skill = last.skill === "fit" && more && !named.things.length ? "fit" : last.skill === "split" && more && !named.things.length ? "split" : (last.skill === "risk" || last.skill === "compare") && more && last.things.some(earns) ? "whatif" : last.skill === "price" || last.skill === "trade" || last.skill === "risk" || last.skill === "compare" || last.skill === "whatif" || last.skill === "zakat" ? last.skill : span.days || money.amount || all ? "whatif" : null;
   if (!skill) return null;
   const { amount: _, all: __, ...kept } = base, fresh = money.amount || all;
   const things = named.things.length ? (skill === "compare" && named.things.length === 1 ? [last.things[0], named.things[0]].filter(Boolean) : named.things) : last.things;
@@ -743,7 +788,7 @@ function dip(t: Topic, f: Facts): Reply {
 const MONTH_MS: Record<string, string> = { Mar: "Mac", May: "Mei", Aug: "Ogos", Oct: "Okt", Dec: "Dis" };
 /** The answer to a topic, from figures that were read for it. */
 export function say(t: Topic, f: Facts): Reply {
-  const r = { trade: () => trade(t, f), price: () => prices(t, f), market: () => market(t, f), yield: () => yields(t, f), why: () => why(t, f), highest: () => highest(t, f), whatif: () => whatif(t, f), compare: () => compare(t, f), risk: () => risk(t, f), vaults: () => vaults(t, f), funds: () => funds(t), borrow: () => borrow(t, f), maths: () => maths(t, f), wallet: () => wallet(f), start: () => start(t, f), target: () => target(t, f), drop: () => drop(t, f), low: () => low(t, f), bank: () => bank(t, f), swap: () => swapped(t, f), zakat: () => zakat(t, f), dip: () => dip(t, f), unit: () => unit(t, f), fair: () => fair(t, f), amount: () => amountOf(t, f), lockin: () => lockin(t, f), split: () => split(t, f), rate: () => rateOf(t, f) }[t.skill]();
+  const r = { trade: () => trade(t, f), price: () => prices(t, f), market: () => market(t, f), yield: () => yields(t, f), why: () => why(t, f), highest: () => highest(t, f), bills: () => billsNow(t, f), whatif: () => whatif(t, f), compare: () => compare(t, f), risk: () => risk(t, f), vaults: () => vaults(t, f), funds: () => funds(t), borrow: () => borrow(t, f), maths: () => maths(t, f), wallet: () => wallet(f), start: () => start(t, f), target: () => target(t, f), drop: () => drop(t, f), low: () => low(t, f), bank: () => bank(t, f), swap: () => swapped(t, f), zakat: () => zakat(t, f), dip: () => dip(t, f), unit: () => unit(t, f), fair: () => fair(t, f), amount: () => amountOf(t, f), lockin: () => lockin(t, f), split: () => split(t, f), rate: () => rateOf(t, f), fit: () => fits(t, f) }[t.skill]();
   const text = r.text.replace(/\n{2,}/g, "\n").replace(/\n +/g, "\n").trim();
   return { ...r, text: t.ms ? text.replace(/\b(Mar|May|Aug|Oct|Dec)(?= \d{4}\b)/g, (m) => MONTH_MS[m]) : text, next: r.next?.slice(0, 3) };
 }

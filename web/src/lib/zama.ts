@@ -45,6 +45,14 @@ export async function seal(wallet: WalletClient, reads: PublicClient, contract: 
   return [encryptedValues[0] as Hex, inputProof];
 }
 
+/** Several values of different kinds under one proof, such as the answers on a form. */
+export async function sealAll(wallet: WalletClient, reads: PublicClient, contract: Address, values: readonly { value: bigint; type: "euint16" | "euint32" | "euint64" | "euint256" }[]): Promise<readonly [Hex[], Hex]> {
+  if (!wallet.account) throw new Error("Sign in first.");
+  const sdk = await sdkFor(wallet, reads);
+  const { encryptedValues, inputProof } = await sdk.encrypt({ values: values.map((v) => ({ ...v })), contractAddress: contract, userAddress: wallet.account.address }).catch(anew);
+  return [encryptedValues as Hex[], inputProof];
+}
+
 /** The most contracts one signature can cover. It's Zama's rule. */
 export const COVERS = 10;
 /** What one signature should cover: what has to open now, then whatever is most likely to be next. */
@@ -65,16 +73,16 @@ export async function open(wallet: WalletClient, reads: PublicClient, items: Ite
   return (await sdk.decryption.decryptValues(ask).catch(anew)) as Record<Hex, Clear>;
 }
 
-/** Zama needs a moment to see a new block, so a fresh total may take a few tries. */
+/** Zama needs a moment to see a new block, so a fresh total may take a few tries. A kit that failed twice is started again: it can remember the "not yet" it got first. */
 export async function total(wallet: WalletClient, reads: PublicClient, handle: Hex): Promise<{ value: bigint; proof: Hex }> {
-  const sdk = await sdkFor(wallet, reads);
   for (let left = 12; ; left--) {
     try {
-      const r = await sdk.decryption.decryptPublicValues([handle]);
+      const r = await (await sdkFor(wallet, reads)).decryption.decryptPublicValues([handle]);
       return { value: r.clearValues[handle] as bigint, proof: r.decryptionProof };
     } catch (e) {
       if (left <= 0) throw e;
-      await new Promise((r) => setTimeout(r, 5_000));
+      if (left % 2) made = null;
+      await new Promise((r) => setTimeout(r, left > 10 ? 2_000 : 5_000));
     }
   }
 }

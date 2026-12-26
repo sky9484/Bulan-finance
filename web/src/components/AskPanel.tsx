@@ -15,7 +15,7 @@ import { sendFill, stillToOpen } from "@/lib/fill";
 import { startBasics, startGuide } from "@/lib/guideStore";
 import { useLooking } from "@/lib/look";
 import { coinAsked } from "@/lib/halal";
-import { loadFx, loadMove, useFixed, useFloating, usePicks, useVaultRates, useVenusRates } from "@/lib/live";
+import { loadFx, loadMove, useFixed, useFloating, usePicks, useVaultRates, useVenusRates, useTreasuries } from "@/lib/live";
 import { changeMemory, line, memoryNow, newId, saidIn, turnsFor, useMemory, type Line } from "@/lib/memory";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { usePrivate } from "@/lib/private";
@@ -91,13 +91,13 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
   const [input, setInput] = useState(""), [busy, setBusy] = useState(false), [live, setLive] = useState<string | null>(null), [waiting, setWaiting] = useState<string | null>(null), [undo, setUndo] = useState<Line[] | null>(null);
   const box = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLDivElement>(null), stop = useRef<AbortController | null>(null), taken = useRef(0), need = useRef<{ act: Act; missing: string } | null>(null);
   const mode = useQuery({ queryKey: ["ask-on"], staleTime: Infinity, queryFn: async () => (await (await fetch("/api/ask")).json()) as { on: boolean; by: string | null } }), ai = mode.data?.on === true;
-  const fixed = useFixed(), floating = useFloating(), picks = usePicks(), rates = useVaultRates(), venus = useVenusRates(), book = useVaultBook(), { funds } = useFunds(), purse = useRef(money), topic = useRef<Topic | null>(null);
+  const fixed = useFixed(), floating = useFloating(), picks = usePicks(), rates = useVaultRates(), venus = useVenusRates(), book = useVaultBook(), bills = useTreasuries(), { funds } = useFunds(), purse = useRef(money), topic = useRef<Topic | null>(null);
   purse.current = money;
   // What the skills may use. The figures come from the same lists as the pages, and the wallet's part never leaves this device.
   const facts = useRef<{ in: boolean; f: Facts }>({ in: false, f: {} });
   facts.current = {
     in: ![fixed, floating, picks, rates].some((x) => x.isLoading),
-    f: { fixed: fixed.data?.markets, floating: floating.data?.pools, picks: picks.data, rates: rates.data?.rates, ...(venus.data && { borrow: { USDC: venus.data.USDC.borrow, USDT: venus.data.USDT.borrow } }), units: Object.fromEntries(funds.flatMap((x) => (x.nav && x.asOf ? [[x.key, { price: Number(x.nav) / 1e18, at: x.asOf, old: x.stale }]] : []))), open: VAULTS.filter((v) => !!book[v.id] || vaultOpen(v.id)).map((v) => v.id), holds: money.parts, ready: money.spare },
+    f: { fixed: fixed.data?.markets, floating: floating.data?.pools, picks: picks.data, rates: rates.data?.rates, bills: bills.data?.pools, ...(venus.data && { borrow: { USDC: venus.data.USDC.borrow, USDT: venus.data.USDT.borrow } }), units: Object.fromEntries(funds.flatMap((x) => (x.nav && x.asOf ? [[x.key, { price: Number(x.nav) / 1e18, at: x.asOf, old: x.stale }]] : []))), open: VAULTS.filter((v) => !!book[v.id] || vaultOpen(v.id)).map((v) => v.id), holds: money.parts, ready: money.spare },
   };
 
   const add = (...l: Omit<Line, "id" | "at">[]) => changeMemory(owner, (m) => ({ ...m, lines: [...m.lines, ...l.map(line)] }));
@@ -317,7 +317,7 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
             <div key={l.id} className={`turn ${l.role}${l.role === "assistant" && l.at > opened.current ? " fresh" : ""}`}>
               <Rich text={l.text} />
               {l.note && <p className="note">{l.note}</p>}
-              {!!l.links?.length && <p className="turnlinks">{l.links.map((x) => x.href.startsWith("https:") ? <a key={x.href} href={x.href} target="_blank" rel="noreferrer">{x.label}</a> : <Link key={x.href} href={x.href}>{x.label}</Link>)}</p>}
+              {!!l.links?.length && <p className="turnlinks">{l.links.map((x) => x.href.startsWith("https:") ? <a key={x.href} href={x.href} target="_blank" rel="noreferrer">{x.label}</a> : <Link key={x.href} href={x.href} onClick={() => { if (x.href.includes("#")) setTimeout(() => dispatchEvent(new Event("hashchange")), 80); }}>{x.label}</Link>)}</p>}
               {l === last && !busy && !waiting && !!l.next?.length && <div className="asktry asknext">{l.next.map((t) => <button key={t} type="button" onClick={() => send(t)}>{t}</button>)}</div>}
             </div>
           ))}

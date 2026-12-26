@@ -7,6 +7,7 @@ import { erc20Abi, registryAbi } from "@/lib/abi";
 import { BOTH_NAME, defiOf, outSteps, partOf, putSteps, shiftSteps, snap, splitOf, STEP, toCross, unitsFor, unitsWorth, worthAt } from "@/lib/both";
 import { deployment, explorer, isDeployed } from "@/lib/deployment";
 import { useFill } from "@/lib/fill";
+import { keepSplit } from "@/lib/lastSplit";
 import { fmtAmount, fmtPct, parseAmount, shortAddr, withSlippage } from "@/lib/format";
 import { useHelper } from "@/lib/helpers";
 import { useVaultRates } from "@/lib/live";
@@ -129,7 +130,7 @@ export function BothScreen() {
       steps = outSteps({ me: address, shares: mode === "split" ? 0n : outShares, funds });
       title = mode === "split" ? `Take ${fmtAmount(backUnits)} units out of the ${fund.name}` : part === "100" ? "Take everything out" : `Take ${part}% out of both sides`;
     }
-    if (await tx.runAll(steps, { title, done: SAID[mode] })) { setInput(""); setWant(null); }
+    if (await tx.runAll(steps, { title, done: SAID[mode] })) { if (mode === "in") keepSplit({ defi, fund: fund.key }); setInput(""); setWant(null); }
     await refresh();
   };
 

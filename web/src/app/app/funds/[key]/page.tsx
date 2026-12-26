@@ -82,7 +82,7 @@ export default function FundPage() {
   }
 
   const meta = fundMeta(fund.key);
-  const info = FUND_INFO[fund.key];
+  const info = FUND_INFO[fund.key], preview = meta.later && <Msg icon={<Icon name="Clock" />}>{meta.later}</Msg>;
   const have = mode === "buy" ? wallet : s?.units;
   const problem = amount && have !== undefined && amount > have ? (mode === "buy" ? `You have ${fmtAmount(wallet)} test USDT.` : `You hold ${fmtAmount(s?.units, 18, 4)} units.`) : null;
   const worth = s?.units !== undefined && s.nav ? (s.units * s.nav) / 10n ** 18n : undefined;
@@ -115,6 +115,7 @@ export default function FundPage() {
 
   return (
     <div className="gap">
+      {preview}
       {isError && <Msg kind="err">Couldn’t read this fund from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2 pairup">
         <div className="gap">

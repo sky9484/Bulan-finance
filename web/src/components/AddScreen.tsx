@@ -10,6 +10,7 @@ import { useSwap } from "@/lib/useSwap";
 import { useVenus } from "@/lib/useVenus";
 import { askSignIn } from "@/lib/look";
 import { AnyCoin } from "./AnyCoin";
+import { GetPaid } from "./GetPaid";
 import { CopyButton } from "./CopyButton";
 import { FaucetButton } from "./FaucetButton";
 import { Icon } from "./icons";
@@ -48,6 +49,7 @@ export function AddScreen() {
         </section>
         <AnyCoin />
       </div>
+      <GetPaid />
     </div>
   );
 }

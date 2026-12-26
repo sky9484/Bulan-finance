@@ -1,5 +1,10 @@
 "use client";
-import type { Abi, Address, Hex, TransactionReceipt } from "viem";
+import { type Abi, type Address, getContractAddress, type Hex, type TransactionReceipt } from "viem";
+import { fromCode, TEST_NOTICE } from "./audit";
+import { deployment, fundByKey } from "./deployment";
+import { TEST_TIMES } from "./family";
+import { MOON_RULES, nightsFrom } from "./moon";
+import type { PrivateSide } from "./sealed";
 import type { Publish, Step } from "./useTx";
 
 /** The rules every private desk is born with. Nobody can change them later. */
@@ -31,4 +36,17 @@ export function privateSteps(row: ReturnType<typeof inARow>, built: Built, me: A
     ...(mine.linked ? [] : [row.step(`Join them up, ${fund.name}`, "Tells the units which desk may hand them back. Works once.", () => ({ address: mine.units!, abi: built.SealedUnits.abi, functionName: "setExitDesk", args: [mine.exit!] }), () => { mine.linked = true; })]),
   ];
 }
+/** The last set: sealed USDC with the auditors' book and the sealed papers, the USDC Vault's private side, and savings that pay at full moon. */
+export type LastBuilt = Record<"SecondLaunch" | "PrivateVaultLaunch" | "MoonLaunch", { abi: Abi; bytecode: Hex }>;
+/** Funds the interest can buy at full moon. The Government Bond Fund waits for its licence, so it isn't one of them. */
+export const MOON_FUNDS = ["shariah-income", "money-market"] as const;
+export const secondArgs = (usdc: Address, auditor?: Address) => [usdc, "Sealed USDC", "sUSDC", deployment.registry, TEST_NOTICE, auditor ? [auditor] : [], auditor ? [fromCode("MY")] : [], auditor ? ["Demo auditor"] : []] as const;
+export const usdcVaultArgs = (vault: Address, sealedUsdc: Address) => [vault, sealedUsdc, "Sealed USDC Vault", "sVaultUSDC", RULES.window, RULES.patience, RULES.minOrders, RULES.minOrder] as const;
+/**
+ * The contracts one publishing contract made, in the order it made them. Their addresses follow from its own, so nothing has to be read,
+ * and a slow server can never make us lose one.
+ */
+export const madeBy = (launch: Address, n: number) => Array.from({ length: n }, (_, i) => getContractAddress({ from: launch, nonce: BigInt(i + 1) }));
+/** `me` is the wallet our part of the interest goes to. `now` is in seconds. */
+export const moonArgs = (side: PrivateSide, me: Address, now: number) => [side.money, side.vault!.shares, me, [...MOON_RULES.fees], MOON_RULES.counting, MOON_RULES.fills, [...TEST_TIMES], nightsFrom(now), MOON_FUNDS.filter((k) => side.funds[k]).map((k) => ({ units: side.funds[k].units, router: fundByKey(k)!.router }))] as const;
 export const privateLeft = (f?: HalfFund) => 4 - [f?.units, f?.buy, f?.exit, f?.linked].filter(Boolean).length;

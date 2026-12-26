@@ -15,7 +15,11 @@ import { MANAGER_ROLE } from "@/lib/prices";
 import { usePrivate } from "@/lib/private";
 import { type PrivateAt, privateVaults } from "@/lib/sealed";
 import { spotOf, toEdge } from "@/lib/ranges";
+import { countryName } from "@/lib/audit";
+import { collected, MOST, saidYes, stand } from "@/lib/family";
 import { useAudit } from "@/lib/useAudit";
+import { useFamily } from "@/lib/useFamily";
+import { useMoon } from "@/lib/useMoon";
 import { holds, useDesk } from "@/lib/useDesk";
 import { useFunds } from "@/lib/useFunds";
 import { useLoop } from "@/lib/useLoop";
@@ -24,7 +28,7 @@ import { useVaultDesk } from "@/lib/useVaultDesk";
 import { useMyRanges } from "@/lib/usePool3";
 import { useVenus } from "@/lib/useVenus";
 import { limitUsed } from "@/lib/venus";
-import { auditNews, cleanSeen, deskNews, justByHand, loanNews, loopNews, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
+import { auditNews, auditorEvents, cleanSeen, deskNews, eventNews, familyEvents, justByHand, type Kin, loanNews, loopNews, moonEvents, type News, orderNews, type OrderNow, priceNews, rangeNews, rateNews, type Seen } from "@/lib/watch";
 
 const SLOT = "bulan.watch.v1";
 const all = (): Record<string, unknown> => { try { const x: unknown = JSON.parse(localStorage.getItem(SLOT) ?? "{}"); return x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {}; } catch { return {}; } };
@@ -54,7 +58,7 @@ function useTell(me: Address) {
 export function Watch() {
   const { address } = useAccount(), p = usePrefs();
   if (!address) return null;
-  return <><Audits key={`a${address}`} me={address} />{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}<Signer key={`s${address}`} me={address} /></>;
+  return <><Audits key={`a${address}`} me={address} /><Payday key={`m${address}`} me={address} speak={p.orderAlerts} />{p.orderAlerts && <Orders key={`o${address}`} me={address} />}{p.rangeAlerts && <Ranges key={`r${address}`} me={address} />}{p.loanAlerts && <><Loan key={`l${address}`} me={address} /><Loop key={`x${address}`} me={address} /></>}{p.rateAlerts && <Rate me={address} />}{p.priceAlerts && <Prices key={`p${address}`} me={address} />}<Signer key={`s${address}`} me={address} /></>;
 }
 /** Is that batch on screen already? A fund shows one way at a time. A vault's batch is the same one, whichever way you're looking. */
 const onScreen = ({ href }: News) => {
@@ -63,8 +67,27 @@ const onScreen = ({ href }: News) => {
 };
 /** An auditor asked to see something. There's no switch for this one: you should always hear about it. */
 function Audits({ me }: { me: Address }) {
-  const { asked, name, ready } = useAudit(60_000, true), tell = useTell(me), key = JSON.stringify(asked.map((a) => [String(a.id), a.state, a.openedAt, name(a.auditor)]));
+  const { asked, name, ready, keeper, toDecide, toRemark } = useAudit(60_000, true), tell = useTell(me), key = JSON.stringify(asked.map((a) => [String(a.id), a.state, a.openedAt, name(a.auditor)]));
   useEffect(() => { if (ready) tell((seen) => auditNews(seen, asked.map((a) => ({ id: String(a.id), who: name(a.auditor), waiting: a.state === "waiting", opened: a.state === "sharing" && a.openedAt > 0, answerBy: a.answerBy * 1000 })), Date.now())); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ready, key, tell]);
+  const waits = JSON.stringify((keeper ? toDecide : toRemark).map((a) => ({ id: String(a.id), country: countryName(a.country), decide: keeper })));
+  useEffect(() => { if (ready) tell((seen) => eventNews(seen, "auditor", auditorEvents(JSON.parse(waits)), justByHand())); }, [ready, waits, tell]);
+  return null;
+}
+/** Payday and family need a contract of ours. Until that's there, nothing is read. */
+function Payday({ me, speak }: { me: Address; speak: boolean }) {
+  const side = usePrivate();
+  return side?.moon ? <>{speak && <Moon me={me} />}{side.family && <Family me={me} />}</> : null;
+}
+function Moon({ me }: { me: Address }) {
+  const m = useMoon(60_000), tell = useTell(me), rows = m.member ? [m.next, ...m.past].flatMap((p) => (p ? [{ id: p.id, due: p.at * 1000 <= Date.now(), done: p.state === "done" && !p.mine, mine: !!p.mine }] : [])) : [], key = JSON.stringify(rows);
+  useEffect(() => { if (m.member !== undefined && !m.loading) tell((seen) => eventNews(seen, "moon", moonEvents(JSON.parse(key), seen), justByHand())); }, [m.member, m.loading, key, tell]);
+  return null;
+}
+/** Being named, being asked and being able to collect. There's no switch for this one either. */
+function Family({ me }: { me: Address }) {
+  const f = useFamily(60_000, true), tell = useTell(me), now = Date.now() / 1000, asked = stand(f.plan, now, f.times).at === "asked";
+  const kin = f.naming.map(({ owner, plan, place }): Kin => { const at = stand(plan, now, f.times).at; return { owner, at: place === MOST || collected(plan, place) ? "quiet" : at === "open" ? "collect" : at === "ready" ? "ask" : saidYes(plan, place) ? "quiet" : "named" }; }), key = JSON.stringify(kin);
+  useEffect(() => { if (f.ready) tell((seen) => eventNews(seen, "family", familyEvents(asked, JSON.parse(key)), justByHand())); }, [f.ready, asked, key, tell]);
   return null;
 }
 /** Each private desk is read on its own, and the notes are told together. Where the batch is already on screen, it speaks for itself. */

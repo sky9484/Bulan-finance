@@ -19,9 +19,9 @@ export const readers = (id: string) => (isUnits(id) ? "You and the fund’s mana
 export type Shelf = "shariah" | "conv";
 export const SHELF: Record<Shelf, string> = { shariah: "Shariah", conv: "Conventional" };
 
-export const FUND_META: Record<string, { shelf: Shelf; kind: string; petals: number; emblem: "shariah" | "money" | "bond" }> = {
+export const FUND_META: Record<string, { shelf: Shelf; kind: string; petals: number; emblem: "shariah" | "money" | "bond"; /** Shown as a preview, and why it isn’t open yet. */ later?: string }> = {
   "shariah-income": { shelf: "shariah", kind: "Income fund", petals: 18, emblem: "shariah" },
   "money-market": { shelf: "conv", kind: "Money market", petals: 12, emblem: "money" },
-  "govt-bond": { shelf: "conv", kind: "Government bonds", petals: 8, emblem: "bond" },
+  "govt-bond": { shelf: "conv", kind: "Government bonds", petals: 8, emblem: "bond", later: "A preview. The real one opens once lawyers and a licensed manager have finished their work. Here you can try it with test money." },
 };
-export const fundMeta = (key: string) => FUND_META[key] ?? { shelf: "conv" as Shelf, kind: "Fund", petals: 10, emblem: "money" as const };
+export const fundMeta = (key: string) => FUND_META[key] ?? { shelf: "conv" as Shelf, kind: "Fund", petals: 10, emblem: "money" as const, later: undefined };

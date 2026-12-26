@@ -23,10 +23,12 @@ const item = (href: string, label: string, icon: IconName, art: IsoName, what: s
 const secret = (...a: Parameters<typeof item>): NavItem => ({ ...item(...a), status: "Coming next", sealed: true });
 const together = (label: string, icon: IconName, art: IsoName, under: string, tabs: NavItem[]): NavItem => ({ ...tabs[0], label, icon, art, under, tabs });
 const BOTH_AT = "/app/both";
+/** Both open as soon as their own contracts are out, which is later than the first private ones. */
+const MOON_AT = ["/app/moon", "/app/moon/family"], PAPERS_AT = "/app/papers";
 /** Screens that need a contract of ours turn on by themselves once it's there. */
-export const statusNow = (n: NavItem, side: PrivateSide | null): Status => ((n.sealed && side) || (n.href === BOTH_AT && bothOpen()) ? "Testnet" : n.status);
+export const statusNow = (n: NavItem, side: PrivateSide | null): Status => ((MOON_AT.includes(n.href) ? side?.moon : n.href === PAPERS_AT ? side?.papers : n.sealed && side) || (n.href === BOTH_AT && bothOpen()) ? "Testnet" : n.status);
 
-/** Your own money first, then both sides of the moon at once, then each side by itself. Eleven lines, so it fits a small screen without scrolling. */
+/** Your own money first, then both sides of the moon at once, then each side by itself. Twelve lines, so it fits a small screen without scrolling. */
 export const NAV: { title: string; /** Which half of the moon, and a few words about it. */ side?: Side; note?: string; /** One line that says enough by itself, so the menu leaves the title out. */ bare?: boolean; items: NavItem[] }[] = [
   {
     title: "Your wallet",
@@ -36,10 +38,11 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
         item("/app/money", "Add money", "Add", "add", "Get free test coins, and see what any coin you have would become here."),
         item("/app/money/send", "Send money out", "Send", "send", "From your wallet to a friend, or to another wallet of yours."),
       ]), whole: true },
-      together("Private", "Lock", "sealed", "Sealed, proof, access", [
+      together("Private", "Lock", "sealed", "Sealed, proof, papers", [
         secret("/app/sealed", "Sealed money", "Lock", "sealed", `Keep ${PUBLISHED?.usdc ? "USDT, USDC" : "USDT"}${VAULT_LIVE ? ", fund units and vault shares" : " and fund units"} where the public can’t read the amount.`),
         secret("/app/certificates", "Certificates", "Certificate", "certificate", "Prove you hold enough without showing how much."),
         secret("/app/access", "Access", "Key", "access", "See which auditor asks to read your amounts, and why. Then press Share or No."),
+        secret(PAPERS_AT, "Papers", "Text", "papers", "Who you are, sealed. You keep the key, and share one drawer at a time."),
       ]),
       item("/app/activity", "Activity", "Activity", "activity", "Every order and payment from your wallet, with a link to the proof."),
     ],
@@ -47,7 +50,15 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
   {
     title: "Both at once",
     bare: true,
-    items: [{ ...item(BOTH_AT, BOTH_NAME, "Moon", "both", "One deposit, split between DeFi and TradFi. You set the split on the moon.", BOTH ? "Testnet" : "Coming next"), under: "Split one deposit" }],
+    items: [together(BOTH_NAME, "Moon", "both", "Split, fit, floor", [
+        item(BOTH_AT, BOTH_NAME, "Moon", "both", "One deposit, split between DeFi and TradFi. You set the split on the moon.", BOTH ? "Testnet" : "Coming next"),
+        item("/app/both/fit", "What fits", "Tune", "fit", "Say how much, for how long and what matters. Bulan does the sums and shows its working.", "Live rates"),
+        item("/app/both/floor", "A floor", "Level", "floor", "Most of it grows slowly until it’s whole again. The rest can take a chance.", "Live rates"),
+      ]),
+      together("Payday", "Seal", "moon", "Every full moon", [
+        secret(MOON_AT[0], "Payday", "Moon", "moon", "Your savings earn every day. At full moon everybody’s interest lands on the same night."),
+        secret(MOON_AT[1], "Family", "People", "family", "Name who gets your savings if you can’t open Bulan any more."),
+      ])],
   },
   {
     title: SIDES.defi.name,
@@ -97,10 +108,10 @@ export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/
 
 /** Where people usually go once something is done: from free test coins to the vault, and from anything they earn with to their total. */
 export const nextAfter = (path: string): { name: string; href: string } | null =>
-  /^\/app\/money\/?$/.test(path) ? { name: "Open the vault", href: "/app/vault" } : /^\/app\/(both|vault|lend|loop|pools|markets|funds|swap|sealed|money\/send)/.test(path) ? { name: "See my total", href: "/app" } : null;
+  /^\/app\/money\/?$/.test(path) ? { name: "Open the vault", href: "/app/vault" } : /^\/app\/(both|moon|vault|lend|loop|pools|markets|funds|swap|sealed|money\/send)/.test(path) ? { name: "See my total", href: "/app" } : null;
 
 /** A fund's page belongs to Funds and bonds, and a pair's page to Pools. */
-export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.startsWith("/app/pools") ? "/app/pools" : path.replace(/\/$/, ""));
+export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.startsWith("/app/pools") ? "/app/pools" : path.startsWith("/app/access") ? "/app/access" : path.replace(/\/$/, ""));
 /** Which half of the moon a page is on, by the group it's in. Nothing for the pages that are simply yours. In daylight it colours the edge of a card. */
 export const sideAt = (path: string): Side | undefined => {
   const here = activeHref(path), line = lineOf(here);
@@ -115,6 +126,7 @@ export function screenAt(path: string): NavItem {
   const fund = deployment.funds.find((f) => clean === `/app/funds/${f.key}`);
   if (fund) return item(clean, fund.name, "Certificate", "funds", `Buy or withdraw units. ${RUN_BY}.`);
   if (clean === "/app/setup") return item(clean, "Publish", "Key", "settings", "Put our contracts on testnet from your own wallet.");
+  if (clean === "/app/access/apply") return item(clean, "Become an auditor", "Key", "access", "One way in for everybody: apply for a country, and we check your licence.");
   if (clean === "/app/pools/new") return item(clean, "Create a pool", "Pools", "pools", "Pick two coins, a fee and your own price range.");
   if (clean.startsWith("/app/pools/")) return item(clean, pairOfPath(clean.slice(11)), "Pools", "pools", "Pick your prices, put both coins in, and earn a fee on every trade between them.", "Live rates");
   if (clean.startsWith("/app/funds/")) return item(clean, "Fund not found", "Certificate", "funds", "This fund isn’t part of the testnet.");

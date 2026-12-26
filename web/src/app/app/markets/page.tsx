@@ -1,7 +1,7 @@
 "use client";
 import { SHORT } from "@/lib/brand";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useReadContracts } from "wagmi";
 import { LiveStrip } from "@/components/LiveStrip";
 import { Icon } from "@/components/icons";
@@ -14,6 +14,7 @@ import { usePrefs } from "@/lib/prefs";
 import { fundMeta, RUN_BY, SHELF, type Shelf } from "@/lib/products";
 import { useFunds } from "@/lib/useFunds";
 import { Compare } from "@/components/Compare";
+import { TreasuryShelf } from "@/components/TreasuryShelf";
 
 const SHOW = [["all", "Everything"], ["conv", "Conventional"], ["shariah", "Shariah"]] as const;
 
@@ -29,7 +30,7 @@ export default function MarketsPage() {
       <Choice label="Show" value={show} onChange={setShow} options={SHOW} />
       {isError && <Msg kind="err">Couldn’t read the funds from BNB Chain. We’ll keep trying.</Msg>}
       {(["conv", "shariah"] as const).filter((x) => show === "all" || show === x).map((shelf) => (
-        <section key={shelf}>
+        <Fragment key={shelf}><section>
           <h2 className="h28">{SHELF[shelf]}</h2>
           <div className="g3 fit" data-guide="funds">
             {deployment.funds.map((f, i) => ({ f, i, m: fundMeta(f.key) })).filter((x) => x.m.shelf === shelf).map(({ f, i, m }) => {
@@ -38,8 +39,8 @@ export default function MarketsPage() {
               return (
                 <Link key={f.key} className="cert fund" href={`/app/funds/${f.key}`}><div className="in">
                   <Iso name={m.emblem} size={92} />
-                  <span className="d h25">{f.name}</span><span className="note">{f.market}. {RUN_BY}.</span>
-                  <span className="tags"><StatusTag s="Testnet" /><Tag kind={m.shelf}>{m.kind}</Tag></span>
+                  <span className="d h25">{f.name}</span><span className="note">{m.later ? "Opens later, with a licensed manager." : `${f.market}. ${RUN_BY}.`}</span>
+                  <span className="tags"><StatusTag s="Testnet" /><Tag kind={m.shelf}>{m.kind}</Tag>{m.later && <Tag kind="next">Preview</Tag>}</span>
                   <Kv rows={[["Unit price", s?.nav ? fmtAmount(s.nav, 18, 4) : <Skel key="n" />], ["Fund total", total !== undefined && s?.nav ? `$${fmtAmount((total * s.nav) / 10n ** 18n, 18, 0)}` : "—"], ["Buying", s?.nav === undefined ? "—" : s.stale ? "Paused, price too old" : "Open"], ["Yours", s?.units !== undefined ? <Mine key="m">{fmtAmount(s.units, 18, 2)} units</Mine> : "—"]]} />
                 </div></Link>
               );
@@ -54,10 +55,20 @@ export default function MarketsPage() {
             )}
           </div>
         </section>
+        {shelf === "conv" && <TreasuryShelf />}</Fragment>
       ))}
       <p className="note">A fund sits under Shariah only when its licensed manager and Shariah adviser say so. {SHORT} doesn’t decide. On testnet the funds and their prices are demos.</p>
+      <Link className="panel lift doorway" href="/app/both/fit"><span className="ico"><Icon name="Tune" /></span><span><b>Not sure which one fits?</b><small>Say how much and for how long. Bulan does the sums on today’s rates.</small></span><Icon name="Next" /></Link>
       <section className="panel" data-guide="fits"><h2>Which one fits?</h2><Compare /></section>
-      <section className="panel"><div className="sh"><h2>Bitcoin ETF</h2><StatusTag s="Planned" /></div><p>One unit would follow a fund that holds real bitcoin, run by a licensed manager. It needs an agreement with that manager first. Bitcoin’s price can fall a long way.</p></section>
+      <div className="g2 even">
+        <section className="panel gap s"><div className="sh"><h2>Bitcoin fund</h2><StatusTag s="Planned" /></div>
+          <p>For people who hold bitcoin and want it to earn. A licensed manager would run it. We’re talking to one, and nothing is agreed yet.</p>
+          <Kv rows={[["Target", "6% a year, not confirmed"], ["Your bitcoin stays in for", "1 year"], ["Opens", "Once the terms are in writing"]]} />
+          <p className="note">First we need to know who pays if it earns less, which coin it pays in, and what leaving early costs. A target isn’t a promise, and bitcoin’s price can fall a long way.</p></section>
+        <section className="panel gap s"><div className="sh"><h2>More funds we’d like here</h2><StatusTag s="Planned" /></div>
+          <p>Each one needs a licensed manager, and a trustee who holds the money.</p>
+          <Kv rows={[["Bitcoin ETF", "Follows bitcoin, with no wallet to look after"], ["USDC fund", "Dollars in, dollars out"], ["Ethereum and Solana funds", "Follow those coins"], ["Shariah funds", "A ringgit one first, with its own adviser"]]} /></section>
+      </div>
       <section className="panel"><div className="sh"><h2>Tokenized stocks</h2><StatusTag s="Live prices" /></div><p>See what $5 or $10 would buy. Prices come from an oracle on BNB Chain, checked against a second source. Orders open with a licensed partner.</p><p><Link className="btn line sm" href="/app/stocks">See the prices</Link></p></section>
       {show !== "shariah" && (
         <section>

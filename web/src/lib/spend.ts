@@ -2,7 +2,7 @@ import { type Abi, type Address, decodeFunctionData, type Hex, maxUint256 } from
 import { SHARE_DECIMALS } from "./abi";
 import { deployment } from "./deployment";
 import { coin3At, isBnb, MANAGER, managerAbi, myRange, ROUTER3, router3Abi, unpack } from "./pool3";
-import { ACL, isDesk } from "./sealed";
+import { ACL, isBook, isDesk } from "./sealed";
 import { COINS, WBNB } from "./swap";
 import { vaultAt } from "./vaults";
 import { LOOP_COINS, LOOP_IDS, VENUS, VENUS_ASSETS, VENUS_DECIMALS } from "./venus";
@@ -25,7 +25,7 @@ export function pricedAs(a: string): Coin | null {
 }
 const market = (a: string): Coin | null => { const x = low(a), usd = VENUS_ASSETS.find((v) => low(VENUS[v].vToken) === x), c = LOOP_IDS.find((v) => low(LOOP_COINS[v].vToken) === x); return usd ? { sym: "usd", decimals: VENUS_DECIMALS } : c ? { sym: c, decimals: 18 } : null; };
 
-const FREE = /^(approve|faucet|allocateTo|selfCertify|requestRedeem|cancelRedemption|redeem|redeemUnderlying|withdraw|borrow|repayBorrow|enterMarkets|removeLiquidity|removeLiquidityETH|updateDelegate|exitLeverage|exitSingleAssetLeverage|unwrap|finalizeUnwrap|issueCertificate|setApprovalForAll|watch|stop|move|moveMine|moveTo|delegateForUserDecryption|revokeDelegationForUserDecryption|dispatchBatch|dispatchBatchCallback|claim|giveBack|quit|close|finish|takeBack|save|forget|setExitDesk|submit|accept|drop|ask|refuse|open)$/;
+const FREE = /^(approve|faucet|allocateTo|selfCertify|requestRedeem|cancelRedemption|redeem|redeemUnderlying|withdraw|borrow|repayBorrow|enterMarkets|removeLiquidity|removeLiquidityETH|updateDelegate|exitLeverage|exitSingleAssetLeverage|unwrap|finalizeUnwrap|issueCertificate|setApprovalForAll|watch|stop|move|moveMine|moveTo|delegateForUserDecryption|revokeDelegationForUserDecryption|dispatchBatch|dispatchBatchCallback|claim|giveBack|quit|close|finish|takeBack|save|forget|setExitDesk|submit|drop|ask|refuse|open)$/;
 type Made = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint } | { bytecode: Hex } | { to: Address; value: bigint };
 
 /** Null when the request isn't one we can weigh. */
@@ -41,6 +41,8 @@ function leaves(me: Address, made: unknown): Out[] | null {
 }
 function asked(me: Address, call: Extract<Made, { functionName: string }>): Out[] | null {
   const a = call.args ?? [], n = (i: number) => a[i] as bigint, value = call.value ?? 0n, coin = pricedAs(call.address);
+  // The auditors' book, the papers and the family book hold no coins. Full-moon savings take plain USDT in, and nothing else of theirs costs anything.
+  if (isBook(call.address)) return call.functionName === "putIn" ? [[USDT, n(0)]] : value === 0n ? [] : null;
   switch (call.functionName) {
     case "transfer": return low(a[0] as string) === low(me) ? [] : [[coin, n(1)]];
     case "deposit": { const v = vaultAt(call.address); return [[!v ? null : { sym: v.dollar ? "usd" : v.sym, decimals: v.places }, n(0)]]; }
@@ -61,7 +63,7 @@ function asked(me: Address, call: Extract<Made, { functionName: string }>): Out[
     // Zama's list only knows who may read what. It never touches a coin.
     case "multicall": return low(call.address) === low(ACL) && value === 0n ? [] : bundled(call.address, a[0] as readonly Hex[]);
     // A bundle of fund prices moves no money, and our private desks only ever pay the wallet that ordered. Any other bundle is something we can't weigh.
-    case "aggregate3": return value === 0n && (a[0] as readonly { target: Address }[]).every((c) => isDesk(c.target) || deployment.funds.some((f) => low(f.oracle) === low(c.target))) ? [] : null;
+    case "aggregate3": return value === 0n && (a[0] as readonly { target: Address }[]).every((c) => isDesk(c.target) || isBook(c.target) || deployment.funds.some((f) => low(f.oracle) === low(c.target))) ? [] : null;
     // Paying a withdrawal: the request names the order, not the amount.
     case "settleRedemption": return null;
     // Anything new has to be added here on purpose. Until then nobody can say what it takes.

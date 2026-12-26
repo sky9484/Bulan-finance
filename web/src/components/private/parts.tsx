@@ -51,11 +51,11 @@ export function Rest({ owed, me, busy, pay }: { owed: Owed[] | null | undefined;
 }
 
 /** One signature opens every amount you may read. It costs nothing and moves nothing. */
-export function OpenBar({ s, what = "your amounts" }: { s: ReturnType<typeof useSealed>; what?: string }) {
-  if (!s.locked) return s.zama.error ? <Msg kind="err">{s.zama.error}</Msg> : null;
+export function OpenBar({ s, what = "your amounts", locked = !!s.locked, open = () => void s.openAll() }: { s: ReturnType<typeof useSealed>; what?: string; /** For amounts that sit in another contract than the sealed coins. */ locked?: boolean; open?: () => void }) {
+  if (!locked) return s.zama.error ? <Msg kind="err">{s.zama.error}</Msg> : null;
   return (
     <div className="gap s">
-      <button type="button" className="btn line full" disabled={s.zama.busy || !s.zama.ready} onClick={() => void s.openAll()}><Icon name="Eye" />{s.zama.busy ? "Opening…" : `Open ${what}`}</button>
+      <button type="button" className="btn line full" disabled={s.zama.busy || !s.zama.ready} onClick={open}><Icon name="Eye" />{s.zama.busy ? "Opening…" : `Open ${what}`}</button>
       <p className="note">You sign once. It’s free, moves nothing, and lasts 30 days in this browser.</p>
       {s.zama.error && <Msg kind="err">{s.zama.error}</Msg>}
     </div>

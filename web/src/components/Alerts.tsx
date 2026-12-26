@@ -17,7 +17,7 @@ export function AlertSwitches() {
   };
   return (
     <>
-      <Switch title="A private order needs me" text="When its batch can close, and when your units are ready." on={p.orderAlerts} set={(orderAlerts) => setPrefs({ orderAlerts })} />
+      <Switch title="A private order needs me, or it’s payday" text="When a batch can close, when your units are ready, and at full moon." on={p.orderAlerts} set={(orderAlerts) => setPrefs({ orderAlerts })} />
       <Switch title="A price range is nearly out, or out" text="In the last tenth of your range, and again when it stops earning." on={p.rangeAlerts} set={(rangeAlerts) => setPrefs({ rangeAlerts })} />
       <Switch title={`My loan passes ${LOAN_LINE}% of its limit`} text="At 100%, Venus can sell part of what backs it." on={p.loanAlerts} set={(loanAlerts) => setPrefs({ loanAlerts })} />
       <Switch title="The savings rate moves half a point" text="For USDT on Venus." on={p.rateAlerts} set={(rateAlerts) => setPrefs({ rateAlerts })} />

@@ -2,6 +2,7 @@ import { parseFixed, type FixedResult } from "../fixed";
 import { parseFloating, type FloatingResult } from "../floating";
 import { keep } from "../keep";
 import { ownYields, parseMultiply, priced, swapLoss, unitsFor, wayOf, withCosts, type MultiplyResult, type Pair } from "../multiply";
+import { parseListed, type TreasuryResult } from "../treasuries";
 import { parseDepth, parsePools, type DepthResult, type PoolsResult } from "../pools";
 
 /** All lists are kept for ten minutes and shared by the pages and the assistant, so we stay well inside each source's free limit. */
@@ -22,11 +23,17 @@ const llama = keep(async () => {
   const body = await getJson(`${LLAMA}/pools`, 25_000);
   const pools = parseFloating(body);
   if (!pools.length) throw new Error("empty pool list");
-  return { pools, own: ownYields(body), at: new Date().toISOString() };
+  return { pools, own: ownYields(body), listed: parseListed(body), at: new Date().toISOString() };
 }, 600_000, 60_000);
 export const floatingPools = async (): Promise<FloatingResult> => {
   const l = await llama();
   return { status: "live", fetchedAt: l.at, pools: l.pools };
+};
+
+/** Government-bill funds, and what staking a coin pays. From the same list, so nothing extra is asked for. */
+export const treasuryRates = async (): Promise<TreasuryResult> => {
+  const l = await llama();
+  return { status: "live", fetchedAt: l.at, pools: l.listed };
 };
 
 const PANCAKE = "https://explorer.pancakeswap.com/api/cached/pools/list?chains=bsc&orderBy=tvlUSD";

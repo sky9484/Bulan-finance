@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ARRIVE, type Arrive, askable, type CoinIn, findCoins, howLong, keyOf, POPULAR, startAmount, worth } from "@/lib/coinsIn";
+import { ARRIVE, type Arrive, askable, type CoinIn, findCoins, howLong, keyOf, POPULAR, routeOf, startAmount, worth } from "@/lib/coinsIn";
 import { ago, parseAmount } from "@/lib/format";
 import { useCoinsIn, useQuoteIn } from "@/lib/live";
 import { useProfile } from "@/lib/profile";
@@ -40,12 +40,12 @@ export function AnyCoin() {
         ["You’d get", cell(live && `${live.out} ${to}`)],
         ["At least", cell(live?.least ? `${live.least} ${to}` : null)],
         ["Takes about", cell(live && howLong(live.seconds))],
-        ["Route", "NEAR Intents"],
+        ["Route", coin ? routeOf(coin) : "—"],
         coin?.chain === "sol" ? ["If it can’t finish", sol ? `Goes back to ${shortSol(sol.address)}` : <Link key="l" href="/app/profile#wallets">Link your Solana wallet</Link>] : null,
       ]} />
       {list.isError ? <Msg kind="err">Couldn’t load the list of coins. We’ll keep trying.</Msg> : !why && late === now && (q.isError || q.data?.status === "unavailable") ? <Msg kind="err">{q.data?.status === "unavailable" ? q.data.error : "The price service isn’t answering. We’ll keep trying."}</Msg> : null}
       <button type="button" className="btn full" disabled>Deposits open on mainnet</button>
-      <p className="note">A real mainnet quote{live ? `, read ${ago(Date.parse(live.fetchedAt) / 1000)}` : ""}. NEAR Intents has no testnet, so we never make a deposit address, and no wallet address is sent to get this.</p>
+      <p className="note">A real mainnet quote{live ? `, read ${ago(Date.parse(live.fetchedAt) / 1000)}` : ""}. {coin ? routeOf(coin) : "NEAR Intents"} has no testnet, so we never make a deposit address, and no wallet address is sent to get this.</p>
       {open && <Picker coins={coins} chains={chains} now={coin?.id ?? null} onPick={pick} onClose={() => setOpen(false)} />}
     </section>
   );

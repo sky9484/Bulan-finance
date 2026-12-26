@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askable, coinsIn, findCoins, howLong, isArrive, keyOf, POPULAR, readQuoteIn, startAmount, whyNot, worth } from "./coinsIn";
+import { allCoinsIn, askable, coinsIn, findCoins, howLong, isArrive, keyOf, POPULAR, readLifi, readQuoteIn, routeOf, startAmount, whyNot, worth } from "./coinsIn";
 
 const row = (blockchain: string, symbol: string, decimals = 6, price: number | null = 1) => ({ assetId: `nep141:${blockchain}-${symbol}`, blockchain, symbol, decimals, price });
 const LIST = [
@@ -12,7 +12,13 @@ describe("any coin in", () => {
   it("keeps real coins on chains it can name, once each", () => {
     expect(coins.map(keyOf)).toEqual(["sol:USDC", "sol:SOL", "sol:WIF", "eth:ETH", "eth:NOPRICE", "btc:BTC", "tron:USDT", "base:USDC", "near:NEAR", "aptos:DOGE", "doge:DOGE"]);
     expect(at("eth:NOPRICE").price).toBeNull();
-    for (const k of POPULAR) expect(at(k), k).toBeDefined();
+    for (const k of POPULAR) expect(allCoinsIn(LIST).find((c) => keyOf(c) === k), k).toBeDefined();
+  });
+  it("brings USDG in from five more chains, through a second service, and each coin only once", () => {
+    const all = allCoinsIn(LIST), usdg = all.filter((c) => c.symbol === "USDG"); expect(usdg.map((c) => c.on)).toEqual(["Solana", "Ethereum", "Arbitrum", "X Layer", "Ink"]); expect(usdg.every((c) => routeOf(c) === "LI.FI" && c.decimals === 6)).toBe(true); expect(routeOf(at("sol:USDC"))).toBe("NEAR Intents");
+    const twice = allCoinsIn([...LIST, row("arb", "USDG")]); expect(twice.filter((c) => keyOf(c) === "arb:USDG").map(routeOf)).toEqual(["NEAR Intents"]); expect(all.map((c) => c.chain).indexOf("eth")).toBeGreaterThan(all.map((c) => c.chain).lastIndexOf("sol"));
+    expect(readLifi({ estimate: { toAmount: "998408906030516400000", toAmountMin: "989688877000000000000", executionDuration: 2 } }, "USDT", 18, "t")).toEqual({ status: "live", out: "998.40", least: "989.68", seconds: 2, fetchedAt: "t" });
+    for (const bad of [null, {}, { estimate: {} }, { estimate: { toAmount: "0", executionDuration: 1 } }, { estimate: { toAmount: "1.5", executionDuration: 1 } }, { estimate: { toAmount: "5", executionDuration: "soon" } }]) expect(readLifi(bad, "USDT", 18, "t").status).toBe("unavailable");
   });
   it("never trusts a broken list", () => {
     for (const bad of [null, undefined, {}, "x", [null], [{}], [{ ...row("sol", "SOL"), decimals: "9" }], [{ ...row("sol", "SOL"), assetId: 5 }], [row("constructor", "SOL")], [row("sol", "<b>x</b>")], [row("sol", "SOL", 99)]]) expect(coinsIn(bad)).toEqual([]);

@@ -65,14 +65,14 @@ export const defiAt = (x: number) => snap((x + 104) / 2.08);
 /* ---------- the steps you sign ---------- */
 const usdt = { address: deployment.stable, abi: erc20Abi } as const, ours = { address: deployment.vault, abi: vaultAbi } as const;
 /** On testnet anyone may put themselves on the investor list. A fund's units can't reach a wallet that isn't on it. */
-const check = (on: boolean): Step[] => (on ? [] : [{ label: "Pass the demo check", note: "A real fund checks who you are once. Here it’s one confirmation, and nobody asks for documents.", call: { address: deployment.registry, abi: registryAbi, functionName: "selfCertify" } } as Step]);
+export const demoCheck = (on: boolean): Step[] => (on ? [] : [{ label: "Pass the demo check", note: "A real fund checks who you are once. Here it’s one confirmation, and nobody asks for documents.", call: { address: deployment.registry, abi: registryAbi, functionName: "selfCertify" } } as Step]);
 
 export type Put = { both: Address; fund: FundDeployment; vault: bigint; money: bigint; minShares: bigint; minUnits: bigint; allowed: bigint; listed: boolean };
 /** One deposit into both. `allowed` is what Both Sides may already take. It only ever asks for this exact amount. */
 export function putSteps({ both, fund, vault, money, minShares, minUnits, allowed, listed }: Put): Step[] {
   const all = vault + money;
   return [
-    ...check(listed || money === 0n),
+    ...demoCheck(listed || money === 0n),
     ...(allowed < all ? [{ label: `Approve ${fmtAmount(all)} test USDT`, call: { ...usdt, functionName: "approve", args: [both, all] } } as Step] : []),
     { label: money === 0n ? "Put it in the vault" : vault === 0n ? `Buy the ${fund.name}` : "Split it", note: vault > 0n && money > 0n ? "The vault gets its part and the fund gets the rest. Both happen, or neither does." : undefined, call: { address: both, abi: bothAbi, functionName: "put", args: [vault, minShares, fund.router, money, minUnits] } } as Step,
   ];
@@ -81,7 +81,7 @@ export type Shift = { both: Address; fund: FundDeployment; shares: bigint; minUn
 /** Out of the vault and into a fund, in one go. */
 export function shiftSteps({ both, fund, shares, minUnits, allowed, listed }: Shift): Step[] {
   return [
-    ...check(listed),
+    ...demoCheck(listed),
     ...(allowed < shares ? [{ label: `Approve ${fmtAmount(shares, SHARE_DECIMALS)} vault shares`, note: "Permission for these shares only. Nothing moves yet.", call: { address: deployment.vault, abi: erc20Abi, functionName: "approve", args: [both, shares] } } as Step] : []),
     { label: `Move it to the ${fund.name}`, note: "Out of the vault and into the fund. Both happen, or neither does.", call: { address: both, abi: bothAbi, functionName: "shift", args: [shares, fund.router, minUnits] } } as Step,
   ];

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useAccount } from "wagmi";
+import { CoinHomes } from "@/components/CoinHomes";
 import { Compare } from "@/components/Compare";
 import { Icon } from "@/components/icons";
 import { Questions } from "@/components/Questions";
@@ -89,7 +90,8 @@ function VaultScreen() {
         </section>
       </div>
 
-      <section className="panel"><h2>Which one fits?</h2><Compare /><p className="tags"><Link className="btn line sm" href="/app/markets">See the funds</Link><Link className="btn line sm" href="/app/lend">Open Lend and borrow</Link></p></section>
+      <CoinHomes />
+      <section className="panel"><h2>Which one fits?</h2><Compare /><p className="tags"><Link className="btn sm" href="/app/both/fit">Work it out for me</Link><Link className="btn line sm" href="/app/markets">See the funds</Link><Link className="btn line sm" href="/app/lend">Open Lend and borrow</Link></p></section>
       <section className="panel"><h2>Questions about vaults</h2><Questions ids={["vault", "vault-yield", "vault-or-save", "custody", "risk"]} /></section>
     </div>
   );

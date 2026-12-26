@@ -214,6 +214,16 @@ export const Art = (() => {
     vault: () => mini(slab(-36, -36, -40, 72, 72, 62, C.teal) + `<g transform="${m.left(-36, 36, 22)}"><rect x="8" y="8" width="56" height="46" rx="4" fill="var(--s0)" ${line}/><g transform="translate(36 31)">${full(20, line)}</g></g>` + coin(0, 0, 22, 22, C.moon, 9), '-69 -60 139 139'),
     // one moon in two halves: code on the left, a bank on the right, and the light between them
     both: () => mini(cyl(0, 0, -30, 46, 5, C.moon) + half(45, 50, 26, C.cream, 'both-b') + half(225, 50, 26, C.ox, 'both-a') + stack(-19, 21, 0, 3, 15, C.moon) + slab(8, -34, 0, 28, 28, 4, C.paper) + [[11, -31], [28, -31], [11, -14], [28, -14]].map(([x, y]) => col(x + 3, y + 3, 4, 17, C.paper)).join('') + slab(6, -36, 21, 32, 32, 7, C.teal), '-66 -66 132 132'),
+    // payday: our moon lying full on its stand, with the coins it pays out
+    moon: () => mini(slab(-44, -44, -34, 88, 88, 9, C.teal) + cyl(-3, -3, -25, 36, 13, C.moon, 0) + `<g transform="${m.flat(-3, -3, -12)}"><g transform="rotate(-45)">${full(31, line)}</g></g>` + coin(32, 32, -25, 13, C.moon, 7) + coin(32, 32, -17, 13, C.moon, 7), '-79 -62 157 157'),
+    // two grown-ups and a child, on one piece of ground
+    family: () => mini(slab(-46, -30, -34, 92, 60, 8, C.sage) + ([[-24, -8, 15, 34, C.teal], [24, -8, 15, 30, C.ox], [2, 14, 11, 19, C.moon]] as [number, number, number, number, Faces][]).map(([x, y, r, h, c]) => { const [hx, hy] = P(x, y, -26 + h + r * .55); return cyl(x, y, -26, r, h, c, 6) + `<circle cx="${n(hx)}" cy="${n(hy)}" r="${n(r * .78)}" fill="var(--s0)" ${line}/>`; }).join(''), '-74 -66 148 148'),
+    // three towers, and the middle one is the one that fits
+    fit: () => mini(slab(-46, -30, -36, 92, 60, 8, C.sage) + cyl(-26, -4, -28, 15, 26, C.cream, 6) + cyl(24, 6, -28, 15, 20, C.ox, 6) + cyl(0, 0, -28, 17, 50, C.teal, 7) + `<g transform="${m.flat(0, 0, 22)}"><path d="M-8 0l6 7L10 -8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-45)"/></g>`, '-78 -66 156 156'),
+    // a wide sand floor that carries a small, bold pile
+    floor: () => mini(slab(-46, -46, -40, 92, 92, 26, C.cream) + slab(-46, -46, -14, 92, 92, 5, C.paper) + cyl(6, 6, -9, 18, 10, C.ox, 8) + cyl(6, 6, 1, 18, 10, C.moon, 8) + cyl(6, 6, 11, 18, 10, C.ox, 8), '-84 -66 168 168'),
+    // a chest with a drawer for each answer, and one of them open
+    papers: () => mini(slab(-34, -30, -42, 68, 60, 66, C.cream) + `<g transform="${m.left(-34, 30, 24)}">${[4, 25, 46].map((y, i) => i === 1 ? '' : `<rect x="5" y="${y}" width="58" height="17" rx="2" fill="var(--s0)" ${line}/><circle cx="34" cy="${y + 8.5}" r="3.4" fill="var(--y1)" ${line}/>`).join('')}</g>` + slab(-29, 30, -18, 58, 24, 17, C.teal) + cert(-24, 34, 1, 48, 17, 3, () => '', C.paper) + `<g transform="${m.left(-29, 54, -1)}"><circle cx="29" cy="8.5" r="3.6" fill="var(--y0)" ${line}/></g>` + slab(-34, -30, 24, 68, 60, 5, C.moon), '-82 -66 156 156'),
     // the same box in other colours, one for each coin a vault can hold
     usdcvault: () => mini(safe(C.sage, C.paper, '$'), '-69 -63 139 139'),
     btcvault: () => mini(safe(C.moon, C.teal, '₿'), '-69 -63 139 139'),

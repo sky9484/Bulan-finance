@@ -10,7 +10,7 @@ import { privateVaults, sealedAbi, type PrivateSide } from "./sealed";
 import { PUBLISHED_VAULTS, sharePlaces, vaultBy } from "./vaults";
 import { VENUS, VENUS_DECIMALS } from "./venus";
 import { CHAIN } from "./wagmi";
-import { forget, open as openWith, seal as sealWith, total as totalWith, zamaMessage, type Clear } from "./zama";
+import { forget, open as openWith, seal as sealWith, sealAll as sealAllWith, total as totalWith, zamaMessage, type Clear } from "./zama";
 
 /** Everything opened since this page loaded. It lives in memory only and is wiped when the wallet changes. */
 let opened: Record<Hex, Clear> = {}, owner = "", unlocked = false;
@@ -33,7 +33,7 @@ export function booksOf(side: PrivateSide | null): Book[] {
 }
 
 /** Everything a wallet may read here, balances first. One signature covers ten contracts, so the desk on screen goes before the others. */
-export const readable = (side: PrivateSide | null, first: readonly Address[] = []): Address[] => [...new Set([...first, ...booksOf(side).map((b) => b.token), ...privateVaults(side).map((v) => v.desk), ...Object.values(side?.funds ?? {}).flatMap((f) => [f.buy, f.exit])])];
+export const readable = (side: PrivateSide | null, first: readonly Address[] = []): Address[] => [...new Set([...first, ...booksOf(side).map((b) => b.token), ...(side?.moon ? [side.moon] : []), ...privateVaults(side).map((v) => v.desk), ...Object.values(side?.funds ?? {}).flatMap((f) => [f.buy, f.exit])])];
 
 export function useZama(first?: Address) {
   const { address } = useAccount(), side = usePrivate();
@@ -61,6 +61,7 @@ export function useZama(first?: Address) {
     } finally { setBusy(false); }
   }, [all, need]);
   const seal = useCallback(async (contract: Address, value: bigint) => sealWith(...need(), contract, value), [need]);
+  const sealAll = useCallback(async (contract: Address, values: Parameters<typeof sealAllWith>[3]) => sealAllWith(...need(), contract, values), [need]);
   const total = useCallback(async (handle: Hex) => totalWith(...need(), handle), [need]);
   // The assistant's private copy has its own permission, so opening it never opens an amount.
   const book = side?.memory;
@@ -68,7 +69,7 @@ export function useZama(first?: Address) {
   const sealKey = useCallback(async (key: bigint) => sealWith(...need(), book!, key, "euint256"), [book, need]);
   /** Cover everything again and throw away the reading permission. The next look needs a new signature. */
   const shut = useCallback(async () => { hideAll(); await forget(...need()); }, [need]);
-  return { open, seal, total, openKey, sealKey, shut, busy, error, ready: !!wallet && !!reads };
+  return { open, seal, sealAll, total, openKey, sealKey, shut, busy, error, ready: !!wallet && !!reads };
 }
 
 /**

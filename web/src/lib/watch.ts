@@ -18,10 +18,12 @@ export type Seen = {
   orders: Record<string, OrderNow["state"]>;
   /** Auditors who asked this wallet to share, and what we said about it. */
   audits: Record<string, (typeof TOLD)[number]>;
+  /** Payday, family and new auditors: the last thing we said about each. */
+  told: Record<string, string>;
   /** Only for a wallet that signs the funds' prices. */
   desk: { state: "soon" | "out"; told: number } | null;
 };
-export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, loop: null, rate: null, prices: {}, orders: {}, audits: {}, desk: null };
+export const NOTHING_SEEN: Seen = { ranges: {}, loan: null, loop: null, rate: null, prices: {}, orders: {}, audits: {}, told: {}, desk: null };
 export const QUIET = 30 * 60_000;
 /** Venus can sell at 100%, so 70% leaves time to act. The same line the loan page draws. */
 export const LOAN_LINE = 70;
@@ -123,6 +125,27 @@ export function auditNews(seen: Seen, now: readonly AuditNow[], time: number): {
   return { news, seen: { ...seen, audits: { ...Object.fromEntries(Object.entries(seen.audits).filter(([id]) => now.some((a) => a.id === id))), ...Object.fromEntries(fresh.map((a) => [a.id, a.say])) } } };
 }
 
+/** Something that's in one state now. It's told once, when it gets into a state worth a note. */
+export type Event = { id: string; state: string; news?: Omit<News, "key"> };
+/** `group` keeps payday, family and auditors apart, so one that isn't read yet can't make the others forget. */
+export function eventNews(seen: Seen, group: "moon" | "family" | "auditor", now: readonly Event[], byHand = false): { news: News[]; seen: Seen } {
+  const key = (e: Event) => `${group}-${e.id}`, rest = Object.entries(seen.told).filter(([k]) => !k.startsWith(`${group}-`));
+  return { news: byHand ? [] : now.flatMap((e) => (e.news && seen.told[key(e)] !== e.state ? [{ ...e.news, key: key(e) }] : [])), seen: { ...seen, told: Object.fromEntries([...rest, ...now.map((e) => [key(e), e.state])]) } };
+}
+/** Only for somebody with savings in it. `known` are the paydays we were already waiting for, so an old one isn't told as news. */
+export const moonEvents = (p: { id: number; due: boolean; done: boolean; mine: boolean }[], seen: Seen): Event[] => p.map((x) => ({
+  id: String(x.id), state: x.done ? "done" : x.due ? "due" : "wait",
+  ...(x.done ? seen.told[`moon-${x.id}`] && { news: { kind: "good" as const, text: "Payday is done. Your interest went where you said it should go.", go: "See it", href: "/app/moon" } }
+    : x.due && { news: { kind: "good" as const, text: "It’s payday. When somebody presses the button, everybody gets paid. It can be you.", go: "Open it", href: "/app/moon" } }),
+}));
+export type Kin = { owner: string; /** They named you and you haven't answered, you may ask, or you may collect. */ at: "named" | "ask" | "collect" | "quiet" };
+export const familyEvents = (asked: boolean, kin: readonly Kin[]): Event[] => [
+  { id: "mine", state: asked ? "asked" : "fine", ...(asked && { news: { kind: "warn" as const, text: "Your family asked for your savings. If you’re here, say so and nothing moves.", go: "I’m here", href: "/app/moon/family" } }) },
+  ...kin.map((x): Event => ({ id: x.owner.toLowerCase(), state: x.at, ...(x.at !== "quiet" && { news: { kind: "good" as const, href: "/app/moon/family", ...(x.at === "named" ? { text: "Somebody named you as their family. Say yes if you know them.", go: "Look" } : x.at === "ask" ? { text: "Somebody who named you has been quiet for a long time. You can ask for their savings now.", go: "Look" } : { text: "Your part of somebody’s savings is ready for you to collect.", go: "Collect" }) } }) })),
+];
+/** For us, who decide, and for a country's own auditors, who may say what they think. */
+export const auditorEvents = (rows: readonly { id: string; country: string; decide: boolean }[]): Event[] => rows.map((x) => ({ id: x.id, state: "open", news: { kind: "good", text: `Somebody applied to become an auditor for ${x.country}.${x.decide ? "" : " You can say what you think."}`, go: "Look", href: "/app/access" } }));
+
 const SPOTS = ["in", "edge", "out"], STATES = ["in", "close", "collect", "back"];
 /** An old or edited save starts again from nothing. */
 export function cleanSeen(x: unknown): Seen {
@@ -136,6 +159,7 @@ export function cleanSeen(x: unknown): Seen {
     prices: ok(s.prices) ? (Object.fromEntries(Object.entries(s.prices).filter(([, v]) => typeof v === "string").slice(0, 20)) as Record<string, string>) : {},
     orders: ok(s.orders) ? (Object.fromEntries(Object.entries(s.orders).filter(([, v]) => STATES.includes(String(v))).slice(0, 40)) as Seen["orders"]) : {},
     audits: ok(s.audits) ? (Object.fromEntries(Object.entries(s.audits).filter(([id, v]) => /^\d{1,30}$/.test(id) && (TOLD as readonly unknown[]).includes(v)).slice(0, 40)) as Seen["audits"]) : {},
+    told: ok(s.told) ? (Object.fromEntries(Object.entries(s.told).filter(([id, v]) => /^(moon|family|auditor)-\w{1,64}$/.test(id) && typeof v === "string" && v.length < 12).slice(0, 60)) as Seen["told"]) : {},
     desk: ok(s.desk) && (s.desk.state === "soon" || s.desk.state === "out") && typeof s.desk.told === "number" ? { state: s.desk.state, told: s.desk.told } : null,
   };
 }

@@ -11,6 +11,7 @@ export type SealedUsdc = { money: Address } & Partial<PrivateVault>;
 export type PrivateSide = {
   chainId: number; block: number; money: Address; /** Where each wallet keeps the sealed key to its assistant's memory. */ memory?: Address; funds: Record<string, PrivateFund>; vault?: PrivateVault;
   usdc?: SealedUsdc; /** The auditors' book: who may ask to read amounts, and what they asked. See lib/audit. */ book?: Address;
+  /** Who somebody is, sealed, in a drawer for each answer. See lib/papers. */ papers?: Address; /** Savings that pay at full moon, and the book of who inherits them. They're made together. See lib/moon and lib/family. */ moon?: Address; family?: Address;
 };
 
 const ZERO = /^0x0+$/i;
@@ -22,7 +23,7 @@ export function cleanSide(x: unknown): PrivateSide | null {
   const funds: Record<string, PrivateFund> = {};
   for (const [k, f] of Object.entries(s.funds ?? {})) if (fundByKey(k) && ok(f?.units) && ok(f?.buy) && ok(f?.exit)) funds[k] = { units: f.units, buy: f.buy, exit: f.exit };
   const both = (v: Partial<PrivateVault> | undefined) => (ok(v?.shares) && ok(v.desk) ? { shares: v.shares, desk: v.desk } : null), vault = both(s.vault);
-  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds, ...(vault ? { vault } : {}), ...(ok(s.usdc?.money) ? { usdc: { money: s.usdc.money, ...both(s.usdc) } } : {}), ...(ok(s.book) ? { book: s.book } : {}) };
+  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds, ...(vault ? { vault } : {}), ...(ok(s.usdc?.money) ? { usdc: { money: s.usdc.money, ...both(s.usdc) } } : {}), ...(ok(s.book) ? { book: s.book } : {}), ...(ok(s.papers) ? { papers: s.papers } : {}), ...(ok(s.moon) && ok(s.family) ? { moon: s.moon, family: s.family } : {}) };
 }
 /** The addresses in the code, the same for every visitor. Null until the contracts are on this network. */
 export const PUBLISHED = cleanSide(LOCAL_PRIVATE ?? raw);
@@ -38,13 +39,14 @@ export const privateVaults = (s: PrivateSide | null | undefined): PrivateAt[] =>
 ];
 /** Where a vault's private page is. The first vault needs no name in the link. */
 export const privateLink = (id: string, out = false) => `/app/vault?${id === "USDT" ? "" : `v=${id}&`}private${out ? "&do=out" : ""}`;
-let here: { vaults: Set<string>; usdc: boolean; book: boolean };
+let here: { vaults: Set<string>; usdc: boolean; book: boolean; papers: boolean; moon: boolean };
 /** Our private desks. They pay nobody but the wallet that ordered, so asking one to pay somebody is always safe. */
 const desks = new Set<string>();
 /** What works here: for everyone, or only on the computer that published it. */
 export const noteSide = (s: PrivateSide | null) => {
-  here = { vaults: new Set(privateVaults(s).map((v) => v.id)), usdc: !!s?.usdc, book: !!s?.book };
+  here = { vaults: new Set(privateVaults(s).map((v) => v.id)), usdc: !!s?.usdc, book: !!s?.book, papers: !!s?.papers, moon: !!s?.moon };
   for (const a of [...Object.values(s?.funds ?? {}).flatMap((f) => [f.buy, f.exit]), ...privateVaults(s).map((v) => v.desk)]) desks.add(a.toLowerCase());
+  for (const a of [s?.book, s?.papers, s?.moon, s?.family]) if (a) books.add(a.toLowerCase());
 };
 noteSide(PUBLISHED);
 /** Whether a vault has a private side here. */
@@ -52,6 +54,12 @@ export const vaultSealed = (id = "USDT") => here.vaults.has(id);
 export const usdcSealed = () => here.usdc;
 /** Whether auditors can ask here yet. */
 export const auditsOn = () => here.book;
+/** The books that hold no coins, and the savings that pay at full moon. Everything they do is written in lib/plainly. */
+const books = new Set<string>();
+export const isBook = (a: string) => books.has(a.toLowerCase());
+/** Whether savings pay at full moon here yet, and whether papers can be kept sealed. */
+export const moonOn = () => here.moon;
+export const papersOn = () => here.papers;
 export const isDesk = (a: string) => desks.has(a.toLowerCase());
 
 /** Zama's access list. It decides who may open what. */

@@ -1,8 +1,11 @@
-import { type Abi, type Address, decodeFunctionData, encodeDeployData, encodeFunctionData, formatUnits, getContractAddress, type Hex, maxUint256, parseAbi, zeroAddress } from "viem";
+import { type Abi, type Address, decodeAbiParameters, decodeFunctionData, encodeDeployData, encodeFunctionData, formatUnits, getContractAddress, type Hex, maxUint256, parseAbi, zeroAddress } from "viem";
 import { erc20Abi, mockUsdtAbi, oracleAbi, registryAbi, routerAbi, SHARE_DECIMALS, vaultAbi } from "./abi";
-import { auditAbi, type Auditor, daysOf, WHY } from "./audit";
+import { auditAbi, type Auditor, countryName, daysOf, REMARKS, toCode, WHY } from "./audit";
 import { BOTH, BOTH_NAME, bothAbi, learnBoth } from "./both";
 import { deployment } from "./deployment";
+import { familyAbi } from "./family";
+import { GOES, moonAbi } from "./moon";
+import { DRAWERS, papersAbi } from "./papers";
 import { shortAddr } from "./format";
 import { ACL, aclAbi, deskAbi, isDesk, memoryAbi, noteSide, type PrivateSide, privateVaults, PUBLISHED, SEALED_DECIMALS, sealedAbi, vaultDeskAbi } from "./sealed";
 import { bnbIn, coin3At, feeName, isBnb, MANAGER, managerAbi, myRange, pairOf, rangeOf, ROUTER3, router3Abi, shownPrice, stepOf, unpack } from "./pool3";
@@ -58,7 +61,7 @@ put(BUNDLER, "Multicall3", bundlerAbi);
 /** The vaults that lend on Venus. None of them has an owner, and shares only ever go back to coins for whoever holds them. */
 export const knowVaults = (b: VaultBook) => { VAULTS.forEach((v) => { const a = b[v.id]; if (a) put(a, v.name, [...tokenAbi, ...lendVaultAbi], { sym: "vault shares", decimals: sharePlaces(v) }); }); learnVaults(b); };
 knowVaults(PUBLISHED_VAULTS);
-const AUDITORS = "Auditors’ book";
+const AUDITORS = "Auditors’ book", MOON_SAVINGS = "Full-moon savings", FAMILY = "Family book", PAPERS = "Your sealed papers";
 export function knowSide(side: PrivateSide | null) {
   noteSide(side);
   if (!side) return;
@@ -76,11 +79,18 @@ export function knowSide(side: PrivateSide | null) {
     put(v.desk, `${v.name} private orders`, vaultDeskAbi);
   }
   if (side.book) put(side.book, AUDITORS, auditAbi as Abi);
+  if (side.papers) put(side.papers, PAPERS, papersAbi as Abi);
+  if (side.moon) put(side.moon, MOON_SAVINGS, moonAbi as Abi);
+  if (side.family) put(side.family, FAMILY, familyAbi as Abi);
   put(ACL, "Zama’s access list", aclAbi);
 }
 /** The auditors we accept, by the name we accepted them under. Read from the book on the chain. */
 let auditors: readonly Auditor[] = [];
 export const knowAuditors = (list: readonly Auditor[]) => { auditors = list; };
+/** The five drawers papers lie in, and whoever checks them. Both are read from the papers' own contract. */
+let checkers: readonly string[] = [];
+export const knowDrawers = (list: readonly Address[]) => list.forEach((a, i) => { if (DRAWERS[i]) put(a, DRAWERS[i].what, papersAbi as Abi); });
+export const knowCheckers = (list: readonly Address[]) => { checkers = list.map(low); };
 const auditorAt = (a: string) => auditors.find((x) => low(x.who) === low(a));
 knowSide(PUBLISHED);
 /** The helper that can move a price range. It's ours, but it has no owner and no way to send coins to anyone but you. */
@@ -102,7 +112,7 @@ export const isKnown = (a: string) => book.has(low(a));
 export const nameOf = (a: string) => book.get(low(a))?.name ?? shortAddr(a);
 
 /** Every plain coin on the list, and every contract on it that can take one. For the page that shows what may still act for you. */
-const PULLS = /^(put|subscribe|deposit|mint|swapExactTokensForTokens|multicall|exactInputSingle|wrap|enterLeverageFromBorrow)$/;
+const PULLS = /^(put|putIn|subscribe|deposit|mint|swapExactTokensForTokens|multicall|exactInputSingle|wrap|enterLeverageFromBorrow)$/;
 const pulls = (e?: Entry) => !!e && e.abi.some((f) => f.type === "function" && PULLS.test(f.name) && f.inputs.length > 0);
 export const spendersListed = (): Address[] => [...book].filter(([, e]) => pulls(e)).map(([a]) => a as Address);
 export const coinsListed = (): Address[] => [...book].filter(([, e]) => e.coin && e.abi.some((f) => f.type === "function" && f.name === "allowance") && !/^(Sealed|Venus [A-Z]+$)/.test(e.name)).map(([a]) => a as Address);
@@ -140,12 +150,14 @@ export const WORDS: Record<string, string> = {
   setApprovalForAll: "Let a contract move your pool positions", watch: "Keep a range in range", stop: "Stop watching a range", move: "Move a range", moveMine: "Move your range", moveTo: "Move your range",
   delegateForUserDecryption: "Let someone read amounts", revokeDelegationForUserDecryption: "Stop someone reading amounts", dispatchBatch: "Close the batch", dispatchBatchCallback: "Open the total", claim: "Collect your part", giveBack: "Give a sealed order back", quit: "Take an order back", close: "Close the batch", finish: "Open one figure for the batch", takeBack: "Take an order back", save: "Save a private copy", forget: "Delete the private copy",
   submit: "Post a fund’s price", settleRedemption: "Pay a withdrawal", accrue: "Add interest to the vault", aggregate3: "Several things at once", multicall: "Several things at once",
-  accept: "Accept an auditor", drop: "Stop accepting an auditor", ask: "Ask somebody to share", refuse: "Say no to an auditor",
+  drop: "Stop accepting an auditor", ask: "Ask somebody to share", refuse: "Say no to an auditor",
 };
 const SEALED = "Sealed. Nobody can read it, not even this window";
 type Say = { lines: [string, string][]; goes?: Address; warn?: string; /** When the request is a bundle, what the bundle does. */ action?: string };
 const ODD = "We can’t tell what all of this does. Decline unless you’re sure.";
 const NOT_OURS = "This wallet isn’t an auditor Bulan accepted. Decline this.";
+/** Whoever checks papers may be shown papers, and never an amount. */
+const checksThese = (to: Address, what: readonly Address[]) => checkers.includes(low(to)) && what.length > 0 && what.every((a) => DRAWERS.some((d) => d.what === nameOf(a)));
 /** Zama's list can take several answers at once. We only make ones that share with one person, or that stop one person. */
 function shares(datas: readonly Hex[], value: bigint): Say {
   const odd: Say = { action: "Several things at once", lines: [["How many", String(datas.length)]], warn: ODD };
@@ -154,6 +166,8 @@ function shares(datas: readonly Hex[], value: bigint): Say {
     if (!to || value !== 0n || !/^(delegate|revokeDelegation)ForUserDecryption$/.test(fn) || all.some((d, i) => d.functionName !== fn || low(a[i][0]) !== low(to) || a[i][2] !== a[0][2])) return odd;
     const known = auditorAt(to), what = a.map(([, coin]) => nameOf(coin)).join(", ");
     if (fn !== "delegateForUserDecryption") return { action: "Stop someone reading amounts", lines: [["Who stops reading", known?.name ?? shortAddr(to)], ["What", what]] };
+    const checks = !known?.accepted && checksThese(to, a.map(([, x]) => x));
+    if (checks) return { action: "Show your papers to the checker", lines: [["Who may look", `Bulan’s checker, ${to}`], ["What", what], ["Until", day(a[0][2])], ["They can move", "Nothing"]] };
     return { action: known ? "Share with an auditor" : "Let someone read amounts", lines: [["Who may read", known ? `${known.name}, ${to}` : to], ["What", what], ["Until", day(a[0][2])], ["They can move", "Nothing"]], warn: !known?.accepted ? NOT_OURS : a.some(([, coin]) => !book.has(low(coin))) ? "One of these contracts isn’t on Bulan’s list. Decline this." : undefined };
   } catch { return odd; }
 }
@@ -161,12 +175,63 @@ function shares(datas: readonly Hex[], value: bigint): Say {
 function bookSays(fn: string, a: readonly unknown[]): Say {
   const person = (i: number) => { const x = a[i] as Address, k = auditorAt(x); return k ? `${k.name}, ${x}` : x; };
   switch (fn) {
-    case "accept": return { action: "Accept an auditor", lines: [["Name", String(a[1])], ["Their wallet", a[0] as Address], ["They may", "Ask people to share. Nothing opens until a person says yes"]] };
+    case "applyFor": return { action: "Apply to be an auditor", lines: [["Country", countryName(toCode(a[0] as Hex))], ["Name", String(a[1])], ["Licence", String(a[2])], ["Everyone can see", "All of this, and how it ends"]] };
+    case "remark": return { action: "Say what you think of an application", lines: [["Application", `Number ${a[0]}`], ["You say", REMARKS[a[1] as number] ?? "Something we don’t know"]] };
+    case "decide": return { action: a[1] ? "Accept an auditor" : "Turn an application down", lines: [["Application", `Number ${a[0]}`], ["They may", a[1] ? "Ask people to share. Nothing opens until a person says yes" : "Do nothing. They can apply again"]] };
+    case "takeBack": return { action: "Take your application back", lines: [["Application", `Number ${a[0]}`]] };
     case "drop": return { action: "Stop accepting an auditor", lines: [["Who", person(0)], ["What changes", "They can’t ask anybody any more"]] };
     case "ask": return { action: "Ask somebody to share", lines: [["Who you ask", a[0] as Address], ["What", (a[1] as Address[]).map(nameOf).join(", ")], ["Why", WHY[a[2] as number] ?? "Another reason"], ["You could read for", daysOf(a[3] as number)], ["They have", `${daysOf(a[4] as number)} to answer`]] };
     case "refuse": return { action: "Say no to an auditor", lines: [["Request", `Number ${a[0]}`], ["What they can read", "Nothing"]] };
     case "open": return { action: "Note that you’re looking", lines: [["Request", `Number ${a[0]}`], ["What they see", "That you opened it, and when"]] };
     case "close": return { action: "Finish an audit", lines: [["Request", `Number ${a[0]}`]] };
+    default: return { lines: [] };
+  }
+}
+const PAID_OUT = "Goes to your own wallet, as sealed USDT";
+/** Where the interest goes from now on, in words. A place that isn't the sender's own wallet always gets a warning. */
+const placeWords = (goes: number, to: Address): Say => {
+  if (goes === GOES.stay) return { lines: [["The interest", "Stays in, and earns too"]] };
+  return { lines: [["The interest", goes === GOES.wallet ? PAID_OUT : "Buys units of a fund"]], goes: to };
+};
+/** Full-moon savings. Only the person themself can take their savings out, and no request here can send them anywhere else. */
+function moonSays(fn: string, a: readonly unknown[]): Say {
+  const usdt: Coin = { sym: "USDT", decimals: 18 };
+  switch (fn) {
+    case "putIn": { const w = placeWords(a[1] as number, a[2] as Address); return { ...w, action: "Put money in your full-moon savings", lines: [["You put in", exact(a[0] as bigint, usdt)], ...w.lines] }; }
+    case "choose": return { ...placeWords(a[0] as number, a[1] as Address), action: "Choose where your interest goes" };
+    case "takeOut": return { action: "Take some savings out", lines: [["Amount", SEALED], ["You get", "Sealed vault shares, in your own wallet"]] };
+    case "leave": return { action: "Take all your savings out", lines: [["You get", "All of it, as sealed vault shares in your own wallet"], ["Your moon", "Starts empty if you come back"]] };
+    case "count": return { action: "Count people in for payday", lines: [["How many", String((a[0] as readonly Address[]).length)], ["What opens", "Nothing. Everything is worked out while it’s sealed"]] };
+    case "close": return { action: "Close the counting", lines: [["What opens", "One total for each place, and nobody’s own"]] };
+    case "settle": return { action: "Open one total and pay it out", lines: [["Payday", `Number ${a[0]}`], ["What opened", `${exact(a[2] as bigint, { sym: "vault shares", decimals: SEALED_DECIMALS })} in all`]] };
+    case "pay": return { action: "Hand out a payday", lines: [["Payday", `Number ${a[0]}`], ["Who gets paid", (a[1] as readonly Address[]).map(shortAddr).join(", ")], ["Each amount", SEALED]] };
+    case "sendFees": return { action: "Send Bulan’s part to its treasury", lines: [["Amount", SEALED]] };
+    default: return { lines: [] };
+  }
+}
+/** The family book. It holds nothing. The one thing it can do is let the people somebody named collect, after the silence that person chose. */
+function familySays(fn: string, a: readonly unknown[]): Say {
+  const whose: [string, string] = ["Whose savings", String(a[0])];
+  switch (fn) {
+    case "name": { const parts = a[1] as readonly number[], last = a[4] as Address; return { action: parts.length ? "Name your family" : "Take your family plan away", lines: [["People", String(parts.length)], ...(parts.length ? [["Their parts", parts.map((p) => `${p / 100}%`).join(", ")], ["After", `${a[2]} quiet moons, and then some notice`], ["Interest for the bills", a[3] ? "Yes, after 3 quiet moons" : "No"]] as [string, string][] : []), ...(low(last) === low(zeroAddress) ? [] : [["If nobody comes", `${last}, after ${a[5]} quiet moons more`] as [string, string]])] }; }
+    case "accept": return { action: "Say yes to being their family", lines: [whose, ["Everyone can see", "That your two wallets belong together"], ["What you get now", "Nothing. It only matters if they go quiet"]] };
+    case "here": return { action: "Say you’re here", lines: [["What happens", "The clock starts again, and anything your family asked is off"]] };
+    case "takeRest": return { action: "Take back what’s left", lines: [["You get", "The parts nobody collected, with no fee"]] };
+    case "lookAfter": return { action: "Look after somebody’s interest", lines: [whose, ["You get", "Their interest at each payday, until they’re back"], ["Their savings", "Stay where they are"]] };
+    case "ask": return { action: "Ask for somebody’s savings", lines: [whose, ["What happens", "They still get time to say they’re here"]] };
+    case "collect": return { action: "Collect your part", lines: [whose, ["You get", "The part they named for you, sealed"]] };
+    case "sendToLast": return { action: "Send what’s left to the last place", lines: [whose, ["Where it goes", "The place they chose themselves"]] };
+    default: return { lines: [] };
+  }
+}
+/** Sealed papers. Nobody but their owner can open them, and nothing here can pay anyone. */
+function papersSay(fn: string, a: readonly unknown[]): Say {
+  switch (fn) {
+    case "put": return { action: "Put your sealed papers in", lines: [["What", "Name, birthday, country and number. All sealed on this device"], ["Who may be shown them", "Nobody, until you share a drawer"], ["Who you ask to check", a[5] as Address]] };
+    case "empty": return { action: "Empty your drawers", lines: [["Your check", "Ends"]] };
+    case "look": return { action: "Note that you’re looking", lines: [["Whose papers", a[0] as Address], ["What they see", "That you looked, and when. You can do it once"]] };
+    case "confirm": return { action: "Mark somebody as checked", lines: [["Who", a[0] as Address], ["Until", day(BigInt(a[2] as number))], ["What’s written down", "The date, and nothing from their papers"]] };
+    case "turnDown": return { action: "Turn somebody’s papers down", lines: [["Who", a[0] as Address]] };
     default: return { lines: [] };
   }
 }
@@ -244,6 +309,17 @@ function batchBundle(calls: Carried, value: bigint): Say | null {
     return { action: opens.length ? "Open one figure, and hand out the batch" : "Hand out a batch", lines: [["Desk", nameOf(desk)], ["Batch", [...ids][0]], ...(opened ? [opened] : []), [`Who gets paid (${who.length})`, who.join(", ")], ["Each amount", SEALED]] };
   } catch { return null; }
 }
+/** One payday's total, opened and paid out in one transaction. */
+function moonBundle(calls: Carried, value: bigint): Say | null {
+  const at = calls[0]?.target;
+  if (!at || value !== 0n || nameOf(at) !== MOON_SAVINGS || !calls.every((c) => low(c.target) === low(at))) return null;
+  try {
+    const all = calls.map((c) => decodeFunctionData({ abi: moonAbi, data: c.callData })), first = all[0], pays = all.slice(1), ids = new Set(all.map((d) => String((d.args as readonly unknown[])[0])));
+    if (first.functionName !== "settle" || ids.size !== 1 || pays.some((d) => d.functionName !== "pay")) return null;
+    const who = pays.flatMap((d) => (d.args as readonly [number, readonly Address[]])[1]).map(shortAddr), [payday, opened] = moonSays("settle", first.args as readonly unknown[]).lines;
+    return { action: "Open one total and pay it out", lines: [payday, opened, ...(who.length ? [[`Who gets paid (${who.length})`, who.join(", ")] as [string, string]] : []), ["Each amount", SEALED]] };
+  } catch { return null; }
+}
 /** Several unit prices carried in one transaction. If there's anything else in there, the whole thing gets a warning instead. */
 function priceBundle(calls: Carried, value: bigint): Say {
   const lines = calls.map((c): [string, string] | null => {
@@ -275,6 +351,9 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
   const vault = vaultAt(to), kept: Coin = vault ? { sym: vault.sym, decimals: vault.places } : usdt;
   const path = (i: number) => { const p = a[i] as Address[]; return [coinAt(p[0]), coinAt(p[p.length - 1])] as const; };
   if (nameOf(to) === AUDITORS) return bookSays(fn, a);
+  if (nameOf(to) === MOON_SAVINGS) return moonSays(fn, a);
+  if (nameOf(to) === FAMILY) return familySays(fn, a);
+  if (nameOf(to) === PAPERS) return papersSay(fn, a);
   switch (fn) {
     case "approve": if (low(to) === low(MANAGER)) return { action: "Let a contract move one position", lines: [["Contract", who(at(0))], ["Position", `Number ${n(1)}`]], warn: nameOf(at(0)) === "Range helper" ? undefined : "This would let a contract that isn’t on Bulan’s list take this position." };
       return { lines: [["Contract", who(at(0))], ["Up to", n(1) === maxUint256 ? "No limit" : exact(n(1), mine)]], warn: n(1) === maxUint256 ? "There’s no limit on this one. Bulan always asks for an exact amount." : !book.has(low(at(0))) ? "This would let a contract that isn’t on Bulan’s list take your coins." : pulls(book.get(low(at(0)))) ? undefined : "This contract never needs your coins. Decline it." };
@@ -324,11 +403,13 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "submit": { const u = a[0] as Update; return { lines: [["One unit costs", exact(u.nav, usdt)], ["Dated", day(u.asOf)]] }; }
     case "settleRedemption": return { lines: [["You pay", "Today’s price for the units they gave back"], ["Never more than", "The amount you allowed before this"]] };
     case "accrue": return { lines: [["You pay in", exact(n(0), usdt)], ["The rate it notes", `${Number(n(1)) / 100}% a year`], ["From", source(String(a[2]))]] };
-    case "aggregate3": return batchBundle(a[0] as Carried, value) ?? priceBundle(a[0] as Carried, value);
+    case "aggregate3": return batchBundle(a[0] as Carried, value) ?? moonBundle(a[0] as Carried, value) ?? priceBundle(a[0] as Carried, value);
     case "wrap": return { lines: [["You seal", exact(n(1), { sym: mine?.sym ?? "", decimals: mine?.plain ?? 18 })]], goes: at(0) };
     case "unwrap": return { lines: [["Amount", SEALED]], goes: at(1) };
     case "finalizeUnwrap": return { lines: [["Amount", exact(n(1), mine)]] };
-    case "confidentialTransfer": case "confidentialTransferAndCall": return { lines: [["To", who(at(0))], ["Amount", SEALED]], warn: fn === "confidentialTransferAndCall" && !book.has(low(at(0))) ? "This sends a sealed amount to a contract that isn’t on Bulan’s list." : undefined };
+    case "confidentialTransferAndCall": if (nameOf(at(0)) === MOON_SAVINGS) { let w: Say = { lines: [] }; try { if (a[3] !== "0x") { const [goes, wallet] = decodeAbiParameters([{ type: "uint8" }, { type: "address" }], a[3] as Hex); w = placeWords(goes, wallet); } } catch { return { lines: [["To", MOON_SAVINGS]], warn: ODD }; } return { ...w, action: "Move sealed shares into your full-moon savings", lines: [["Amount", SEALED], ...w.lines] }; }
+    // falls through
+    case "confidentialTransfer": return { lines: [["To", who(at(0))], ["Amount", SEALED]], warn: fn === "confidentialTransferAndCall" && !book.has(low(at(0))) ? "This sends a sealed amount to a contract that isn’t on Bulan’s list." : undefined };
     case "issueCertificate": return { lines: [["Who may read the answer", who(at(0))], ["The figure", SEALED]] };
     case "delegateForUserDecryption": return shares([encodeFunctionData({ abi: aclAbi, functionName: fn, args: [at(0), at(1), n(2)] })], value);
     case "revokeDelegationForUserDecryption": return { lines: [["Who stops reading", shortAddr(at(0))], ["What", nameOf(at(1))]] };
@@ -361,7 +442,7 @@ export function plainCall(tx: { from: Address; to?: Address | null; data?: Hex; 
   return {
     action: f.action ?? WORDS[read.functionName] ?? read.functionName,
     place: nameOf(tx.to),
-    lines: [...(known ? [] : [["Contract", tx.to] as [string, string]]), ...f.lines, ...(away ? [["Goes to", f.goes!] as [string, string]] : []), ...(inside ? [] : sends)],
+    lines: [...(known ? [] : [["Contract", tx.to] as [string, string]]), ...(away ? f.lines.map(([k, v]): [string, string] => [k, v === PAID_OUT ? "Goes to another wallet, as sealed USDT" : v]) : f.lines), ...(away ? [["Goes to", f.goes!] as [string, string]] : []), ...(inside ? [] : sends)],
     warn: stranger ?? (away ? "This goes to another wallet, not to yours." : undefined) ?? f.warn ?? (coin3At(tx.to)?.known === false ? ODD_COIN : undefined),
   };
 }

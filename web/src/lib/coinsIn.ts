@@ -13,12 +13,29 @@ export type CoinIn = { id: string; symbol: string; chain: string; on: string; de
 export const CHAIN_NAMES: Record<string, string> = {
   sol: "Solana", eth: "Ethereum", btc: "Bitcoin", tron: "Tron", base: "Base", arb: "Arbitrum", op: "Optimism", pol: "Polygon", avax: "Avalanche", near: "NEAR", sui: "Sui", aptos: "Aptos", ton: "TON",
   xrp: "XRP Ledger", doge: "Dogecoin", ltc: "Litecoin", bch: "Bitcoin Cash", cardano: "Cardano", stellar: "Stellar", zec: "Zcash", dash: "Dash", hood: "Robinhood Chain", monad: "Monad", bera: "Berachain", plasma: "Plasma",
-  xlayer: "X Layer", scroll: "Scroll", gnosis: "Gnosis", starknet: "Starknet", movement: "Movement", abs: "Abstract", fogo: "Fogo",
+  xlayer: "X Layer", ink: "Ink", scroll: "Scroll", gnosis: "Gnosis", starknet: "Starknet", movement: "Movement", abs: "Abstract", fogo: "Fogo",
 };
 const ORDER = Object.keys(CHAIN_NAMES);
+/**
+ * Global Dollar (USDG) lives on chains our first service doesn't take it from. LI.FI does, so these come through there. Addresses are from LI.FI's own
+ * list, read on 27 December 2026. It isn't on BNB or Base itself, so it always arrives as something else.
+ */
+export const BY_LIFI: { chain: string; at: string; lifi: string; decimals: number }[] = [
+  { chain: "sol", lifi: "SOL", at: "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH", decimals: 6 }, { chain: "eth", lifi: "1", at: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D", decimals: 6 },
+  { chain: "arb", lifi: "42161", at: "0x004B506865409877C9fA29bfb1ebA929984B9bbC", decimals: 6 }, { chain: "xlayer", lifi: "196", at: "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8", decimals: 6 }, { chain: "ink", lifi: "57073", at: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D", decimals: 6 },
+];
+export const lifiCoins = (): CoinIn[] => BY_LIFI.map((x) => ({ id: `lifi:${x.chain}`, symbol: "USDG", chain: x.chain, on: CHAIN_NAMES[x.chain], decimals: x.decimals, price: 1 }));
+/** Which service brings a coin in. */
+export const routeOf = (c: Pick<CoinIn, "id">) => (c.id.startsWith("lifi:") ? "LI.FI" : "NEAR Intents");
+/** Both lists as one, each coin once. The first service wins when both take it. */
+export const allCoinsIn = (list: unknown): CoinIn[] => { const own = coinsIn(list), have = new Set(own.map(keyOf)); return sorted([...own, ...lifiCoins().filter((c) => !have.has(keyOf(c)))]); };
 /** What people come with most. Shown as shortcuts, and first in their chain. */
-export const POPULAR = ["sol:USDC", "sol:SOL", "tron:USDT", "eth:ETH", "btc:BTC", "base:USDC"];
-const FIRST = ["USDC", "USDT", "ETH", "SOL", "BTC", "USDT0"];
+export const POPULAR = ["sol:USDC", "sol:SOL", "tron:USDT", "eth:ETH", "btc:BTC", "base:USDC", "sol:USDG"];
+const FIRST = ["USDC", "USDT", "ETH", "SOL", "BTC", "USDT0", "USDG"];
+function sorted(out: CoinIn[]) {
+  const rank = (c: CoinIn) => { const i = FIRST.indexOf(c.symbol); return i < 0 ? FIRST.length : i; };
+  return out.sort((a, b) => ORDER.indexOf(a.chain) - ORDER.indexOf(b.chain) || rank(a) - rank(b) || a.symbol.localeCompare(b.symbol));
+}
 export const keyOf = (c: Pick<CoinIn, "chain" | "symbol">) => `${c.chain}:${c.symbol}`;
 
 /** The service's own list, tidied: known chains, real rows, no retired versions. Coins already on BNB aren't "from another chain". */
@@ -34,8 +51,7 @@ export function coinsIn(list: unknown): CoinIn[] {
     if (seen.has(keyOf(c))) continue;
     seen.add(keyOf(c)); out.push(c);
   }
-  const rank = (c: CoinIn) => { const i = FIRST.indexOf(c.symbol); return i < 0 ? FIRST.length : i; };
-  return out.sort((a, b) => ORDER.indexOf(a.chain) - ORDER.indexOf(b.chain) || rank(a) - rank(b) || a.symbol.localeCompare(b.symbol));
+  return sorted(out);
 }
 
 /** Every word has to match the coin or its chain: "usdc sol", "bitcoin". An exact name comes first, on its own chain before others. */
@@ -75,6 +91,12 @@ export function readQuoteIn(body: unknown, to: Arrive, outDecimals: number, fetc
   const q = (body as { quote?: Record<string, unknown> } | null)?.quote, out = q?.amountOutFormatted, least = q?.minAmountOut;
   if (!q || typeof out !== "string" || !/^\d+(\.\d+)?$/.test(out) || !(Number(out) > 0) || typeof q.timeEstimate !== "number" || !Number.isFinite(q.timeEstimate)) return { status: "unavailable", error: "No price for this right now." };
   return { status: "live", out: cut(out, to), least: typeof least === "string" && /^\d+$/.test(least) ? cut(formatUnits(BigInt(least), outDecimals), to) : null, seconds: Math.round(q.timeEstimate), fetchedAt };
+}
+/** LI.FI's answer, read just as carefully. */
+export function readLifi(body: unknown, to: Arrive, outDecimals: number, fetchedAt: string): QuoteIn {
+  const e = (body as { estimate?: Record<string, unknown> } | null)?.estimate, whole = (x: unknown) => (typeof x === "string" && /^\d+$/.test(x) && BigInt(x) > 0n ? BigInt(x) : null), out = whole(e?.toAmount), least = whole(e?.toAmountMin);
+  if (!e || !out || typeof e.executionDuration !== "number" || !Number.isFinite(e.executionDuration)) return { status: "unavailable", error: "No price for this right now." };
+  return { status: "live", out: cut(formatUnits(out, outDecimals), to), least: least ? cut(formatUnits(least, outDecimals), to) : null, seconds: Math.max(1, Math.round(e.executionDuration)), fetchedAt };
 }
 /** What the service says when it won't quote, in words someone can act on. */
 export function whyNot(message: string, c: CoinIn): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanSeen, deskNews, doneByHand, justByHand, loanNews, type LoopNow, loopNews, NOTHING_SEEN, orderNews, type OrderNow, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
+import { auditorEvents, cleanSeen, deskNews, doneByHand, eventNews, familyEvents, justByHand, type Kin, moonEvents, loanNews, type LoopNow, loopNews, NOTHING_SEEN, orderNews, type OrderNow, priceNews, QUIET, type RangeNow, rangeNews, rateNews, type Seen } from "./watch";
 
 const T = 1_800_000_000_000, r = (spot: RangeNow["spot"], more: Partial<RangeNow> = {}): RangeNow => ({ id: "7", pair: "BNB/USDT", spot, away: 1.234, helped: false, ...more });
 /** Looks at the same wallet again and again, a minute apart, and collects everything that was said. */
@@ -26,6 +26,28 @@ describe("watching private orders", () => {
     expect(orderNews(orderNews(NOTHING_SEEN, [o("in")]).seen, [o("paid")], true)).toMatchObject({ news: [], seen: { orders: {} } });
   });
   it("starts again from nothing after a broken save", () => expect(cleanSeen({ orders: { a: "nonsense", b: "close" } }).orders).toEqual({ b: "close" }));
+});
+
+describe("watching payday, family and new auditors", () => {
+  const keep = (s: Seen): Seen => cleanSeen(JSON.parse(JSON.stringify(s)));
+  it("says it's payday once, and that it's done only to somebody who was waiting for it", () => {
+    let seen: Seen = NOTHING_SEEN; const said: string[] = [], look = (due: boolean, done = false, hand = false) => { const x = eventNews(seen, "moon", moonEvents([{ id: 3, due, done, mine: false }], seen), hand); seen = keep(x.seen); said.push(...x.news.map((n) => n.text)); };
+    look(false); look(true); look(true); look(true, true); look(true, true);
+    expect(said).toEqual(["It’s payday. When somebody presses the button, everybody gets paid. It can be you.", "Payday is done. Your interest went where you said it should go."]);
+    seen = NOTHING_SEEN; said.length = 0; look(true, true); expect(said).toEqual([]);
+    seen = NOTHING_SEEN; look(true); said.length = 0; look(true, true, true); look(true, true); expect(said).toEqual([]);
+  });
+  it("tells an owner that somebody asked, and tells each named person their three moments", () => {
+    const O = `0x${"Ab".repeat(20)}`; let seen: Seen = NOTHING_SEEN; const said: string[] = [], look = (asked: boolean, at: Kin["at"]) => { const x = eventNews(seen, "family", familyEvents(asked, [{ owner: O, at }])); seen = keep(x.seen); said.push(...x.news.map((n) => n.go)); };
+    look(false, "named"); look(false, "named"); look(false, "quiet"); look(false, "ask"); look(true, "ask"); look(true, "collect"); look(false, "quiet"); look(true, "quiet");
+    expect(said).toEqual(["Look", "Look", "I’m here", "Collect", "I’m here"]);
+  });
+  it("tells us and a country's auditors about somebody new, and keeps the groups apart", () => {
+    const rows = [{ id: "4", country: "Malaysia", decide: false }], a = eventNews({ ...NOTHING_SEEN, told: { "moon-3": "due" } }, "auditor", auditorEvents(rows));
+    expect(a.news[0]).toMatchObject({ text: "Somebody applied to become an auditor for Malaysia. You can say what you think.", href: "/app/access" });
+    expect(a.seen.told).toEqual({ "moon-3": "due", "auditor-4": "open" }); expect(eventNews(keep(a.seen), "auditor", auditorEvents(rows)).news).toEqual([]);
+    expect(cleanSeen({ told: { "moon-1": "due", "evil key": "x", "family-0xab": 7 } }).told).toEqual({ "moon-1": "due" });
+  });
 });
 
 describe("watching price ranges", () => {
@@ -118,7 +140,7 @@ describe("watching loans, rates and prices", () => {
 
 describe("what it remembers", () => {
   it("survives being saved, and ignores anything odd", () => {
-    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, loop: { coin: "BTC", owed: 41.5, at: "close" }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" }, audits: { "4": "asked", "3": "opened" }, desk: { state: "soon", told: T } };
+    const s: Seen = { ranges: { "7": { pair: "BNB/USDT", spot: "out", told: T } }, loan: { high: true, told: T }, loop: { coin: "BTC", owed: 41.5, at: "close" }, rate: 2.5, prices: { x: "1.02" }, orders: { "money-market-buy-1": "collect" }, audits: { "4": "asked", "3": "opened" }, told: { "moon-3": "due" }, desk: { state: "soon", told: T } };
     expect(cleanSeen(JSON.parse(JSON.stringify(s)))).toEqual(s);
     for (const bad of [null, "x", 3, [], { ranges: [1], loan: "x", rate: "2", prices: null }, { ranges: { evil: { spot: "in", told: 1, pair: "a" }, "7": { spot: "moon", told: 1, pair: "a" } } }]) expect(cleanSeen(bad)).toEqual(NOTHING_SEEN);
   });

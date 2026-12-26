@@ -16,6 +16,7 @@ import { candlesUrl, parseCandles, type Candle, type CandlesResult, type Interva
 import { daysUrl, moveFrom, pricedBy, type Move, type MoveResult } from "./moves";
 import { FX_URL, parseFx, type Fx, type FxResult } from "./fx";
 import type { Picks } from "./picks";
+import type { TreasuryResult } from "./treasuries";
 import { type VaultId, type VaultRates, VAULTS } from "./vaults";
 import { apyFromBlockRate, VENUS, VENUS_ASSETS, vTokenAbi, type VenusAsset } from "./venus";
 import { ATLAS_FEEDS, BSC_MAINNET_RPCS, aggregatorV3Abi, decodeRound, type OnchainPrice } from "./atlas";
@@ -214,6 +215,7 @@ const list = async <T,>(url: string): Promise<T> => {
 };
 export const useFixed = (enabled = true) => useQuery({ queryKey: ["fixed"], enabled, queryFn: () => list<FixedResult>("/api/fixed"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const useFloating = (enabled = true) => useQuery({ queryKey: ["floating"], enabled, queryFn: () => list<FloatingResult>("/api/floating"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
+export const useTreasuries = (enabled = true) => useQuery({ queryKey: ["treasuries"], enabled, queryFn: () => list<TreasuryResult>("/api/treasuries"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
 export const COINS_ASK = { queryKey: ["coins"], queryFn: () => loadPrices("/api/coins", COINS.map((c) => c.cg), parseCoins) } as const;
 export const useCoins = () => useQuery({ ...COINS_ASK, refetchInterval: 60_000 });
 export const usePools = (enabled = true) => useQuery({ queryKey: ["pools"], enabled, queryFn: () => list<PoolsResult>("/api/pools"), refetchInterval: 5 * 60_000, staleTime: 2 * 60_000 });
