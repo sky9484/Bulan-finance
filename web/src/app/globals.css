@@ -1976,3 +1976,50 @@ html[data-theme] .mainp .ways:has(>button:nth-child(2):last-child)>button,html[d
 /* "Earning" on a range's card. */
 html[data-theme=dark] .mainp .posthead .tag{color:#c9f7e6;border-color:currentColor}
 @media(max-width:560px){.mainp article:has(.wkrate) .btns .btn{flex:1 1 auto;padding-inline:12px}}
+
+/* ---------- 27 Dec 2026, chosen by the owner: one plain colour for each thing ----------
+   No glow, no slope from light to dark, no haze and no soft shadow anywhere in the app, because they tired the eyes.
+   The solid edges stay: they are one colour too. New styles for the app follow the same rule. The landing page keeps its own look. */
+html[data-theme]:has(.app){--deep:#15493b;--deep2:#103a2f;--gold:#ffeec6;--chip:#d6eae0}
+html[data-theme=dark]:has(.app){--deep:#17463a;--deep2:#0f2e25;--gold:#40330f;--chip:#20443a}
+/* The menu, the green cards and the chosen tab. */
+html[data-theme] :is(.app .side,.app .tabbar){background:var(--deep2);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme] .app .side :is([aria-current=page],.it.on){background:#fff;box-shadow:none}
+html[data-theme=light] .app .tabbar{box-shadow:-1px 1px 0 #2f7a63,-2px 2px 0 #2f7a63,-3px 3px 0 #2f7a63,-4px 4px 0 #071d17}
+html[data-theme] .app .mainp :is(.pcert,.pcert.bothcard){background:var(--deep)}
+html[data-theme] .app .mainp :is(.doors [aria-current=page],.ways [aria-pressed=true]){background:var(--deep)}
+html[data-theme] .app .mainp .doors [aria-current=page]::after{background:var(--deep)}
+html[data-theme] .app .askbtn{background:var(--deep);box-shadow:none}
+/* Moons, coins and pictures. */
+html[data-theme] .app .livemoon .coin3,html[data-theme] .app .livemoon:hover .coin3,html[data-theme] :is(.smart .iso,.askface,.walkhand){filter:none}
+html[data-theme] .app .moonlight [fill="url(#moonlight)"]{fill:none}
+html[data-theme] .app .coinbody :is(i,b){background:#c7a877}
+html[data-theme] .app .moonrow i{background:#ecd8b5;box-shadow:0 0 0 1px rgba(120,86,30,.45)}
+html[data-theme] .app .coindot{background:#dde5e1}
+html[data-theme] .app .coindot[data-family=dollar]{background:#c8e4d5}
+html[data-theme] .app .coindot[data-family=bnb]{background:#f9dc97}
+html[data-theme] .app .coindot[data-family=btc]{background:#f9c799}
+html[data-theme] .app .ico{background:var(--chip)}
+html[data-theme] .app .journey{background:#e3eee7}
+html[data-theme=dark] .app .journey{background:#1f4036}
+/* Bars, sliders, chosen rows and the grey shape that waits for a number. */
+html[data-theme] .app .pcert .meter i{background:#f6b37a}
+html[data-theme]:has(.app) .skeleton{background:var(--rose);animation:none}
+html[data-theme]:has(.app) .pcert .skeleton{background:rgba(255,255,255,.2)}
+html[data-theme] .app .markets tr.picked,html[data-theme] .app .tryrow[aria-pressed=true]{background:var(--pick)}
+html[data-theme] .app :is(.risky,.rnggrip)::-webkit-slider-thumb{background:#f6b37a}
+html[data-theme] .app .risky::-moz-range-thumb{background:#f6b37a}
+html[data-theme] .app .swipeknob{box-shadow:0 0 0 1.5px rgba(236,216,181,.55)}
+html[data-theme] .app input::after,html[data-theme] .app .rnggrip i,html[data-theme] .notes p{box-shadow:none}
+html[data-theme] .app :is(.searchbtn:hover,.rngquick [aria-pressed=true]){box-shadow:0 0 0 1px rgba(11,35,28,.2)}
+html[data-theme] .splitbar::-webkit-slider-thumb{box-shadow:none}
+html[data-theme] .splitbar::-moz-range-thumb{box-shadow:none}
+html[data-theme] :is(.pickbar,.swapturn){border:1.5px solid var(--rim);box-shadow:none}
+html[data-theme] .app .mainp :is([role=radiogroup],[role=group],[role=tablist]) :is([aria-checked=true],[aria-pressed=true],[aria-selected=true]):not(.vpick,.tilerow *,.cointiles *,.ways *,.fpick *){box-shadow:0 0 0 1px rgba(11,35,28,.2)}
+/* Buttons, windows and the full green screens. */
+html[data-theme=dark] :is(.app .mainp,.app .top,.dialog:not(.flowbox)) .btn:where(:not(.line,[disabled])){background:#f6b37a;box-shadow:none}
+html[data-theme] .flowbox .btn:where(:not(.line,[disabled])){background:#f6b37a}
+html[data-theme] .dialog.flowbox{background:var(--deep,#15493b);box-shadow:-1px 1px 0 #2f7461,-2px 2px 0 #2f7461,-3px 3px 0 #2f7461,-4px 4px 0 #2f7461,-5px 5px 0 #2f7461,-6px 6px 0 #2f7461,-7px 7px 0 #2f7461,-8px 8px 0 #2f7461,-9px 9px 0 #2f7461,-10px 10px 0 #2f7461,-11px 11px 0 var(--cut)}
+html[data-theme] :is(.hellotop,.lockscreen,.splash){background:var(--deep,#15493b)}
+html[data-theme] :is(.ask,.notes .news){box-shadow:var(--low)}
+html[data-theme] .walkcard{box-shadow:0 0 0 4px rgba(7,29,23,.35)}

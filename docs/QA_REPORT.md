@@ -1,3 +1,31 @@
+# QA report · Plain colours, easier on the eyes · 27 Dec 2026, fourth report
+
+The owner's eyes got tired in the app by day, and asked for it without any effect. They compared two flat versions with the one before, and picked the first. Only styles changed: no page, no word and no contract.
+
+## Passed
+
+| Check | How | Result |
+|---|---|---|
+| **Glow, slopes, haze and soft shadows** | A new check reads every visible thing on 30 pages, in every kind of window and under the mouse, in light and dark, and lists what isn't one plain colour | None left. What it still finds is on purpose: dots that are half one colour, the small arrow in a list, and a thin pale line around the coins at night |
+| Every page | 38 pages on the finished build, on a computer and a phone, in light and dark | No errors, and nothing wider than the screen |
+| Boxes and faint text | The box check from the third report, on 15 pages in light and dark | Nothing broken or cut off, and all text at least 4.5 to 1 |
+| The landing page | Compared with the version before, pixel by pixel | Not one pixel changed |
+| Unit tests | `npm test`, types and lint | 1,414 passing, no errors |
+
+## Taken out
+
+- **A yellow glow in the corner of the green cards.** It made the green look brown and the words harder to see.
+- **The slope from light to dark green** on the cards, the menu, the tabs, the windows and the main buttons.
+- **The haze around the moon coin** on Home, and the light behind the moon on the vault card.
+- **Soft shadows** under the menu at night, the phone's bottom bar, the windows and the switches.
+
+## Not tested here
+
+- A real phone, Safari and Firefox.
+- Whether it feels better after an hour. Only a person can say that.
+
+---
+
 # QA report · Easier to see, easier to find · 27 Dec 2026, third report
 
 The owner used the app on a computer and through a shared link, and sent a list: broken boxes, a broken window at sign-in, faint text in the dark, a page that's too bright by day, and tabs nobody notices. No contract changed.
