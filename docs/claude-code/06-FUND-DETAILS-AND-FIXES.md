@@ -7,7 +7,7 @@ Paste `00-CONTEXT.md` first, then this.
 The live site (earn.splashz.xyz) was built from code that is **not on GitHub**. Before changing anything:
 
 1. Commit your local working copy, including `web/src/config/deployment.bscTestnet.json`.
-2. Push it to `sky9484/splashz_treasury` on branch `main`.
+2. Push it to `sky9484/Bulan-finance` on branch `main`.
 3. Create the branch `fund-details` from that commit and do all work below on it.
 4. Merge back to `main` only after the acceptance criteria pass.
 

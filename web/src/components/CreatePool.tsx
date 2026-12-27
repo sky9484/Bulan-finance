@@ -14,7 +14,7 @@ import { PairView, useRealPrice } from "./PairScreen";
 import { Msg, Skel } from "./ui";
 
 /** Where people ask us to add a coin to the list. It opens a form on GitHub, and they press the last button there. */
-const askToList = (c: Coin3) => `https://github.com/sky9484/splashz_treasury/issues/new?title=${encodeURIComponent(`Please list ${c.sym}`)}&body=${encodeURIComponent(`Coin: ${c.sym}\nContract on BNB testnet: ${c.address}\n\nWhat it is, and who runs it:\n`)}`;
+const askToList = (c: Coin3) => `https://github.com/sky9484/Bulan-finance/issues/new?title=${encodeURIComponent(`Please list ${c.sym}`)}&body=${encodeURIComponent(`Coin: ${c.sym}\nContract on BNB testnet: ${c.address}\n\nWhat it is, and who runs it:\n`)}`;
 
 /** Any two coins, one of four fees, your own range. If nobody has this pool yet, you open it. */
 export function CreatePool() {

@@ -19,7 +19,7 @@ import { ALL_OPEN } from "./vaults";
 export type Topic = { id: string; when: RegExp; not?: RegExp; a: string | ((s: string, me: { address?: string | null }) => string); ms?: string | (() => string); links?: Link[]; /** Questions that follow well. */ next?: string[]; /** A broad one: anything more exact gets to answer first. */ late?: true };
 const to = (label: string, href: string): Link => ({ label, href });
 const SAFE = to("See the live checks", "/security"), ADD = to("Open Money", "/app/money"), VAULT = to("Open Vaults", "/app/vault"), LEND = to("Open Lend and borrow", "/app/lend"), SEALED = to("Open Sealed money", "/app/sealed"), DONE = to("Open Activity", "/app/activity"), MINE = to("Open Home", "/app/portfolio"), POOLS = to("Open Pools", "/app/pools"), FUND = to("Open the Money Market Fund", "/app/funds/money-market"), SEND = to("Send money out", "/app/money/send"), SWAP = to("Open Swap", "/app/swap"), PRICES = to("Open Stocks", "/app/stocks");
-const CODE = to("Open the code on GitHub", "https://github.com/sky9484/splashz_treasury");
+const CODE = to("Open the code on GitHub", "https://github.com/sky9484/Bulan-finance");
 
 const BEGIN = `Three steps, about five minutes:
 1. Press **Sign in** at the top right, and pick ${DOOR_OPEN ? "Google, email, MetaMask or Phantom" : "MetaMask"}

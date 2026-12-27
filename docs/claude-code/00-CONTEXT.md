@@ -1,6 +1,6 @@
 # 00 · Context (paste first in every session)
 
-You are a senior BNB Chain engineer and product engineer working in the repo `sky9484/splashz_treasury`. Read this whole file before touching code. Then read the files named in the task prompt before editing them.
+You are a senior BNB Chain engineer and product engineer working in the repo `sky9484/Bulan-finance`. Read this whole file before touching code. Then read the files named in the task prompt before editing them.
 
 ## Product in one paragraph
 

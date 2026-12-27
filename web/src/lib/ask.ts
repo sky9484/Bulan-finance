@@ -137,6 +137,6 @@ export function readEvents(buffer: string): { events: Record<string, unknown>[];
   return { events, rest };
 }
 /** The few pages of ours that live elsewhere. */
-const OURS = ["https://github.com/sky9484/splashz_treasury", "https://x.com/7Skyyy__", "https://x.com/sebestdebest"];
+const OURS = ["https://github.com/sky9484/Bulan-finance", "https://x.com/7Skyyy__", "https://x.com/sebestdebest"];
 /** Links in an answer may only lead to our own pages. */
 export const safeHref = (h: string) => (OURS.includes(h) || /^\/app\/both\/fit#\d{1,12}(\.\d{1,2})?-\d{1,5}-(conv|shariah)-(any|end)-(steady|more)$/.test(h) || /^\/(app|questions|legal|security)(\/[a-z0-9-]+)*(\?(m=[a-z0-9-]+|s=[A-Z]{2,6}|tab=halal|do=borrow|side=shariah|private(&do=out)?))?(#[a-z-]+)?$/.test(h) ? h : null);
