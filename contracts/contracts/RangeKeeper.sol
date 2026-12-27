@@ -55,7 +55,8 @@ contract RangeKeeper is ReentrancyGuard {
     /// @param last   When it last moved.
     /// @param maxLoss The most value one move may cost, in hundredths of a percent.
     /// @param rest   The least time between two moves, in seconds.
-    struct Rule { address owner; uint40 until; uint40 last; uint16 maxLoss; uint32 rest; }
+    /// @param spent  What all moves under this rule have cost so far, in hundredths of a percent. Together they may cost {MOVES_WORTH} times maxLoss.
+    struct Rule { address owner; uint40 until; uint40 last; uint16 maxLoss; uint32 rest; uint16 spent; }
     enum Why { Ready, NotWatched, Ended, NotYoursNow, NoPermission, Empty, TooSoon, InRange, PriceJumping, NoHistory }
     struct Place { address token0; address token1; uint24 fee; int24 lower; int24 upper; uint128 liquidity; }
 
@@ -64,7 +65,9 @@ contract RangeKeeper is ReentrancyGuard {
     uint256 public constant MOST_LOSS = 300; // 3%
     /// @dev A price only counts if it's close to its own average over the last five minutes, so nobody can push it for one block.
     uint32 public constant LOOK_BACK = 300;
-    int24 public constant MOST_JUMP = 200; // about 2%
+    int24 public constant MOST_JUMP = 200; // about 2%, and less for a narrow range: a quarter of its width
+    /// @dev However often it moves, a rule ends once it has cost this many times the most for one move.
+    uint16 public constant MOVES_WORTH = 3;
 
     IPositions public immutable positions;
     IPoolMaker public immutable pools;
@@ -101,7 +104,7 @@ contract RangeKeeper is ReentrancyGuard {
     function watch(uint256 id, uint40 until, uint32 rest, uint16 maxLoss) external nonReentrant {
         if (positions.ownerOf(id) != msg.sender) revert NotYours();
         if (until <= block.timestamp || until > block.timestamp + LONGEST || rest < SHORTEST_REST || maxLoss == 0 || maxLoss > MOST_LOSS) revert BadRule();
-        rules[id] = Rule({owner: msg.sender, until: until, last: rules[id].owner == msg.sender ? rules[id].last : 0, maxLoss: maxLoss, rest: rest});
+        rules[id] = Rule({owner: msg.sender, until: until, last: rules[id].owner == msg.sender ? rules[id].last : 0, maxLoss: maxLoss, rest: rest, spent: 0});
         _ids.add(id);
         emit Watching(id, msg.sender, until, rest, maxLoss);
     }
@@ -134,7 +137,9 @@ contract RangeKeeper is ReentrancyGuard {
         Rule memory r = rules[id];
         delete rules[id];
         _ids.remove(id);
-        newId = _move(id, r.owner, r.maxLoss, 0, 0);
+        uint16 cost;
+        (newId, cost) = _move(id, r.owner, _left(r), 0, 0);
+        r.spent += cost;
         r.last = uint40(block.timestamp);
         rules[newId] = r;
         _ids.add(newId);
@@ -154,7 +159,7 @@ contract RangeKeeper is ReentrancyGuard {
         if (maxLoss == 0 || maxLoss > MOST_LOSS) revert BadRule();
         Rule memory r = rules[id];
         if (r.owner != address(0)) _forget(id);
-        newId = _move(id, msg.sender, maxLoss, lower, upper);
+        (newId,) = _move(id, msg.sender, maxLoss, lower, upper);
         if (r.owner == msg.sender && r.until > block.timestamp) {
             r.last = uint40(block.timestamp);
             rules[newId] = r;
@@ -166,13 +171,15 @@ contract RangeKeeper is ReentrancyGuard {
     /// @dev What one move keeps track of. `a0` and `a1` are the coins in hand.
     struct Work { uint256 a0; uint256 a1; uint256 before; uint160 fair; int24 lower; int24 upper; uint128 filled; }
 
-    /// @dev With `lower` and `upper` the same, it keeps the width and goes around today's price.
-    function _move(uint256 id, address owner, uint16 maxLoss, int24 lower, int24 upper) private returns (uint256 newId) {
+    /// @dev With `lower` and `upper` the same, it keeps the width and goes around the average price, never today's. Whoever calls could
+    ///      push today's price for a moment, and a range set around that would be out again as soon as they let go.
+    function _move(uint256 id, address owner, uint16 maxLoss, int24 lower, int24 upper) private returns (uint256 newId, uint16 cost) {
         Place memory p = _place(id);
         if (p.liquidity == 0) revert NotNow(Why.Empty);
         IPricePool pool = IPricePool(pools.getPool(p.token0, p.token1, p.fee));
         Work memory w;
-        w.fair = _fair(pool);
+        int24 average;
+        (w.fair, average) = _fair(pool, p.upper - p.lower);
 
         // Everything out, fees included, and the old position is gone.
         positions.decreaseLiquidity(IPositions.DecreaseParams(id, p.liquidity, 0, 0, block.timestamp));
@@ -181,29 +188,39 @@ contract RangeKeeper is ReentrancyGuard {
         w.before = TickPrice.worth(w.a0, w.a1, w.fair);
 
         if (lower == upper) {
-            // Half and half, then the same width as before around the price as it is after that swap.
-            _even(p, w, w.fair, 1, 1);
-            (, int24 tick,,,,,) = pool.slot0();
-            (w.lower, w.upper) = around(tick, p.upper - p.lower, pool.tickSpacing());
+            (w.lower, w.upper) = around(average, p.upper - p.lower, pool.tickSpacing());
         } else {
             (w.lower, w.upper) = (lower, upper);
-            _fit(p, w, pool);
         }
+        _fit(p, w, pool);
         newId = _open(p, w, owner);
 
         // What counts is what the new position is worth at the average price, plus the change you get back.
         (uint256 h0, uint256 h1) = TickPrice.held(w.filled, w.fair, TickPrice.sqrtAt(w.lower), TickPrice.sqrtAt(w.upper));
         uint256 afterwards = TickPrice.worth(h0 + w.a0, h1 + w.a1, w.fair);
         if (afterwards < Math.mulDiv(w.before, 10_000 - maxLoss, 10_000)) revert CostsTooMuch(w.before, afterwards);
+        if (afterwards < w.before) cost = uint16(Math.mulDiv(w.before - afterwards, 10_000, w.before, Math.Rounding.Ceil));
         emit Moved(id, newId, owner, w.lower, w.upper, msg.sender);
     }
 
     /// @dev The average price of the last five minutes, and only if today's price is close to it.
-    function _fair(IPricePool pool) private view returns (uint160) {
-        (int24 spot, int24 average, bool known) = _prices(pool);
+    function _fair(IPricePool pool, int24 width) private view returns (uint160, int24 average) {
+        int24 spot;
+        bool known;
+        (spot, average, known) = _prices(pool);
         if (!known) revert NotNow(Why.NoHistory);
-        if (_apart(spot, average) > MOST_JUMP) revert NotNow(Why.PriceJumping);
-        return TickPrice.sqrtAt(average);
+        if (_apart(spot, average) > _calm(width)) revert NotNow(Why.PriceJumping);
+        return (TickPrice.sqrtAt(average), average);
+    }
+
+    /// @dev How far today's price may be from its average. In a narrow range a small push is already a big one.
+    function _calm(int24 width) private pure returns (int24) { return width / 4 < MOST_JUMP ? width / 4 : MOST_JUMP; }
+
+    /// @dev What the next move may cost: the limit for one, and never more than what's left for all of them.
+    function _left(Rule memory r) private pure returns (uint16) {
+        uint16 all = r.maxLoss * MOVES_WORTH;
+        uint16 left = r.spent < all ? all - r.spent : 0;
+        return left < r.maxLoss ? left : r.maxLoss;
     }
 
     /// @dev Opens the new position for its owner and sends back what didn't fit. Leaves the change in `w`.
@@ -270,7 +287,7 @@ contract RangeKeeper is ReentrancyGuard {
     function ready(uint256 id) public view returns (Why) {
         Rule memory r = rules[id];
         if (r.owner == address(0)) return Why.NotWatched;
-        if (block.timestamp > r.until) return Why.Ended;
+        if (block.timestamp > r.until || _left(r) == 0) return Why.Ended;
         if (_ownerOf(id) != r.owner) return Why.NotYoursNow;
         if (!positions.isApprovedForAll(r.owner, address(this)) && positions.getApproved(id) != address(this)) return Why.NoPermission;
         Place memory p = _place(id);
@@ -279,7 +296,7 @@ contract RangeKeeper is ReentrancyGuard {
         (int24 spot, int24 average, bool known) = _prices(IPricePool(pools.getPool(p.token0, p.token1, p.fee)));
         if (spot >= p.lower && spot < p.upper) return Why.InRange;
         if (!known) return Why.NoHistory;
-        if (_apart(spot, average) > MOST_JUMP) return Why.PriceJumping;
+        if (_apart(spot, average) > _calm(p.upper - p.lower)) return Why.PriceJumping;
         // Its average must be out on the same side, or a quick push over the edge would be enough.
         if (spot < p.lower ? average >= p.lower : average < p.upper) return Why.InRange;
         return Why.Ready;

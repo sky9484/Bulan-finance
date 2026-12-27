@@ -12,6 +12,7 @@ export type PrivateSide = {
   chainId: number; block: number; money: Address; /** Where each wallet keeps the sealed key to its assistant's memory. */ memory?: Address; funds: Record<string, PrivateFund>; vault?: PrivateVault;
   usdc?: SealedUsdc; /** The auditors' book: who may ask to read amounts, and what they asked. See lib/audit. */ book?: Address;
   /** Who somebody is, sealed, in a drawer for each answer. See lib/papers. */ papers?: Address; /** Savings that pay at full moon, and the book of who inherits them. They're made together. See lib/moon and lib/family. */ moon?: Address; family?: Address;
+  /** The savings contract from before a correction. It still belongs to whoever saved there, so there's always a way out. */ earlier?: Address;
 };
 
 const ZERO = /^0x0+$/i;
@@ -23,7 +24,7 @@ export function cleanSide(x: unknown): PrivateSide | null {
   const funds: Record<string, PrivateFund> = {};
   for (const [k, f] of Object.entries(s.funds ?? {})) if (fundByKey(k) && ok(f?.units) && ok(f?.buy) && ok(f?.exit)) funds[k] = { units: f.units, buy: f.buy, exit: f.exit };
   const both = (v: Partial<PrivateVault> | undefined) => (ok(v?.shares) && ok(v.desk) ? { shares: v.shares, desk: v.desk } : null), vault = both(s.vault);
-  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds, ...(vault ? { vault } : {}), ...(ok(s.usdc?.money) ? { usdc: { money: s.usdc.money, ...both(s.usdc) } } : {}), ...(ok(s.book) ? { book: s.book } : {}), ...(ok(s.papers) ? { papers: s.papers } : {}), ...(ok(s.moon) && ok(s.family) ? { moon: s.moon, family: s.family } : {}) };
+  return { chainId: s.chainId, block: Number(s.block) || 0, money: s.money, ...(ok(s.memory) ? { memory: s.memory } : {}), funds, ...(vault ? { vault } : {}), ...(ok(s.usdc?.money) ? { usdc: { money: s.usdc.money, ...both(s.usdc) } } : {}), ...(ok(s.book) ? { book: s.book } : {}), ...(ok(s.papers) ? { papers: s.papers } : {}), ...(ok(s.moon) && ok(s.family) ? { moon: s.moon, family: s.family } : {}), ...(ok(s.earlier) ? { earlier: s.earlier } : {}) };
 }
 /** The addresses in the code, the same for every visitor. Null until the contracts are on this network. */
 export const PUBLISHED = cleanSide(LOCAL_PRIVATE ?? raw);
@@ -48,7 +49,7 @@ const books = new Set<string>();
 export const noteSide = (s: PrivateSide | null) => {
   here = { vaults: new Set(privateVaults(s).map((v) => v.id)), usdc: !!s?.usdc, book: !!s?.book, papers: !!s?.papers, moon: !!s?.moon };
   for (const a of [...Object.values(s?.funds ?? {}).flatMap((f) => [f.buy, f.exit]), ...privateVaults(s).map((v) => v.desk)]) desks.add(a.toLowerCase());
-  for (const a of [s?.book, s?.papers, s?.moon, s?.family]) if (a) books.add(a.toLowerCase());
+  for (const a of [s?.book, s?.papers, s?.moon, s?.family, s?.earlier]) if (a) books.add(a.toLowerCase());
 };
 noteSide(PUBLISHED);
 /** Whether a vault has a private side here. */

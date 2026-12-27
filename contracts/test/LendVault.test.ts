@@ -75,6 +75,16 @@ describe("LendVault", () => {
     expect((await coin.balanceOf(thief)) - before, "the gift is lost to them").to.be.lt(50_000n * one);
   });
 
+  it("prints no shares for dust, so nobody can fill an empty vault with them", async () => {
+    const { me, thief, coin, venus, vault, one } = await loadFixture(btc), piece = (await venus.exchangeRateStored()) / E;
+    expect(piece).to.be.gt(1n);
+    for (const dust of [1n, piece - 1n, piece + piece / 2n]) await expect(vault.connect(thief).deposit(dust, thief)).to.be.revertedWithCustomError(vault, "TooSmall");
+    await expect(vault.connect(thief).mint(1n, thief)).to.be.revertedWithCustomError(vault, "TooSmall");
+    expect(await vault.totalSupply()).to.equal(0n);
+    await vault.connect(thief).deposit(1_000n * piece, thief); await vault.deposit(one, me);
+    expect(await vault.convertToAssets(await vault.balanceOf(me))).to.be.closeTo(one, one / 1_000_000n); expect(await coin.balanceOf(vault)).to.equal(0n);
+  });
+
   it("says no before any money moves when Venus is full or has paused saving", async () => {
     const { me, venus, vault, one } = await loadFixture(dollars);
     await venus.pause(0, true); expect(await vault.maxDeposit(me)).to.equal(0n); expect(await vault.maxMint(me)).to.equal(0n);

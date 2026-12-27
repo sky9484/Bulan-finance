@@ -12,6 +12,9 @@ export type VaultDraft = PrivateVault & { vault: Address; money: Address };
 /** Sealed USDC, the private side of its vault, the auditors' book, sealed papers and full-moon savings came last. `beside` is the sealed USDT they were made next to. */
 export const SECOND_SLOT = "bulan.second.v1";
 export type SecondDraft = { chainId: number; beside: Address; usdc: Address; book: Address; papers: Address; moon?: Address; family?: Address } & Partial<PrivateVault>;
+/** Corrected contracts, while they're being published to take the place of ones in the code. `earlier` is the savings contract they replace. They start working once the addresses are in the code. */
+export const FIXED_SLOT = "bulan.fixed.v1";
+export type FixedDraft = { chainId: number; earlier: Address; moon?: Address; family?: Address; book?: Address; ranges?: Address; /** In the order the launch makes them: see launchPlans. */ vaults?: Record<string, Address>; shares?: Address; desk?: Address };
 export const onThisComputer = () => typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);
 const parse = (text: string | null): unknown => { try { return text ? JSON.parse(text) : null; } catch { return null; } };
 const same = (a: unknown, b: string) => typeof a === "string" && a.toLowerCase() === b.toLowerCase();
@@ -41,5 +44,7 @@ const save = (slot: string, x: unknown) => { try { localStorage.setItem(slot, JS
 export const saveDraft = (side: PrivateSide) => save(DRAFT_SLOT, side);
 export const saveVaultDraft = (v: PrivateVault, money: Address) => save(VAULT_SLOT, { ...v, vault: deployment.vault, money });
 export const saveSecondDraft = (d: SecondDraft) => save(SECOND_SLOT, d);
+export const saveFixedDraft = (d: FixedDraft) => save(FIXED_SLOT, d);
+export const readFixedDraft = (): FixedDraft | null => { try { return parse(localStorage.getItem(FIXED_SLOT)) as FixedDraft | null; } catch { return null; } };
 /** Null until the private contracts are on this network. */
 export const usePrivate = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, now, () => PUBLISHED);

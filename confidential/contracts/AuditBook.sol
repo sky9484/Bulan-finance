@@ -10,8 +10,8 @@ import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol"
 ///
 ///         There is one way onto the list, and it's the same for everybody, whoever they are. They apply in public, for one country,
 ///         and say where their licence can be checked. If that country already has an auditor, that auditor is told and has time to
-///         say something first. Then whoever runs the funds' investor list says yes or no. Nobody can be put on the list without
-///         applying, and nobody can ask anything while they wait.
+///         say something first. Then whoever runs the funds' investor list says yes or no. The only ones who never applied are those
+///         it started with, and anyone can read who they were. Nobody can ask anything while they wait.
 ///
 ///         This contract holds no money, opens nothing and can't share anything. A yes is the person's own signature on
 ///         Zama's access list: these coins, this auditor, until this date. The book only looks there to see whether it
@@ -82,6 +82,8 @@ contract AuditBook is ZamaBscConfig {
         uint8 why;
         bool refused;
         bool closed;
+        /// @dev Until when it was already shared at the moment they said no. Only a newer yes takes that back.
+        uint64 had;
         address[] coins;
     }
 
@@ -209,11 +211,19 @@ contract AuditBook is ZamaBscConfig {
     function decide(uint256 id, bool yes) external onlyKeeper {
         Application storage a = _open(id);
         if (yes) {
-            if (block.timestamp < a.decideFrom && a.remarks.length < auditorsIn[a.country]) revert TellThemFirst(a.decideFrom);
+            if (block.timestamp < a.decideFrom && _said(a) < auditorsIn[a.country]) revert TellThemFirst(a.decideFrom);
             _accept(a.who, a.country, a.name, a.licence);
         }
         a.stage = yes ? Stage.Accepted : Stage.TurnedDown;
         emit Decided(id, a.stage);
+    }
+
+    /// @dev How many of the country's auditors said something. One who was dropped since doesn't speak for the others.
+    function _said(Application storage a) private view returns (uint256 n) {
+        for (uint256 i; i < a.remarks.length; ++i) {
+            address by = a.remarks[i].by;
+            if (isAuditor(by) && _auditors[_place[by] - 1].country == a.country) ++n;
+        }
     }
 
     /// @notice Take your own application back.
@@ -291,7 +301,7 @@ contract AuditBook is ZamaBscConfig {
         Request storage r = _requests[id];
         if (r.person != msg.sender) revert NotYours(id);
         if (r.refused || r.closed) revert AlreadyOver(id);
-        r.refused = true;
+        (r.refused, r.had) = (true, _sharedUntil(r));
         emit Refused(id);
     }
 
@@ -324,30 +334,47 @@ contract AuditBook is ZamaBscConfig {
     function stateOf(uint256 id) public view returns (State state, uint64 until) {
         Request storage r = _requests[id];
         if (r.askedAt == 0) revert BadRequest();
-        until = type(uint64).max;
-        for (uint256 i; i < r.coins.length; ++i) {
-            uint64 ends = FHE.getDelegatedUserDecryptionExpirationDate(r.person, r.auditor, r.coins[i]);
-            if (ends < until) until = ends;
-        }
-        if (r.closed || !isAuditor(r.auditor)) state = State.Closed;
+        until = _sharedUntil(r);
+        // Somebody who was dropped and accepted again starts afresh. Their old questions stay closed.
+        if (r.closed || !isAuditor(r.auditor) || _auditors[_place[r.auditor] - 1].since > r.askedAt) state = State.Closed;
+        else if (r.refused && until == r.had) state = State.Refused;
         else if (until > block.timestamp) state = State.Sharing;
         else if (r.refused) state = State.Refused;
         else if (until > r.askedAt || r.openedAt != 0) state = State.Ended;
         else state = block.timestamp > r.answerBy ? State.NoAnswer : State.Waiting;
     }
 
-    /// @notice What this person was asked, newest first.
+    /// @dev Until when everything that was asked for is shared, or zero while one permission is missing.
+    function _sharedUntil(Request storage r) private view returns (uint64 until) {
+        until = type(uint64).max;
+        for (uint256 i; i < r.coins.length; ++i) {
+            uint64 ends = FHE.getDelegatedUserDecryptionExpirationDate(r.person, r.auditor, r.coins[i]);
+            if (ends < until) until = ends;
+        }
+    }
+
+    /// @notice The newest twenty things this person was asked, newest first.
     function requestsFor(address person) external view returns (Page[] memory) {
-        return _newest(_for[person]);
+        return _newest(_for[person], 0);
     }
 
-    /// @notice What this auditor asked, newest first.
+    /// @notice The newest twenty things this auditor asked, newest first.
     function requestsBy(address auditor) external view returns (Page[] memory) {
-        return _newest(_by[auditor]);
+        return _newest(_by[auditor], 0);
     }
 
-    function _newest(uint256[] storage ids) private view returns (Page[] memory pages) {
-        uint256 length = ids.length;
+    /// @notice The twenty before those. `skip` is how many you already have, so nobody can push a question out of sight.
+    function earlierFor(address person, uint256 skip) external view returns (Page[] memory) {
+        return _newest(_for[person], skip);
+    }
+
+    /// @notice The same for what an auditor asked.
+    function earlierBy(address auditor, uint256 skip) external view returns (Page[] memory) {
+        return _newest(_by[auditor], skip);
+    }
+
+    function _newest(uint256[] storage ids, uint256 skip) private view returns (Page[] memory pages) {
+        uint256 length = ids.length > skip ? ids.length - skip : 0;
         pages = new Page[](length < MOST ? length : MOST);
         for (uint256 i; i < pages.length; ++i) {
             uint256 id = ids[length - 1 - i];

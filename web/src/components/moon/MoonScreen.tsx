@@ -13,6 +13,7 @@ import { useVaultRates } from "@/lib/live";
 import { usePress } from "@/lib/look";
 import { choiceData, COUNT_AT_ONCE, earned, feeAfter, FULL, fullness, GOES, inGroups, isFullMoon, moonAbi, nextFullMoon, PAY_AT_ONCE, settleAndPay, sharesFor, worthAt } from "@/lib/moon";
 import { fundMeta } from "@/lib/products";
+import { usePrivate } from "@/lib/private";
 import { SEALED_DECIMALS, sealedAbi } from "@/lib/sealed";
 import { type Payday, useMoon } from "@/lib/useMoon";
 import { useMine, useOpened, useSealed } from "@/lib/useSealed";
@@ -122,6 +123,7 @@ export function MoonScreen() {
   const ready = !!address && to !== null && !tx.busy && (mode === "in" ? !!typed && !problem && have !== undefined && (!fund || listed !== undefined) : mode === "goes" ? !!me && (pick !== was || (pick === "gift" && !same(other, me.to))) : !!out);
   return (
     <div className="gap">
+      <Earlier onDone={refresh} />
       {m.isError && <Msg kind="err">Some figures couldn’t be read from BNB Chain. We’ll keep trying.</Msg>}
       <div className="g2 pairup">
         <div className="gap">
@@ -190,6 +192,22 @@ export function MoonScreen() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Savings in the contract from before our correction. They're still the person's own, and this is their way out. */
+function Earlier({ onDone }: { onDone: () => Promise<unknown> }) {
+  const { address } = useAccount(), at = usePrivate()?.earlier, tx = useTx(), moon = { address: at!, abi: moonAbi } as const;
+  const q = useReadContracts({ contracts: [{ ...moon, functionName: "memberOf", args: [address ?? zeroAddress] }] as const, query: { enabled: !!at && !!address, refetchInterval: 30_000 } });
+  if (!at || (!q.data?.[0].result?.place && tx.state.status !== "success")) return null;
+  const out = async () => { await tx.runAll([{ label: "Take everything out", note: "It comes to your own wallet, as sealed vault shares.", call: { ...moon, functionName: "leave" } as unknown as Call }], { title: "Take your savings out of the earlier contract", done: "They’re in your wallet, as sealed vault shares. You can put them in here again." }); await Promise.all([q.refetch(), onDone()]); };
+  return (
+    <section className="panel gap s">
+      <h2>You still have savings in our earlier contract</h2>
+      <p>We corrected how paydays work, and that needs a new contract. Your savings are still yours. Take them out here, then put the sealed shares in below. If you named a family, name them again.</p>
+      <div className="btns"><button type="button" className="btn" disabled={tx.busy || !q.data?.[0].result?.place} onClick={() => void out()}>{tx.busy ? "Working…" : "Take them out"}</button></div>
+      <TxNote state={tx.state} />
+    </section>
   );
 }
 

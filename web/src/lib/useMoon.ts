@@ -8,7 +8,7 @@ import { usePrivate } from "./private";
 export type Member = { since: number; next: number; goes: number; to: Address; shares?: Hex; cost?: Hex };
 /** A place interest can go to: a wallet, or one fund. */
 export type Place = { goes: number; key: "wallet" | string; name: string; unit: string };
-export type Payday = { id: number; at: number; state: (typeof NIGHT)[number]; left: number; price: bigint; openedAt: number; sides: { place: Place; state: (typeof SIDE)[number]; people: number; opened: bigint; rate: bigint; request: Hex }[]; /** Everybody who still has to be paid from it, by place. */ owed: { who: Address; goes: number }[]; /** What this wallet gets from it. */ mine?: { shares: Hex; to: Address; goes: number; fee: number } };
+export type Payday = { id: number; at: number; state: (typeof NIGHT)[number]; left: number; price: bigint; openedAt: number; sides: { place: Place; state: (typeof SIDE)[number]; people: number; opened: bigint; rate: bigint; request: Hex }[]; /** Everybody who still has to be paid from it, by place. */ owed: { who: Address; goes: number }[]; /** What this wallet gets from it. */ mine?: { shares: Hex; to: Address; goes: number } };
 
 /** How many paydays back we look for something that isn't finished. */
 const BACK = 3;
@@ -31,13 +31,13 @@ export function useMoon(every = 12_000) {
     query: { enabled: on && ids.length > 0, refetchInterval: every },
   });
   const members = useReadContracts({ contracts: crowd.map((who) => ({ ...moon, functionName: "memberOf", args: [who] }) as const), query: { enabled: on && crowd.length > 0, refetchInterval: every } });
-  type Due = { shares: Hex; to: Address; side: number; fee: number };
+  type Due = { shares: Hex; to: Address; side: number };
   const paydays = ids.flatMap((id, n): Payday[] => {
     const cell = (i: number) => nights.data?.[n * width + i]?.result as unknown, night = cell(0) as { state: number; openedAt: number; left: number; price: bigint } | undefined;
     if (!night) return [];
     const sides = places.map((place, i) => { const s = cell(2 + i) as { state: number; people: number; opened: bigint; rate: bigint; request: Hex } | undefined; return { place, state: SIDE[s?.state ?? 0], people: s?.people ?? 0, opened: s?.opened ?? 0n, rate: s?.rate ?? 0n, request: s?.request ?? ("0x0" as Hex) }; });
     const owed = crowd.flatMap((who, i) => { const d = cell(2 + places.length + i) as Due | undefined; return d && isSet(d.shares) ? [{ who, goes: d.side }] : []; }), own = cell(width - 1) as Due | undefined;
-    return [{ id, at: Number(cell(1) ?? 0), state: nightState(night.state, sides.map((x) => x.state), owed.length + (own && isSet(own.shares) ? 1 : 0)), left: night.left, price: night.price, openedAt: Number(night.openedAt), sides, owed, ...(address && own && isSet(own.shares) && { mine: { shares: own.shares, to: own.to, goes: own.side, fee: own.fee } }) }];
+    return [{ id, at: Number(cell(1) ?? 0), state: nightState(night.state, sides.map((x) => x.state), owed.length + (own && isSet(own.shares) ? 1 : 0)), left: night.left, price: night.price, openedAt: Number(night.openedAt), sides, owed, ...(address && own && isSet(own.shares) && { mine: { shares: own.shares, to: own.to, goes: own.side } }) }];
   });
   const member: Member | null | undefined = raw === undefined ? undefined : !raw.place ? null : { since: Number(raw.since), next: raw.next, goes: raw.goes, to: raw.to, shares: isSet(raw.shares) ? raw.shares : undefined, cost: isSet(raw.cost) ? raw.cost : undefined };
   const list = crowd.map((who, i) => ({ who, ...(members.data?.[i]?.result as { next: number; goes: number } | undefined) }));

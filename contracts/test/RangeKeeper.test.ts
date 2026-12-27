@@ -103,9 +103,50 @@ describe("RangeKeeper", () => {
     await expect(keeper.move(id)).to.be.revertedWithCustomError(keeper, "CostsTooMuch");
     expect(await cake.ownerOf(id)).to.equal(me.address);
     expect((await cake.positions(id))[7]).to.be.greaterThan(0);
-    // A price pushed just under the limit still can't cost more than the rule says.
-    await cake.set(1690, 1500, false, 25);
-    await expect(keeper.move(id)).to.be.revertedWithCustomError(keeper, "CostsTooMuch");
+  });
+
+  it("goes around the average price, so pushing today's price doesn't move the new range", async () => {
+    const { keeper, cake, anyone, watched } = await loadFixture(setup), id = await watched();
+    await cake.set(1650, 1500, false, 25);
+    await keeper.connect(anyone).move(id);
+    const p = await cake.positions(await cake.last());
+    expect([p[5], p[6]]).to.deep.equal([500n, 2500n]);
+  });
+
+  it("trusts today's price less when the range is narrow", async () => {
+    const { keeper, keeperAt, cake, open, until } = await loadFixture(setup), id = await open(-100, 100);
+    await cake.setApprovalForAll(keeperAt, true);
+    await keeper.watch(id, await until(), HOUR, 100);
+    // 200 wide, so today's price may be 50 from its average.
+    await cake.set(251, 200, false, 0);
+    expect(await keeper.ready(id)).to.equal(Why.PriceJumping);
+    await expect(keeper.move(id)).to.be.revertedWithCustomError(keeper, "NotNow").withArgs(Why.PriceJumping);
+    await expect(keeper.moveMine(id, 100)).to.be.revertedWithCustomError(keeper, "NotNow").withArgs(Why.PriceJumping);
+    await cake.set(250, 200, false, 0);
+    expect(await keeper.ready(id)).to.equal(Why.Ready);
+  });
+
+  it("ends the rule once all moves together cost three times the limit for one, and starts afresh when you say so", async () => {
+    const { keeper, cake, watched, until } = await loadFixture(setup);
+    let id = await watched(), at = 0, spent = 0n, moves = 0;
+    for (; moves < 12; moves++) {
+      at += 1500;
+      await cake.set(at, at, false, 170); // each move costs close to 0.9%
+      if ((await keeper.ready(id)) === BigInt(Why.Ended)) break;
+      try { await keeper.move(id); } catch { break; }
+      id = await cake.last();
+      const now = (await keeper.rules(id)).spent;
+      expect(now).to.be.greaterThan(spent);
+      expect(now - spent).to.be.at.most(100n);
+      spent = now;
+      await time.increase(HOUR);
+    }
+    expect(moves).to.equal(3);
+    expect(spent).to.be.at.most(300n);
+    await expect(keeper.move(id)).to.be.reverted;
+    await keeper.watch(id, await until(), HOUR, 100);
+    expect((await keeper.rules(id)).spent).to.equal(0n);
+    await expect(keeper.move(id)).to.emit(keeper, "Moved");
   });
 
   it("stops being able to touch a position once it has a new owner", async () => {

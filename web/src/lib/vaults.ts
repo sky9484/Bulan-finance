@@ -53,6 +53,7 @@ export const lendVaultAbi = parseAbi([
   "event Withdraw(address indexed sender, address indexed receiver, address indexed owner, uint256 assets, uint256 shares)",
   "error VenusSaidNo(uint256 code)",
   "error LostOnTheWay()",
+  "error TooSmall()",
   "error ERC4626ExceededMaxDeposit(address receiver, uint256 assets, uint256 max)",
   "error ERC4626ExceededMaxWithdraw(address owner, uint256 assets, uint256 max)",
   "error ERC4626ExceededMaxRedeem(address owner, uint256 shares, uint256 max)",

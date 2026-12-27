@@ -1,16 +1,17 @@
-import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeErrorResult, encodeFunctionData, getAddress, toFunctionSelector, zeroAddress } from "viem";
+import { type Abi, type Address, BaseError, ContractFunctionRevertedError, encodeErrorResult, encodeFunctionData, getAddress, getContractAddress, toFunctionSelector, zeroAddress } from "viem";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import built from "@/config/private-contracts.json";
-import { shareCall } from "./audit";
+import { auditAbi, type Auditor, shareCall } from "./audit";
 import { deployment } from "./deployment";
 import { familyAbi } from "./family";
 import { choiceData, GOES, moonAbi, settleAndPay } from "./moon";
 import { DRAWERS, drawerAbi, papersAbi } from "./papers";
 import { knowAuditors, knowCheckers, knowDrawers, knowSide, plainCall } from "./plainly";
-import { MOON_FUNDS, moonArgs, secondArgs } from "./publishing";
+import { bookArgs, madeVaults, MOON_FUNDS, moonArgs, secondArgs } from "./publishing";
 import { cleanSide, noteSide, PUBLISHED, sealedAbi } from "./sealed";
 import { dollarsOut } from "./spend";
 import { explain } from "./useTx";
+import { launchPlans, VAULTS } from "./vaults";
 
 const a = (n: number) => getAddress(`0x${n.toString(16).padStart(2, "0").repeat(20)}`), me = a(9), friend = a(0xb2), zero = `0x${"00".repeat(32)}` as const;
 const side = cleanSide({ chainId: deployment.chainId, block: 5, money: a(0x11), funds: Object.fromEntries(deployment.funds.map((f, i) => [f.key, { units: a(0x41 + i * 3), buy: a(0x42 + i * 3), exit: a(0x43 + i * 3) }])), vault: { shares: a(0x12), desk: a(0x13) }, book: a(0x31), papers: a(0x32), moon: a(0x33), family: a(0x34) })!, drawers = DRAWERS.map((_, i) => a(0xd1 + i));
@@ -64,7 +65,7 @@ describe("sealed papers in the window you check", () => {
 describe("what gets published last", () => {
   it("has every function the app calls", () => {
     const missing = (code: string, abi: Abi) => abi.filter((x) => x.type === "function").filter((f) => !code.includes(toFunctionSelector(f).slice(2))).map((f) => f.name);
-    expect(missing(built.MoonLaunch.bytecode, moonAbi as Abi)).toEqual([]); expect(missing(built.MoonLaunch.bytecode, familyAbi as Abi)).toEqual([]); expect(missing(built.SecondLaunch.bytecode, papersAbi as Abi)).toEqual([]); expect(missing(built.SecondLaunch.bytecode, drawerAbi as Abi)).toEqual([]);
+    expect(missing(built.MoonLaunch.bytecode, moonAbi as Abi)).toEqual([]); expect(missing(built.MoonLaunch.bytecode, familyAbi as Abi)).toEqual([]); expect(missing(built.AuditBook.bytecode, auditAbi as Abi)).toEqual([]); expect(missing(built.SecondLaunch.bytecode, papersAbi as Abi)).toEqual([]); expect(missing(built.SecondLaunch.bytecode, drawerAbi as Abi)).toEqual([]);
   });
   it("fits the contracts it's meant for", () => {
     const code = (x: { abi: unknown; bytecode: string }, args: readonly unknown[]) => { const need = (x.abi as { type: string; inputs: unknown[] }[]).find((i) => i.type === "constructor")!.inputs.length; expect(args).toHaveLength(need); };
@@ -72,10 +73,27 @@ describe("what gets published last", () => {
     // No government bond yet: its licence isn't here.
     expect(args.at(-1)).toHaveLength(2); expect(MOON_FUNDS).not.toContain("govt-bond"); expect((args[2] as Address)).toBe(me);
   });
+  it("gives a payday a day to go through, and carries over only the auditors who are accepted now", () => {
+    expect(moonArgs(side, me, Date.parse("2026-12-27T04:00:00Z") / 1000)[4]).toEqual([3_600, 86_400, 2_551_443]);
+    const one = (who: Address, accepted: boolean): Auditor => ({ who, accepted, name: "Demo auditor", country: "MY", licence: "", since: 1 }), args = bookArgs([one(friend, true), one(a(0xb3), false)]);
+    expect(args.slice(2)).toEqual([[friend], ["0x4d59"], ["Demo auditor"]]); expect((built.AuditBook.abi as { type: string; inputs: unknown[] }[]).find((i) => i.type === "constructor")!.inputs).toHaveLength(args.length);
+  });
   it("says every refusal in plain words", () => {
     for (const abi of [moonAbi, familyAbi, papersAbi] as Abi[]) for (const e of abi.filter((x) => x.type === "error") as unknown as { name: string; inputs: { type: string }[] }[]) {
       const data = encodeErrorResult({ abi, errorName: e.name, args: e.inputs.map((i) => (i.type === "address" ? me : i.type === "uint256" ? 1n : 1)) } as never), says = explain(new BaseError("no", { cause: new ContractFunctionRevertedError({ abi, functionName: "x", data }) }));
       expect(says, e.name).not.toMatch(/BNB Chain refused|something went wrong/i); expect(says).not.toContain(e.name);
     }
   });
+});
+
+describe("contracts that take the place of earlier ones", () => {
+  const next = cleanSide({ ...side, moon: a(0x73), family: a(0x74), book: a(0x71), earlier: side.moon })!;
+  it("remembers where people may still have savings, and has words for taking them out", () => {
+    expect(next.earlier).toBe(side.moon); expect(cleanSide({ ...next, earlier: "0x12" })!.earlier).toBeUndefined(); knowSide(next); noteSide(next);
+    expect(say(side.moon!, moonAbi as Abi, "leave")).toMatchObject({ action: "Take all your savings out", place: "Full-moon savings", warn: undefined }); knowSide(side); noteSide(side);
+  });
+  it("finds each new vault where the launch puts it", () => {
+    const at = a(0x55), all = madeVaults(at); expect(Object.keys(all)).toEqual(launchPlans().map((p) => VAULTS.find((v) => v.market === p.market)!.id)); expect(new Set(Object.values(all)).size).toBe(4); expect(all[Object.keys(all)[0]]).toBe(getContractAddress({ from: at, nonce: 1n }));
+  });
+  it("warns before a part of a payday goes to another wallet", () => expect(moon("redirect", [3, friend])).toMatchObject({ action: "Send your part of a payday to another wallet", warn: expect.stringMatching(/can’t be taken back/) }));
 });

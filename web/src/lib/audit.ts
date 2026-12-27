@@ -17,6 +17,8 @@ export const auditAbi = parseAbi([
   "function isKeeper(address who) view returns (bool)",
   "function requestsFor(address person) view returns (Page[])",
   "function requestsBy(address auditor) view returns (Page[])",
+  "function earlierFor(address person, uint256 skip) view returns (Page[])",
+  "function earlierBy(address auditor, uint256 skip) view returns (Page[])",
   "function applications(uint256 before) view returns (uint256[] ids, Application[] page)",
   "function auditorsIn(bytes2 country) view returns (uint256)",
   "function notice() view returns (uint48)",

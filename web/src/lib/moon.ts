@@ -10,7 +10,7 @@ export const moonAbi = parseAbi([
   "struct Member { uint48 since; uint32 next; uint8 goes; uint32 place; address to; bytes32 shares; bytes32 cost; }",
   "struct Night { uint8 state; uint48 openedAt; uint32 left; uint64 price; }",
   "struct Side { uint8 state; uint32 people; uint64 opened; uint64 rate; bytes32 total; bytes32 real; bytes32 request; }",
-  "struct Due { bytes32 shares; address to; uint8 side; uint16 fee; }",
+  "struct Due { bytes32 shares; address to; uint8 side; }",
   "struct Fund { address units; address router; }",
   "function current() view returns (uint32)",
   "function nights() view returns (uint48[])",
@@ -38,6 +38,7 @@ export const moonAbi = parseAbi([
   "function settle(uint32 id, uint8 which, uint64 opened, bytes proof)",
   "function pay(uint32 id, address[] who)",
   "function sendFees(uint8 kind)",
+  "function redirect(uint32 id, address to)",
   "error NotOurCoin(address coin)",
   "error NotHere(address who)",
   "error NotAPlace(uint8 goes, address to)",
@@ -53,7 +54,7 @@ export const MOON = 2_551_443, FULL = 24;
 /** Nobody's payday opens for fewer people than this. */
 export const FEWEST = 3;
 /** What our contract is born with. The fee is a part of the interest, in hundredths of a percent: at the start, when full, and when savings pass to a family. */
-export const MOON_RULES = { fees: [1_000, 500, 100], counting: 3_600, fills: MOON } as const;
+export const MOON_RULES = { fees: [1_000, 500, 100], counting: 3_600, patience: 86_400, fills: MOON } as const;
 export const GOES = { stay: 0, wallet: 1, fund: 2 } as const;
 export const NIGHT = ["waiting", "counting", "closing", "done"] as const;
 /** The contract knows the first three. A payday is done once no total is waiting to be opened and nobody is waiting to be paid. */
@@ -95,7 +96,7 @@ export const choiceData = (goes: number, to: Address): Hex => encodeAbiParameter
 /** Four people are counted in one transaction and five paid, which leaves a fifth of what Zama and BNB Chain allow. */
 export const COUNT_AT_ONCE = 4, PAY_AT_ONCE = 5;
 export const inGroups = <T>(all: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
-/** Opens one place's total and pays the people who chose it, in one transaction. If the total can't be used, everybody's interest goes back to their savings the same way. */
+/** Opens one place's total and pays the people who chose it, in one transaction. If the vault or the fund can't take it yet, nothing changes and it can be tried again. After a day, everybody's interest stays in their savings instead. */
 export const settleAndPay = (moon: Address, id: number, which: number, opened: bigint, proof: Hex, who: readonly Address[]): Call => ({
   address: BUNDLER, abi: bundlerAbi, functionName: "aggregate3",
   args: [[

@@ -21,6 +21,7 @@ import { BothSetup } from "./BothSetup";
 import { HelperSetup } from "./HelperSetup";
 import { PrivateVaultSetup } from "./PrivateVaultSetup";
 import { SecondSetup } from "./SecondSetup";
+import { FixedSetup } from "./FixedSetup";
 import { VaultSetup } from "./VaultSetup";
 import { OwnFunds } from "./OwnFunds";
 import { Icon } from "../icons";
@@ -64,7 +65,7 @@ export function SetupScreen() {
   /** Works from the first contract on: sealed USDT and certificates don't need a fund. */
   const sideOf = (h: Half): PrivateSide | null => cleanSide({ chainId: h.chainId, block: h.block, money: h.money, memory: h.memory, funds: Object.fromEntries(Object.entries(h.funds).filter(([, f]) => f.linked).map(([k, f]) => [k, { units: f.units, buy: f.buy, exit: f.exit }])) });
   // The vaults' private sides, the auditors' book, the papers and full-moon savings have cards of their own below. Copying these lines must never drop them.
-  const own = sideOf(half), side = own && now ? { ...own, ...(now.vault && { vault: now.vault }), ...(now.usdc && { usdc: now.usdc }), ...(now.book && { book: now.book }), ...(now.papers && { papers: now.papers }), ...(now.moon && { moon: now.moon, family: now.family }) } : own;
+  const own = sideOf(half), side = own && now ? { ...own, ...(now.vault && { vault: now.vault }), ...(now.usdc && { usdc: now.usdc }), ...(now.book && { book: now.book }), ...(now.papers && { papers: now.papers }), ...(now.moon && { moon: now.moon, family: now.family }), ...(now.earlier && { earlier: now.earlier }) } : own;
   const left = pick.filter((k) => !done(k)), begun = left.some((k) => half.funds[k]?.units), count = (half.money ? 0 : 1) + (half.memory ? 0 : 1) + left.reduce((n, k) => n + privateLeft(half.funds[k]), 0);
 
   const go = async () => {
@@ -84,6 +85,7 @@ export function SetupScreen() {
   return (
     <div className="gap">
       {/* What still has to be published comes first, so nobody has to look for it. Once it’s all out, it goes back to its place. */}
+      <FixedSetup />
       {!REST_OUT && <SecondSetup />}
       <OwnFunds onWaiting={setWaiting} />
       {/* Private contracts belong to one set of funds. Between publishing a new set and using it, adding to the old one would be a waste. */}

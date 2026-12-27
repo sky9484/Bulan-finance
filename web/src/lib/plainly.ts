@@ -81,6 +81,7 @@ export function knowSide(side: PrivateSide | null) {
   if (side.book) put(side.book, AUDITORS, auditAbi as Abi);
   if (side.papers) put(side.papers, PAPERS, papersAbi as Abi);
   if (side.moon) put(side.moon, MOON_SAVINGS, moonAbi as Abi);
+  if (side.earlier) put(side.earlier, MOON_SAVINGS, moonAbi as Abi);
   if (side.family) put(side.family, FAMILY, familyAbi as Abi);
   put(ACL, "Zama’s access list", aclAbi);
 }
@@ -206,6 +207,7 @@ function moonSays(fn: string, a: readonly unknown[]): Say {
     case "settle": return { action: "Open one total and pay it out", lines: [["Payday", `Number ${a[0]}`], ["What opened", `${exact(a[2] as bigint, { sym: "vault shares", decimals: SEALED_DECIMALS })} in all`]] };
     case "pay": return { action: "Hand out a payday", lines: [["Payday", `Number ${a[0]}`], ["Who gets paid", (a[1] as readonly Address[]).map(shortAddr).join(", ")], ["Each amount", SEALED]] };
     case "sendFees": return { action: "Send Bulan’s part to its treasury", lines: [["Amount", SEALED]] };
+    case "redirect": return { action: "Send your part of a payday to another wallet", lines: [["Payday", `Number ${a[0]}`], ["Goes to", a[1] as string]], warn: "Your part of this payday goes to this wallet, and it can’t be taken back. Only confirm if it’s yours." };
     default: return { lines: [], warn: ODD };
   }
 }

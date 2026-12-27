@@ -151,7 +151,7 @@ contract Family is IFamily, EIP712 {
 
     /// @notice The same with a signature, so it costs the owner nothing. Anyone can bring it here.
     function hereFor(address owner, uint48 at, bytes calldata signature) external {
-        // An old signature can't bring somebody back who has been quiet since, and one from the future doesn't count.
+        // One from the future doesn't count, and neither does one from before the last sign of life.
         if (at > block.timestamp || at <= _plans[owner].seenAt) revert BadSignature();
         if (!SignatureChecker.isValidSignatureNow(owner, _hashTypedDataV4(keccak256(abi.encode(HERE, owner, at))), signature)) revert BadSignature();
         _seenAt(owner, at);
@@ -273,7 +273,14 @@ contract Family is IFamily, EIP712 {
     function _seenAt(address owner, uint48 at) private {
         Plan storage p = _plans[owner];
         if (p.taken != 0) revert AlreadyTaken();
-        (p.seenAt, p.askedAt, p.askedBy, p.carer) = (at, 0, address(0), address(0));
+        p.seenAt = at;
+        // A signature from before the question can turn up after it. If the question would be too early by now even counted from there, it's
+        // off. Otherwise it stands, and counts from when it could have been asked. If it were always wiped, whoever kept a few old
+        // signatures could start the family's days again with each of them.
+        uint48 could = at + uint48(p.wait) * moonLength;
+        if (at >= p.askedAt || could > block.timestamp) (p.askedAt, p.askedBy) = (0, address(0));
+        else if (could > p.askedAt) p.askedAt = could;
+        if (block.timestamp < at + uint48(CARE) * moonLength) p.carer = address(0);
         emit Here(owner);
     }
 }

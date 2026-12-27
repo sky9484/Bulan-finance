@@ -17,14 +17,13 @@ contract MoonLaunch {
         SealedShares shares,
         address treasury,
         uint16[3] memory fees,
-        uint48 counting,
-        uint48 fills,
+        uint48[3] memory times,
         uint48[2] memory familyTimes,
         uint48[] memory nights,
         Moon.Fund[] memory funds
     ) {
         family = new Family(familyTimes[0], familyTimes[1]);
-        moon = new Moon(money, shares, family, treasury, fees, counting, fills, nights, funds);
+        moon = new Moon(money, shares, family, treasury, fees, times, nights, funds);
         family.setMoon(IMoon(address(moon)));
     }
 }

@@ -153,4 +153,25 @@ describe("the auditors' book, against people who shouldn't", () => {
     assert.deepEqual(acts, ["applyFor", "ask", "close", "decide", "drop", "open", "refuse", "remark", "takeBack"]); assert.equal(f.book.abi.some((x) => "stateMutability" in x && x.stateMutability === "payable"), false);
     await assert.rejects(f.ann.sendTransaction({ to: f.book.address, value: 1n }));
   });
+
+  it("hears every auditor of the country, and one who was dropped doesn't speak for the rest", async () => {
+    const f = await room(), { book, ann, ben, dan, eve, at, as, ask, state, money } = f; await f.apply(dan, { country: MY }); await book.write.remark([1n, 1], as(eve)); await book.write.decide([1n, true]);
+    await ask(ann, [money.address]); await f.apply(ben, { country: MY, name: "Third Firm" }); await book.write.remark([2n, 1], as(eve)); await refused(book.write.decide([2n, true]), "TellThemFirst");
+    await book.write.drop([at(eve)]); await refused(book.write.decide([2n, true]), "TellThemFirst"); await book.write.remark([2n, 0], as(dan)); await book.write.decide([2n, true]); assert.equal(await book.read.isAuditor([at(ben)]), true);
+    // Eve comes back. What she asked before stays closed.
+    await f.apply(eve); await book.write.decide([3n, true]); assert.equal(await state(1n), State.Closed); await ask(ann, [money.address]); assert.equal(await state(2n), State.Waiting);
+  });
+
+  it("can't push somebody else's question out of sight", async () => {
+    const f = await room(), { book, ann, dan, eve, at, as, ask, money } = f; await f.join2(dan); await ask(ann, [money.address], { by: dan });
+    for (let i = 2n; i <= 21n; i++) { await ask(ann, [money.address]); await book.write.close([i], as(eve)); }
+    assert.equal((await book.read.requestsFor([at(ann)])).length, 20); assert.deepEqual((await book.read.earlierFor([at(ann), 20n])).map((p) => p.id), [1n]); assert.deepEqual(await book.read.earlierFor([at(ann), 21n]), []);
+  });
+
+  it("shows a no as a no, also while an older yes still runs", async () => {
+    const f = await room(), { book, ann, eve, as, ask, share, state, money } = f; await ask(ann, [money.address]); await share(ann, [money.address], eve, 10 * DAY); await book.write.close([1n], as(eve));
+    await ask(ann, [money.address], { why: 1 }); await book.write.refuse([2n], as(ann)); assert.equal(await state(2n), State.Refused); await refused(book.write.open([2n], as(eve)), "NotShared");
+    await share(ann, [money.address], eve, 12 * DAY); assert.equal(await state(2n), State.Sharing, "a newer yes counts");
+    await book.write.close([2n], as(eve)); await ask(ann, [money.address]); await book.write.refuse([3n], as(ann)); await share(ann, [money.address], eve, DAY); assert.equal(await state(3n), State.Sharing, "also when it's a shorter one");
+  });
 });

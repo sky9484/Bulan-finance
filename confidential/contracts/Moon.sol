@@ -30,9 +30,12 @@ interface IFamily {
 ///         you set up yourself: the family you named in {Family}, after the silence you chose.
 ///
 ///         The fee is a part of the interest, and never of the savings. It falls while your moon fills up, and nobody can raise it.
+///         It reaches the treasury as one sum for a whole payday, and only when at least {FEWEST} people paid some of it. So the
+///         treasury, which can read its own balance, doesn't learn anyone's part.
 ///
 ///         There is no owner, no switch and no upgrade. What it can't stop is written in {VaultDesk} too: someone who controls every
-///         other person in a payday can subtract their own and learn the last one's interest. The bigger the crowd, the harder that is.
+///         other person counted in a payday can subtract their own and learn the last one's interest. That's why anybody can count
+///         anybody, and why nobody can keep a person out. The bigger the crowd, the harder that is.
 contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
     using SafeERC20 for IERC20;
 
@@ -65,6 +68,8 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
     uint16 public immutable feeFamily;
     /// @notice How long people can be counted before a payday may close without the last ones.
     uint48 public immutable counting;
+    /// @notice How long a total waits for the vault and the fund to say yes before that place is called off.
+    uint48 public immutable patience;
     /// @notice How long one moon takes when your own moon fills up. The same as {MOON}, except where a test chain needs it shorter.
     uint48 public immutable fills;
 
@@ -97,6 +102,7 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         uint48 openedAt;
         uint32 left;
         uint64 price;
+        uint48 closedAt;
     }
 
     enum SideState {
@@ -122,7 +128,6 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         euint64 shares;
         address to;
         uint8 side;
-        uint16 fee;
     }
 
     /// @notice The payday that comes next, or is being counted. The first one is 0.
@@ -136,8 +141,11 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
     mapping(uint32 id => mapping(address who => Due)) private _due;
     /// @dev What a person left behind when the first of their family claimed.
     mapping(address owner => euint64) private _estate;
-    /// @dev Our fee, sealed: 0 is vault shares, 1 is USDT, and from 2 on it's units of a fund.
+    /// @dev Our fee in vault shares, sealed: 0 is from interest, 1 is from savings that passed to a family.
     mapping(uint8 kind => euint64) private _fees;
+    /// @dev How many people hide in the fee, sealed: in this payday for the first kind, and since the last time for the second. For the
+    ///      first, only people whose interest stays in count. A place's total opens, so everybody can work out the fee behind that one.
+    mapping(uint8 kind => euint16) private _payers;
 
     event Joined(address indexed who);
     event PutIn(address indexed who, uint256 amount);
@@ -148,6 +156,7 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
     event Closed(uint32 indexed id);
     event Settled(uint32 indexed id, uint8 side, uint32 people, uint64 opened, uint64 rate);
     event Paid(uint32 indexed id, address indexed who, address indexed to, uint8 side);
+    event Redirected(uint32 indexed id, address indexed who, address indexed to);
     event PassedOn(address indexed owner, address indexed to, uint16 part);
 
     error BadSettings();
@@ -155,7 +164,6 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
     error NotHere(address who);
     error NotAPlace(uint8 goes, address to);
     error TooEarly(uint48 at);
-    error AlreadyCounted(address who);
     error NotReady(uint32 id);
     error NothingDue(uint32 id, address who);
     error OnlyTheMoon();
@@ -168,17 +176,16 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         IFamily family_,
         address treasury_,
         uint16[3] memory fees,
-        uint48 counting_,
-        uint48 fills_,
+        uint48[3] memory times,
         uint48[] memory nights_,
         Fund[] memory funds_
     ) {
         vault = shares_.vault();
-        if (vault.asset() != money_.underlying() || treasury_ == address(0) || nights_.length == 0 || counting_ == 0 || fills_ == 0) revert BadSettings();
+        if (vault.asset() != money_.underlying() || treasury_ == address(0) || nights_.length == 0 || times[0] == 0 || times[1] == 0 || times[2] == 0) revert BadSettings();
         // The fee may only fall, and it can never be more than a tenth of the interest, or a tenth of what a family gets.
         if (fees[0] > 1_000 || fees[1] > fees[0] || fees[2] > 1_000) revert BadSettings();
         (money, shares, family, treasury) = (money_, shares_, family_, treasury_);
-        (counting, fills) = (counting_, fills_);
+        (counting, patience, fills) = (times[0], times[1], times[2]);
         (feeNew, feeFull, feeFamily) = (fees[0], fees[1], fees[2]);
         for (uint256 i; i < nights_.length; ++i) {
             if (i > 0 && nights_[i] <= nights_[i - 1]) revert BadSettings();
@@ -314,7 +321,8 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
     /* ---------- payday ---------- */
 
     /// @notice Count people in for this payday. Anyone can do it once the moon is full, a few people at a time. The first call fixes the
-    ///         price for everybody, and the last one closes it.
+    ///         price for everybody, and the last one closes it. Whoever left, or was counted a moment ago, is skipped, so nobody can
+    ///         stop a list by counting one of its people first.
     function count(address[] calldata who) external nonReentrant {
         uint32 id = current;
         Night storage n = _night[id];
@@ -329,9 +337,14 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
             uint256 supply = shares.inferredTotalSupply();
             if ((supply * now_) / ONE > type(uint64).max) revert TooBig();
             (n.state, n.openedAt, n.price, n.left) = (State.Counting, uint48(block.timestamp), now_, uint32(_people.length));
+            // Whatever wasn't sent yet stays in the pot. Only the count of people starts again.
+            _payers[0] = euint16.wrap(0);
             emit Counting(id, now_, uint32(_people.length));
         }
-        for (uint256 i; i < who.length; ++i) _count(id, n, who[i]);
+        for (uint256 i; i < who.length; ++i) {
+            Member storage m = _members[who[i]];
+            if (m.place != 0 && m.next <= id) _count(id, n, m, who[i]);
+        }
         if (n.left == 0) _close(id, n);
     }
 
@@ -344,7 +357,9 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         _close(id, n);
     }
 
-    /// @notice Finish one place with the total Zama opened, and Zama's proof. Anyone can do it.
+    /// @notice Finish one place with the total Zama opened, and Zama's proof. Anyone can do it. When the vault or the fund says no, for
+    ///         example because the fund's price is too old, nothing changes and it can be tried again. Only after {patience} is the
+    ///         place called off, and then everyone's interest stays in their savings.
     function settle(uint32 id, uint8 which, uint64 opened, bytes calldata proof) external nonReentrant {
         Side storage s = _side[id][which];
         if (s.state != SideState.Opening) revert NotReady(id);
@@ -353,11 +368,13 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         if (opened == 0) {
             // Too few people with real interest. Everyone keeps theirs.
             s.state = SideState.Off;
+        } else if (block.timestamp <= _night[id].closedAt + patience) {
+            (s.rate, s.state) = (this.sell(id, which, opened), SideState.Paid);
         } else {
             try this.sell(id, which, opened) returns (uint64 rate) {
                 (s.state, s.rate) = (SideState.Paid, rate);
             } catch {
-                // The fund or the vault said no, for example because the fund's price is too old. Seal the shares again, as they were.
+                // They've had their time. Seal the shares again, as they were.
                 s.state = SideState.Off;
                 shares.wrap(address(this), uint256(opened) * shares.rate());
             }
@@ -365,18 +382,34 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         emit Settled(id, which, s.people, opened, s.rate);
     }
 
-    /// @notice Pay people their part of a payday. Anyone can press it, and it only ever goes where each person said.
+    /// @notice Pay people their part of a payday. Anyone can press it, and it only ever goes where each person said. Whoever has nothing
+    ///         coming is skipped, and so is a wallet the fund doesn't approve any more: that part waits, see {redirect}.
     function pay(uint32 id, address[] calldata who) external nonReentrant {
         for (uint256 i; i < who.length; ++i) _payOne(id, who[i]);
     }
 
-    /// @notice Send one kind of our fee to the treasury, sealed: 0 is vault shares, 1 is USDT, and from 2 on units of a fund. Anyone can
-    ///         press it. One at a time, so a fund that hasn't approved the treasury can't hold up the others.
+    /// @notice Your units are ready, but the fund doesn't approve the wallet you chose any more? Name another one that it does.
+    function redirect(uint32 id, address to) external {
+        Due storage d = _due[id][msg.sender];
+        if (!FHE.isInitialized(d.shares) || d.side < FUND) revert NothingDue(id, msg.sender);
+        if (to == address(this) || !_approves(d.side, to)) revert NotAPlace(d.side, to);
+        d.to = to;
+        emit Redirected(id, msg.sender, to);
+    }
+
+    /// @notice Send our fee to the treasury, in sealed vault shares: 0 is from interest, 1 is from savings that passed to a family. Anyone
+    ///         can press it. With fewer than {FEWEST} people behind it, what goes is zero, and the fee waits until there are more.
     function sendFees(uint8 kind) external nonReentrant {
-        euint64 fee = _fees[kind];
-        if (!FHE.isInitialized(fee)) return;
-        _fees[kind] = euint64.wrap(0);
-        _pay(_coin(kind), treasury, fee);
+        // In the middle of a payday the pot could hold the fee of one person, so it stays shut until the counting is over.
+        if (kind == 0 && _night[current].state == State.Counting) revert NotReady(current);
+        (euint64 pot, euint16 payers) = (_fees[kind], _payers[kind]);
+        if (!FHE.isInitialized(pot) || !FHE.isInitialized(payers)) return;
+        ebool enough = FHE.ge(payers, uint16(FEWEST));
+        euint64 fee = FHE.select(enough, pot, FHE.asEuint64(0));
+        (_fees[kind], _payers[kind]) = (FHE.sub(pot, fee), FHE.select(enough, FHE.asEuint16(0), payers));
+        FHE.allowThis(_fees[kind]);
+        FHE.allowThis(_payers[kind]);
+        _pay(shares, treasury, fee);
     }
 
     /* ---------- a family claims ---------- */
@@ -389,13 +422,15 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         if (!FHE.isInitialized(all)) {
             all = _here(owner).shares;
             _remove(owner);
+            // One family counts once, however many of them collect.
+            if (feeFamily > 0) _oneMore(1, all);
         }
         _estate[owner] = last ? euint64.wrap(0) : all;
         euint64 mine = _times(all, _bps(part));
         // Somebody who comes back for their own pays nothing.
         if (feeFamily > 0 && to != owner) {
             euint64 fee = _times(mine, _bps(feeFamily));
-            _fees[STAY] = _plus(_fees[STAY], fee);
+            _fees[1] = _plus(_fees[1], fee);
             mine = FHE.sub(mine, fee);
         }
         _pay(shares, to, mine);
@@ -413,10 +448,14 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         if (goes == STAY) to = address(0);
         else if (to == address(0) || to == address(this) || goes >= FUND + _funds.length) revert NotAPlace(goes, to);
         // Fund units only go to wallets the fund has approved. Better to hear that now than on payday.
-        if (goes >= FUND && !_funds[goes - FUND].units.registry().isEligible(to)) revert NotAPlace(goes, to);
+        if (goes >= FUND && !_approves(goes, to)) revert NotAPlace(goes, to);
         Member storage m = _members[who];
         (m.goes, m.to) = (goes, to);
         emit Changed(who, goes, to);
+    }
+
+    function _approves(uint8 goes, address to) private view returns (bool) {
+        return _funds[goes - FUND].units.registry().isEligible(to);
     }
 
     function _add(address who, euint64 amount) private {
@@ -455,44 +494,42 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
         delete _members[who];
     }
 
-    /// @dev What the shares are worth above what they cost is interest. All of it is worked out while it's sealed.
-    function _count(uint32 id, Night storage n, address who) private {
-        Member storage m = _here(who);
-        if (n.state != State.Counting || m.next > id) revert AlreadyCounted(who);
+    /// @dev What the shares are worth above what they cost is interest. All of it is worked out while it's sealed. Our part comes off here,
+    ///      in vault shares, for every place alike. So it's never paid out person by person later.
+    function _count(uint32 id, Night storage n, Member storage m, address who) private {
         m.next = id + 1;
         --n.left;
 
         euint64 worth = FHE.max(_times(m.shares, n.price), m.cost);
         euint64 gain = _times(FHE.sub(worth, m.cost), uint64((uint256(ONE) * ONE) / n.price));
+        euint64 left = m.shares;
+        uint16 fee = feeOf(who);
+        if (fee > 0) {
+            euint64 ours = _times(gain, _bps(fee));
+            _fees[0] = _plus(_fees[0], ours);
+            (left, gain) = (FHE.sub(left, ours), FHE.sub(gain, ours));
+        }
         address carer = family.carerOf(who);
         (uint8 goes, address to) = carer == address(0) ? (m.goes, m.to) : (WALLET, carer);
-        uint16 fee = feeOf(who);
         if (goes == STAY) {
-            if (fee > 0) {
-                euint64 ours = _times(gain, _bps(fee));
-                _fees[STAY] = _plus(_fees[STAY], ours);
-                _keep(m, who, FHE.sub(m.shares, ours), worth);
-            } else {
-                _keep(m, who, m.shares, worth);
-            }
+            _oneMore(0, gain);
+            _keep(m, who, left, worth);
         } else {
-            _keep(m, who, FHE.sub(m.shares, gain), m.cost);
+            _keep(m, who, FHE.sub(left, gain), m.cost);
             FHE.allowThis(gain);
             FHE.allow(gain, who);
-            _due[id][who] = Due(gain, to, goes, fee);
+            _due[id][who] = Due(gain, to, goes);
             Side storage s = _side[id][goes];
             s.people++;
             s.total = _plus(s.total, gain);
-            euint16 real = FHE.asEuint16(FHE.gt(gain, uint64(0)));
-            s.real = FHE.isInitialized(s.real) ? FHE.add(s.real, real) : real;
-            FHE.allowThis(s.real);
+            s.real = _plus(s.real, FHE.asEuint16(FHE.gt(gain, uint64(0))));
         }
         emit Counted(id, who, goes);
     }
 
     /// @dev One total is asked for each place that enough people chose. Where too few of them have real interest, the total is zero.
     function _close(uint32 id, Night storage n) private {
-        n.state = State.Closing;
+        (n.state, n.closedAt) = (State.Closing, uint48(block.timestamp));
         current = id + 1;
         for (uint8 which = WALLET; which < FUND + _funds.length; ++which) {
             Side storage s = _side[id][which];
@@ -519,7 +556,10 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
             if (units > 0) money.wrap(address(this), units * money.rate());
         } else {
             Fund memory f = _funds[which - FUND];
-            uint256 bought = f.router.subscribe(got, 0, keccak256(abi.encode(address(this), id, which)));
+            // Orders are first come, first served, and anyone may use up a number. So take the next free one.
+            bytes32 order = keccak256(abi.encode(address(this), id, which, block.timestamp));
+            while (f.router.orderUsed(order)) order = keccak256(abi.encode(order));
+            uint256 bought = f.router.subscribe(got, 0, order);
             units = bought / f.units.rate();
             if (units > 0) f.units.wrap(address(this), units * f.units.rate());
         }
@@ -529,36 +569,41 @@ contract Moon is ZamaBscConfig, ReentrancyGuardTransient, IERC7984Receiver {
 
     function _payOne(uint32 id, address who) private {
         Due memory d = _due[id][who];
-        if (!FHE.isInitialized(d.shares)) revert NothingDue(id, who);
+        if (!FHE.isInitialized(d.shares)) return;
         Side storage s = _side[id][d.side];
         if (s.state != SideState.Paid && s.state != SideState.Off) revert NotReady(id);
+        if (s.state == SideState.Paid && d.side >= FUND && !_approves(d.side, d.to)) return;
         delete _due[id][who];
         if (s.state == SideState.Paid) {
-            euint64 all = _times(d.shares, s.rate);
-            if (d.fee > 0) {
-                euint64 ours = _times(all, _bps(d.fee));
-                _fees[d.side] = _plus(_fees[d.side], ours);
-                all = FHE.sub(all, ours);
-            }
-            _pay(_coin(d.side), d.to, all);
+            _pay(_coin(d.side), d.to, _times(d.shares, s.rate));
             emit Paid(id, who, d.to, d.side);
         } else {
-            // It goes back to the savings, untouched and with no fee, and counts as interest again next time.
+            // It stays in the savings, just as if they had chosen that. Our part is already off, so it isn't counted as interest again.
             Member storage m = _members[who];
-            if (m.place != 0) _keep(m, who, FHE.add(m.shares, d.shares), m.cost);
+            if (m.place != 0) _keep(m, who, FHE.add(m.shares, d.shares), FHE.add(m.cost, _times(d.shares, _night[id].price)));
             else _pay(shares, who, d.shares);
             emit Paid(id, who, who, STAY);
         }
     }
 
     function _coin(uint8 kind) private view returns (ERC7984ERC20Wrapper) {
-        if (kind == STAY) return shares;
         return kind == WALLET ? ERC7984ERC20Wrapper(money) : ERC7984ERC20Wrapper(_funds[kind - FUND].units);
     }
 
     function _plus(euint64 a, euint64 b) private returns (euint64 sum) {
         sum = FHE.isInitialized(a) ? FHE.add(a, b) : b;
         FHE.allowThis(sum);
+    }
+
+    function _plus(euint16 a, euint16 b) private returns (euint16 sum) {
+        sum = FHE.isInitialized(a) ? FHE.add(a, b) : b;
+        FHE.allowThis(sum);
+    }
+
+    /// @dev One if there's anything there, and zero if not. Nobody can tell which, and it's added to how many people a fee comes from.
+    function _oneMore(uint8 kind, euint64 amount) private returns (euint16 real) {
+        real = FHE.asEuint16(FHE.gt(amount, uint64(0)));
+        _payers[kind] = _plus(_payers[kind], real);
     }
 
     /// @dev amount * by / 2^40, rounded down. Worked out in 128 bits, so it can't overflow on the way.

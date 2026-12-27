@@ -112,6 +112,7 @@ const FRIENDLY: Record<string, string> = {
   InvalidUnwrapRequest: "This was already finished. The money is in the wallet it was meant for.",
   NotAnApprovedDelegate: "Venus hasn’t seen your permission yet. Wait a moment and press again.",
   VenusSaidNo: "Venus said no to this, so nothing changed. Try a smaller amount, or try again later.",
+  TooSmall: "That’s too little for Venus to count, so the vault didn’t take it. Put in a bit more.",
   LostOnTheWay: "Less arrived than was sent, so the vault undid everything. Nothing changed.",
   ERC4626ExceededMaxDeposit: "The vault can’t take that much right now. Try a smaller amount.",
   ERC4626ExceededMaxWithdraw: "That’s more than can come out right now. Take out less, or try again later.",

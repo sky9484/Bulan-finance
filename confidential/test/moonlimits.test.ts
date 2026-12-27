@@ -16,7 +16,7 @@ describe("What fits in one transaction", () => {
     // The last call also closes the payday and asks for two totals, which makes it the heaviest.
     await measure("count 4", await moon.write.count([all.slice(0, COUNT_AT_ONCE).map(at)])); await measure("count 2 and close", await moon.write.count([all.slice(COUNT_AT_ONCE).map(at)]));
     for (const which of [Goes.wallet, Goes.fund]) await f.settleSide(0, which);
-    await measure("pay 6", await moon.write.pay([0, all.slice(0, PAY_AT_ONCE).map(at)])); await measure("send a fee", await moon.write.sendFees([1]));
+    await measure("pay 6", await moon.write.pay([0, all.slice(0, PAY_AT_ONCE).map(at)])); await measure("send a fee", await moon.write.sendFees([0]));
     if (process.env.SAY) console.log(said.join("\n"));
   });
   it("counts four and closes in the same transaction", async () => {

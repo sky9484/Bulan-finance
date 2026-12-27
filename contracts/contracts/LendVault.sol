@@ -40,6 +40,8 @@ contract LendVault is ERC4626, ReentrancyGuard {
     error NotThisCoin();
     /// @dev Venus noted less than what was sent, beyond rounding. A coin that keeps a cut on every transfer would do this.
     error LostOnTheWay();
+    /// @dev Too little for Venus to count. Its token has a smallest piece, and shares for less than that would be shares for nothing.
+    error TooSmall();
 
     constructor(IERC20 coin, IVenusSavings market_, string memory name_, string memory symbol_) ERC20(name_, symbol_) ERC4626(coin) {
         if (market_.underlying() != address(coin)) revert NotThisCoin();
@@ -92,7 +94,10 @@ contract LendVault is ERC4626, ReentrancyGuard {
         super._deposit(caller, receiver, assets, shares);
         _ok(market.mint(IERC20(asset()).balanceOf(address(this))));
         // Venus counts in whole units of its own token, so up to one unit's worth can be lost to rounding.
-        if (totalAssets() + market.exchangeRateStored() / 1e18 + 2 < had + assets) revert LostOnTheWay();
+        uint256 has = totalAssets();
+        if (has + market.exchangeRateStored() / 1e18 + 2 < had + assets) revert LostOnTheWay();
+        // That rounding may be at most a hundredth of what came in. Otherwise somebody could print shares with dust until nobody else fits.
+        if (has < had || has - had < assets - assets / 100) revert TooSmall();
     }
 
     function _withdraw(address caller, address receiver, address owner, uint256 assets, uint256 shares) internal override {
