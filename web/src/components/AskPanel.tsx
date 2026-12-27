@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
-import { hideWallets, isCard, looksSecret, prepare, walletsIn, type Act, type Card, type Ctx } from "@/lib/actions";
+import { hideWallets, isCard, looksSecret, pin, prepare, walletsIn, type Act, type Card, type Ctx } from "@/lib/actions";
 import { chartAnswer, MAX_QUESTION, quickAnswer, safeHref } from "@/lib/ask";
 import { DONT_KNOW, plainly } from "@/lib/know";
 import { SHORT } from "@/lib/brand";
@@ -129,7 +129,7 @@ export function AskPanel({ asked, onClose }: { asked: Asked; onClose: () => void
   /** Shows a card for each step. A step that fails our checks becomes a plain question instead. */
   const offer = (acts: Act[]) => {
     const now: Ctx = { ...ctx, said: saidIn(memoryNow(owner)) };
-    add(...acts.slice(0, 3).map((act) => { const c = prepare(act, now); return isCard(c) ? { role: "assistant" as const, text: "", act, state: "asked" as const } : { role: "assistant" as const, text: c.problem }; }));
+    add(...acts.slice(0, 3).map((raw) => { const act = pin(raw, now), c = prepare(act, now); return isCard(c) ? { role: "assistant" as const, text: "", act, state: "asked" as const } : { role: "assistant" as const, text: c.problem }; }));
   };
   /** Reads the wallet on this device. It waits for the numbers, and never shows one wallet's money in another wallet's chat. */
   const mine = async () => {

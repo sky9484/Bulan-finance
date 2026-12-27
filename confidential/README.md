@@ -34,7 +34,7 @@ After changing a contract, run `npm run build`. It also refreshes `web/src/confi
 
 ## On BNB testnet
 
-Published from the owner's MetaMask between 25 and 27 December 2026. Each one was created with exactly the code `npm run build` makes and the rules below: 3 people per batch, open 5 minutes, and an order the fund refuses for a day is given back.
+Published from the owner's MetaMask between 25 and 27 December 2026. Each one was created with the code `npm run build` makes (for the assistant's memory, only the fingerprint of its comments differs) and the rules below: 3 people per batch, open 5 minutes, and an order the fund refuses for a day is given back.
 
 | Contract | Address |
 |---|---|

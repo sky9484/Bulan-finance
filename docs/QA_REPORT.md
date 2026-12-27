@@ -1,3 +1,55 @@
+# QA report · Every contract and the app, attacked · 27 Dec 2026, fifth report
+
+The owner asked for a review of everything before the hackathon: no flaw, no exploit, no weak spot. Three AI reviewers, inside our team, went through the public contracts, the private contracts and the app, each looking for a way in. A fourth look went through our own fixes. **This isn't an audit, and nobody independent has read the contracts yet.**
+
+## The short answer
+
+- **Nobody found a way to take money out of a fund, a vault, a private desk or a sealed balance.**
+- **There were real faults.** The worst was in payday: our own treasury could work out one person's interest. Our first fix for it still leaked in a rare case, and the second look caught that.
+- **The app is fixed.** What's in the contracts can't be edited, so corrected ones are written, tested and waiting for the owner to publish them. Nobody had used the ones they replace.
+
+## Found in the contracts
+
+| What | How bad | Where it stands |
+|---|---|---|
+| Our treasury could work out one saver's interest from the fee, and so their savings | High, privacy | Corrected. The fee now waits for three people who leave their interest in the vault |
+| A stranger could switch a payday off with one failed try, or by using up its order numbers | Medium | Corrected. It tries again for a day, and numbers can't be used up |
+| A stranger could choose who gets counted in a payday first | Medium, privacy | Corrected |
+| The helper for pool ranges set a new range around the price of that moment. A stranger could push the price and take up to the owner's limit, again and again. In our test a narrow range lost 18.5% | Medium | Corrected: it uses the five-minute average and has a limit for all moves together. The same attack now takes nothing. Until it's published, the app doesn't offer auto-rebalance on narrow ranges |
+| An empty lending vault could be blocked for good with dust | Medium | Corrected |
+| A fund price can move 5% at a time, but as often as its signer likes | Medium, with a stolen key | Open. [Before real money](PRIVACY.md#before-real-money), number 6 |
+| The owner's key can change the price rules and buy units for almost nothing. We used to write that it couldn't print units | Medium, with a stolen key | Open, number 9. The wrong sentence is gone |
+| Twenty rules that always fail kept the helper script from reaching the others | Low | Fixed in the script |
+| Orders use a price that's already known. Somebody taken off the investor list can put themselves back on testnet. Whoever starts a loan move can keep up to its owner's limit | Low | Open |
+| In the auditors' book, many questions could hide an older one, and a removed auditor still counted | Low | Corrected |
+
+## Found in the app, and fixed
+
+- **A card from the assistant could change who gets paid.** An address now has to be the one you typed.
+- **After switching accounts in the wallet, the new account could sign what was made for the old one.** Every request now names its account.
+- **A cancelled payment was shown as done.** The app now checks that what went through is what you sent.
+- Two quote services had no fair limit for each visitor, and old rates could stay on screen too long.
+- Signing out now also clears the reading permission that Zama's kit keeps in the browser.
+- The approval window warns about anything it has no words for.
+- Every page has its own title.
+
+## Tests
+
+| What | How | Result |
+|---|---|---|
+| The app | `npm test` in `web`, types | 1,428 passing, no errors |
+| Public contracts | `npm test` in `contracts` | 98 passing. The corrected ones have 102 |
+| Private contracts | `npm test` in `confidential`, on a pretend Zama | 114 passing. The corrected ones have 126 |
+| The corrected contracts, published | All five on a private copy of BNB testnet, with the values the setup page uses | They fit, and they know each other |
+
+## Not tested here
+
+- Zama's real network with the corrected contracts. That happens when they're on testnet.
+- A real phone, Safari and Firefox, and anything that needs the owner's signature.
+- A wider content policy for scripts, and tests that run by themselves on every push. Both are still to do.
+
+---
+
 # QA report · Plain colours, easier on the eyes · 27 Dec 2026, fourth report
 
 The owner's eyes got tired in the app by day, and asked for it without any effect. They compared two flat versions with the one before, and picked the first. Only styles changed: no page, no word and no contract.

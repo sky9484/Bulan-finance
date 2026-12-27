@@ -102,6 +102,22 @@ export async function forget(wallet: WalletClient, reads: PublicClient) {
   await (await sdkFor(wallet, reads)).permits.clear();
 }
 
+/**
+ * The same when you sign out, for every wallet that used this browser, and without loading Zama's kit for it. The kit keeps its permissions
+ * in the browser's own database under this name. If it can't be reached there's nothing we can clear, and signing out goes on.
+ */
+export async function forgetAll(): Promise<void> {
+  made = null;
+  try {
+    const name = "CredentialStore", all = await indexedDB.databases?.();
+    if (all && !all.some((d) => d.name === name)) return;
+    const db = await new Promise<IDBDatabase>((yes, no) => { const r = indexedDB.open(name); r.onsuccess = () => yes(r.result); r.onerror = r.onblocked = () => no(r.error); });
+    const stores = [...db.objectStoreNames];
+    if (stores.length) await new Promise<void>((yes, no) => { const t = db.transaction(stores, "readwrite"); t.oncomplete = () => yes(); t.onerror = t.onabort = () => no(t.error); for (const s of stores) t.objectStore(s).clear(); });
+    db.close();
+  } catch { /* no database here, or a private window */ }
+}
+
 const WORDS: Record<string, string> = {
   SIGNING_REJECTED: "You declined it. Nothing was opened or sent.",
   ENCRYPTION_FAILED: "Your browser couldn’t seal the amount. Reload the page and try again.",

@@ -11,6 +11,7 @@ import { gasFor } from "./own";
 import { getPrefs } from "./prefs";
 import { clearRequest, noteRequest, openRequest, walletAnswered } from "./request";
 import { CANT_CHECK, getSafety, movedToday, noteMoved, overLimit } from "./safety";
+import { NotWhatYouSent, settled } from "./settled";
 import { dollarsOut, needsPrices } from "./spend";
 import { askTwice } from "./twice";
 import { useWallet } from "./useWallet";
@@ -144,6 +145,7 @@ const VENUS_FAILURE = toEventSelector("Failure(uint256,uint256,uint256)");
 export function explain(e: unknown): string {
   const zama = zamaMessage(e);
   if (zama) return zama;
+  if (e instanceof Error && e.name === "ConnectorAccountNotFoundError") return "Your wallet switched to another account, so nothing was sent. Check which one is in use, then start again.";
   if (e instanceof BaseError) {
     const revert = e.walk((x) => x instanceof ContractFunctionRevertedError);
     if (revert instanceof ContractFunctionRevertedError && revert.data?.errorName) {
@@ -275,10 +277,11 @@ export function useTx() {
           }
           if (address && keepNote) note = noteRequest(address, sent + out);
           moveFlow({ phase: "signing" });
-          const hash = "bytecode" in call ? await deployContractAsync({ ...call, chainId: CHAIN.id, gas }) : !("functionName" in call) ? await sendTransactionAsync({ to: (call as Send).to, value: call.value, chainId: CHAIN.id }) : await writeContractAsync({ ...call, chainId: CHAIN.id } as Call);
+          // Everything above was worked out for this wallet. If another one was picked meanwhile, it must not sign it.
+          const hash = "bytecode" in call ? await deployContractAsync({ ...call, account: address, chainId: CHAIN.id, gas }) : !("functionName" in call) ? await sendTransactionAsync({ account: address, to: (call as Send).to, value: call.value, chainId: CHAIN.id }) : await writeContractAsync({ ...call, account: address, chainId: CHAIN.id } as Call);
           setState({ status: "pending", hash, step });
           moveFlow({ phase: "pending", hash });
-          last = await client.waitForTransactionReceipt({ hash });
+          try { last = await settled(client, hash); } catch (e) { if (e instanceof NotWhatYouSent && address) clearRequest(address, note); throw e instanceof NotWhatYouSent ? new Refused(e.message) : e; }
           out++;
           if (address) clearRequest(address, note);
           if (last.status !== "success") throw new Refused("This transaction failed on BNB Chain and only cost the network fee. Check your balance before you try again.");

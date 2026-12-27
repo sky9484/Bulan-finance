@@ -48,7 +48,7 @@ describe("what the security page says", () => {
   it("says who could still print fund units, for the set that’s online", () => {
     const launched = !!deployment.verify?.some((v) => v.name === "TreasuryLaunch");
     expect(NOT_YET.some(([, text]) => /could still let itself print units/.test(text))).toBe(!launched);
-    expect(PARTS.some((p) => p.points.some((x) => /nobody can print fund units/.test(x)))).toBe(launched);
+    expect(PARTS.some((p) => p.points.some((x) => /nobody has the right to print fund units/.test(x)))).toBe(launched);
   });
   it("has a real test count, and says times in words", () => {
     expect(TESTED.count).toBeGreaterThan(400);

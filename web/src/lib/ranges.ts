@@ -45,6 +45,13 @@ export const AUTO = {
   byHand: "You move it yourself. Bulan tells you when the price is nearly out.",
   means: (maxLoss: number) => `If the price leaves your range, Bulan moves it back around the price. For ${RULE.days} days, at most once in ${RULE.rest / 3600} hours, and never for more than ${maxLoss / 100}% a move.${LATE}`,
 } as const;
+/**
+ * Auto-rebalance isn't offered on a range this narrow. The helper online today sets the new range around the price of that very moment. On a
+ * narrow range, somebody could push the price, start the move and trade against it, and take up to the owner's limit. A range that reaches
+ * at least one and a half times the limit to each side is out of that reach. `maxLoss` is in hundredths of a percent, as in the contract.
+ */
+export const tooNarrow = (r: Range, maxLoss: number) => !isEvery(r) && r.lo > 0 && (Math.sqrt(r.hi / r.lo) - 1) * 10_000 < 1.5 * maxLoss;
+export const NARROW = "This range is too narrow for auto-rebalance, so you move it yourself. Pick a wider one to use it.";
 /** The end is a little under the longest the contract allows, so a slow signature still fits. */
 export const untilWhen = (now = Date.now()) => Math.floor(now / 1000) + RULE.days * 86_400 - 600;
 

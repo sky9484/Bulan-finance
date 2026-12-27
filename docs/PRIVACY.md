@@ -4,7 +4,9 @@ Bulan uses [Zama](https://www.zama.org)'s fully homomorphic encryption on BNB Sm
 
 We hold no key that opens them, and there is no Bulan server in this path: your browser talks to Zama and to the chain directly.
 
-**One exception, on testnet only.** A fund has a registrar who can read its units, and for now that's a wallet of ours. So we can read who holds how many units of our three demo funds, the way their managers would. We can't open an order or sealed USDT, although units do tell a registrar roughly what somebody ordered.
+**One exception, on testnet only.** A fund has a registrar who can read its units, and for now that's a wallet of ours. So we can read who holds how many units of our three demo funds, the way their managers would. We can't open an order or sealed USDT, although units do tell a registrar roughly what somebody bought, and exactly what somebody withdrew. A registrar can also make a holder's units public.
+
+**One weak spot we found ourselves, on 27 December 2026.** In the payday contract that's on testnet now, our treasury could work out one person's interest, and from it their savings. [What happened and what we're doing](#a-weak-spot-in-the-first-payday-contract).
 
 ## Who can open what
 
@@ -20,9 +22,9 @@ We hold no key that opens them, and there is no Bulan server in this path: your 
 | **A private order for a vault** | That your wallet joined, when, and which way | Your amount | You |
 | **A closed vault batch** | One difference, and how many wallets went each way | Each order, both totals, and how many were big enough to count | Nobody opens those |
 | **An auditor's question** ¹ | Who asked whom, about which coins, why, when they looked, and how it ended | Nothing: no name, paper or amount is in it | |
-| **Full-moon savings** ¹ | That you have some, since when, where your interest goes, and how much plain USDT went in | Your balance, your interest, and your part of the fee | You |
+| **Full-moon savings** ¹ | That you have some, since when, where your interest goes, and how much plain USDT went in | Your balance, your interest, and your part of the fee | You. Our treasury could work them out in the first version, [see below](#a-weak-spot-in-the-first-payday-contract) |
 | **A payday** ¹ | One total for each place, and how many people chose it | Everybody's part, and how many had real interest | Nobody opens those |
-| **Your family plan** ¹ | That you made one, the parts, the waits, a fingerprint of each wallet, and the last place's own address. Once somebody says yes, that your two wallets belong together | What each of them gets | They do |
+| **Your family plan** ¹ | That you made one, the parts, the waits, a fingerprint of each wallet, and the last place's own address. Once somebody says yes, that your two wallets belong together | What each of them gets | They do, with the same exception |
 | **Your papers** ¹ | That you put some in, who looked and when, and "checked, until this date" | Five answers, each in its own drawer | You, the checker once, and an auditor for a drawer you share |
 | **A certificate** | That two wallets share one, when, and the unit price used | The figure asked for, and the yes or no | Those two wallets. **Nobody learns the balance**, the reader included |
 | **The assistant's private copy** | That a wallet saved one, when, and where the file is | The chat, the notes, and the key to the file | You |
@@ -44,7 +46,7 @@ Bulan hides amounts from the public. It doesn't hide where money comes from.
 
 Nobody can open your amounts for somebody else, and that includes us. But when something goes wrong, a fund, a partner or a victim needs to know where money went. So there's one way in, and you hold the key to it.
 
-1. **Only an auditor on our list can ask.** The list is a contract, [`AuditBook`](../confidential/contracts/AuditBook.sol). Anyone can apply for a country, with a link to a licence that can be checked. The auditors already there are told, and what they say is kept beside the application. Then whoever runs the funds' investor list decides, and can do nothing else there. Everybody goes the same way, the police and government agencies included.
+1. **Only an auditor on our list can ask.** The list is a contract, [`AuditBook`](../confidential/contracts/AuditBook.sol). Anyone can apply for a country, with a link to a licence that can be checked. The auditors already there are told, and what they say is kept beside the application. Then whoever runs the funds' investor list decides, and can do nothing else there. Everybody goes the same way, the police and government agencies included. The only exception is the moment the book is published: it can start with auditors already in it, and everyone can see which. Ours started empty.
 2. **You get a note.** It says who asks, which balances they need, why, and for how long. A month is the most.
 3. **You press Share or No.** Share is your own signature on Zama's access list, for those coins, that auditor and that date.
 4. **They look.** Our app notes that on the chain before it opens anything, so you see that they looked, and when.
@@ -54,7 +56,7 @@ Nobody can open your amounts for somebody else, and that includes us. But when s
 
 **What it can't do**
 
-- A share covers a coin's balance and its past payments, not one payment on its own.
+- A share covers a coin's balance, its past payments and the certificates made with it, including the ones somebody else sent you. It can't cover one payment on its own.
 - Stopping can't erase what they already saw.
 - An auditor who reads with their own tools instead of our app isn't noted, so press Stop when they're done.
 
@@ -166,7 +168,13 @@ On testnet since 27 December 2026. [`Moon`](../confidential/contracts/Moon.sol) 
 
 You can take any part of your savings out on any day. The contract has no owner, and nobody can raise the fee.
 
-**What an attacker can still do.** Somebody who controls every other person in a payday can take their own parts away from the total, and what's left is the last person's interest. It isn't their savings, but it's a hint. A bigger crowd makes that harder. Putting plain USDT in shows that amount once, and sealing it first doesn't.
+**What an attacker can still do.** Somebody who controls every other person **counted** in a payday can take their own parts away from the total, and what's left is the last person's interest. Anyone can start the counting, so they could count you with their own two wallets first. It isn't their savings, but it's a hint. A bigger crowd makes that harder. Putting plain USDT in shows that amount once, and sealing it first doesn't.
+
+### A weak spot in the first payday contract
+
+Our review of 27 December 2026 found it, and no outsider told us. Our part of the interest goes to our treasury sealed, and the treasury can open what it receives. Anyone may press the button that sends it. If somebody presses it right after one person was counted, the treasury receives that one person's fee. The fee's percentage is public, so the treasury could work out that person's interest and savings. For a family's inheritance it's the same.
+
+Nobody else could read anything, and no money was at risk. We've corrected it: our part now waits until at least three people who leave their interest in the vault are behind it, and stays shut while people are being counted. The corrected contract also doesn't give up on a payday after one failed try, and it can't be blocked by using up its order numbers. A contract on a chain can't be edited, so this takes a new one. Its code goes into this repository on the day it's published, because everything here should match what's online. **Until then, treat payday on testnet as private from the public, but not from us.**
 
 ## Family, when somebody can't open Bulan any more
 
@@ -196,13 +204,14 @@ On testnet since 27 December 2026, and **only for the made-up people in the app*
 3. Change an answer and the check is gone.
 4. An auditor can ask for one drawer, and you press Share or No. "Over 18" is worked out while your birthday stays sealed, so they can get the yes without the date.
 
-If a checker turns you down, the chain only shows that they looked. We hold no copy and no key.
+If a checker turns you down, everyone can see that they looked and said no, and nobody can see why. We hold no copy and no key.
 
 ## What this doesn't hide
 
 - **Who you are on the chain.** Your wallet address, the time, and which fund you joined are public.
 - **Amounts at the edges.** Sealing and unsealing show the amount once. Seal more than you need, and do it early: 512.30 USDT sealed a minute before an order is easy to match to it.
-- **A crowd that isn't one.** Someone who controls every other order in a batch can subtract their own and learn yours. Each order needs an approved wallet, which on mainnet means a checked person.
+- **A crowd that isn't one.** Someone who controls every other order in a batch can subtract their own and learn yours. A fund's order needs an approved wallet, which on mainnet means a checked person. A vault's order and a payday don't, because a vault is open to everyone. So for those, the crowd is only as good as the people in it.
+- **A crowd that came early.** A batch closes five minutes after three wallets are in. Two wallets of one attacker can wait there, and then the next person to join is the third. Larger crowds and one closing time a day are what fixes that.
 - **How you signed in, from the service that keeps the wallet.** With MetaMask, nobody has your name or email. With Google or an email, [Privy](https://www.privy.io) keeps that wallet, so Privy knows it's yours. It still can't see a sealed amount. More in [SIGN_IN.md](SIGN_IN.md).
 - **Everything you do in the open.** Public orders and deposits, savings, loans, swaps and pools show their amounts, and the app says so on each screen.
 
@@ -222,11 +231,13 @@ This is a testnet build, and none of these contracts has been audited. For mainn
 3. A larger crowd than 3, and a daily closing time that suits the fund.
 4. A paid place for the assistant's copies. The test network deletes files after about 53 days.
 
-We went through all of our own contracts line by line on 26 and 27 December and found no way for a stranger to take somebody's money. That isn't an audit. These are the weak spots we did find, and what we'll change before real money. The testnet contracts stay as they are, because nothing in them can be edited.
+We went through all of our own contracts line by line on 26 and 27 December and found no way for a stranger to take money out of a fund, a vault, a private desk or a sealed balance. The two helpers were weaker (number 10). That isn't an audit. These are the weak spots we did find, and what we'll change before real money. The testnet contracts stay as they are, because nothing in them can be edited.
 
-5. **A shortest time between two fund prices.** A price can move by 5% at most, but nothing stops several in a row, so a stolen manager's key could walk it further. The next version waits, for example 12 hours.
-6. **Order numbers that belong to one wallet.** Somebody who sees an order on its way could use its number first. Nobody loses money, but the order has to be sent again.
-7. **A Stablecoin Vault that earns by itself.** On testnet our team pays its interest in one lump, so somebody could come in just before it and leave just after. The other four vaults lend on Venus and don't have this.
-8. **A shared wallet with a waiting time instead of one owner.** Today one wallet can change the trustee, the price signer, the investor list, the auditors, and the fee up to 1%. It can't take money out of the vault, or print or take fund units.
+5. **The corrected payday contract,** [described above](#a-weak-spot-in-the-first-payday-contract), and a corrected auditors' book. In the first book, an auditor who was removed still counted as having had their say, and many questions could push an older one off your list.
+6. **A shortest time between two fund prices, and a limit for the day.** A price can move by 5% at most, but nothing stops hundreds in a row, even within a minute. So a stolen manager's key could push it almost anywhere, buy cheap and claim far too much. The trustee still has to pay that claim by hand, which is the last check today. The next version waits between prices, for example 12 hours, and gives an order the next price instead of the last one.
+7. **Order numbers that belong to one wallet.** Somebody who sees an order on its way could use its number first. Nobody loses money, but the order has to be sent again.
+8. **A Stablecoin Vault that earns by itself.** On testnet our team pays its interest in one lump, so somebody could come in just before it and leave just after. The other four vaults lend on Venus and don't have this.
+9. **A shared wallet with a waiting time instead of one owner.** Today one wallet can change the trustee, the price signer, the investor list, the auditors, and the fee up to 1%. It can't take money out of the vault. But by changing the price rules and the signer it could buy units for almost nothing, which is as good as printing them. That's why it can't stay one wallet.
+10. **Three contracts nobody has used yet.** The helper that moves pool ranges set the new range around today's price, so a caller could push that price and cost a narrow range's owner up to their limit each time. An empty lending vault could be blocked with dust. We've corrected both, and the new versions come with the corrected payday contract. Until then the app doesn't offer auto-rebalance on a narrow range. The helper for loans also lets whoever starts a move keep up to the owner's limit. That one still has to be changed.
 
 The contracts already pick Zama's addresses by chain, and the library they use includes BNB Smart Chain mainnet.

@@ -10,7 +10,7 @@ import { bnbIn, feeName, isBnb, MANAGER, managerAbi, newId, type Pair, pairName,
 import { knowCoin } from "@/lib/plainly";
 import { usePrefs } from "@/lib/prefs";
 import { firstCoin, fmtPrice, liquidityFor, type Range } from "@/lib/range";
-import { AUTO, coins, symOf } from "@/lib/ranges";
+import { AUTO, coins, NARROW, symOf, tooNarrow } from "@/lib/ranges";
 import { inTwentyMinutes } from "@/lib/swap";
 import { useMyRanges, usePool3 } from "@/lib/usePool3";
 import { useTwoCoins } from "@/lib/useTwoCoins";
@@ -25,7 +25,7 @@ import { AmountField, Kv, Mine, Msg, StatusTag } from "./ui";
 /** Puts your own two coins into a real pool on PancakeSwap's testnet, in the range picked beside it. */
 export function PutIn({ pair, range, real, start }: { pair: Pair; range: Range; /** What the first coin really costs, when we know. */ real?: number; /** Where a new pool opens. */ start: number }) {
   const { address } = useAccount(), { slip, autoMove, rangeCost } = usePrefs(), s = usePool3(pair), mine = useMyRanges(), helper = useHelper("ranges"), tx = useTx(), press = usePress();
-  const [picked, setPicked] = useState<boolean | null>(null), auto = picked ?? autoMove;
+  const [picked, setPicked] = useState<boolean | null>(null), narrow = tooNarrow(range, rangeCost), auto = !narrow && (picked ?? autoMove);
   const d = s.data, sqrt = d ? (d.now ?? startAt(pair, start)) : null, now = sqrt ? shownPrice(pair, sqrt) : null;
   const { amount, put, uses, may, lack, lo, hi, part: some, shown, set, clear } = useTwoCoins({ pair, sqrt, ticks: ticksOf(pair, range), have: d?.have });
   useFill("/app/pools", (f) => { set({ coin: "a", text: f.amount ?? "" }); tx.reset(); });
@@ -45,7 +45,7 @@ export function PutIn({ pair, range, real, start }: { pair: Pair; range: Range; 
     ];
     const done = "Your position is in your wallet. It earns while the price stays in your range.";
     // Asked again in the window, right where they say yes. On unless they swipe it away.
-    const choice: Choice | undefined = helper ? {
+    const choice: Choice | undefined = helper && !narrow ? {
       on: auto, name: AUTO.name, yes: [AUTO.yes, AUTO.means(rangeCost)], no: [AUTO.no, AUTO.byHand], picked: setPicked, done: `${done} If the price leaves, Bulan moves it back.`,
       steps: startWatching(helper, (last) => { const id = last && newId(last); if (id) made = id; if (!made) throw new Error("We couldn’t find your new position. It’s in your wallet: turn this on from its card."); return made; }, !!mine.data?.allowed, rangeCost),
     } : undefined;
@@ -62,7 +62,7 @@ export function PutIn({ pair, range, real, start }: { pair: Pair; range: Range; 
           {d && !active && <Msg kind="warn" icon={<Icon name="Clock" />}>Today’s price is outside your range, so only {uses.a ? pair.a.sym : pair.b.sym} goes in. It earns nothing until the price gets there.</Msg>}
           <div className="gap s" data-guide="pool-amount">{(["a", "b"] as const).map((x) => uses[x] && <AmountField key={x} id={`lp-${x}`} label={symOf(pair[x]).replace("test", "Test")} unit={isBnb(pair[x]) ? "tBNB" : pair[x].sym} value={shown(x)} onChange={edit(x)} onPart={some} disabled={tx.busy} hint={d ? <Mine>In your wallet: {coins(d.have[x], pair[x])}</Mine> : undefined} />)}</div>
           <FromTo to="pools" name="The pool" />
-          {helper ? <Swipe on={auto} set={setPicked} name={AUTO.name} yes={AUTO.yes} no={AUTO.no} disabled={tx.busy} guide="pool-auto">{auto ? AUTO.means(rangeCost) : AUTO.byHand}</Swipe> : <SwipeLater guide="pool-auto">Until then, Bulan tells you when to move it.</SwipeLater>}
+          {helper && narrow ? <Msg icon={<Icon name="Tune" />}>{NARROW}</Msg> : helper ? <Swipe on={auto} set={setPicked} name={AUTO.name} yes={AUTO.yes} no={AUTO.no} disabled={tx.busy} guide="pool-auto">{auto ? AUTO.means(rangeCost) : AUTO.byHand}</Swipe> : <SwipeLater guide="pool-auto">Until then, Bulan tells you when to move it.</SwipeLater>}
           <Kv rows={[
             ["Goes in as", active ? `${Math.round(firstCoin(range, now!) * 100)}% ${pair.a.sym}, ${100 - Math.round(firstCoin(range, now!) * 100)}% ${pair.b.sym}` : `All ${uses.a ? pair.a.sym : pair.b.sym}`],
             ["Your share of the fees", part === null ? "—" : `${part.toFixed(part > 99.9 || part < 0.1 ? 2 : 1)}%`],

@@ -26,4 +26,14 @@ describe("what strangers can ask of our server", () => {
     expect(visitor(sent(null))).toBe("unknown");
     expect(visitor(sent(null, { "x-real-ip": "9".repeat(500) }))).toHaveLength(64);
   });
+  it("believes only the header the host writes, once it's named", () => {
+    process.env.VISITOR_HEADER = "x-real-ip";
+    try { expect(visitor(sent(null, { "do-connecting-ip": "6.6.6.6", "x-forwarded-for": "7.7.7.7", "x-real-ip": "2.2.2.2" }))).toBe("2.2.2.2"); } finally { delete process.env.VISITOR_HEADER; }
+  });
+  it("stays quick and small when somebody makes up thousands of names", () => {
+    const may = limiter(2, 60_000), from = performance.now();
+    for (let i = 0; i < 50_000; i++) may(`name ${i}`);
+    expect(performance.now() - from).toBeLessThan(1_000);
+    expect([may("name 49999"), may("name 49999")]).toEqual([true, false]);
+  });
 });

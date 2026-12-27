@@ -15,7 +15,9 @@ import live from "../../web/src/config/helpers.bscTestnet.json";
 
 const RANGE = ["Ready", "NotWatched", "Ended", "NotYoursNow", "NoPermission", "Empty", "TooSoon", "InRange", "PriceJumping", "NoHistory"] as const;
 const LOOP = ["Ready", "NotWatched", "Ended", "NoPermission", "NoLoan", "Safe", "TooLate", "NoPrice"] as const;
-const PAGE = 50n, MOST = 20, ROUNDS = 8;
+/** How many it helps in one run, and how many it tries. It starts somewhere else in the list each time, so a rule that always fails can't keep the others waiting. */
+const PAGE = 50n, MOST = 20, TRIES = 200, ROUNDS = 8;
+const turned = <T,>(all: T[]): T[] => { const n = all.length ? Math.floor(Math.random() * all.length) : 0; return [...all.slice(n), ...all.slice(0, n)]; };
 type Wallet = Awaited<ReturnType<typeof ethers.getSigners>>[number] | InstanceType<typeof ethers.Wallet>;
 
 const stamp = () => new Date().toISOString();
@@ -30,7 +32,8 @@ async function ranges(at: string, me: Wallet | null) {
   console.log(`${stamp()} ranges: ${all} under watch${s ? `, ${s}` : ""}`);
   if (!me) return;
   let moved = 0, left = 0;
-  for (const { id } of found.filter((f) => f.why === "Ready").slice(0, MOST)) {
+  for (const { id } of turned(found.filter((f) => f.why === "Ready")).slice(0, TRIES)) {
+    if (moved >= MOST) break;
     try {
       // Tried first, so a move that would cost more than its owner allows never costs us a fee.
       await helper.move.staticCall(id);
@@ -53,14 +56,16 @@ async function quote(give: string, get: string, amount: bigint, to: string, swap
 }
 
 async function loops(at: string, me: Wallet | null) {
-  const helper = await open("LoopKeeper", at, me), all: bigint = await helper.count(), found: { who: string; why: string }[] = [], swapper: string = await helper.swapper();
-  for (let from = 0n; from < all; from += PAGE) { const [who, looks] = await helper.page(from, PAGE); who.forEach((w: string, i: number) => found.push({ who: w, why: LOOP[Number(looks[i].why)] })); }
+  const helper = await open("LoopKeeper", at, me), all: bigint = await helper.count(), found: { who: string; why: string; room: bigint }[] = [], swapper: string = await helper.swapper();
+  for (let from = 0n; from < all; from += PAGE) { const [who, looks] = await helper.page(from, PAGE); who.forEach((w: string, i: number) => found.push({ who: w, why: LOOP[Number(looks[i].why)], room: BigInt(looks[i].room) })); }
   const s = sum(LOOP, found.map((f) => f.why));
   console.log(`${stamp()} loops: ${all} under watch${s ? `, ${s}` : ""}`);
   if (!me) return;
   const coinOf = async (market: string): Promise<string> => (await ethers.getContractAt("IVenusMarket", market)).underlying();
   let helped = 0, left = 0;
-  for (const { who } of found.filter((f) => f.why === "Ready").slice(0, MOST)) {
+  // The loans closest to a sale go first, and the same sale can't hold up the rest.
+  for (const { who } of turned(found.filter((f) => f.why === "Ready")).sort((a, b) => (a.room < b.room ? -1 : a.room > b.room ? 1 : 0)).slice(0, TRIES)) {
+    if (helped >= MOST) break;
     let rounds = 0;
     try {
       const rule = await helper.rules(who), coin = await coinOf(rule.coin), loan = await coinOf(rule.loan);

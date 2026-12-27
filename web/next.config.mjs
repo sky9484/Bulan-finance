@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   // A second copy can run beside the served one while we work.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Pages that moved. Old links and bookmarks keep working.
@@ -20,8 +21,11 @@ const nextConfig = {
       { key: "Document-Isolation-Policy", value: "isolate-and-require-corp" },
       // Nobody may show this app inside their own page and trick someone into clicking. The only pages it may show inside itself are
       // the wallet service's, and the "are you a person" check that service can ask for.
-      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; frame-src https://auth.privy.io https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; frame-src https://auth.privy.io https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'" },
       { key: "X-Content-Type-Options", value: "nosniff" },
+      // Always https after the first visit. Browsers ignore this on a plain http address, such as localhost.
+      { key: "Strict-Transport-Security", value: "max-age=31536000" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     ],
   }],

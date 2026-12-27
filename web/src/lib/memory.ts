@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { isCard, prepare, type Act, type Ctx } from "./actions";
+import { isCard, prepare, unplaced, type Act, type Ctx } from "./actions";
 import { safeHref, type Link, type Turn } from "./ask";
 import { getPrefs } from "./prefs";
 
@@ -25,7 +25,7 @@ export function cleanMemory(raw: unknown): Memory {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const lines = list(r.lines).flatMap((l): Line[] => {
     if (!isId(l.id) || (l.role !== "user" && l.role !== "assistant")) return [];
-    const a = l.act as Act | undefined, act = a && typeof a.name === "string" && a.args && typeof a.args === "object" ? { name: a.name.slice(0, 40), args: a.args } : undefined;
+    const a = l.act as Act | undefined, act = a && typeof a.name === "string" && a.args && typeof a.args === "object" ? unplaced({ name: a.name.slice(0, 40), args: a.args }) : undefined;
     const links = list(l.links).flatMap((x) => (typeof x.href === "string" && safeHref(x.href) ? [{ label: words(x.label, 60), href: x.href }] : [])).slice(0, 4);
     const text = words(l.text, 6000);
     if (!text && !act) return [];

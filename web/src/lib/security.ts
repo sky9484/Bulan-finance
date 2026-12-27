@@ -66,7 +66,7 @@ export function overall(list: Check[]): { state: "good" | "bad" | "quiet"; text:
 }
 
 /** Our own test suites, counted on the day they last ran. Update both together. */
-export const TESTED = { count: 1626, on: "27 December 2026" };
+export const TESTED = { count: 1640, on: "27 December 2026" };
 
 /** Our launch contract gives up the right to print units before it ends. Funds published one by one, like the first set, kept it. */
 const NOBODY_PRINTS = deployment.verify?.some((v) => v.name === "TreasuryLaunch") ?? false;
@@ -74,7 +74,7 @@ const NOBODY_PRINTS = deployment.verify?.some((v) => v.name === "TreasuryLaunch"
 /** How it's built. Each line is something the code does, so anyone can look it up. */
 export const PARTS: { art: "wallet" | "cover" | "shield" | "card" | "chain" | "ask"; title: string; points: string[]; next?: boolean }[] = [
   { art: "wallet", title: "Your wallet decides", points: ["We show each step in plain words, then your wallet asks again.", "Each approval is for the exact amount, never unlimited.", "You can add your own limits, a lock and a safety word."] },
-  { art: "chain", title: "Contracts that can’t change", points: [NOBODY_PRINTS ? "No upgrade switch, and nobody can print fund units." : "There’s no upgrade switch. What’s published stays.", "Nothing in the vault’s code lets us take money out.", "The fund fee is 0.25%, and the code stops it at 1%."] },
+  { art: "chain", title: "Contracts that can’t change", points: [NOBODY_PRINTS ? "No upgrade switch, and nobody has the right to print fund units." : "There’s no upgrade switch. What’s published stays.", "Nothing in the vault’s code lets us take money out.", "The fund fee is 0.25%, and the code stops it at 1%."] },
   { art: "card", title: "Prices with a guard", points: ["Only the fund manager’s signature is accepted.", "A jump of more than 5% is refused.", "After 7 days without a new price, buying stops by itself."] },
   { art: "cover", title: "Amounts you can seal", next: !LIVE, points: ["Money comes in and goes out in the open. Only inside is it sealed.", PUBLISHED?.book ? "Only an auditor we accept can ask to look, and only you can say yes." : "Your browser encrypts the amount before it leaves.", "Zama splits the key between 13 operators, so none can open it alone."] },
   { art: "ask", title: "An assistant that can’t sign", points: ["It fills in forms. Only you can approve them.", "It never sees your wallet address or a sealed amount.", "An address must be one you typed yourself."] },
@@ -88,7 +88,7 @@ export const NOT_YET: [string, string][] = [
   ["Insurance", "Nothing here is insured."],
   ["A team on watch", `The checks run when somebody looks. Nobody is on call at night${HELPER && !RUNS ? ", and auto-rebalance isn’t started day and night yet" : ""}.`],
   ...(NOBODY_PRINTS ? [] : [["Newest fund contracts", "The funds online are the first version. The wallet that published them could still let itself print units. In the new one, nobody can."]] as [string, string][]),
-  ["A real fund manager", `For now our own wallet plays the manager and the trustee. It can change the fee up to 1%, the trustee, the limits on a price and who may invest.`],
+  ["A real fund manager", `For now our own wallet plays the manager and the trustee. It can change the fee up to 1%, the trustee, the limits on a price and who may invest. Whoever stole it could set a false price and buy units for almost nothing. With real money it has to be several people and a waiting time.`],
 ];
 
 /** Every contract we published, and what it's for. */

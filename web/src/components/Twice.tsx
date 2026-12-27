@@ -7,6 +7,7 @@ import { useAsk } from "@/lib/useDoor";
 import { useWallet } from "@/lib/useWallet";
 import { SHORT } from "@/lib/brand";
 import { FlowHead } from "./FlowHead";
+import { forgetAll } from "@/lib/zama";
 import { Icon } from "./icons";
 import { Msg } from "./ui";
 
@@ -61,7 +62,8 @@ export function useSignOut() {
       title: "Sign out of Bulan?", text: "Say yes here, then once more in your wallet. That way nobody can sign you out but you. Your money stays in your wallet. So do permissions you gave: Settings lists them, and can cancel them.",
       yes: "Yes, sign out", no: "Stay signed in", kind: "out", lines: [`I want to sign out of ${SHORT} on this device.`], wayOut: "I can’t open my wallet. Sign me out anyway",
     });
-    if (yes) disconnect();
+    // The permission to read your sealed amounts in this browser goes too.
+    if (yes) { await Promise.race([forgetAll(), new Promise((r) => setTimeout(r, 1500))]); disconnect(); }
     return yes;
   }, [disconnect]);
 }

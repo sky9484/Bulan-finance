@@ -33,4 +33,13 @@ describe("keep", () => {
     await expect(s.get()).rejects.toThrow("timeout");
     expect(await s.get()).toBe("b");
   });
+  it("stops using an answer that got too old, and works again once a new one comes", async () => {
+    const s = setup(["a", new Error("down"), new Error("still down"), "b"]);
+    await s.get();
+    s.at(6 * 3_600_000);
+    expect(await s.get()).toBe("a");
+    s.at(6 * 3_600_000 + 10);
+    await expect(s.get()).rejects.toThrow("still down");
+    expect(await s.get()).toBe("b");
+  });
 });

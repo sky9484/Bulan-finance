@@ -66,6 +66,12 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => knowVaults(vaultBook), [vaultBook]);
   // Switching accounts happens inside the wallet, so we say which one is in use now. Signing in and out has news of its own.
   useEffect(() => visited(path), [path]);
+  // Every screen has its own name in the tab, and a screen reader says it first. Next.js writes the site's own title a moment later, so ours is put back.
+  useEffect(() => {
+    const name = `${screen.label} | ${SHORT}`, say = () => { if (document.title !== name) document.title = name; }, eyes = new MutationObserver(say);
+    say(); eyes.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => eyes.disconnect();
+  }, [screen.label, path]);
   useEffect(() => { addEventListener("keydown", stayInside); return () => removeEventListener("keydown", stayInside); }, []);
   const using = useRef(address);
   useEffect(() => { if (using.current && address && using.current !== address) say(`You’re now using ${shortAddr(address)}`); using.current = address; }, [address]);

@@ -7,7 +7,7 @@ import { handMove, helpedMove, startWatching, stopWatching, tryTrade } from "@/l
 import { isBnb, MANAGER, managerAbi, type Pair, pairName, pairPath, type Side, shownPrice, takeFees, takeOut, trade } from "@/lib/pool3";
 import { usePrefs } from "@/lib/prefs";
 import { fmtPrice, type Range } from "@/lib/range";
-import { AUTO, between, held, LATE, SPOT, spotOf, symOf, tally, toEdge, WHY_NOT } from "@/lib/ranges";
+import { AUTO, between, held, LATE, NARROW, SPOT, spotOf, symOf, tally, toEdge, tooNarrow, WHY_NOT } from "@/lib/ranges";
 import { atLeast, FEE_ROOM, inTwentyMinutes } from "@/lib/swap";
 import { type MyRange, useMyRanges } from "@/lib/usePool3";
 import { type Call, type Step, useTx } from "@/lib/useTx";
@@ -78,7 +78,7 @@ export function MyRanges({ only }: { only?: Pair }) {
                 ["In it now", <Mine key="i">{held(h.pair, h.a, h.b)}</Mine>],
                 ["Fees to collect", <Mine key="f">{fees ? held(h.pair, h.feeA, h.feeB) : "None yet"}</Mine>],
               ]} />
-              {helper && <Swipe on={on} set={(v) => void auto(h, v)} name={AUTO.name} yes={AUTO.yes} no={AUTO.no} disabled={tx.busy}>{on && h.rule ? `Bulan moves it back around the price if it leaves. Until ${dayOf(h.rule.until)}, and never for more than ${h.rule.maxLoss / 100}% a move.${LATE}` : AUTO.byHand}</Swipe>}
+              {helper && !on && tooNarrow(h.range, rangeCost) ? <p className="spotline">{NARROW}</p> : helper && <Swipe on={on} set={(v) => void auto(h, v)} name={AUTO.name} yes={AUTO.yes} no={AUTO.no} disabled={tx.busy}>{on && h.rule ? `Bulan moves it back around the price if it leaves. Until ${dayOf(h.rule.until)}, and never for more than ${h.rule.maxLoss / 100}% a move.${LATE}` : AUTO.byHand}</Swipe>}
               <div className="posbtns">
                 {spot !== "in" && <button className="btn sm" disabled={tx.busy} onClick={() => void move(h)}><Icon name="Undo" />Move it to today’s price</button>}
                 <button className={spot === "in" ? "btn sm" : "btn line sm"} aria-expanded={more} disabled={tx.busy} onClick={() => setOpen(more ? null : h.id)}><Icon name={more ? "Close" : "Tune"} />{more ? "Close" : "Adjust"}</button>

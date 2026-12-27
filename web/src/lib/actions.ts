@@ -98,12 +98,24 @@ function cannot(name: string, { cant, coin }: Args): string {
   return `I can’t do that with ${cant}. ${rule[name] ?? ""}${name !== "swap" && ["USDT", "USDC", "BNB", "BUSD"].includes(String(cant)) ? " [Swap](/app/swap) can change it first." : ""}`.trim();
 }
 
+const NTH = /^\[?wallet (\d{1,2})\]?$/i;
+/**
+ * Writes the real address on a card the moment it's made. "Wallet 1" is only a place in a list, and that list changes when the chat gets
+ * long and its first lines go. A card must never change who it pays.
+ */
+export function pin(act: Act, ctx: Ctx): Act {
+  const n = typeof act.args?.person === "string" ? NTH.exec(act.args.person.trim()) : null;
+  return n ? { ...act, args: { ...act.args, person: walletsIn(ctx.said)[Number(n[1]) - 1] ?? "" } } : act;
+}
+/** The same card without a place in a list, for one that was kept from before. It asks for the address again. */
+export const unplaced = (act: Act): Act => (typeof act.args?.person === "string" && NTH.test(act.args.person.trim()) ? { ...act, args: { ...act.args, person: "" } } : act);
+
 export function prepare(act: Act, ctx: Ctx): Prepared {
   if (typeof act.args?.cant === "string") return { problem: cannot(act.name, act.args) };
   const a = act.args ?? {}, fund = deployment.funds.find((f) => f.key === a.fund);
   const typed = walletsIn(ctx.said);
   const person = () => {
-    const p = typeof a.person === "string" ? a.person.trim() : "", n = /^\[?wallet (\d{1,2})\]?$/i.exec(p);
+    const p = typeof a.person === "string" ? a.person.trim() : "", n = NTH.exec(p);
     const hit = n ? typed[Number(n[1]) - 1] : typed.find((x) => x.toLowerCase() === p.toLowerCase());
     return hit && isAddress(hit, { strict: false }) ? hit : null;
   };

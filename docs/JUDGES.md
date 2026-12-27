@@ -31,7 +31,7 @@ The first encryption downloads about 5 MB from Zama and takes around 15 seconds 
 All of this went on BNB testnet on 27 December 2026, in [three](https://testnet.bscscan.com/tx/0x0bfdea8050e9efd12e773bbbe7f13661152fc31027d6a58c9d6aa39caeb7d7a9) [confirmations](https://testnet.bscscan.com/tx/0xf304145f3c0551305dad315b2a27029c87d137fa776965edebdc2c2dabb3bb24) [from the owner's wallet](https://testnet.bscscan.com/tx/0x85838c784111680021b31003fa505d71713ca87f5e81a1da1d7a26e7a80fd0a1). We've run every part of it from start to end on a local Zama chain, in real browsers. On testnet it's live, and hasn't been used yet.
 
 - **Payday, every full moon.** People keep sealed savings, and each says where the interest goes. On the night, the contract works out everybody's interest **while it's sealed**, adds it up by destination and opens one total for each. Three people have to share a destination. If they don't, no interest is shown and it stays in. Prices use powers of two, because Zama can shift a sealed number for a thirtieth of what dividing it costs. That's what lets one transaction count four people, and another pay six ([measured here](../confidential/test/moonlimits.test.ts)).
-- **Family.** Up to eight heirs and a last place, such as a custodian. Only fingerprints of their wallets are on the chain. The amounts stay sealed all the way: each heir's part is worked out and handed over without anybody reading it.
+- **Family.** Up to eight heirs and a last place, such as a custodian. Only fingerprints of their wallets are on the chain. The amounts stay sealed all the way: each heir's part is worked out and handed over while it's sealed. **In the version on testnet now, our own treasury could work out a payday or an inheritance from the fee it receives.** We found that ourselves on 27 December and corrected it, and a new contract is on its way. [The whole story](PRIVACY.md#a-weak-spot-in-the-first-payday-contract).
 - **Papers.** Five answers, each in its own contract drawer, so sharing one doesn't share the others. "Over 18" is worked out from a sealed birthday, so an auditor can get the yes without the date. A checker looks once and writes down only "checked, until this date". Made-up people only.
 - **Auditors by country.** Anyone can apply, and the ones already there have their say. [How that works](PRIVACY.md#sharing-with-an-auditor).
 
@@ -94,7 +94,7 @@ The desks have no owner, so nobody can loosen this while orders wait.
 | Sending sealed USDT to someone | Yes, twice on 25 December 2026, between wallets of ours | Yes |
 | Certificates, and the assistant's memory | Live, not used yet | Yes |
 
-Tests: 114 for the private contracts, 98 for the fund and vault contracts and 1,414 for the app. All 1,626 passed on 27 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
+Tests: 114 for the private contracts, 98 for the fund and vault contracts and 1,428 for the app. All 1,640 passed on 27 December 2026. [QA_REPORT.md](QA_REPORT.md) says how, and what we couldn't test.
 
 ## Old and new
 
@@ -108,6 +108,7 @@ Tests: 114 for the private contracts, 98 for the fund and vault contracts and 1,
 - Nothing has been audited from outside.
 - Papers is a demonstration. Nobody should put real papers on a chain before lawyers and auditors have agreed on how.
 - Family isn't a will. The law on inheritance still applies to what people leave, and a licensed fund follows it.
+- Payday isn't private from us yet. [Why, and what we did](PRIVACY.md#a-weak-spot-in-the-first-payday-contract).
 - Three wallets are a small crowd. Someone who controls the other two can work out the third. On testnet people approve themselves, so that's easy to do. On mainnet a fund checks each investor.
 
 ## What comes next

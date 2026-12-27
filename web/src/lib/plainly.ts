@@ -184,7 +184,7 @@ function bookSays(fn: string, a: readonly unknown[]): Say {
     case "refuse": return { action: "Say no to an auditor", lines: [["Request", `Number ${a[0]}`], ["What they can read", "Nothing"]] };
     case "open": return { action: "Note that you’re looking", lines: [["Request", `Number ${a[0]}`], ["What they see", "That you opened it, and when"]] };
     case "close": return { action: "Finish an audit", lines: [["Request", `Number ${a[0]}`]] };
-    default: return { lines: [] };
+    default: return { lines: [], warn: ODD };
   }
 }
 const PAID_OUT = "Goes to your own wallet, as sealed USDT";
@@ -206,7 +206,7 @@ function moonSays(fn: string, a: readonly unknown[]): Say {
     case "settle": return { action: "Open one total and pay it out", lines: [["Payday", `Number ${a[0]}`], ["What opened", `${exact(a[2] as bigint, { sym: "vault shares", decimals: SEALED_DECIMALS })} in all`]] };
     case "pay": return { action: "Hand out a payday", lines: [["Payday", `Number ${a[0]}`], ["Who gets paid", (a[1] as readonly Address[]).map(shortAddr).join(", ")], ["Each amount", SEALED]] };
     case "sendFees": return { action: "Send Bulan’s part to its treasury", lines: [["Amount", SEALED]] };
-    default: return { lines: [] };
+    default: return { lines: [], warn: ODD };
   }
 }
 /** The family book. It holds nothing. The one thing it can do is let the people somebody named collect, after the silence that person chose. */
@@ -221,7 +221,7 @@ function familySays(fn: string, a: readonly unknown[]): Say {
     case "ask": return { action: "Ask for somebody’s savings", lines: [whose, ["What happens", "They still get time to say they’re here"]] };
     case "collect": return { action: "Collect your part", lines: [whose, ["You get", "The part they named for you, sealed"]] };
     case "sendToLast": return { action: "Send what’s left to the last place", lines: [whose, ["Where it goes", "The place they chose themselves"]] };
-    default: return { lines: [] };
+    default: return { lines: [], warn: ODD };
   }
 }
 /** Sealed papers. Nobody but their owner can open them, and nothing here can pay anyone. */
@@ -232,7 +232,7 @@ function papersSay(fn: string, a: readonly unknown[]): Say {
     case "look": return { action: "Note that you’re looking", lines: [["Whose papers", a[0] as Address], ["What they see", "That you looked, and when. You can do it once"]] };
     case "confirm": return { action: "Mark somebody as checked", lines: [["Who", a[0] as Address], ["Until", day(BigInt(a[2] as number))], ["What’s written down", "The date, and nothing from their papers"]] };
     case "turnDown": return { action: "Turn somebody’s papers down", lines: [["Who", a[0] as Address]] };
-    default: return { lines: [] };
+    default: return { lines: [], warn: ODD };
   }
 }
 /** The coin at an address, for a pool. One that somebody pasted keeps its address beside its name, because anyone can copy a name. */
@@ -378,7 +378,7 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "withdraw": return low(to) === low(WBNB) ? { action: "Unwrap BNB", lines: [["You unwrap", exact(n(0), bnb)], ["You get", "As much plain BNB, in your wallet"]] } : { lines: [["You take out", exact(n(0), kept)]], goes: at(1) };
     case "faucet": return a.length ? { action: "Get free test coins", lines: [["Amount", exact(n(0), mine)]] } : { lines: [] };
     case "redeem": return under ? { lines: [["You give back", `${exact(n(0), mine)} savings`]] } : { lines: [["You give back", exact(n(0), mine)]], goes: at(1) };
-    case "mint": return { lines: [["You save", exact(n(0), save)]] };
+    case "mint": if (!under) return { lines: [], warn: ODD }; return { lines: [["You save", exact(n(0), save)]] };
     case "redeemUnderlying": return { lines: [["You take out", exact(n(0), save)]] };
     case "borrow": return { lines: [["You borrow", exact(n(0), save)]] };
     case "repayBorrow": return { lines: [["You pay back", n(0) === maxUint256 ? "All of it" : exact(n(0), save)]] };
@@ -417,7 +417,8 @@ function figures(fn: string, a: readonly unknown[], to: Address, value: bigint):
     case "dispatchBatchCallback": return { lines: [["Batch", String(n(0))], ["What opened", `${exact(n(1), { sym: /withdrawals/.test(nameOf(to)) ? "units" : "USDT", decimals: SEALED_DECIMALS })} in all`]] };
     // What the vault's desk opens: how much more went in than out, or the other way round.
     case "finish": return { lines: [["Batch", String(n(0))], ["What opened", n(1) > 0n ? `${exact(n(1), { sym: /^USDC/.test(nameOf(to)) ? "USDC" : "USDT", decimals: SEALED_DECIMALS })} more going in` : n(3) > 0n ? `${exact(n(3), { sym: "vault shares", decimals: SEALED_DECIMALS })} more coming out` : "Nothing. Everyone takes their own back"]] };
-    default: return { lines: [] };
+    // Everything this app does has words of its own. Whatever else a contract can do, we don’t ask for, so say so.
+    default: return { lines: [], warn: WORDS[fn] ? undefined : ODD };
   }
 }
 
