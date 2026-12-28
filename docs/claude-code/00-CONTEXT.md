@@ -122,11 +122,11 @@ This is a build for the BNB Privacy Hackathon, Zama track, on **BNB Smart Chain 
 contracts/                Hardhat 2.22, solc 0.8.24 (solcjs), OpenZeppelin 5.1
   contracts/              TreasuryLaunch (publishes a whole set), MockUSDT, InvestorRegistry, FundShare, NavOracle, SubscriptionRouter, StableVault, RangeKeeper, LoopKeeper, LendVault (one vault for one coin on Venus), BothSides
   scripts/                deploy.ts (writes web/src/config/deployment.bscTestnet.json), use-set.ts (checks a set published from a wallet, then writes the same files), post-nav.ts (today’s price for every fund), let-post.ts (lets another wallet post prices), keeper.ts + reference.ts (the vault’s interest and rate), settle.ts, helpers.ts (moves ranges and shrinks loops that people put under watch), export-web.mjs (what the Publish page needs)
-  test/                   98 tests
+  test/                   102 tests
 confidential/             Hardhat 3, solc 0.8.28, Zama FHEVM, ERC-7984. Needs Node 22+
   contracts/              SealedUSDT, SealedUnits, BuyDesk, ExitDesk, Certificates, MemoryBook, and for the vault SealedShares, VaultDesk, PrivateVaultLaunch. For the last seven: SealedDollar, AuditBook, Papers, SecondLaunch, Moon, Family, MoonLaunch
   scripts/                publish.ts, deploy.ts, export.mjs (run it after a contract change)
-  test/                   114 tests
+  test/                   126 tests
 web/                      Next.js 15 App Router, React 19, wagmi 2, viem 2, TanStack Query 5, vitest
   src/app/page.tsx        landing (/), questions/ and legal/ beside it
   src/app/app/*           wallet-gated app. Every screen is listed in src/lib/nav.ts. setup/ opens on localhost only

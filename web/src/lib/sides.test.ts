@@ -22,7 +22,7 @@ describe("two sides of the moon", () => {
     // What is Bulan's own has a group of its own, with a whole moon and no side.
     const own = NAV.filter((g) => g.full);
     expect(own.map((g) => [g.title, g.side])).toEqual([["Bulan", undefined]]);
-    expect(own[0].items.map((n) => n.label)).toEqual(["Both Sides", "Payday"]);
+    expect(own[0].items.map((n) => n.label)).toEqual(["Both Sides", "Earn"]);
     // Each tab says what it's for, in a few words.
     const tabs = NAV.flatMap((g) => g.items).flatMap((n) => n.tabs ?? []);
     expect(Object.keys(TAB_SAYS).sort()).toEqual(tabs.map((t) => t.href).sort());

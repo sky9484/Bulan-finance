@@ -221,6 +221,6 @@ describe("StableVault", () => {
 
   it("only the keeper reports yield", async () => {
     const { vault, mallory } = await deploy();
-    for (const call of [vault.connect(mallory).reportYield(1n), vault.connect(mallory).setReferenceApy(1, ""), vault.connect(mallory).accrue(0, 1, "")]) await expect(call).to.be.revertedWithCustomError(vault, "AccessControlUnauthorizedAccount");
+    for (const call of [() => vault.connect(mallory).reportYield(1n), () => vault.connect(mallory).setReferenceApy(1, ""), () => vault.connect(mallory).accrue(0, 1, "")]) await expect(call()).to.be.revertedWithCustomError(vault, "AccessControlUnauthorizedAccount");
   });
 });

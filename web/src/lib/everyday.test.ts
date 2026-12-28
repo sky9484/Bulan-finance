@@ -48,7 +48,7 @@ const ASKED: Record<string, string[]> = {
   "both-sides": ["what is both sides", "how does both sides work", "both sides", "can i put money in one deposit and split it in two", "apa itu both sides", "how can i earn from defi and tradfi at the same time"],
   "both-change": ["can i change my split later", "how do i change the split", "can i move the split later on both sides"], "both-out": ["how do i take money out of both sides", "how do i withdraw from both sides"], "both-safe": ["is both sides safe", "who controls both sides", "what can go wrong with both sides"], "both-fee": ["does both sides take a fee?", "is both sides free", "ada yuran untuk dua-dua belah?"],
   "fund-to-vault": ["why can't i move money from the fund to the vault at once?", "can i move from a fund into the vault", "boleh ke pindah dari dana ke peti"],
-  sides: ["what are the two sides of bulan"], "earn-both": ["what does earn on both sides mean"],
+  sides: ["what are the two sides of bulan"], "earn-both": ["what does earn on both sides mean"], "earn-page": ["what is earn", "apa itu earn"],
   // payday, family and what else is new
   "payday-when": ["when is payday", "when is the next full moon", "bila bulan penuh seterusnya"], "moon-fee": ["how much do you take from my interest", "berapa bulan ambil daripada faedah saya"],
   payday: ["what is payday", "how does payday work", "what happens at full moon", "apa itu bulan penuh"], family: ["how do i name my heirs", "can i add my family", "siapa waris saya", "can i choose a custodian", "what is hibah here"],

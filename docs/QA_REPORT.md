@@ -1,3 +1,23 @@
+# QA report · Earn, simple savings · 28 Dec 2026
+
+The owner asked for something for people who aren't in crypto: put money in, watch it grow, and take the interest or all of it on any day. The screen uses the Stablecoin Vault as it is. No contract is new.
+
+| Check | How | Result |
+|---|---|---|
+| Interest told apart from savings | Unit tests: taking interest, taking more than the interest, adding money, starting again, broken notes | Passing |
+| Money in and out | A real browser on a private copy of BNB testnet, computer and phone: put 1,000 in, interest arrives, refresh, take only the interest, take half, take the rest | 11 of 11 on both. After taking the interest, the 1,000 is still there |
+| Every page | Computer in light and phone in dark, on the finished build with the new contracts | No errors, and nothing wider than the screen |
+| All tests | The app, the public contracts and the private ones | 1,441, 102 and 126 passing |
+
+- **One of our own tests could fail on a busy computer.** It started three calls at once, and the later two could be refused before anything was listening. They now go one by one. The contract is the same.
+
+## Not tested here
+
+- Earn on testnet itself with a person's own wallet, a real phone, Safari and Firefox.
+- What somebody put in is counted on their own device. On a new device the counting starts at that day's amount, and the screen says since when.
+
+---
+
 # QA report · Every contract and the app, attacked · 27 Dec 2026, fifth report
 
 The owner asked for a review of everything before the hackathon: no flaw, no exploit, no weak spot. Three AI reviewers, inside our team, went through the public contracts, the private contracts and the app, each looking for a way in. A fourth look went through our own fixes. **This isn't an audit, and nobody independent has read the contracts yet.**
@@ -6,7 +26,7 @@ The owner asked for a review of everything before the hackathon: no flaw, no exp
 
 - **Nobody found a way to take money out of a fund, a vault, a private desk or a sealed balance.**
 - **There were real faults.** The worst was in payday: our own treasury could work out one person's interest. Our first fix for it still leaked in a rare case, and the second look caught that.
-- **The app is fixed.** What's in the contracts can't be edited, so corrected ones are written, tested and waiting for the owner to publish them. Nobody had used the ones they replace.
+- **The app is fixed.** What's in the contracts can't be edited, so corrected ones took their place on testnet on 28 December. Nobody had used the ones they replace.
 
 ## Found in the contracts
 
@@ -15,10 +35,10 @@ The owner asked for a review of everything before the hackathon: no flaw, no exp
 | Our treasury could work out one saver's interest from the fee, and so their savings | High, privacy | Corrected. The fee now waits for three people who leave their interest in the vault |
 | A stranger could switch a payday off with one failed try, or by using up its order numbers | Medium | Corrected. It tries again for a day, and numbers can't be used up |
 | A stranger could choose who gets counted in a payday first | Medium, privacy | Corrected |
-| The helper for pool ranges set a new range around the price of that moment. A stranger could push the price and take up to the owner's limit, again and again. In our test a narrow range lost 18.5% | Medium | Corrected: it uses the five-minute average and has a limit for all moves together. The same attack now takes nothing. Until it's published, the app doesn't offer auto-rebalance on narrow ranges |
+| The helper for pool ranges set a new range around the price of that moment. A stranger could push the price and take up to the owner's limit, again and again. In our test a narrow range lost 18.5% | Medium | Corrected: it uses the five-minute average and has a limit for all moves together. The same attack now takes nothing. The app still doesn't offer auto-rebalance on very narrow ranges |
 | An empty lending vault could be blocked for good with dust | Medium | Corrected |
-| A fund price can move 5% at a time, but as often as its signer likes | Medium, with a stolen key | Open. [Before real money](PRIVACY.md#before-real-money), number 6 |
-| The owner's key can change the price rules and buy units for almost nothing. We used to write that it couldn't print units | Medium, with a stolen key | Open, number 9. The wrong sentence is gone |
+| A fund price can move 5% at a time, but as often as its signer likes | Medium, with a stolen key | Open. [Before real money](PRIVACY.md#before-real-money), number 5 |
+| The owner's key can change the price rules and buy units for almost nothing. We used to write that it couldn't print units | Medium, with a stolen key | Open, number 8. The wrong sentence is gone |
 | Twenty rules that always fail kept the helper script from reaching the others | Low | Fixed in the script |
 | Orders use a price that's already known. Somebody taken off the investor list can put themselves back on testnet. Whoever starts a loan move can keep up to its owner's limit | Low | Open |
 | In the auditors' book, many questions could hide an older one, and a removed auditor still counted | Low | Corrected |
@@ -37,14 +57,15 @@ The owner asked for a review of everything before the hackathon: no flaw, no exp
 
 | What | How | Result |
 |---|---|---|
-| The app | `npm test` in `web`, types | 1,428 passing, no errors |
-| Public contracts | `npm test` in `contracts` | 98 passing. The corrected ones have 102 |
-| Private contracts | `npm test` in `confidential`, on a pretend Zama | 114 passing. The corrected ones have 126 |
+| The app | `npm test` in `web`, types | 1,441 passing on 28 December, no errors |
+| Public contracts | `npm test` in `contracts` | 102 passing on 28 December |
+| Private contracts | `npm test` in `confidential`, on a pretend Zama | 126 passing on 28 December |
 | The corrected contracts, published | All five on a private copy of BNB testnet, with the values the setup page uses | They fit, and they know each other |
+| **What was really published** | Each of the owner's five transactions on 28 December, compared with this folder's own build, and every setting in them read back | Exactly our code and our settings. The new desk belongs to the new USDC vault, and Payday to its new family book |
 
 ## Not tested here
 
-- Zama's real network with the corrected contracts. That happens when they're on testnet.
+- A payday, an inheritance or a request from an auditor on Zama's real network. The corrected contracts are there, and nobody has used them yet.
 - A real phone, Safari and Firefox, and anything that needs the owner's signature.
 - A wider content policy for scripts, and tests that run by themselves on every push. Both are still to do.
 

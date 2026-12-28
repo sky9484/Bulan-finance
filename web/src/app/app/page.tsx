@@ -39,7 +39,7 @@ function Shortcuts() {
   const all: [string, string, IsoName, string][] = [
     ["/app/money", "Money", "wallet", "Add it, or send it out"],
     ["/app/markets", "Buy a fund", "funds", navs.length ? `From $${fmtAmount(navs.reduce((a, b) => (a < b ? a : b)), 18, 2)} a unit` : "Three demo funds"],
-    ["/app/lend", "Lend and borrow", "lend", rates.data ? `USDT pays ${fmtPct(rates.data.USDT.supply)} a year` : "Interest on your coins"],
+    ["/app/earn", "Earn", "vault", "Take it out any day"],
     // Swap also has a button of its own at the top of every page, so it's the one that makes room.
     both ? ["/app/both", BOTH_NAME, "both", "One deposit, split in two"] : ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
   ];

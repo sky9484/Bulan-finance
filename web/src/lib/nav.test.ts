@@ -13,7 +13,7 @@ describe("which side of the moon a page is on", () => {
     expect(sideAt("/app/vault/")).toBe("defi");
   });
   it("gives no side to what is simply yours", () => {
-    for (const p of ["/app", "/app/money/send", "/app/sealed", "/app/settings", "/app/profile", "/app/more", "/app/moon", "/app/moon/family", "/app/both", "/app/both/fit", "/app/both/floor", "/app/papers", "/app/access/apply", "/app/setup", "/app/nowhere"]) expect(sideAt(p), p).toBeUndefined();
+    for (const p of ["/app", "/app/money/send", "/app/sealed", "/app/settings", "/app/profile", "/app/more", "/app/earn", "/app/moon", "/app/moon/family", "/app/both", "/app/both/fit", "/app/both/floor", "/app/papers", "/app/access/apply", "/app/setup", "/app/nowhere"]) expect(sideAt(p), p).toBeUndefined();
   });
   it("covers every screen, so a new one can't be forgotten", () => {
     expect(ALL.flatMap((g) => g.items).filter((n) => sideAt(n.href)).map((n) => n.href)).toEqual(["/app/vault", "/app/yield", "/app/lend", "/app/pools", "/app/loop", "/app/markets", "/app/stocks", "/app/manager"]);

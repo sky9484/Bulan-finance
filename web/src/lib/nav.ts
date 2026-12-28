@@ -25,6 +25,7 @@ const secret = (...a: Parameters<typeof item>): NavItem => ({ ...item(...a), sta
 const together = (label: string, icon: IconName, art: IsoName, under: string, tabs: NavItem[]): NavItem => ({ ...tabs[0], label, icon, art, under, tabs });
 const BOTH_AT = "/app/both";
 /** Both open as soon as their own contracts are out, which is later than the first private ones. */
+const EARN_AT = "/app/earn";
 const MOON_AT = ["/app/moon", "/app/moon/family"], PAPERS_AT = "/app/papers";
 /** Screens that need a contract of ours turn on by themselves once it's there. */
 export const statusNow = (n: NavItem, side: PrivateSide | null): Status => ((MOON_AT.includes(n.href) ? side?.moon : n.href === PAPERS_AT ? side?.papers : n.sealed && side) || (n.href === BOTH_AT && bothOpen()) ? "Testnet" : n.status);
@@ -50,7 +51,8 @@ export const NAV: { title: string; /** Which half of the moon, and a few words a
         item("/app/both/fit", "What fits", "Tune", "fit", "Say how much, for how long and what matters. Bulan does the sums and shows its working.", "Live rates"),
         item("/app/both/floor", "A floor", "Level", "floor", "Most of it grows slowly until it’s whole again. The rest can take a chance.", "Live rates"),
       ]),
-      together("Payday", "Seal", "moon", "Every full moon", [
+      together("Earn", "Save", "vault", "Savings and payday", [
+        item(EARN_AT, "Earn", "Save", "vault", "Put money in, watch it grow, and take the interest or all of it on any day."),
         secret(MOON_AT[0], "Payday", "Moon", "moon", "Your savings earn every day. At full moon everybody’s interest lands on the same night."),
         secret(MOON_AT[1], "Family", "People", "family", "Name who gets your savings if you can’t open Bulan any more."),
       ])],
@@ -110,7 +112,7 @@ export const SCREENS: NavItem[] = ALL.flatMap((g) => g.items);
 export const TAB_SAYS: Record<string, string> = {
   "/app/money": "Fill your wallet", "/app/money/send": "To a friend or yourself",
   [BOTH_AT]: "Split one deposit", "/app/both/fit": "Find your best match", "/app/both/floor": "Protect most of it",
-  [MOON_AT[0]]: "Interest at full moon", [MOON_AT[1]]: "Who gets your savings",
+  [EARN_AT]: "Take it out any day", [MOON_AT[0]]: "Interest at full moon", [MOON_AT[1]]: "Who gets your savings",
   "/app/sealed": "Hide how much you hold", "/app/certificates": "Prove you have enough", "/app/access": "Who asks to read it", [PAPERS_AT]: "Your ID, sealed",
   "/app/pools": "Earn fees on trades", "/app/loop": "Save more with a loan",
 };
@@ -125,7 +127,7 @@ export const SHORT_LABEL: Record<string, string> = { "/app/markets": "Funds", "/
 
 /** Where people usually go once something is done: from free test coins to the vault, and from anything they earn with to their total. */
 export const nextAfter = (path: string): { name: string; href: string } | null =>
-  /^\/app\/money\/?$/.test(path) ? { name: "Open the vault", href: "/app/vault" } : /^\/app\/(both|moon|vault|lend|loop|pools|markets|funds|swap|sealed|money\/send)/.test(path) ? { name: "See my total", href: "/app" } : null;
+  /^\/app\/money\/?$/.test(path) ? { name: "Open the vault", href: "/app/vault" } : /^\/app\/(both|earn|moon|vault|lend|loop|pools|markets|funds|swap|sealed|money\/send)/.test(path) ? { name: "See my total", href: "/app" } : null;
 
 /** A fund's page belongs to Funds and bonds, and a pair's page to Pools. */
 export const activeHref = (path: string) => (path.startsWith("/app/funds") ? "/app/markets" : path.startsWith("/app/pools") ? "/app/pools" : path.startsWith("/app/access") ? "/app/access" : path.replace(/\/$/, ""));

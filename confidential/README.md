@@ -27,7 +27,7 @@ You need Node 22 or newer.
 ```bash
 cd contracts && npm ci    # the fund contracts these tests run against
 cd ../confidential && npm ci
-npm test                                     # 114 passing, on a local chain with Zama's test stack
+npm test                                     # 126 passing, on a local chain with Zama's test stack
 ```
 
 After changing a contract, run `npm run build`. It also refreshes `web/src/config/private-contracts.json`, which the Publish page uses.
@@ -52,12 +52,12 @@ Published from the owner's MetaMask between 25 and 27 December 2026. Each one wa
 | Stablecoin Vault, sealed shares | [`0x337D65fC0773D57140e3af2816232A81cfb6Eaf6`](https://testnet.bscscan.com/address/0x337D65fC0773D57140e3af2816232A81cfb6Eaf6) |
 | Stablecoin Vault, private desk | [`0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA`](https://testnet.bscscan.com/address/0xf71CD265D77595B4ac4DE54F673B2d0B0E03d6eA) |
 | Sealed USDC | [`0xCE520faD28eF1E582B6c124D2BaB9782c2Aa6aC4`](https://testnet.bscscan.com/address/0xCE520faD28eF1E582B6c124D2BaB9782c2Aa6aC4) |
-| USDC Vault, sealed shares | [`0xD35b90d77970538101684235757c79638645BAbd`](https://testnet.bscscan.com/address/0xD35b90d77970538101684235757c79638645BAbd) |
-| USDC Vault, private desk | [`0xE3FceFcc6dEaF7A165A46b2B82F8a9E2a96e4edE`](https://testnet.bscscan.com/address/0xE3FceFcc6dEaF7A165A46b2B82F8a9E2a96e4edE) |
-| Auditors' book | [`0xcDB922CC80fAF54c01F92DD777d4CDEBCF892663`](https://testnet.bscscan.com/address/0xcDB922CC80fAF54c01F92DD777d4CDEBCF892663) |
+| USDC Vault, sealed shares | [`0x797C7d3CB92CDEdb7c1215cfac0d12Df6353Df2f`](https://testnet.bscscan.com/address/0x797C7d3CB92CDEdb7c1215cfac0d12Df6353Df2f) |
+| USDC Vault, private desk | [`0xA0725f6cFdF860811864E4c265d6a9A141495bbe`](https://testnet.bscscan.com/address/0xA0725f6cFdF860811864E4c265d6a9A141495bbe) |
+| Auditors' book | [`0x80b4d5679a73DA44BE813a8499Bcb34268BA1456`](https://testnet.bscscan.com/address/0x80b4d5679a73DA44BE813a8499Bcb34268BA1456) |
 | Papers | [`0x49A76dB30E24c86b35ee9879159a786562117b61`](https://testnet.bscscan.com/address/0x49A76dB30E24c86b35ee9879159a786562117b61) |
-| Payday (`Moon`) | [`0x4bF1035d06ea70339a647E08dDa7EbB8e1D27975`](https://testnet.bscscan.com/address/0x4bF1035d06ea70339a647E08dDa7EbB8e1D27975) |
-| Family | [`0x0D32777967299283c2eBdFacA1Ed99007Ae23842`](https://testnet.bscscan.com/address/0x0D32777967299283c2eBdFacA1Ed99007Ae23842) |
+| Payday (`Moon`) | [`0xA0798Be7E6F5eDcdCd72e64f702Ebc08eC22C902`](https://testnet.bscscan.com/address/0xA0798Be7E6F5eDcdCd72e64f702Ebc08eC22C902) |
+| Family | [`0xE25463D55E044F4aDe7d5Ef415b36F7469194e49`](https://testnet.bscscan.com/address/0xE25463D55E044F4aDe7d5Ef415b36F7469194e49) |
 
 The vault's two were made together by [`PrivateVaultLaunch`](https://testnet.bscscan.com/address/0xE9E4d95e0AfbC284740Bdc8E1b991CE054320a5a), with **Publish the private vault** on the same Publish page. Their [first batch](../docs/PRIVACY.md#the-vaults-first-batch) ran on 27 December.
 
@@ -70,6 +70,18 @@ The last seven went on testnet on 27 December, with **Everything that's left** o
 | [`MoonLaunch`](https://testnet.bscscan.com/tx/0x85838c784111680021b31003fa505d71713ca87f5e81a1da1d7a26e7a80fd0a1) | `Family` (who may collect after a long silence) and `Moon` (sealed savings and the full-moon payday) |
 
 None of them has an owner, except that `AuditBook` and `Papers` ask the funds' own investor list who may decide on auditors and check papers. On testnet a quiet moon lasts ten minutes, and there's a practice payday every evening.
+
+On 28 December, corrected contracts took the place of some of these. Our own review had found weak spots, and nobody had used them yet. [What was wrong](../docs/PRIVACY.md#a-weak-spot-in-the-first-payday-contract). With **Corrected contracts** on the Publish page it took five confirmations and 27,800,691 gas:
+
+| Confirmation | What it made |
+|---|---|
+| [`MoonLaunch`](https://testnet.bscscan.com/tx/0x0d44f55041ad7e0f6a443a47eaec08a5784f5d001f865d9afc5c50c8cbf9b2ed) | `Family` and `Moon`, both corrected |
+| [`AuditBook`](https://testnet.bscscan.com/tx/0xafb73654217614b2b9714791e07c379921dbdd376720e01a359bf1990277010a) | The auditors' book, corrected |
+| [`RangeKeeper`](https://testnet.bscscan.com/tx/0x3dacce81eda2b6e65add3aedc0da3adf0da4e8d07169705a9fa6cb0716525f58) | The helper that moves pool ranges, corrected |
+| [`VaultLaunch`](https://testnet.bscscan.com/tx/0x8cf6675c870735678804b7701e8777226cfe7e4e21f47456e4139acae25e3920) | The USDC, Bitcoin, BNB and Solana vaults, which dust can't block any more |
+| [`PrivateVaultLaunch`](https://testnet.bscscan.com/tx/0x5ee3bf62e72db0c53a57cde8a72a4b268060ed74c23b304eeb4fbca0ec21ad1b) | Sealed shares and a desk for the new USDC vault |
+
+The table at the top has the new addresses.
 
 Every fund's three contracts belong to the set of funds published on 25 December. The three made before them belonged to the first set, and nothing uses them.
 
