@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Art } from "@/lib/art";
+import { CoinPic } from "./CoinDot";
 
 /** Inlines one of our own drawings. The markup comes only from lib/art.ts, never from data. */
 /** React writes the markup again whenever it gets a new object, which would restart a drawing's motion. So the object is kept. */
@@ -39,13 +40,13 @@ export const Msg = ({ kind = "", icon, children }: { kind?: "" | "ok" | "warn" |
   <div className={`msg ${kind}`} role={kind === "err" ? "alert" : undefined}>{icon}<div>{children}</div></div>
 );
 
-export function AmountField({ id, label, unit, value, onChange, hint, onPart, disabled }: { id: string; label: string; unit: string; value: string; onChange: (v: string) => void; hint?: ReactNode; /** Fills in this many percent of what may go in. */ onPart?: (percent: number) => void; disabled?: boolean }) {
+export function AmountField({ id, label, unit, known, value, onChange, hint, onPart, disabled }: { id: string; label: string; unit: string; /** False for a coin someone pasted, so it can't borrow a real coin's logo. */ known?: boolean; value: string; onChange: (v: string) => void; hint?: ReactNode; /** Fills in this many percent of what may go in. */ onPart?: (percent: number) => void; disabled?: boolean }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="inp">
         <input id={id} inputMode="decimal" autoComplete="off" placeholder="0.00" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} />
-        <b>{unit}</b>
+        <CoinPic sym={unit} known={known} /><b>{unit}</b>
         {onPart && <button type="button" className="max" onClick={() => onPart(100)} disabled={disabled}>Max</button>}
       </div>
       {(hint || onPart) && (

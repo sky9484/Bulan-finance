@@ -10,6 +10,7 @@ import { usePrefs } from "@/lib/prefs";
 import { atLeast, bestRoute, COIN_IDS, COINS, type CoinId, FEE_ROOM, HEAVY, inTwentyMinutes, roomFor, ROUTER, routerAbi, TOO_BIG } from "@/lib/swap";
 import { useSwap } from "@/lib/useSwap";
 import { type Step, useTx } from "@/lib/useTx";
+import { CoinPic } from "./CoinDot";
 import { Icon } from "./icons";
 import { TxNote } from "./TxNote";
 import { AmountField, Kv, Mine, Msg, Skel } from "./ui";
@@ -58,7 +59,7 @@ export function SwapBox({ want = "BUSD", window: small = false }: { /** The coin
       </CoinField>
       <button type="button" className="swapturn" aria-label="Swap the two coins around" title="Swap the two coins around" onClick={() => { touched.current = true; setFrom(to); setTo(from); setInput(route ? plain(route.out, to) : ""); }}><Icon name="Swap" /></button>
       <CoinField id={`${id}-out`} label="You get, about" coin={to} onCoin={(c) => pick("to", c)}>
-        <div className="field"><span className="fl">You get, about</span><div className="inp out" id={`${id}-out`} aria-live="polite"><output>{route ? show(route.out, to) : "0.00"}</output><b>{to}</b></div></div>
+        <div className="field"><span className="fl">You get, about</span><div className="inp out" id={`${id}-out`} aria-live="polite"><output>{route ? show(route.out, to) : "0.00"}</output><CoinPic sym={to} /><b>{to}</b></div></div>
       </CoinField>
       {!!amount && s.data && !linked && <Msg kind="warn" icon={<Icon name="Warning" />}>No pool joins {from} and {to} yet. {small ? "Pick another coin, or start one on the Swap page." : "Start one below, or pick another coin."}</Msg>}
       {problem && <Msg kind="err">{problem}</Msg>}
@@ -79,7 +80,7 @@ function CoinField({ id, label, coin, onCoin, children }: { id: string; label: s
   return (
     <div className="coinfield">
       {children}
-      <div className="coinpick" role="group" aria-label={`${label}: coin`} data-for={id}>{COIN_IDS.map((c) => <button key={c} type="button" aria-pressed={c === coin} title={COINS[c].what} onClick={() => onCoin(c)}>{c}</button>)}</div>
+      <div className="coinpick" role="group" aria-label={`${label}: coin`} data-for={id}>{COIN_IDS.map((c) => <button key={c} type="button" aria-pressed={c === coin} title={COINS[c].what} onClick={() => onCoin(c)}><CoinPic sym={c} size={20} />{c}</button>)}</div>
     </div>
   );
 }

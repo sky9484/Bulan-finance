@@ -35,7 +35,7 @@ export function AnyCoin() {
         </button>
         <div className="cointiles" role="group" aria-label="Common ones">
           {common.map((c) => <button key={c.id} type="button" aria-pressed={c.id === coin?.id} onClick={() => pick(c)}><CoinDot sym={c.symbol} size={28} /><b>{c.symbol}</b><small>{c.on}</small></button>)}
-          {!!common.length && <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}><i className="coindot" data-family="other" aria-hidden="true">+</i><b>More</b><small>{coins.length} coins</small></button>}
+          {!!common.length && <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}><i className="coindot" aria-hidden="true">+</i><b>More</b><small>{coins.length} coins</small></button>}
         </div>
       </div>
       <AmountField id="add-amt" label="Amount" unit={coin?.symbol ?? ""} value={input} onChange={setInput} hint={why ?? (value !== null ? `About ${usd(value)}` : " ")} />

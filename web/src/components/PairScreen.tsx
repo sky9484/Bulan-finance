@@ -55,7 +55,7 @@ export function PairView({ pools, pair, start, waiting = false }: { pools: Pool[
   return (
     <div className="gap">
       <section className="panel pairhead">
-        <CoinPair a={a} b={b} size={54} />
+        <CoinPair a={a} b={b} size={54} known={p ? undefined : [pair!.a.known, pair!.b.known]} />
         <div>{now ? <><p>One {a} is</p><h2><Flash value={now}>{fmtPrice(now)}</Flash> <small>{b}</small></h2></> : waiting ? <><p>One {a} is</p><Skel w={160} /></> : <p>Nobody has set a price for {a} yet.</p>}</div>
         {p && (
           <dl>

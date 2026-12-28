@@ -14,8 +14,7 @@ import { GetPaid } from "./GetPaid";
 import { CopyButton } from "./CopyButton";
 import { FaucetButton } from "./FaucetButton";
 import { Icon } from "./icons";
-import type { IsoName } from "@/lib/art";
-import { Iso } from "./Marks";
+import { CoinDot } from "./CoinDot";
 import { Mine, Msg, Skel, StatusTag } from "./ui";
 import { TestTokenButton, units } from "./venusParts";
 
@@ -24,11 +23,11 @@ export function AddScreen() {
   const { address } = useAccount(), s = useSwap(), v = useVenus(), inside = useInside();
   const held = s.data?.held;
   const fresh = () => { void s.refetch(); void v.refetch(); };
-  const rows: [IsoName, string, string, string | null, React.ReactNode][] = [
-    ["add", "tBNB", "Pays network fees", held ? fmtAmount(held.tBNB, 18, 4) : null, <a key="f" className="btn line sm full" href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer"><Icon name="Drop" />Get test BNB</a>],
-    ["vault", "USDT for funds", "Called tUSDT. For funds, Both Sides and the Stablecoin Vault", held ? fmtAmount(held.tUSDT) : null, <FaucetButton key="f" onDone={fresh} />],
-    ["lend", "USDC", "For lending, Multiply and the USDC Vault", held ? units(held.USDC) : null, <TestTokenButton key="f" asset="USDC" onDone={fresh} />],
-    ["lend", "USDT for Venus", "A different test coin. Only for lending and borrowing", v.ready ? units(v.markets.USDT.wallet) : null, <TestTokenButton key="f" asset="USDT" onDone={fresh} />],
+  const rows: [string, string, string, string | null, React.ReactNode][] = [
+    ["tBNB", "tBNB", "Pays network fees", held ? fmtAmount(held.tBNB, 18, 4) : null, <a key="f" className="btn line sm full" href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer"><Icon name="Drop" />Get test BNB</a>],
+    ["tUSDT", "USDT for funds", "Called tUSDT. For funds, Both Sides and the Stablecoin Vault", held ? fmtAmount(held.tUSDT) : null, <FaucetButton key="f" onDone={fresh} />],
+    ["USDC", "USDC", "For lending, Multiply and the USDC Vault", held ? units(held.USDC) : null, <TestTokenButton key="f" asset="USDC" onDone={fresh} />],
+    ["USDT", "USDT for Venus", "A different test coin. Only for lending and borrowing", v.ready ? units(v.markets.USDT.wallet) : null, <TestTokenButton key="f" asset="USDT" onDone={fresh} />],
   ];
   return (
     <div className="gap">
@@ -41,8 +40,8 @@ export function AddScreen() {
             : <div className="addr" data-guide="address"><p>Your address shows here once you sign in.</p><button type="button" className="btn sm" onClick={askSignIn}><Icon name="Wallet" />Sign in</button></div>}
           <Msg icon={<Icon name="Wallet" />}>{!address ? <>Your own wallet is your account here. {SHORT} never holds your money.</> : inside ? <>This wallet opens when you sign in. What’s in it is what you can use here, and a backup lets you use it anywhere else.</> : <>There’s no second wallet to fill inside {SHORT}. What’s in your own wallet is what you can use here.</>}</Msg>
           <ul className="held" data-guide="get">
-            {rows.map(([art, name, what, amount, get]) => (
-              <li key={name}><Iso name={art} size={40} /><div><b>{name}</b><small>{what}</small></div><span className="amt">{amount === null ? <Skel /> : <Mine>{amount}</Mine>}</span><div className="get">{get}</div></li>
+            {rows.map(([sym, name, what, amount, get]) => (
+              <li key={name}><CoinDot sym={sym} size={40} /><div><b>{name}</b><small>{what}</small></div><span className="amt">{amount === null ? <Skel /> : <Mine>{amount}</Mine>}</span><div className="get">{get}</div></li>
             ))}
           </ul>
           {held?.tBNB === 0n && <p className="note">{inside && FREE_FEES ? "You can start without test BNB. The window shows when a fee is paid for you." : "BNB’s faucet only gives to a wallet that already holds a little real BNB. If yours doesn’t, send it some test BNB from another wallet."}</p>}

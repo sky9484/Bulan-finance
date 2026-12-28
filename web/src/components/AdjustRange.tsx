@@ -60,7 +60,7 @@ function AddMore({ h, busy, run }: Props) {
   };
   return (
     <>
-      {(["a", "b"] as const).map((x) => uses[x] && <AmountField key={x} id={`more-${x}-${h.id}`} label={symOf(pair[x]).replace("test", "Test")} unit={isBnb(pair[x]) ? "tBNB" : pair[x].sym} value={two.shown(x)} onChange={(text) => two.set({ coin: x, text })} onPart={two.part} disabled={busy} hint={d ? <Mine>In your wallet: {coins(d.have[x], pair[x])}</Mine> : undefined} />)}
+      {(["a", "b"] as const).map((x) => uses[x] && <AmountField key={x} id={`more-${x}-${h.id}`} label={symOf(pair[x]).replace("test", "Test")} unit={isBnb(pair[x]) ? "tBNB" : pair[x].sym} known={pair[x].known} value={two.shown(x)} onChange={(text) => two.set({ coin: x, text })} onPart={two.part} disabled={busy} hint={d ? <Mine>In your wallet: {coins(d.have[x], pair[x])}</Mine> : undefined} />)}
       {!(uses.a && uses.b) && <p className="note">The price is outside your range, so only one coin goes in.</p>}
       {lack && <Msg kind="err">This needs {coins(put[lack], pair[lack])} {symOf(pair[lack])}. You {isBnb(pair[lack]) ? "can use" : "have"} {coins(two.may(lack), pair[lack])}{isBnb(pair[lack]) ? ", because a little is kept for the network fee" : ""}.</Msg>}
       <button type="button" className="btn full" disabled={!d || !two.amount || !!lack || busy} onClick={() => void go()}><Icon name="Add" />Add it</button>

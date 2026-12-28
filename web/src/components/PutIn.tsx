@@ -60,7 +60,7 @@ export function PutIn({ pair, range, real, start }: { pair: Pair; range: Range; 
       {broken ? <Msg kind="err"><b>This test pool’s price is broken.</b> It says {fmtPrice(now!)}, but {pair.a.sym} really costs {fmtPrice(real!)} {pair.b.sym}. Nobody repairs prices on testnet, so pick another fee level.</Msg> : (
         <>
           {d && !active && <Msg kind="warn" icon={<Icon name="Clock" />}>Today’s price is outside your range, so only {uses.a ? pair.a.sym : pair.b.sym} goes in. It earns nothing until the price gets there.</Msg>}
-          <div className="gap s" data-guide="pool-amount">{(["a", "b"] as const).map((x) => uses[x] && <AmountField key={x} id={`lp-${x}`} label={symOf(pair[x]).replace("test", "Test")} unit={isBnb(pair[x]) ? "tBNB" : pair[x].sym} value={shown(x)} onChange={edit(x)} onPart={some} disabled={tx.busy} hint={d ? <Mine>In your wallet: {coins(d.have[x], pair[x])}</Mine> : undefined} />)}</div>
+          <div className="gap s" data-guide="pool-amount">{(["a", "b"] as const).map((x) => uses[x] && <AmountField key={x} id={`lp-${x}`} label={symOf(pair[x]).replace("test", "Test")} unit={isBnb(pair[x]) ? "tBNB" : pair[x].sym} known={pair[x].known} value={shown(x)} onChange={edit(x)} onPart={some} disabled={tx.busy} hint={d ? <Mine>In your wallet: {coins(d.have[x], pair[x])}</Mine> : undefined} />)}</div>
           <FromTo to="pools" name="The pool" />
           {helper && narrow ? <Msg icon={<Icon name="Tune" />}>{NARROW}</Msg> : helper ? <Swipe on={auto} set={setPicked} name={AUTO.name} yes={AUTO.yes} no={AUTO.no} disabled={tx.busy} guide="pool-auto">{auto ? AUTO.means(rangeCost) : AUTO.byHand}</Swipe> : <SwipeLater guide="pool-auto">Until then, Bulan tells you when to move it.</SwipeLater>}
           <Kv rows={[

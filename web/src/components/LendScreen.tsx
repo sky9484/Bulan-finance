@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FromTo } from "@/components/FromTo";
 import { LiveMarkets } from "@/components/LiveMarkets";
+import { CoinName } from "./CoinDot";
 import { Iso } from "@/components/Marks";
 import { TxNote } from "@/components/TxNote";
 import { Icon } from "@/components/icons";
@@ -109,7 +110,7 @@ export function LendScreen() {
               <thead><tr><th>Coin</th><th>Saving pays</th><th>Borrowing costs</th><th>Saved</th><th>You owe</th></tr></thead>
               <tbody>{VENUS_ASSETS.map((a) => (
                 <tr key={a}>
-                  <th scope="row">{a}</th>
+                  <th scope="row"><CoinName sym={a} /></th>
                   <td data-l="Saving pays" className="num"><Value v={rates.data?.[a].supply} loading={rates.isLoading}>{fmtPct(rates.data?.[a].supply)} a year</Value></td>
                   <td data-l="Borrowing costs" className="num"><Value v={rates.data?.[a].borrow} loading={rates.isLoading}>{fmtPct(rates.data?.[a].borrow)} a year</Value></td>
                   <td data-l="Saved" className="num">{v.ready ? <Mine>{units(v.markets[a].supplied)}</Mine> : "—"}</td>

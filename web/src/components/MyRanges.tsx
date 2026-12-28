@@ -69,7 +69,7 @@ export function MyRanges({ only }: { only?: Pair }) {
           const spot = spotOf(h), price = shownPrice(h.pair, h.now), fees = h.feeA > 0n || h.feeB > 0n, gap = toEdge(h, price), cost = spot === "in" ? 0 : costOf(h), { a, b } = h.pair, on = asked?.id === h.id ? asked.on : !!h.rule, more = open === h.id;
           return (
             <li key={String(h.id)} data-range={String(h.id)} data-spot={spot}>
-              <div className="posthead"><CoinPair a={a.sym} b={b.sym} /><div><b>{pairName(h.pair)}</b><small className="num">{between(h.range, b.sym)}</small></div><span className={`tag spot ${spot}`}>{SPOT[spot].tag}</span></div>
+              <div className="posthead"><CoinPair a={a.sym} b={b.sym} known={[a.known, b.known]} /><div><b>{pairName(h.pair)}</b><small className="num">{between(h.range, b.sym)}</small></div><span className={`tag spot ${spot}`}>{SPOT[spot].tag}</span></div>
               <Where r={h.range} now={price} unit={b.sym} />
               {spot !== "in" && <p className="spotline">{SPOT[spot].line}{spot === "edge" && gap < 100 ? ` It’s ${gap.toFixed(gap < 1 ? 2 : 1)}% away.` : ""}</p>}
               {h.waits && <p className="spotline"><b>{h.waits.cost !== undefined ? "Bulan is waiting." : "Bulan will move it."}</b> {h.waits.cost !== undefined ? `A move would cost about ${h.waits.cost.toFixed(1)}% now, and your limit is ${h.rule!.maxLoss / 100}%. That happens when a pool has little money in it.` : WHY_NOT[h.waits.why]}</p>}

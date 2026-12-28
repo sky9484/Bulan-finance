@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fmtPct, fmtUsdCompact } from "@/lib/format";
 import { useTreasuries } from "@/lib/live";
 import { HOMES, type Home, rateOfFund, TREASURIES } from "@/lib/treasuries";
+import { CoinName } from "./CoinDot";
 import { Icon } from "./icons";
 import { Iso } from "./Marks";
 import { Choice, Skel, StatusTag, Tag } from "./ui";
@@ -20,7 +21,7 @@ export function TreasuryShelf() {
       <table className="stack bills"><thead><tr><th scope="col">Fund</th><th scope="col">Pays a year</th><th scope="col">Lives on</th><th scope="col">Money in it</th><th scope="col">Smallest amount</th><th scope="col">Who may buy</th><th scope="col"><span className="sr">Rules</span></th></tr></thead>
         <tbody>{rows.map(({ t, r }) => (
           <tr key={t.id}>
-            <th scope="row"><b className="d">{t.symbol}</b><small>{t.by}. {HOMES[t.home].bills}</small></th>
+            <th scope="row"><CoinName sym={t.symbol} size={40}><span><b className="d">{t.symbol}</b><small>{t.by}. {HOMES[t.home].bills}</small></span></CoinName></th>
             <td data-l="Pays a year" className="num"><b className="billrate">{q.isLoading ? <Skel w={56} /> : r ? fmtPct(r.rate) : "—"}</b></td>
             <td data-l="Lives on"><span className="tags">{t.chains.map((c) => (c.at ? <a className="tag" key={c.chain} href={SCAN[c.chain] + c.at} target="_blank" rel="noopener noreferrer">{c.chain}</a> : <Tag key={c.chain}>{c.chain}</Tag>))}</span></td>
             <td data-l="Money in it" className="num">{r ? <span>{fmtUsdCompact(r.money)}{r.only && <small>On {r.only.join(" and ")} only</small>}</span> : q.isLoading ? <Skel /> : "Not listed"}</td>

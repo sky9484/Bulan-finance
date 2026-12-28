@@ -6,6 +6,7 @@ import { SHORT } from "@/lib/brand";
 import { fmtUsdCompact } from "@/lib/format";
 import { checkUse, COINS, rulingText, SC_CHECKED, SC_LIST, SC_RULES, statusAnswer, statusOf, USES, type Coin, type Use } from "@/lib/halal";
 import { useCoins } from "@/lib/live";
+import { CoinName } from "./CoinDot";
 import { Icon } from "./icons";
 import { Iso } from "./Marks";
 import { Flash } from "./motion";
@@ -28,7 +29,7 @@ function CoinCheck({ c }: { c: Coin }) {
   const a = checkUse(c, use);
   return (
     <section className="panel gap s pick" aria-label={c.name}>
-      <div className="pickhead"><div><h2>{c.name}</h2>{c.name !== c.sym && <p>{c.sym}</p>}</div><Status c={c} /></div>
+      <div className="pickhead"><CoinName sym={c.sym} size={44}><div><h2>{c.name}</h2>{c.name !== c.sym && <p>{c.sym}</p>}</div></CoinName><Status c={c} /></div>
       <p>{c.ruling ? <><b>Shariah Advisory Council, Securities Commission Malaysia.</b> {rulingText(c.ruling)}.</> : c.listed ? <>It’s on the Securities Commission Malaysia’s list of coins for trading, with no Shariah status beside it.</> : <>The Securities Commission Malaysia’s list doesn’t name it.</>}{c.note ? ` ${c.note}` : ""}</p>
       <div className="gap s uses"><h3>What would you do with it?</h3><Choice label="What would you do with it?" value={use} onChange={setUse} options={USES} /></div>
       <div className={`verdict ${a.tone}`} aria-live="polite">
@@ -71,7 +72,7 @@ export function HalalScreen() {
             <tbody>
               {(all ? rows : rows.slice(0, FEW)).map(({ c, price: p, size }) => (
                 <tr key={c.sym} className={sym === c.sym ? "picked" : ""} onClick={() => setSym(c.sym)}>
-                  <th scope="row"><button type="button" className="rowpick" aria-pressed={sym === c.sym}>{c.sym}{c.name !== c.sym && <small>{c.name}</small>}</button></th>
+                  <th scope="row"><button type="button" className="rowpick" aria-pressed={sym === c.sym}><CoinName sym={c.sym} size={32}><span>{c.sym}{c.name !== c.sym && <small>{c.name}</small>}</span></CoinName></button></th>
                   <td data-l="Official status"><Status c={c} /></td>
                   <td data-l="Ruling">{c.ruling ? rulingText(c.ruling).split(/(?<=,) /).map((t, i) => <Fragment key={t}>{i ? " " : ""}<span className="keep">{t}</span></Fragment>) : "—"}</td>
                   <td data-l="Price" className="num"><Flash value={p}>{data ? price(p) : <Skel w={60} />}</Flash></td>
