@@ -421,7 +421,7 @@ const FROM: [RegExp, string, string, string, string][] = [
   [/aave|compound|fluid|venus|lista|morpho|sparklend/i, "It’s interest paid by people who borrow against other coins.", "If prices crash faster than those loans can be closed, lenders can lose.", "Ia faedah yang dibayar oleh orang yang meminjam dengan mencagarkan syiling lain.", "Jika harga jatuh lebih cepat daripada pinjaman itu boleh ditutup, pemberi pinjaman boleh rugi."],
 ];
 type Payer = { name: string; rate: number; week: Week | null; now: number | null; ends: string | null; left: number | null; money: number | null; from: string | null; wrong: string[]; leave: string; /** The same three in Malay. */ ms: string; link: { label: string; href: string } };
-const YIELD = { label: "Open Yield", href: "/app/yield" };
+const YIELD = { label: "Open Rates", href: "/app/yield" };
 /** Everything we know about one thing that pays a rate. Null when its figures aren't in, or when it doesn't have a rate. */
 export function payer(t: Thing, f: Facts): Payer | null {
   if (t.kind === "vault" || t.kind === "save") {

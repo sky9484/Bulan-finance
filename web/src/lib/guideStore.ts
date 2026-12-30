@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 import { BASICS, begin, cleanTour, DOOR, type Tour } from "./guide";
 
 /** What the guide is showing. It lives here, so a button anywhere can open it, and it survives the trip to Google and back. */
-export type Showing = { show: "hello" | "tour" | "list" | null; tour: Tour | null; /** They've just finished the whole tour. */ ended?: boolean };
-const OFF = "bulan.guide.v1", DONE = "bulan.guide.done.v1", NOW = "bulan.guide.now.v1", MET = "bulan.guide.met.v1";
+export type Showing = { show: "offer" | "tour" | "list" | null; tour: Tour | null; /** They pressed the question mark. Otherwise Bulan offered by itself. */ asked?: boolean; /** They've just finished the whole tour. */ ended?: boolean };
+const OFF = "bulan.guide.v1", DONE = "bulan.guide.done.v1", NOW = "bulan.guide.now.v1", MET = "bulan.guide.met.v2";
 const NONE: Showing = { show: null, tour: null };
 let state = NONE, done: string[] = [], loaded = false;
 const listeners = new Set<() => void>();
@@ -41,9 +41,11 @@ export function finished(id: string) {
   listeners.forEach((f) => f());
 }
 
-/** The question "Are you new?" comes once a visit, until someone ticks it away or finishes the tour. */
+/** Bulan offers a guide on each page once a visit, until someone ticks it away or finishes the tour. The question mark always works. */
 export const guideOff = () => get(localStorage, OFF) === "off";
 export const setGuideOff = (off: boolean) => { put(localStorage, OFF, off ? "off" : null); listeners.forEach((f) => f()); };
 export const useGuideOff = () => useSyncExternalStore(sub, guideOff, () => true);
-export const metToday = () => get(sessionStorage, MET) === "1";
-export const meet = () => put(sessionStorage, MET, "1");
+const met = () => (get(sessionStorage, MET) ?? "").split(" ");
+export const offered = (id: string) => met().includes(id);
+export const offer = (id: string) => put(sessionStorage, MET, [...met(), id].join(" ").trim());
+export const wasDone = (id: string) => { read(); return done.includes(id); };

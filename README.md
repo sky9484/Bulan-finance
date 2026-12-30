@@ -17,7 +17,7 @@ This is the testnet build behind `earn.splashz.xyz`. Its private orders are buil
 ```
 contracts/      the funds, vaults and helpers Solidity 0.8.24 · Hardhat 2 · OpenZeppelin    102 tests
 confidential/   everything encrypted         Solidity 0.8.28 · Hardhat 3 · Zama · ERC-7984  126 tests
-web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,441 tests
+web/            the site and the app         Next.js 15 · wagmi 2 · viem · Privy            1,451 tests
 docs/           privacy, signing in, AI safety, tests, design prompts
 ```
 

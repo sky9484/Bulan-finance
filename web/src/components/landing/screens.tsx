@@ -67,7 +67,7 @@ const vaults: Shot = { id: "vaults", art: "vault", tab: "Vaults", status: "Testn
     <div className="four">{([["vault", "Stablecoin Vault", "USDT", "2.48%"], ["usdcvault", "USDC Vault", "USDC", "2.91%"], ["btcvault", "Bitcoin Vault", "BTC", "0.21%"], ["bnbvault", "BNB Vault", "BNB", "0.64%"]] as const).map(([art, a, b, c], i) => <span key={a} className="panel" data-on={i === 0 || undefined}><Iso name={art} size={76} /><b>{a}</b><small>{b}</small><em className="num">{c}</em><small>a year today</small></span>)}</div>
     <div className="panel buyrow"><Box label="Put in" value="1,000" unit="USDT" /><div className="field"><span>In a year, at today’s rate</span><p className="big2 d num"><Turn was="1,000.00" now="1,024.80" /></p></div><Btn><Icon name="Vault" />Put it in</Btn></div>
   </div>) };
-const yields: Shot = { id: "yields", art: "yield", tab: "Yield", status: "Live rates", href: "/app/yield", text: "One fixed and one floating pick a week, chosen by rules anyone can read.", view: () => (
+const yields: Shot = { id: "yields", art: "yield", tab: "Rates", status: "Live rates", href: "/app/yield", text: "One fixed and one floating pick a week, chosen by rules anyone can read.", view: () => (
   <div className="sv picks">
     <Hand x={32} y={66} />
     {([["Fixed", "USDC, until 25 March 2027", "5.90%", [5.7, 5.8, 5.75, 5.86, 5.9, 5.88, 5.9], "You know your return on day one"], ["Floating", "USDT, leave any day", "2.48%", [2.6, 2.4, 2.5, 2.44, 2.52, 2.46, 2.48], "Moved 0.2 points in 7 days"]] as const).map(([a, b, c, d, e]) => <div key={a} className="panel weekpick"><span className="tag on">This week, {a.toLowerCase()}</span><p><b className="d num">{c}</b> a year</p><h2>{b}</h2><Week days={[...d]} /><p className="note">{e}</p></div>)}

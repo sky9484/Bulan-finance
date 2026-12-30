@@ -4,11 +4,10 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { type Hex, zeroHash } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
-import { sendFill } from "@/lib/fill";
 import { parseAmount } from "@/lib/format";
 import { openAndPay, payTheRest } from "@/lib/handout";
 import { usePress } from "@/lib/look";
-import { type PrivateAt, SEALED_DECIMALS, sealedAbi, sharesAt, usdtAt, vaultDeskAbi } from "@/lib/sealed";
+import { type PrivateAt, SEALED_DECIMALS, sealedAbi, sharesAt, usdtAt, vaultDeskAbi, reach } from "@/lib/sealed";
 import { useHandout } from "@/lib/useHandout";
 import { useMine, useOpened, useSealed } from "@/lib/useSealed";
 import { type Call, type Say, useTx, type Step } from "@/lib/useTx";
@@ -18,7 +17,7 @@ import { doneByHand } from "@/lib/watch";
 import { Icon } from "../icons";
 import { TxNote } from "../TxNote";
 import { AmountField, Kv, Mine, Msg, Skel } from "../ui";
-import { Figure, money, OpenBar, plainMoney, Rest, span, useNow } from "./parts";
+import { Figure, money, OpenBar, plainMoney, Rest, SealFirst, sealSteps, span, useNow } from "./parts";
 
 const wallets = (n: number) => `${n} wallet${n === 1 ? "" : "s"}`;
 /** With people on both sides it's what's left after they paid each other. With one side it's simply their sum. */
@@ -41,16 +40,16 @@ export function PrivateVault({ at, way, slot, start = "", onChange }: { /** Whic
   const crowd = useHandout("vault", desk, next, !!next), rest = useHandout("vault", desk, last, !!last);
   if (!from) return null;
 
-  const amount = parseAmount(input, SEALED_DECIMALS), have = from.value, unit = from.unit;
+  const amount = parseAmount(input, SEALED_DECIMALS), { sealed: have, plain, all, short } = reach(from, amount), unit = from.unit;
   const about = amount && d.price ? (way === "in" ? sharesAt(amount, d.price) : usdtAt(amount, d.price)) : undefined;
   const small = !!amount && d.minOrder !== undefined && amount < d.minOrder;
-  const problem = !amount ? null : small ? `The smallest order that counts is ${money(d.minOrder!)} ${unit}.` : have !== undefined && amount > have ? `You have ${money(have)} ${unit} sealed.` : null;
+  const problem = !amount ? null : small ? `The smallest order that counts is ${money(d.minOrder!)} ${unit}.` : all !== undefined && amount > all ? `You have ${money(all)} ${unit}, sealed and plain together.` : null;
   const again = async () => { await Promise.all([d.refetch(), s.refetch(), rest.refetch(), onChange?.()]); };
   /** Everything done at the desk goes through here, so the bell stays quiet about what they just did themselves. */
   const run = (steps: Step[], words: Say) => doneByHand(async () => { const ok = await tx.runAll(steps, words); await again(); return ok; });
   const send = async () => {
-    if (!amount || problem || have === undefined) return;
-    if (await tx.runAll([{ label: "Send your sealed order", note: "Everyone can see that you took part, and which way. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
+    if (!amount || problem || have === undefined || !address) return;
+    if (await tx.runAll([...(short > 0n ? sealSteps(from, short, address) : []), { label: "Send your sealed order", note: "Everyone can see that you took part, and which way. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
       { title: way === "in" ? `Put ${coin} in the ${at.name} in private` : `Take ${coin} out of the ${at.name} in private`, done: `Your sealed order is in. Anyone can close the batch once ${need} wallets are in and ${Math.round(Number(d.window ?? 300n) / 60)} minutes have passed.` })) setInput("");
     await again();
   };
@@ -123,16 +122,17 @@ export function PrivateVault({ at, way, slot, start = "", onChange }: { /** Whic
   return (
     <>
       {d.isError && <Msg kind="err">Couldn’t read the private desk from BNB Chain. We’ll keep trying.</Msg>}
-      <AmountField id="vault-amt" label="Amount" unit={unit} value={input} disabled={tx.busy} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have ? (p) => setInput(plainMoney((have * BigInt(p)) / 100n)) : undefined}
-        hint={have === undefined ? "Open your sealed balance first, so you don’t send an order it can’t cover." : <Mine>Sealed: {money(have)} {unit}</Mine>} />
+      <AmountField id="vault-amt" label="Amount" unit={unit} value={input} disabled={tx.busy} onChange={(v) => { setInput(v); tx.reset(); }} onPart={all ? (p) => setInput(plainMoney(((have || all) * BigInt(p)) / 100n)) : undefined}
+        hint={have === undefined ? "Open your sealed balance first, so you don’t send an order it can’t cover." : <Mine>Sealed: {money(have)} {unit}{plain > 0n && <>. Plain: {money(plain)}</>}</Mine>} />
       <Kv rows={[["Shows in public", "That you took part, and which way"], ["Stays sealed", "Your amount, always"], ["You get, about", about !== undefined ? `${money(about)} ${way === "in" ? "shares" : coin}` : "—"], ["Fee", "None"]]} />
       {have === undefined && <OpenBar s={s} what="your sealed balance" />}
-      {have === 0n && ((way === "in" ? b?.mine.money : b?.mine.shares)
+      {short > 0n && !problem && <SealFirst short={short} unit={unit} />}
+      {all === 0n && ((way === "in" ? b?.mine.money : b?.mine.shares)
         ? <Msg>All your sealed {way === "in" ? `${coin} is` : "shares are"} in this batch.</Msg>
-        : way === "in" ? <Msg>You have no sealed {coin}. <Link href="/app/sealed" onClick={() => sendFill("/app/sealed", { act: "seal", coin: at.from })}>Seal some</Link> first. Do it early, and seal more than you’ll put in.</Msg>
-        : <Msg>You have no sealed shares yet. Put some in with Private, or <Link href="/app/sealed" onClick={() => sendFill("/app/sealed", { act: "seal", coin: at.to })}>seal shares</Link> you already hold.</Msg>)}
+        : way === "in" ? <Msg>You have no {coin} yet. <Link href="/app/money">Get free test coins</Link> first.</Msg>
+        : <Msg>You have no shares of this vault yet. Put some in first.</Msg>)}
       {problem && <Msg kind="err">{problem}</Msg>}
-      <button type="button" className="btn full" data-guide="vault-go" {...press(!!amount && !problem && !!have && !tx.busy, send)}><Icon name="Seal" />{tx.busy ? "Working…" : way === "in" ? "Seal it and put it in" : "Seal it and take it out"}</button>
+      <button type="button" className="btn full" data-guide="vault-go" {...press(!!amount && !problem && !!all && !tx.busy, send)}><Icon name="Seal" />{tx.busy ? "Working…" : way === "in" ? "Seal it and put it in" : "Seal it and take it out"}</button>
       <TxNote state={tx.state} />
       {slot && createPortal(batches, slot)}
     </>

@@ -103,7 +103,7 @@ const ALIAS: [string, string[]][] = [
   ["Send money out", ["send (money|coins?) ?(out|page)?( page)?", "hantar (wang|duit)"]], ["Add money", ["add money", "top ?up", "faucet", "free (test )?tokens?", "test tokens?", "deposit address", "tambah (wang|duit)"]],
   ["Lend and borrow", ["lend(ing)?( and borrow(ing)?)?", "borrow(ing)?", "savings?", "venus"]], ["Funds and bonds", ["funds?( and bonds?)?", "bonds?", "dana"]], ["Vaults", ["(stablecoin |usdt |usdc |bitcoin |btc |bnb |solana |sol )?vaults?", "peti"]],
   ["Stocks", ["stocks?", "charts?", "halal check", "saham", "carta"]], ["Sealed money", ["sealed money", "private money"]], ["Settings", ["settings?", "tetapan"]], ["Home", ["home", "portfolio", "dashboard", "my money", "balances?"]], ["Add money", ["money( page)?"]],
-  ["Multiply", ["multiply", "loops?", "looping"]], ["Pools", ["pools?"]], ["Yield", ["yields?", "rates"]], ["Swap", ["swaps?"]], ["Certificates", ["certificates?", "sijil"]], ["Access", ["access"]], ["Activity", ["activity", "history", "transactions?"]], ["Tools", ["tools?", "calculator"]], ["Manager desk", ["manager desk"]],
+  ["Multiply", ["multiply", "loops?", "looping"]], ["Pools", ["pools?"]], ["Rates", ["yields?", "rates"]], ["Swap", ["swaps?"]], ["Certificates", ["certificates?", "sijil"]], ["Access", ["access"]], ["Activity", ["activity", "history", "transactions?"]], ["Tools", ["tools?", "calculator"]], ["Manager desk", ["manager desk"]],
 ];
 const screenIn = (s: string) => ALIAS.find(([, names]) => has(s, ...names))?.[0] ?? SCREENS.find((x) => has(s, x.label.toLowerCase()))?.label;
 const stockIn = (s: string) => STOCKS.find((x) => has(s, x.ticker.toLowerCase(), x.name.toLowerCase().replace(/[.*+?^${}()|[\]\\&]/g, ".")));

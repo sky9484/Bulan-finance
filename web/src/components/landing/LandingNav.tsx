@@ -14,7 +14,7 @@ type Entry = { to: string; name: string; text: string; status: Status; pic: Reac
 const PRODUCTS: { side: string; title: string; items: Entry[] }[] = [
   { side: "defi", title: SIDES.defi.name, items: [
     { to: "vault", name: "Stablecoin Vault", text: "Earn on USDT", status: "Testnet", pic: <Iso name="vault" /> },
-    { to: "/app/yield", name: "Yield", text: "Fixed and floating rates", status: "Live rates", pic: <Iso name="yield" /> },
+    { to: "/app/yield", name: "Rates", text: "Fixed and floating rates", status: "Live rates", pic: <Iso name="yield" /> },
     { to: "/app/lend", name: "Lend, borrow, multiply", text: "On Venus", status: "Testnet", pic: <Iso name="lend" /> },
   ] },
   { side: "tradfi", title: SIDES.tradfi.name, items: [

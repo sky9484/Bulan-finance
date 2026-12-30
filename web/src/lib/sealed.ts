@@ -171,3 +171,9 @@ export const memoryAbi = parseAbi([
   "error NoFile()",
   "error NothingSaved()",
 ]);
+
+/** What a private order can use: what's sealed already, and plain coins we can seal on the way. `short` is how much of an amount still needs sealing. Nothing is known until the sealed balance is open. */
+export function reach(h: { value?: bigint; plainBalance?: bigint; places: number }, amount: bigint | null | undefined) {
+  const plain = h.plainBalance === undefined ? 0n : toSealed(h.plainBalance, h.places), sealed = h.value;
+  return { sealed, plain, all: sealed === undefined ? undefined : sealed + plain, short: amount && sealed !== undefined && amount > sealed ? amount - sealed : 0n };
+}

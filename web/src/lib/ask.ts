@@ -69,7 +69,7 @@ export function quickAnswer(q: string, live: { fixed?: FixedMarket[]; floating?:
   const coin = coinAsked(q);
   if (coin) return { text: statusAnswer(coin), links: [{ label: "Open Halal check", href: "/app/stocks?tab=halal" }] };
   const s = q.toLowerCase();
-  const yieldLink = { label: "Open Yield", href: "/app/yield" };
+  const yieldLink = { label: "Open Rates", href: "/app/yield" };
   const best = /\b(highest|best|top|most|biggest|better)\b/.test(s);
   if (/\b(new|latest|newest|just listed)\b/.test(s) && /\b(market|markets|pool|pools|listed|yield)\b/.test(s)) {
     if (!live.fixed) return { text: "I can’t read the market list right now. Try again in a minute.", links: [yieldLink] };

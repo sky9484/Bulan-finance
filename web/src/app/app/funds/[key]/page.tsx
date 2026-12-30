@@ -9,6 +9,7 @@ import { OpenWithdrawals } from "@/components/OpenWithdrawals";
 import { FaucetButton } from "@/components/FaucetButton";
 import { Questions } from "@/components/Questions";
 import { TxNote } from "@/components/TxNote";
+import { WhoSees } from "@/components/WhoSees";
 import { Icon } from "@/components/icons";
 import { FromTo } from "@/components/FromTo";
 import { Iso } from "@/components/Marks";
@@ -152,7 +153,7 @@ export default function FundPage() {
         <section className="panel gap s" data-form>
           <h2>{mode === "buy" ? "Buy units" : "Withdraw"}</h2>
           <Choice label="Direction" value={mode} onChange={(x) => change({ mode: x })} options={[["buy", "Buy"], ["out", "Withdraw"]] as const} />
-          {sealedSide && <Choice label="Who can see the amount" value={who} onChange={(x) => change({ who: x })} options={[["all", "Public"], ["me", "Private"]] as const} />}
+          {sealedSide && <WhoSees hidden={who === "me"} onChange={(x) => change({ who: x ? "me" : "all" })} sealed="Sealed. The fund’s manager can still count your units." />}
           {mode === "buy" && s && s.nav !== undefined && s.stale && <Msg kind="warn" icon={<Icon name="Clock" />}><b>Buying is paused.</b> The unit price is more than {s.maxAge ? Math.round(s.maxAge / 86400) : 7} days old, and the contract refuses old prices. It opens again when the manager posts a new one on the <Link href="/app/manager">Manager desk</Link>. You can still withdraw.</Msg>}
           {mode === "buy" && eligible === undefined && reads.isLoading ? <><Skel w={240} /><Skel w={180} /></> : mode === "buy" && eligible === false && address ? (
             <>
@@ -187,7 +188,7 @@ export default function FundPage() {
           {note && <Msg kind="warn">{note}</Msg>}
           {!hidden && <TxNote state={tx.state} success={mode === "buy" ? "Done. The units are in your wallet." : "Sent. It shows as waiting until the trustee pays."} />}
           {hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. The fund’s manager can read how many units you hold, because a fund has to keep that list. On testnet that’s us.</Msg>
-            : <Msg icon={<Icon name="Eye" />}>This order is public: anyone can see your wallet and the amount. {sealedSide ? "Pick Private to seal it." : "Private orders come next."}</Msg>}
+            : <Msg icon={<Icon name="Eye" />}>This order is public: anyone can see your wallet and the amount. {sealedSide ? "Pick Only me to seal it." : "Private orders come next."}</Msg>}
           {mode === "buy" && !hidden && wallet === 0n && <FaucetButton onDone={() => reads.refetch()} />}
         </section>
       </div>

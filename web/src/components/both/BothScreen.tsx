@@ -22,6 +22,7 @@ import { useVaults } from "@/lib/useVaults";
 import { sharesFor, worthOf } from "@/lib/vaults";
 import { FaucetButton } from "../FaucetButton";
 import { Icon } from "../icons";
+import { Leads } from "../Leads";
 import { Iso } from "../Marks";
 import { OpenWithdrawals } from "../OpenWithdrawals";
 import { TxNote } from "../TxNote";
@@ -226,6 +227,7 @@ export function BothScreen() {
           </section>
         )}
       </div>
+      <section className="gap s"><h2 className="asks">Not sure how to split it?</h2><Leads from="/app/both" /></section>
       <section className="panel">
         <h2>How it works</h2>
         <div className="flow isoflow">

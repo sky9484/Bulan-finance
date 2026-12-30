@@ -1,30 +1,28 @@
 "use client";
-import { SHORT } from "@/lib/brand";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useReadContract } from "wagmi";
 import { OpenWithdrawals } from "@/components/OpenWithdrawals";
 import { SealedRows } from "@/components/private/SealedRows";
 import { LiveMoon } from "@/components/LiveMoon";
 import { NextStep } from "@/components/profile/FirstSteps";
-import { RatePeek } from "@/components/RatePeek";
+import { Icon } from "@/components/icons";
 import { Iso } from "@/components/Marks";
-import { Kv, Mine, Msg, Skel } from "@/components/ui";
+import { SwapTile } from "@/components/QuickSwap";
+import { Tile } from "@/components/TileGrid";
+import { Mine, Msg, Skel } from "@/components/ui";
 import { coinsOf } from "@/components/vaults/parts";
 import { units, usd } from "@/components/venusParts";
 import { erc20Abi } from "@/lib/abi";
-import type { IsoName } from "@/lib/art";
 import { BOTH_NAME } from "@/lib/both";
 import { deployment, isDeployed } from "@/lib/deployment";
 import { type Fill, MINE, sendFill } from "@/lib/fill";
-import { fmtAmount, fmtPct } from "@/lib/format";
-import { useHelper } from "@/lib/helpers";
-import { useAssets, useVenusRates } from "@/lib/live";
+import { fmtAmount } from "@/lib/format";
 import { useWho } from "@/lib/look";
-import { sideAt } from "@/lib/nav";
+import { SIDE_HOME } from "@/lib/nav";
 import { coin3At, pairName, pairPath } from "@/lib/pool3";
-import { usePrivate } from "@/lib/private";
-import { fundMeta, SHELF, SIDES } from "@/lib/products";
+import { fundMeta, SHELF } from "@/lib/products";
 import { between, coins, SPOT, spotOf } from "@/lib/ranges";
 import { useFunds } from "@/lib/useFunds";
 import { useRangeWorth, useUsd } from "@/lib/useRanges";
@@ -32,18 +30,24 @@ import { useVaults } from "@/lib/useVaults";
 import { useVenus } from "@/lib/useVenus";
 import { LOOP_IDS, toUsd, VENUS_ASSETS } from "@/lib/venus";
 
-/** What people do most, each with one figure that's true right now. */
-function Shortcuts() {
-  const rates = useVenusRates(), assets = useAssets(), { funds } = useFunds(), both = useHelper("both");
-  const bnb = assets.data?.quotes.find((q) => q.ticker === "BNB")?.price, navs = funds.map((f) => f.nav).filter((n) => n !== undefined);
-  const all: [string, string, IsoName, string][] = [
-    ["/app/money", "Money", "wallet", "Add it, or send it out"],
-    ["/app/markets", "Buy a fund", "funds", navs.length ? `From $${fmtAmount(navs.reduce((a, b) => (a < b ? a : b)), 18, 2)} a unit` : "Three demo funds"],
-    ["/app/earn", "Earn", "vault", "Take it out any day"],
-    // Swap also has a button of its own at the top of every page, so it's the one that makes room.
-    both ? ["/app/both", BOTH_NAME, "both", "One deposit, split in two"] : ["/app/swap", "Swap", "swap", bnb ? `One BNB is $${bnb.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "One coin for another"],
-  ];
-  return <nav className="act" aria-label="Quick actions" data-guide="quick">{all.map(([href, name, art, line]) => <Link key={href} href={href} data-side={sideAt(href)}><span><b>{name}</b><small>{line}</small></span><Iso name={art} size={92} /></Link>)}</nav>;
+/** The four things people do most. Taking out starts with what you hold, because it depends on where the money is. */
+const Shortcuts = () => (
+  <nav className="panel tiles4 quick" aria-label="Quick actions" data-guide="quick">
+    <Tile art="add" name="Add" href="/app/money" /><Tile art="send" name="Send" href="/app/money/send" /><SwapTile />
+    <Tile art="wallet" name="Take out" label="Take out: go to what you hold" onPress={() => document.getElementById("held")?.scrollIntoView({ block: "center", behavior: "smooth" })} />
+  </nav>
+);
+
+/** Which side of the moon to earn on, with what you have there already. The third choice is both at once. */
+function Where({ defi, tradfi }: { defi: ReactNode; tradfi: ReactNode }) {
+  const sides = [["defi", SIDE_HOME.defi, "Vaults, pools, lending", defi], ["tradfi", SIDE_HOME.tradfi, "Funds, bonds, stocks", tradfi]] as const;
+  return (
+    <section className="where" aria-labelledby="where" data-guide="where">
+      <h2 id="where" className="asks">Where do you want to earn?</h2>
+      <div>{sides.map(([side, n, says, has]) => <Link key={side} href={n.href} data-side={side}><Iso name={n.art} size={64} /><span><b>{n.label}</b><small>{says}</small></span><span className="num">{has}</span></Link>)}</div>
+      <Link href="/app/both" className="whereboth"><Iso name="both" size={64} /><span><b>{BOTH_NAME}</b><small>One deposit, split between the two.</small></span><Icon name="Next" /></Link>
+    </section>
+  );
 }
 
 /** The two things people do with something they hold. The form on that page is already set to the one you press. */
@@ -51,12 +55,6 @@ type Todo = readonly [name: string, href: string, fill?: Fill];
 const Go = ({ what, todo }: { what: string; todo: readonly Todo[] }) => (
   <td className="goto"><span>{todo.map(([name, href, fill]) => <Link key={name} href={href} aria-label={`${name}: ${what}`} onClick={() => fill && sendFill(fill.act === "adjust" ? href + MINE : href, fill)}>{name}</Link>)}</span></td>
 );
-
-/** How everything you own is split between the two sides and plain cash. The figures under it say the same in words. */
-function Split({ parts }: { parts: (readonly [string, bigint])[] }) {
-  const all = parts.reduce((t, [, v]) => t + v, 0n);
-  return <div className="split" aria-hidden="true">{all > 0n && parts.filter(([, v]) => v > 0n).map(([k, v]) => <i key={k} className={k} style={{ flexGrow: Math.max(Number((v * 1000n) / all), 12) }} />)}</div>;
-}
 
 export default function PortfolioPage() {
   const address = useWho();
@@ -68,7 +66,6 @@ export default function PortfolioPage() {
   const inVaults = vaults.all.filter((x) => (x.position ?? 0n) > 0n).map((x) => { const c = coin3At(x.spec.coin), one = x.spec.dollar ? 1 : c && usdOf(c); return { x, worth: one === undefined ? undefined : BigInt(Math.round((Number(x.position) / 10 ** x.spec.places) * one * 1e6)) * 10n ** 12n }; });
   const vaultsRead = vaults.all.every((x) => !x.at || x.position !== undefined);
   const ranges = useRangeWorth();
-  const sealedSide = usePrivate();
   const wallet = useReadContract({ address: deployment.stable, abi: erc20Abi, functionName: "balanceOf", args: [address ?? "0x0000000000000000000000000000000000000000"], query: { enabled: isDeployed && !!address, refetchInterval: 20_000 } });
 
   const held = deployment.funds.map((d) => {
@@ -88,31 +85,18 @@ export default function PortfolioPage() {
   return (
     <div className="gap">
       {failed && <Msg kind="err">Some balances couldn’t be read from BNB Chain. We’ll keep trying.</Msg>}
-      <div className="g2">
-        <div className="cert pcert" data-guide="total"><div className="in">
-          <LiveMoon defi={known ? inDefi : 0n} tradfi={known ? inFunds : 0n} known={known} />
-          <div><p>Your total</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
-          <Split parts={[["defi", known ? inDefi : 0n], ["tradfi", known ? inFunds : 0n], ["ready", known ? cash : 0n]]} />
-          <dl className="rowx">
-            <div><dt className="sidedot">{SIDES.defi.name}</dt><dd className="num">{show(inDefi)}</dd></div>
-            <div><dt className="sidedot tradfi">{SIDES.tradfi.name}</dt><dd className="num">{show(inFunds)}</dd></div>
-            <div><dt className="sidedot ready">Ready to use</dt><dd className="num">{show(cash)}</dd></div>
-            <div><dt>Owed</dt><dd className="num">{show(v.debtUsd)}</dd></div>
-          </dl>
-          <p className="note">Test tokens with no real value. Read from BNB Chain, not from a {SHORT} database.</p>
-        </div></div>
-        <section className="panel">
-          <h2>What the public sees</h2>
-          <p>{sealedSide ? "Only what you haven’t sealed. Anyone with your address can look it up." : "Today, everything. Anyone with your wallet address can look up each amount on this page."}</p>
-          <Kv rows={[sealedSide ? ["Sealed money", "That it’s there"] : null, [sealedSide ? "Plain fund units" : "Fund units", "Wallet and amount"], sealedSide?.vault ? ["Vault", "Wallet and amount, unless you picked Private"] : null, [sealedSide?.vault ? "Savings, pools, loans" : "Vault, savings, pools, loans", "Wallet and amount"], ["Your name", "Never on chain"]]} />
-          <p className="note">{sealedSide ? <><Link href="/app/sealed">Seal some money</Link> to hide the amount. Venus stays public.</> : "Private orders come next. They cover the amounts for funds. Venus stays public."}</p>
-        </section>
-      </div>
-      <NextStep />
+      <div className="cert pcert hometotal" data-guide="total"><div className="in">
+        <LiveMoon defi={known ? inDefi : 0n} tradfi={known ? inFunds : 0n} known={known} />
+        <div><p>Your total</p><p className="big d num">{net < 0n && known ? "−" : ""}{show(net < 0n ? -net : net)}</p></div>
+        <dl className="rowx"><div><dt className="sidedot ready">Ready to use</dt><dd className="num">{show(cash)}</dd></div>{v.debtUsd > 0n && <div><dt>Owed</dt><dd className="num">{show(v.debtUsd)}</dd></div>}</dl>
+        <p className="note">Test tokens with no real value.</p>
+      </div></div>
       <Shortcuts />
+      <Where defi={show(inDefi)} tradfi={show(inFunds)} />
+      <NextStep />
       {deployment.funds.map((d) => <OpenWithdrawals key={d.key} fund={d} onChange={() => { f.refetch(); qc.invalidateQueries({ queryKey: ["receipts"] }); }} />)}
       <SealedRows />
-      <section className="panel" data-guide="held">
+      <section className="panel" id="held" data-guide="held">
         <h2>What you hold</h2>
         <table className="stack">
           <thead><tr><th>Holding</th><th>Type</th><th>Amount</th><th>Value</th><th><span className="sr">What you can do</span></th></tr></thead>
@@ -143,7 +127,6 @@ export default function PortfolioPage() {
         </table>
         {known && mine.length === 0 && cash === 0n && v.savedUsd === 0n && !inVaults.length && !ranges.all.length && <p>Nothing here yet. <Link href="/app/money">Get free test tokens</Link> to start.</p>}
       </section>
-      <RatePeek />
     </div>
   );
 }

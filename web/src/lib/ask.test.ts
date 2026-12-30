@@ -82,7 +82,7 @@ describe("the screen list", () => {
     expect(screenAt("/app").label).toBe("Home");
     // Names people still use, or make up.
     expect(quickAnswer("where is the send money page", {}).links?.[0].href).toBe("/app/money/send");
-    expect(screenAt("/app/yield").label).toBe("Yield");
+    expect(screenAt("/app/yield").label).toBe("Rates");
     expect(screenAt("/app/funds/shariah-income").label).toBe("Shariah Income Fund");
     expect(activeHref("/app/funds/shariah-income")).toBe("/app/markets");
     expect(screenAt("/app/more")).toEqual(MORE);

@@ -4,7 +4,7 @@ import { Icon } from "../icons";
 import { Wordmark } from "../Logo";
 
 const COLS: [string, [string, string][]][] = [
-  ["DeFi", [["Stablecoin Vault", "/app/vault"], ["Yield", "/app/yield"], ["Lend and borrow", "/app/lend"], ["Multiply", "/app/loop"]]],
+  ["DeFi", [["Stablecoin Vault", "/app/vault"], ["Rates", "/app/yield"], ["Lend and borrow", "/app/lend"], ["Multiply", "/app/loop"]]],
   ["TradFi", [["Funds and bonds", "/app/markets"], ["Stocks", "/app/stocks"], ["Halal check", "/app/stocks?tab=halal"]]],
   ["Private", [["Sealed money", "/app/sealed"], ["Certificates", "/app/certificates"], ["Access", "/app/access"], ["Try without a wallet", "/try"]]],
   ["Learn", [["How it works", "/#any-chain"], ["Security", "/security"], ["Questions", "/questions"], ["Who can read what", "/questions#who"]]],

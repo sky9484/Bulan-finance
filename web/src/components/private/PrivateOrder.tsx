@@ -9,7 +9,7 @@ import type { FundDeployment } from "@/lib/deployment";
 import { parseAmount } from "@/lib/format";
 import { openAndPay, payTheRest } from "@/lib/handout";
 import { usePress } from "@/lib/look";
-import { deskAbi, sealedAbi, SEALED_DECIMALS, toPlain, toSealed } from "@/lib/sealed";
+import { deskAbi, sealedAbi, SEALED_DECIMALS, toPlain, toSealed, reach } from "@/lib/sealed";
 import { useDesk, type Batch } from "@/lib/useDesk";
 import { useHandout } from "@/lib/useHandout";
 import { useMine, useOpened, useSealed } from "@/lib/useSealed";
@@ -19,7 +19,7 @@ import { doneByHand } from "@/lib/watch";
 import { Icon } from "../icons";
 import { TxNote } from "../TxNote";
 import { AmountField, Kv, Mine, Msg, Skel } from "../ui";
-import { Figure, money, OpenBar, plainMoney, Rest, span, useNow } from "./parts";
+import { Figure, money, OpenBar, plainMoney, Rest, SealFirst, sealSteps, span, useNow } from "./parts";
 
 /** Seal an order, wait for a crowd, open one total, collect your share. Nobody learns what you put in. `slot` is where the batches go. */
 export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { fund: FundDeployment; side: "buy" | "out"; slot: HTMLElement | null; /** An amount the assistant filled in. */ start?: string; /** The page has public numbers of its own, such as all units issued. */ onChange?: () => Promise<unknown> }) {
@@ -42,15 +42,15 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   const crowd = useHandout("fund", desk, next, !!next), rest = useHandout("fund", desk, last, !!last);
   if (!desk || !from || !to) return null;
 
-  const have = from.value, unit = from.unit, about = amount ? (quote.data as readonly bigint[] | undefined)?.[0] : undefined;
+  const { sealed: have, plain, all, short } = reach(from, amount), unit = from.unit, about = amount ? (quote.data as readonly bigint[] | undefined)?.[0] : undefined;
   const small = !!amount && d.minOrder !== undefined && amount < d.minOrder;
-  const problem = !amount ? null : small ? `The smallest order that counts is ${money(d.minOrder!)} ${unit}.` : have !== undefined && amount > have ? `You have ${money(have)} ${unit} sealed.` : null;
+  const problem = !amount ? null : small ? `The smallest order that counts is ${money(d.minOrder!)} ${unit}.` : all !== undefined && amount > all ? `You have ${money(all)} ${unit}, sealed and plain together.` : null;
   const again = async () => { await Promise.all([d.refetch(), s.refetch(), rest.refetch(), onChange?.()]); };
   /** Everything done at the desk goes through here, so the bell stays quiet about what they just did themselves. */
   const run = (steps: Step[], words: Say) => doneByHand(async () => { const ok = await tx.runAll(steps, words); await again(); return ok; });
   const send = async () => {
-    if (!amount || problem || have === undefined) return;
-    if (await tx.runAll([{ label: "Send your sealed order", note: "Everyone can see that you took part. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
+    if (!amount || problem || have === undefined || !address) return;
+    if (await tx.runAll([...(short > 0n ? sealSteps(from, short, address) : []), { label: "Send your sealed order", note: "Everyone can see that you took part. Nobody can see how much.", call: async () => ({ address: from.token, abi: sealedAbi, functionName: "confidentialTransferAndCall", args: [desk, ...(await s.zama.seal(from.token, amount)), "0x"] }) }],
       { title: way === "buy" ? `Buy ${fund.name} in private` : `Withdraw from ${fund.name} in private`, done: `Your sealed order is in. Anyone can close the batch once ${need} wallets are in and ${Math.round(Number(d.window ?? 300n) / 60)} minutes have passed.` })) setInput("");
     await again();
   };
@@ -114,15 +114,16 @@ export function PrivateOrder({ fund, side: way, slot, start = "", onChange }: { 
   return (
     <>
       {d.isError && <Msg kind="err">Couldn’t read the private desk from BNB Chain. We’ll keep trying.</Msg>}
-      <AmountField id="priv-amt" label="Amount" unit={unit === "USDT" ? "USDT" : "units"} value={input} disabled={tx.busy} onChange={(v) => { setInput(v); tx.reset(); }} onPart={have ? (p) => setInput(plainMoney((have * BigInt(p)) / 100n)) : undefined}
-        hint={have === undefined ? "Open your sealed balance first, so you don’t send an order it can’t cover." : <Mine>Sealed: {money(have)} {unit}</Mine>} />
+      <AmountField id="priv-amt" label="Amount" unit={unit === "USDT" ? "USDT" : "units"} value={input} disabled={tx.busy} onChange={(v) => { setInput(v); tx.reset(); }} onPart={all ? (p) => setInput(plainMoney(((have || all) * BigInt(p)) / 100n)) : undefined}
+        hint={have === undefined ? "Open your sealed balance first, so you don’t send an order it can’t cover." : <Mine>Sealed: {money(have)} {unit}{plain > 0n && <>. Plain: {money(plain)}</>}</Mine>} />
       <Kv rows={[["Shows in public", "That you took part"], ["Stays sealed", "Your amount, always"], way === "buy" ? ["You get, about", about !== undefined ? `${money(toSealed(about), 4)} units` : "—"] : ["Paid by", "The trustee, at the price that day"]]} />
       {have === undefined && <OpenBar s={s} what="your sealed balance" />}
-      {have === 0n && (b?.isIn
+      {short > 0n && !problem && <SealFirst short={short} unit={unit} />}
+      {all === 0n && (b?.isIn
         ? <Msg>{way === "buy" ? "All your sealed USDT is" : "All your sealed units are"} in this batch.</Msg>
-        : <Msg>You have no sealed {way === "buy" ? "USDT" : "units"}. <Link href="/app/sealed">Seal some</Link> first. Do it early, and seal more than you’ll order.</Msg>)}
+        : <Msg>{way === "buy" ? <>You have no USDT yet. <Link href="/app/money">Get free test coins</Link> first.</> : "You have no units of this fund yet."}</Msg>)}
       {problem && <Msg kind="err">{problem}</Msg>}
-      <button type="button" className="btn full" {...press(!!amount && !problem && !!have && !tx.busy, send)}><Icon name="Seal" />{tx.busy ? "Working…" : way === "buy" ? "Seal and send the order" : "Seal and ask to withdraw"}</button>
+      <button type="button" className="btn full" {...press(!!amount && !problem && !!all && !tx.busy, send)}><Icon name="Seal" />{tx.busy ? "Working…" : way === "buy" ? "Seal and send the order" : "Seal and ask to withdraw"}</button>
       <TxNote state={tx.state} />
       {slot && createPortal(batches, slot)}
     </>

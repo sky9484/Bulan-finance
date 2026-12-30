@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -11,13 +10,12 @@ import { useMounted } from "@/lib/useMounted";
 import { Icon } from "./icons";
 import { Iso } from "./Marks";
 import { SwapBox } from "./SwapBox";
+import { Tile } from "./TileGrid";
 
-/** By name in the top bar of every page. It opens a small window over what you're doing. Signed out, on its own page or during a guide it leads to the full page. */
-export function SwapButton() {
-  const path = usePathname().replace(/\/$/, ""), on = !!useSwapWindow(), mounted = useMounted(), { address } = useAccount(), guided = useGuide().show === "tour", own = path === SWAP.href;
-  const face = <><Icon name="Swap" /><span>{SWAP.label}</span></>;
-  return !mounted || !address || own || guided ? <Link href={SWAP.href} className="topic swapkey" title={SWAP.what} aria-current={own ? "page" : undefined}>{face}</Link>
-    : <button type="button" className="topic swapkey" title={SWAP.what} aria-haspopup="dialog" aria-expanded={on} onClick={() => openSwap(path)}>{face}</button>;
+/** Opens a small window over what you're doing. Signed out, on its own page or during a guide it leads to the full page. */
+export function SwapTile() {
+  const path = usePathname().replace(/\/$/, ""), mounted = useMounted(), { address } = useAccount(), guided = useGuide().show === "tour";
+  return !mounted || !address || guided ? <Tile art={SWAP.art} name={SWAP.label} href={SWAP.href} /> : <Tile art={SWAP.art} name={SWAP.label} onPress={() => openSwap(path)} />;
 }
 
 /** Change coins without leaving what you're doing. The page and everything typed in it stay as they are. */

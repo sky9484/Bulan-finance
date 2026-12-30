@@ -34,7 +34,7 @@ export default function QuestionsPage() {
           <OpenSpot />
         </div></section>
         <section className="band leaf" id="who"><div className="wrap">
-          <div className="head"><h2>Who can read what</h2><p>{LIVE ? "This is how it is when you pick Private. A public order shows everything." : "This starts with private orders. Until then, testnet orders are public."}</p></div>
+          <div className="head"><h2>Who can read what</h2><p>{LIVE ? "This is how it is when you pick Only me. A public order shows everything." : "This starts with private orders. Until then, testnet orders are public."}</p></div>
           <WhoReads />
           <ul className="jobs swipe" id="jobs">{JOBS.map(([i, a, b]) => <li key={a}><span className="ic"><Icon name={i} /></span><div><h3>{a}</h3><p>{b}</p></div></li>)}</ul>
         </div></section>

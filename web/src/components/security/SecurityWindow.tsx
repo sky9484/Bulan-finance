@@ -8,15 +8,16 @@ import { checks, overall } from "@/lib/security";
 import { closeSecurity, loadChecks, openSecurity, useSecurity, useWatch } from "@/lib/securityStore";
 import { useMounted } from "@/lib/useMounted";
 import { Icon } from "../icons";
+import { Iso } from "../Marks";
 import { Drawing } from "../ui";
 import { Checks, Verdict } from "./Checks";
 
 const SHIELD = Art.iso.shield();
 /** In the menu, next to Guides. The dot is the result of a real check, asked for a moment after the app opens. */
-export function SecurityButton({ className = "homelink it", label = "Security" }: { className?: string; label?: string }) {
+export function SecurityButton({ className = "homelink it", label = "Security", art }: { className?: string; label?: string; /** With one of our drawings, for More. */ art?: boolean }) {
   const { facts } = useSecurity();
   useEffect(() => { const t = setTimeout(() => void loadChecks(), 2_500); return () => clearTimeout(t); }, []);
-  return <button type="button" className={className} title="Security" aria-haspopup="dialog" onClick={openSecurity}><span className="guarded"><Icon name="Shield" />{facts && <i className={`beatdot ${overall(checks(facts)).state}`} />}</span><span className="itxt">{label}</span></button>;
+  return <button type="button" className={className} title="Security" aria-haspopup="dialog" onClick={openSecurity}><span className="guarded">{art ? <Iso name="shield" size={54} /> : <Icon name="Shield" />}{facts && <i className={`beatdot ${overall(checks(facts)).state}`} />}</span><span className="itxt">{label}</span></button>;
 }
 
 /** What we check, right now. The full story is on the security page. */

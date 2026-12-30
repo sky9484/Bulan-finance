@@ -89,9 +89,9 @@ describe("walking through it", () => {
   it("goes back across screens without getting lost on the way", () => {
     const t: Tour = { ids: BASICS, at: 1, stop: 0 };
     const b = back(t, "/app/money", no)!;
-    expect(b).toEqual({ ids: BASICS, at: 0, stop: 2, to: "/app" });
+    expect(b).toEqual({ ids: BASICS, at: 0, stop: 3, to: "/app" });
     expect(follow(b, "/app/money")).toBe(b);
-    expect(follow(b, "/app")).toEqual({ ids: BASICS, at: 0, stop: 2 });
+    expect(follow(b, "/app")).toEqual({ ids: BASICS, at: 0, stop: 3 });
     expect(back({ ids: BASICS, at: 0, stop: 0 }, "/app", no)).toBeNull();
     expect(back({ ids: BASICS, at: 0, stop: 1 }, "/app", no)!.stop).toBe(0);
   });

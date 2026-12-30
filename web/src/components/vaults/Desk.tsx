@@ -19,6 +19,7 @@ import { Figure } from "../private/parts";
 import { PrivateVault } from "../private/PrivateVault";
 import { RateChart } from "../RateChart";
 import { TxNote } from "../TxNote";
+import { WhoSees } from "../WhoSees";
 import { AmountField, Choice, Kv, Mine, Moonlight, Msg, Skel, StatusTag, Tag, Value } from "../ui";
 import { coinsOf, FreeCoins, hairOf, neat, placesFor, wholeOf } from "./parts";
 
@@ -101,7 +102,7 @@ export function VaultDesk({ v, rate, waiting, note, way, onWay, fill, touch, ref
           <section className="panel gap s" data-form>
             <h2>{mode === "in" ? `Put ${sym} in` : `Take ${sym} out`}</h2>
             <div data-guide="vault-way"><Choice label="Direction" value={mode} onChange={(m) => change({ mode: m })} options={[["in", "Put in"], ["out", "Take out"]] as const} /></div>
-            {hide && <div data-guide="vault-who"><Choice label="Who can see the amount" value={hidden ? "me" : "all"} onChange={(x) => change({ hidden: x === "me" })} options={[["all", "Public"], ["me", "Private"]] as const} /></div>}
+            {hide && <div data-guide="vault-who"><WhoSees hidden={hidden} onChange={(x) => change({ hidden: x })} sealed="Sealed. Waits for two other orders." /></div>}
             {hidden ? <PrivateVault key={`${mode}${fill.n}`} at={secret!} way={mode} slot={slot} start={fill.amount} onChange={refetch} /> : <>
             <AmountField id="vault-amt" label="Amount" unit={sym} value={input} onChange={(x) => { touch(); setInput(x); reset(); }} onPart={(p) => have !== undefined && setInput(wholeOf((have * BigInt(p)) / 100n, places))} disabled={!v.ready || tx.busy}
               hint={have === undefined ? "Reading your balance…" : <Mine>{mode === "in" ? `In your wallet: ${show(have)} test ${sym}` : stuck ? `Ready to take out: ${show(have)} test ${sym}` : `In the vault: ${show(have)} test ${sym}`}</Mine>} />
@@ -117,7 +118,7 @@ export function VaultDesk({ v, rate, waiting, note, way, onWay, fill, touch, ref
             {mode === "in" && (v.wallet === 0n || v.wallet === undefined) && <FreeCoins v={spec} onDone={refetch} />}
             </>}
             {(own || hide) && (hidden ? <Msg icon={<Icon name="Lock" />}>Zama keeps your amount sealed from start to finish. Nobody else can read it, and that includes us.</Msg>
-              : <Msg icon={<Icon name="Eye" />}>This is public: anyone can see your wallet and the amount. {hide ? "Pick Private to seal it." : <>Private comes next.{mine && <> <Link href="/app/setup">Publish it</Link></>}</>}</Msg>)}
+              : <Msg icon={<Icon name="Eye" />}>This is public: anyone can see your wallet and the amount. {hide ? "Pick Only me to seal it." : <>Private comes next.{mine && <> <Link href="/app/setup">Publish it</Link></>}</>}</Msg>)}
           </section>
         ) : (
           <section className="panel gap s">

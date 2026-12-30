@@ -3,12 +3,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { parseEventLogs, zeroAddress, type Hex } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
-import { erc20Abi } from "@/lib/abi";
 import { SHORT } from "@/lib/brand";
 import { useFill } from "@/lib/fill";
 import { fmtAmount, parseAmount, shortAddr } from "@/lib/format";
 import { usePress } from "@/lib/look";
-import { privateLink, privateVaults, sealedAbi, SEALED_DECIMALS, toPlain, toSealed } from "@/lib/sealed";
+import { privateLink, privateVaults, sealedAbi, SEALED_DECIMALS, toSealed } from "@/lib/sealed";
 import { useSealed, type Held } from "@/lib/useSealed";
 import { useTx, type Step } from "@/lib/useTx";
 import { CHAIN } from "@/lib/wagmi";
@@ -20,7 +19,7 @@ import { bookRows, Tiles } from "../Tiles";
 import { TxNote } from "../TxNote";
 import { AmountField, Cert, Choice, Kv, Mine, Msg, StatusTag } from "../ui";
 import { FreeCoins } from "../vaults/parts";
-import { Cipher, Figure, isPerson, money, OpenBar, PersonField, plainMoney } from "./parts";
+import { Cipher, Figure, isPerson, money, OpenBar, PersonField, plainMoney, sealSteps } from "./parts";
 
 const ACTS = [["seal", "Seal"], ["send", "Send"], ["unseal", "Unseal"]] as const;
 type Act = (typeof ACTS)[number][0];
@@ -62,12 +61,7 @@ export function SealedScreen() {
     if (!amount || problem || !address) return;
     const say = `${money(amount)} ${unit}`;
     if (act === "seal") {
-      const raw = toPlain(amount, h.places);
-      const steps: Step[] = [
-        ...((h.allowance ?? 0n) < raw ? [{ label: `Approve ${say}`, call: { address: h.plain, abi: erc20Abi, functionName: "approve", args: [h.token, raw] } } as Step] : []),
-        { label: `Seal ${say}`, note: "This amount shows in public once, right now. After this it’s sealed.", call: { address: h.token, abi: sealedAbi, functionName: "wrap", args: [address, raw] } },
-      ];
-      if (await tx.runAll(steps, { title: `Seal ${say}`, done: "Sealed. Only you can read your balance now." })) done();
+      if (await tx.runAll(sealSteps(h, amount, address), { title: `Seal ${say}`, done: "Sealed. Only you can read your balance now." })) done();
     } else if (act === "send") {
       if (!isPerson(to, address)) return;
       const person = to.trim() as Hex;

@@ -5,8 +5,10 @@ import type { Hex } from "viem";
 import { fmtAmount } from "@/lib/format";
 import type { Owed } from "@/lib/handout";
 import { onThisComputer, usePrivate } from "@/lib/private";
-import { SEALED_DECIMALS } from "@/lib/sealed";
-import type { useSealed } from "@/lib/useSealed";
+import { erc20Abi } from "@/lib/abi";
+import { sealedAbi, SEALED_DECIMALS, toPlain } from "@/lib/sealed";
+import type { Held, useSealed } from "@/lib/useSealed";
+import type { Step } from "@/lib/useTx";
 import { useMounted } from "@/lib/useMounted";
 import { Icon } from "../icons";
 import { Bar, Mine, Msg } from "../ui";
@@ -33,6 +35,18 @@ export function PrivateGate({ soon, children }: { soon: ReactNode; children: Rea
     </div>
   );
 }
+
+/** Turns plain coins into sealed ones. The contract takes the exact amount, and that amount is public this one time. */
+export function sealSteps(h: Held, amount: bigint, me: Hex): Step[] {
+  const raw = toPlain(amount, h.places), say = `${money(amount)} ${h.unit}`;
+  return [
+    ...((h.allowance ?? 0n) < raw ? [{ label: `Approve ${say}`, call: { address: h.plain, abi: erc20Abi, functionName: "approve", args: [h.token, raw] } } as Step] : []),
+    { label: `Seal ${say}`, note: "This amount shows in public once, right now. After this it’s sealed.", call: { address: h.token, abi: sealedAbi, functionName: "wrap", args: [me, raw] } },
+  ];
+}
+export const SealFirst = ({ short, unit }: { short: bigint; unit: string }) => (
+  <Msg icon={<Icon name="Eye" />}><b>We seal {money(short)} {unit} for you first.</b> That figure shows in public once, so somebody watching could link it to this order. To hide it better, <Link href="/app/sealed">seal some extra</Link> a while before.</Msg>
+);
 
 /** A sealed figure: a solid bar until you open it. */
 export const Figure = ({ value, unit, digits = 2, w = 110 }: { value?: bigint; unit: string; digits?: number; w?: number }) =>

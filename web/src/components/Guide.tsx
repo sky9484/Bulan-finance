@@ -3,19 +3,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAccount } from "wagmi";
-import { Art } from "@/lib/art";
 import { SHORT } from "@/lib/brand";
 import { say } from "@/lib/flow";
-import { back, BASICS, DOOR, follow, LESSONS, type Lesson, lessonBy, lit, next, placeCard, scrollFor, type Tour } from "@/lib/guide";
-import { closeGuide, finished, guideOff, meet, metToday, openGuides, setGuide, setGuideOff, startBasics, startGuide, useDone, useGuide } from "@/lib/guideStore";
+import { back, BASICS, DOOR, follow, LESSONS, type Lesson, lessonAt, lessonBy, lit, next, placeCard, scrollFor, type Tour } from "@/lib/guide";
+import { closeGuide, finished, guideOff, offer, offered, openGuides, setGuide, setGuideOff, startBasics, startGuide, useDone, useGuide, useGuideOff, wasDone } from "@/lib/guideStore";
 import { look, useLooking } from "@/lib/look";
-import { lineOf, SCREENS } from "@/lib/nav";
+import { activeHref, lineOf, SCREENS } from "@/lib/nav";
 import { getPrefs } from "@/lib/prefs";
 import { useMounted } from "@/lib/useMounted";
 import { useComingBack } from "./door/Door";
 import { Icon } from "./icons";
+import { Mark } from "./Logo";
 import { Iso } from "./Marks";
-import { Drawing } from "./ui";
 
 /** The page someone is on, with no slash at the end. */
 const usePath = () => usePathname().replace(/\/$/, "");
@@ -25,10 +24,10 @@ const seen = (sel: string, root: ParentNode = document) => [...root.querySelecto
 /** The first choice that's there. Choices are split by a bar. */
 const find = (at: string) => at.split("|").reduce<HTMLElement | null>((el, sel) => el ?? seen(sel.trim()), null);
 const there = (at: string) => !!find(at);
-/** The button that leads to a screen: a tab on this page, a line in the menu, the tab bar, or behind More on a phone. */
-const wayTo = (href: string, here: string) => seen(`.doors a[href="${href}"], .side a[href="${href}"], .tabbar a[href="${href}"], .top a[href="${href}"]`) ?? seen(`.side a[href="${lineOf(href)?.href}"]`) ?? (here === "/app/more" ? seen(`main a[href="${href}"]`) : null) ?? seen(`.tabbar a[href="/app/more"]`);
+/** The button that leads to a screen: a switch or a row on this page, a line in the menu, the tab bar, or behind More. */
+const wayTo = (href: string, here: string) => seen(`.duo a[href="${href}"], .leads a[href="${href}"], .side a[href="${href}"], .tabbar a[href="${href}"]`) ?? seen(`.side a[href="${lineOf(href)?.href}"]`) ?? (here === "/app/more" ? seen(`main a[href="${href}"]`) : null) ?? seen(`.side a[href="/app/more"], .tabbar a[href="/app/more"]`);
 /** What to call that button when it has another name, because the screen shares a line in the menu or sits behind More. */
-const nameOf = (el: HTMLElement | null, href: string) => (!el || el.closest(".doors, main") ? "" : el.closest(".side") ? (lineOf(href)?.tabs ? lineOf(href)!.label : "") : el.getAttribute("href") === href ? "" : "More");
+const nameOf = (el: HTMLElement | null, href: string) => (!el || el.closest(".duo, main") ? "" : el.getAttribute("href") === href ? (el.closest(".side") && lineOf(href)?.tabs ? lineOf(href)!.label : "") : el.getAttribute("href") === "/app/more" ? "More" : lineOf(href)?.label ?? "More");
 
 /** A window that takes the focus, gives it back, and closes with Escape. */
 function useWindow(close: () => void) {
@@ -43,40 +42,50 @@ function useWindow(close: () => void) {
   return box;
 }
 
-/** "Are you new to Bulan?", then a tour that shows where to press. Shown once the first-visit terms are accepted. */
+/** Bulan's offer to help, the list of guides, and the guide itself that shows where to press. */
 export function Guide() {
-  const g = useGuide(), coming = useComingBack(), mounted = useMounted();
-  useEffect(() => {
-    if (!mounted || coming || g.show || guideOff() || metToday()) return;
-    meet();
-    setGuide({ show: "hello", tour: null });
-  }, [mounted, coming, g.show]);
+  const g = useGuide(), mounted = useMounted();
   if (!mounted || !g.show) return null;
-  return createPortal(g.show === "hello" ? <Hello /> : g.show === "list" ? <List ended={!!g.ended} /> : g.tour ? <Lit tour={g.tour} /> : null, document.body);
+  return g.show === "offer" ? <Offer asked={!!g.asked} /> : createPortal(g.show === "list" ? <List ended={!!g.ended} /> : g.tour ? <Lit tour={g.tour} /> : null, document.body);
 }
 
 /** Signed out, and not looking around yet. */
 const useOutside = () => { const { status } = useAccount(), looking = useLooking(); return status !== "connected" && !looking; };
 
-function Hello() {
-  const here = usePath(), outside = useOutside(), [never, setNever] = useState(false);
-  const leave = () => { if (never) setGuideOff(true); closeGuide(); };
-  const box = useWindow(leave);
+/** The question mark on every page. It opens Bulan's small chat, and closes it again. */
+export function HelpButton() {
+  const g = useGuide(), open = g.show === "offer", here = usePath(), outside = useOutside(), coming = useComingBack(), mounted = useMounted(), id = outside ? DOOR.id : lessonAt(activeHref(here))?.id;
+  // Bulan offers once a visit for each page they haven't had a guide for. It waits for the page to settle, and never talks over an open window.
+  useEffect(() => {
+    if (!mounted || coming || !id || guideOff() || offered(id) || wasDone(id)) return;
+    const t = setTimeout(() => { if (!document.querySelector(".scrim, .splash, .walk, .ask[open]")) { offer(id); setGuide({ show: "offer", tour: null }); } }, 1_400);
+    return () => clearTimeout(t);
+  }, [mounted, coming, id, here]);
+  return <button type="button" className="topic helpkey" aria-label="Help with this page" title="Help with this page" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? closeGuide() : setGuide({ show: "offer", tour: null, asked: true }))}>?</button>;
+}
+
+/** Bulan's chat, under the question mark. It covers little, blocks nothing, and goes away as soon as they get on with the page. */
+function Offer({ asked }: { asked: boolean }) {
+  const path = usePathname(), here = usePath(), outside = useOutside(), off = useGuideOff(), lesson = lessonAt(activeHref(here)), box = useRef<HTMLDivElement>(null), from = useRef(path);
+  const home = here === "/app" || outside, steps = lesson?.stops.filter((s) => !s.maybe).length ?? 0;
+  useEffect(() => { if (from.current !== path) closeGuide(); }, [path]);
+  useEffect(() => {
+    if (asked) box.current?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") closeGuide(); }, away = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest(".offer, .helpkey")) closeGuide(); };
+    const put = () => { const q = document.querySelector(".helpkey")?.getBoundingClientRect(), b = box.current; if (!q || !b) return; const right = Math.max(12, Math.min(innerWidth - q.right - 8, innerWidth - b.offsetWidth - 12)); Object.assign(b.style, { top: `${q.bottom + 14}px`, right: `${right}px` }); b.style.setProperty("--tip", `${innerWidth - right - q.left - q.width / 2 - 8}px`); };
+    put();
+    addEventListener("keydown", key); addEventListener("pointerdown", away); addEventListener("resize", put);
+    return () => { removeEventListener("keydown", key); removeEventListener("pointerdown", away); removeEventListener("resize", put); };
+  }, [asked]);
   return (
-    <div className="scrim">
-      <div className="dialog hello" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="hello-title" aria-describedby="hello-text">
-        <div className="hellotop" aria-hidden="true">
-          <Drawing svg={Art.glow()} className="block hellomoon" />
-          <ol>{(["portfolio", "add", "vault", "pools"] as const).map((n, i) => <li key={n} style={{ animationDelay: `${0.15 + i * 0.14}s` }}><Iso name={n} size={76} /></li>)}</ol>
-        </div>
-        <h2 id="hello-title">Are you new to {SHORT}?</h2>
-        <p id="hello-text">We’ll show you what each screen is for, and where to press. It takes about two minutes.</p>
-        <div className="twobtn">
-          <button type="button" className="btn line" onClick={leave}>No, I know my way</button>
-          <button type="button" className="btn" onClick={() => { if (never) setGuideOff(true); startBasics(here, outside); }}>Yes, show me around</button>
-        </div>
-        <label className="never"><input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} /><span>Don’t show this again</span></label>
+    <div className="offer" ref={box} tabIndex={-1} role="dialog" aria-labelledby="offer-title" aria-describedby="offer-text">
+      <div className="offerhead"><Mark size={34} /><b id="offer-title">{home ? `New to ${SHORT}?` : lesson ? lesson.name : "Need a hand?"}</b><button type="button" className="iconbtn" aria-label="Close" onClick={closeGuide}><Icon name="Close" /></button></div>
+      <p id="offer-text">{home ? "I can show you how to add money and start earning." : lesson ? `Want me to show you where to press? ${steps === 1 ? "It’s one step." : `It’s ${steps} short steps.`}` : "Pick any screen, and I’ll show you where to press."}</p>
+      <div className="offerbtns">
+        {(home || lesson) && <button type="button" className="btn sm" onClick={() => (home ? startBasics(here, outside) : startGuide([lesson!.id], here, outside && here !== "/app/settings"))}>Show me</button>}
+        <button type="button" className={home || lesson ? "textbtn" : "btn sm"} onClick={() => openGuides()}>All guides</button>
       </div>
+      <label className="never"><input type="checkbox" checked={off} onChange={(e) => setGuideOff(e.target.checked)} /><span>Don’t offer again</span></label>
     </div>
   );
 }
@@ -129,7 +138,7 @@ function Lit({ tour }: { tour: Tour }) {
     if (t.to) router.push(t.to);
     setGuide({ show: "tour", tour: t });
   }, [tour, here, router]);
-  const leave = () => { closeGuide(); say("The guides stay in the menu and in Settings"); };
+  const leave = () => { closeGuide(); say("Press ? at the top any time you need a guide"); };
 
   // Pressing the real thing moves the guide on, and so does signing in.
   useEffect(() => {

@@ -14,7 +14,7 @@ type Good = { href?: string; art: IsoName; name: string; text: string; status: S
 const GOODS: Record<Side, Good[]> = {
   defi: [
     { href: "/app/vault", art: "vault", name: "Stablecoin Vault", text: "One share that grows with interest.", status: "Testnet", shelves: ["conv"], rate: "vault" },
-    { href: "/app/yield", art: "yield", name: "Yield", text: "Lock a rate, or let it float.", status: "Live rates", shelves: ["conv"] },
+    { href: "/app/yield", art: "yield", name: "Rates", text: "Lock a rate, or let it float.", status: "Live rates", shelves: ["conv"] },
     { href: "/app/lend", art: "lend", name: "Lend and borrow", text: "Earn on coins, or borrow against them.", status: "Testnet", shelves: ["conv"], rate: "save" },
     { href: "/app/loop", art: "loop", name: "Multiply", text: "Save, borrow and save again.", status: "Testnet", shelves: ["conv"] },
     { href: "/app/pools", art: "pools", name: "Pools", text: "Earn a fee on every trade.", status: "Live rates", shelves: ["conv"] },

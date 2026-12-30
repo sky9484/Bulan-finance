@@ -84,7 +84,7 @@ function LookTab() {
         <div className="sethead"><Iso name="more" size={48} /><h2>Guides</h2></div>
         <Row title="Show me around" text="A two-minute tour, or one screen at a time."><button type="button" className="btn line sm" onClick={() => openGuides()}>Open the guides</button></Row>
         <Switch title="Show my next first step" text="On Home, until your moon is full." on={p.firstSteps} set={(firstSteps) => setPrefs({ firstSteps })} />
-        <Switch title="Offer the tour when I open the app" text="Asks if you’re new here." on={!guideOff} set={(on) => setGuideOff(!on)} />
+        <Switch title="Let Bulan offer a guide on each page" text="A small chat at the top right. The ? button works either way." on={!guideOff} set={(on) => setGuideOff(!on)} />
       </section>
     </div>
   );
